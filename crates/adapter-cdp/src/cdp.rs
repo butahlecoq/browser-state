@@ -28,7 +28,7 @@ use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
 /// How long [`ChromiumProcess::launch`] waits for `DevToolsActivePort`.
-const LAUNCH_DEADLINE: Duration = Duration::from_secs(10);
+const LAUNCH_DEADLINE: Duration = Duration::from_secs(30);
 /// Poll interval while waiting for `DevToolsActivePort`.
 const LAUNCH_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// Timeout for the small HTTP request used by [`ChromiumProcess::page_targets`].
