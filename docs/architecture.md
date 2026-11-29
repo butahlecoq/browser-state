@@ -134,6 +134,17 @@ layout changes are separate flags, and subtree hashing is never identity.
 Checkpoint-versus-patch is chosen by serialized cost from configuration; a lost
 base always returns a checkpoint path.
 
+## Resync
+
+`ResyncCoordinator` maps adapter loss, document/node events, epochs, unknown
+references, invariant violations, and expiry into a request naming affected
+routes and scopes. A queue overflow or connection loss marks every scope
+unknown and requires a checkpoint; a single-route change dirties only the
+scope assigned to that route. Re-capturing one scope leaves untouched scopes in
+their previous health. An expired current scope is dirty, never fresh; a scope
+that cannot be recovered is `unknown`. A cold context requires a checkpoint,
+and a patch older than the last checkpoint is replaced by it.
+
 ## Workspace layout
 
 ```text
