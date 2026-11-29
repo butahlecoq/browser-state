@@ -1,0 +1,277 @@
+//! Coverage, freshness, consistency, and counts.
+//!
+//! No status in this module means "the whole browser was observed
+//! atomically". Coverage is always relative to a scope and a set of fields.
+
+use core::fmt;
+
+/// Monotonic milliseconds since the engine started.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub struct Timestamp(u64);
+
+impl Timestamp {
+    /// Creates a timestamp from monotonic milliseconds.
+    #[must_use]
+    pub const fn from_millis(millis: u64) -> Self {
+        Self(millis)
+    }
+
+    /// Returns monotonic milliseconds.
+    #[must_use]
+    pub const fn as_millis(self) -> u64 {
+        self.0
+    }
+}
+
+/// How much of a declared scope and field set was captured.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Coverage {
+    /// The scope has not been observed.
+    Unobserved,
+    /// Some fields in the scope were captured, but not all declared fields.
+    Partial,
+    /// Every declared field in the captured scope was captured.
+    ///
+    /// This is not completeness of the application, the server state, or an
+    /// entire virtualized list.
+    CompleteInScope,
+    /// The adapter cannot observe this kind of data at all.
+    Unsupported,
+}
+
+impl Coverage {
+    /// Whether the declared field set was fully captured.
+    #[must_use]
+    pub const fn is_complete(self) -> bool {
+        matches!(self, Self::CompleteInScope)
+    }
+}
+
+/// Whether the current value is believed to match the browser.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Freshness {
+    /// The scope was observed and is not known to be stale.
+    Observed {
+        /// When the scope was last checked.
+        checked_at: Timestamp,
+    },
+    /// A change was signalled and the scope awaits re-capture.
+    Dirty {
+        /// When the invalidation was recorded.
+        checked_at: Timestamp,
+    },
+    /// The engine cannot say whether the value is current.
+    Unknown,
+}
+
+impl Freshness {
+    /// Whether the value was observed and is not dirty.
+    #[must_use]
+    pub const fn is_observed(self) -> bool {
+        matches!(self, Self::Observed { .. })
+    }
+
+    /// When the scope was last checked, if known.
+    #[must_use]
+    pub const fn last_checked(self) -> Option<Timestamp> {
+        match self {
+            Self::Observed { checked_at } | Self::Dirty { checked_at } => Some(checked_at),
+            Self::Unknown => None,
+        }
+    }
+}
+
+/// The strongest consistency guarantee promised for a captured scope.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Consistency {
+    /// Parts may come from different moments; races are reported as dirty.
+    BestEffort,
+    /// Values were cross-checked against drift within the declared tolerance.
+    DriftChecked,
+}
+
+/// The kind of a count.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum CountKind {
+    /// The exact value is known.
+    Exact,
+    /// The real value is at least the reported one.
+    LowerBound,
+    /// The value is derived from a sample or an estimate.
+    Estimated,
+}
+
+/// A count whose precision is part of the contract.
+///
+/// Unknown is never rendered as zero.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Count {
+    /// The exact count.
+    Exact(u64),
+    /// A proven lower bound.
+    LowerBound(u64),
+    /// An estimate, not a lower bound.
+    Estimated(u64),
+    /// The count was not observed.
+    Unknown,
+}
+
+impl Count {
+    /// The numeric value, or `None` when unknown.
+    #[must_use]
+    pub const fn value(self) -> Option<u64> {
+        match self {
+            Self::Exact(value) | Self::LowerBound(value) | Self::Estimated(value) => Some(value),
+            Self::Unknown => None,
+        }
+    }
+
+    /// The reported precision, or `None` when unknown.
+    #[must_use]
+    pub const fn kind(self) -> Option<CountKind> {
+        match self {
+            Self::Exact(_) => Some(CountKind::Exact),
+            Self::LowerBound(_) => Some(CountKind::LowerBound),
+            Self::Estimated(_) => Some(CountKind::Estimated),
+            Self::Unknown => None,
+        }
+    }
+}
+
+impl fmt::Display for Count {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Exact(value) => write!(f, "{value}"),
+            Self::LowerBound(value) => write!(f, "at least {value}"),
+            Self::Estimated(value) => write!(f, "~{value}"),
+            Self::Unknown => f.write_str("unknown"),
+        }
+    }
+}
+
+/// Which observation path produced a value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Source {
+    /// `DOMSnapshot.captureSnapshot`.
+    DomSnapshot,
+    /// The accessibility tree.
+    Accessibility,
+    /// Layout or geometry queries.
+    Layout,
+    /// A deterministic rule over other facts.
+    Derived,
+    /// Data supplied by the client, not observed from the browser.
+    Client,
+}
+
+/// Per-scope status attached to every published fact set.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct ScopeStatus {
+    /// Coverage of the declared field set.
+    pub coverage: Coverage,
+    /// Whether the value is believed current.
+    pub freshness: Freshness,
+    /// The promised consistency guarantee.
+    pub consistency: Consistency,
+    /// The primary observation path.
+    pub source: Source,
+    /// Start of the capture interval.
+    pub captured_from: Timestamp,
+    /// End of the capture interval.
+    pub captured_to: Timestamp,
+}
+
+impl ScopeStatus {
+    /// Creates a status for a capture interval.
+    #[must_use]
+    pub const fn new(
+        coverage: Coverage,
+        freshness: Freshness,
+        consistency: Consistency,
+        source: Source,
+        captured_from: Timestamp,
+        captured_to: Timestamp,
+    ) -> Self {
+        Self {
+            coverage,
+            freshness,
+            consistency,
+            source,
+            captured_from,
+            captured_to,
+        }
+    }
+}
+
+/// Whether a node exists in the captured topology.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Presence {
+    /// The node is attached to a captured document.
+    Attached,
+    /// The node was captured earlier but has been detached.
+    Detached,
+    /// Presence has not been observed.
+    Unobserved,
+}
+
+/// Whether an element is rendered.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Visibility {
+    /// Rendered and not hidden by CSS or the `hidden` attribute.
+    Visible,
+    /// Hidden by CSS or the `hidden` attribute.
+    Hidden,
+    /// Visibility has not been observed.
+    Unknown,
+}
+
+/// Where an element sits relative to the viewport.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum ViewportPosition {
+    /// Intersects the viewport.
+    InViewport,
+    /// Rendered but outside the viewport.
+    Offscreen,
+    /// Position has not been observed or is not applicable.
+    Unknown,
+}
+
+/// How the accessibility tree treats a node.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum AxParticipation {
+    /// Present in the accessibility tree.
+    Included,
+    /// Present in the DOM but ignored by the accessibility tree.
+    Ignored,
+    /// Not observed.
+    Unobserved,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_count_is_not_zero() {
+        assert_eq!(Count::Unknown.value(), None);
+        assert_eq!(Count::Unknown.to_string(), "unknown");
+        assert_eq!(Count::LowerBound(3).to_string(), "at least 3");
+    }
+
+    #[test]
+    fn freshness_keeps_the_check_time() {
+        let at = Timestamp::from_millis(12);
+        assert_eq!(Freshness::Dirty { checked_at: at }.last_checked(), Some(at));
+        assert!(Freshness::Observed { checked_at: at }.is_observed());
+        assert!(!Freshness::Dirty { checked_at: at }.is_observed());
+        assert_eq!(Freshness::Unknown.last_checked(), None);
+    }
+
+    #[test]
+    fn only_complete_in_scope_is_complete() {
+        assert!(Coverage::CompleteInScope.is_complete());
+        assert!(!Coverage::Partial.is_complete());
+        assert!(!Coverage::Unobserved.is_complete());
+        assert!(!Coverage::Unsupported.is_complete());
+    }
+}
