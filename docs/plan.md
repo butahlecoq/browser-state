@@ -153,7 +153,7 @@ product scope.
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
 - [x] [#37 S6.8 Live capture resilience for duplicate AX ids and dirty scopes](https://github.com/butahlecoq/browser-state/issues/37) — `area/adapter`, `type/feature`
 - [x] [#38 S6.9 Live MCP smoke baseline for shallow listing tasks](https://github.com/butahlecoq/browser-state/issues/38) — `area/eval`, `type/test`
-- [ ] [#39 S6.10 Results-list coverage for prices, cancellation, and sort controls](https://github.com/butahlecoq/browser-state/issues/39) — `area/projection`, `type/feature`
+- [x] [#39 S6.10 Results-list coverage for prices, cancellation, and sort controls](https://github.com/butahlecoq/browser-state/issues/39) — `area/projection`, `type/feature`
 
 ## Experiment protocol
 

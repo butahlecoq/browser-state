@@ -373,6 +373,10 @@ impl Builder {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "region, card, and residual discovery share one covered map"
+    )]
     fn add_document(
         &mut self,
         document: &DocumentState,
@@ -442,6 +446,17 @@ impl Builder {
             let _ = region_id;
         }
 
+        // Result grids are often wrapped in anonymous containers around
+        // per-card groups. Those wrappers are not named regions, so without
+        // this pass the cards would stay reachable as nodes but not as
+        // entities. Group uncovered cards by parent and give each group a
+        // list region; the scan skips nodes already covered above.
+        let cards = card_roots(
+            document,
+            topology,
+            0..u32::try_from(topology.len()).expect("node count fits u32"),
+        );
+
         // Residual roots: top-level nodes not covered by a named region.
         let mut residual_roots = Vec::new();
         for index in 0..topology.len() {
@@ -455,13 +470,26 @@ impl Builder {
             if node.node_type == NodeType::Document {
                 continue;
             }
-            if topology
-                .subtree_range(index)
-                .any(|index| covered[index as usize])
-            {
+            let mut has_region = false;
+            let mut has_uncovered_entity = false;
+            for candidate in topology.subtree_range(index) {
+                if covered[candidate as usize] {
+                    has_region = true;
+                    continue;
+                }
+                let Some(candidate_node) = document.node(candidate) else {
+                    continue;
+                };
+                if is_entity_root(candidate_node) || cards.contains(&candidate) {
+                    has_uncovered_entity = true;
+                }
+            }
+            if has_region && !has_uncovered_entity {
                 // A structural wrapper around a named region must not become a
                 // second residual region; that would duplicate entities and
-                // actions.
+                // actions. It still becomes one when it holds an entity that no
+                // region covers, or the control would be reachable as a node
+                // but not as an entity.
                 continue;
             }
             // A child of any non-document node is covered either by the named
@@ -507,6 +535,7 @@ impl Builder {
 
         let mut entity_ids = Vec::new();
         let mut entity_ranges: Vec<(NodeIndex, NodeIndex)> = Vec::new();
+        let cards = card_roots(document, topology, range.clone());
         for index in range.clone() {
             if covered[index as usize] {
                 continue;
@@ -521,12 +550,13 @@ impl Builder {
             let Some(node) = document.node(index) else {
                 continue;
             };
-            if !is_entity_root(node) {
+            let card = cards.contains(&index);
+            if !card && !is_entity_root(node) {
                 continue;
             }
             let entity_range = topology.subtree_range(index);
             entity_ranges.push((entity_range.start, entity_range.end));
-            let entity_id = self.entity(region_id, document, topology, index, entity_range);
+            let entity_id = self.entity(region_id, document, topology, index, entity_range, card);
             entity_ids.push(entity_id);
         }
 
@@ -538,7 +568,14 @@ impl Builder {
             && document.node(range.start).is_some()
         {
             let entity_range = topology.subtree_range(range.start);
-            entity_ids.push(self.entity(region_id, document, topology, range.start, entity_range));
+            entity_ids.push(self.entity(
+                region_id,
+                document,
+                topology,
+                range.start,
+                entity_range,
+                false,
+            ));
         }
 
         let facts = region_facts(document, topology, range.start, kind);
@@ -561,21 +598,27 @@ impl Builder {
         topology: &dyn Topology,
         index: NodeIndex,
         range: std::ops::Range<NodeIndex>,
+        card: bool,
     ) -> EntityId {
         let node = document.node(index).expect("entity node exists");
         let entity_id = EntityId::new(self.next_entity);
         self.next_entity += 1;
         let named = computed_name(document, topology, node);
-        let label = named.as_ref().map(|(text, _)| text.clone());
+        let mut label = named.as_ref().map(|(text, _)| text.clone());
+        let mut label_provenance = named.as_ref().map_or_else(
+            || Provenance::Rule("computed-name-missing".to_owned()),
+            |(_, provenance)| provenance.clone(),
+        );
+        if card && let Some(card_label) = card_label(document, topology, index) {
+            label = Some(card_label);
+            label_provenance = Provenance::Rule("card-heading-or-first-text".to_owned());
+        }
         let mut facts = BTreeMap::new();
         facts.insert(
             "label".to_owned(),
             Fact {
                 value: label.clone().map_or(FactValue::Unknown, FactValue::Text),
-                provenance: named.as_ref().map_or_else(
-                    || Provenance::Rule("computed-name-missing".to_owned()),
-                    |(_, provenance)| provenance.clone(),
-                ),
+                provenance: label_provenance,
             },
         );
         let text = text_content(document, topology, index);
@@ -585,11 +628,51 @@ impl Builder {
                 value: if text.is_empty() {
                     FactValue::Unknown
                 } else {
-                    FactValue::Text(text)
+                    FactValue::Text(text.clone())
                 },
                 provenance: Provenance::Text,
             },
         );
+        if card {
+            facts.insert(
+                "card".to_owned(),
+                Fact {
+                    value: FactValue::Bool(true),
+                    provenance: Provenance::Rule("repeated-sibling".to_owned()),
+                },
+            );
+            let amounts = prices_in_text(&text);
+            let price = if amounts.len() == 1 {
+                FactValue::Text(amounts[0].clone())
+            } else {
+                FactValue::Unknown
+            };
+            facts.insert(
+                "price".to_owned(),
+                Fact {
+                    value: price,
+                    provenance: Provenance::Rule("currency-text".to_owned()),
+                },
+            );
+            if !amounts.is_empty() {
+                facts.insert(
+                    "prices".to_owned(),
+                    Fact {
+                        value: FactValue::Text(amounts.join(" | ")),
+                        provenance: Provenance::Rule("currency-text".to_owned()),
+                    },
+                );
+            }
+            if let Some(labels) = short_labels(document, topology, index, label.as_deref()) {
+                facts.insert(
+                    "labels".to_owned(),
+                    Fact {
+                        value: FactValue::Text(labels),
+                        provenance: Provenance::Text,
+                    },
+                );
+            }
+        }
         for attribute in [
             "value",
             "placeholder",
@@ -1320,12 +1403,265 @@ fn is_entity_root(node: &DomNode) -> bool {
     matches!(
         tag.as_str(),
         "tr" | "li" | "option" | "input" | "select" | "textarea" | "button" | "a"
-    ) || node.attributes.get("role").is_some_and(|role| {
-        matches!(
-            role.as_str(),
-            "row" | "listitem" | "button" | "link" | "checkbox" | "textbox"
+    ) || action_kind(node).is_some()
+        || node.attributes.get("role").is_some_and(|role| {
+            matches!(
+                role.as_str(),
+                "row" | "listitem" | "button" | "link" | "checkbox" | "textbox" | "combobox"
+            )
+        })
+}
+
+/// Card roots in document order.
+///
+/// Sites build result grids in many ways, so the rule is structural: at least
+/// three siblings with the same tag and class, each a block container with
+/// media and enough text to carry a record. Nothing here knows a site, a
+/// selector, or a class value.
+fn card_roots(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    range: std::ops::Range<NodeIndex>,
+) -> BTreeSet<NodeIndex> {
+    let mut roots = BTreeSet::new();
+    for parent in range {
+        let children = topology.children(parent);
+        if children.len() < 3 || children.len() > 200 {
+            continue;
+        }
+        let mut groups: BTreeMap<(String, String), Vec<NodeIndex>> = BTreeMap::new();
+        for child in children {
+            let Some(node) = document.node(child) else {
+                continue;
+            };
+            if !is_card_container(node) {
+                continue;
+            }
+            let Some(class) = node.attributes.get("class") else {
+                continue;
+            };
+            if class.trim().is_empty() {
+                continue;
+            }
+            groups
+                .entry((node.node_name.to_ascii_lowercase(), class.clone()))
+                .or_default()
+                .push(child);
+        }
+        for members in groups.into_values() {
+            if members.len() >= 3
+                && members
+                    .iter()
+                    .all(|index| is_card_member(document, topology, *index))
+            {
+                roots.extend(members);
+            }
+        }
+    }
+    roots
+}
+
+fn is_card_container(node: &DomNode) -> bool {
+    node.node_type == NodeType::Element
+        && matches!(
+            node.node_name.to_ascii_lowercase().as_str(),
+            "div" | "section" | "article"
         )
+        && !node.attributes.contains_key("aria-hidden")
+}
+
+fn is_card_member(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> bool {
+    let mut has_media = false;
+    let mut text_len = 0_usize;
+    for candidate in topology.subtree_range(index) {
+        let Some(node) = document.node(candidate) else {
+            continue;
+        };
+        if node.node_type == NodeType::Element {
+            let tag = node.node_name.to_ascii_lowercase();
+            has_media |= tag == "img"
+                || tag == "picture"
+                || tag == "video"
+                || tag == "button"
+                || (tag == "a" && node.attributes.contains_key("href"));
+        }
+        if let Some(value) = &node.node_value {
+            text_len = text_len.saturating_add(normalize(value).chars().count());
+        }
+    }
+    has_media && text_len >= 40
+}
+
+fn card_label(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+) -> Option<String> {
+    let mut heading = None;
+    for candidate in topology.subtree_range(index) {
+        let Some(node) = document.node(candidate) else {
+            continue;
+        };
+        if is_heading(node) {
+            let text = text_content(document, topology, candidate);
+            if !text.is_empty() {
+                heading = Some(text);
+                break;
+            }
+        }
+    }
+    heading.or_else(|| first_leaf_text(document, topology, index))
+}
+
+fn is_heading(node: &DomNode) -> bool {
+    node.node_type == NodeType::Element
+        && (matches!(
+            node.node_name.to_ascii_lowercase().as_str(),
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+        ) || node
+            .attributes
+            .get("role")
+            .is_some_and(|role| role == "heading"))
+}
+
+fn first_leaf_text(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+) -> Option<String> {
+    for candidate in topology.subtree_range(index) {
+        if !is_text_leaf(document, topology, candidate) {
+            continue;
+        }
+        let text = text_content(document, topology, candidate);
+        if text.chars().count() >= 2 {
+            return Some(truncate(text, 120));
+        }
+    }
+    None
+}
+
+fn is_text_leaf(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> bool {
+    let Some(node) = document.node(index) else {
+        return false;
+    };
+    if node.node_type != NodeType::Element {
+        return false;
+    }
+    if matches!(
+        node.node_name.to_ascii_lowercase().as_str(),
+        "style" | "script" | "noscript" | "template"
+    ) {
+        return false;
+    }
+    !topology.children(index).iter().any(|child| {
+        document
+            .node(*child)
+            .is_some_and(|child| child.node_type == NodeType::Element)
     })
+}
+
+/// Short leaf texts in a card, in document order.
+///
+/// These are observed labels such as a cancellation note or a meal plan. The
+/// projection does not claim to understand them; it keeps them so a decision
+/// can read them without a raw page-text fallback.
+fn short_labels(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+    label: Option<&str>,
+) -> Option<String> {
+    let mut labels: Vec<String> = Vec::new();
+    for candidate in topology.subtree_range(index) {
+        if !is_text_leaf(document, topology, candidate) {
+            continue;
+        }
+        let text = text_content(document, topology, candidate);
+        let length = text.chars().count();
+        if !(2..=60).contains(&length) || !prices_in_text(&text).is_empty() {
+            continue;
+        }
+        if label.is_some_and(|label| label == text) {
+            continue;
+        }
+        if !labels.contains(&text) {
+            labels.push(text);
+        }
+        if labels.len() == 10 {
+            break;
+        }
+    }
+    (!labels.is_empty()).then(|| truncate(labels.join(" | "), 400))
+}
+
+/// Currency amounts in observed text, in document order.
+///
+/// Only a decimal amount next to a currency symbol or ISO code is accepted. A
+/// single amount becomes `price`; several stay in `prices` and `price` stays
+/// unknown rather than picking one of them.
+fn prices_in_text(text: &str) -> Vec<String> {
+    const SYMBOLS: [char; 7] = ['€', '£', '$', '¥', '₩', '₹', '₽'];
+    const CODES: [&str; 10] = [
+        "usd", "eur", "jpy", "gbp", "aud", "cad", "cny", "krw", "inr", "rub",
+    ];
+    let chars: Vec<char> = text.chars().collect();
+    let mut found: Vec<String> = Vec::new();
+    for (start, character) in chars.iter().enumerate() {
+        if !SYMBOLS.contains(character) {
+            continue;
+        }
+        let mut cursor = start + 1;
+        while chars.get(cursor).is_some_and(|next| next.is_whitespace()) {
+            cursor += 1;
+        }
+        if !chars.get(cursor).is_some_and(char::is_ascii_digit) {
+            continue;
+        }
+        let end = amount_end(&chars, cursor);
+        let amount: String = chars[cursor..end].iter().collect();
+        let value = format!("{character}{amount}");
+        if !found.contains(&value) {
+            found.push(value);
+        }
+        if found.len() == 5 {
+            return found;
+        }
+    }
+    let tokens: Vec<&str> = text.split_whitespace().collect();
+    for (position, token) in tokens.iter().enumerate() {
+        if !CODES.contains(&token.to_ascii_lowercase().as_str()) || position == 0 {
+            continue;
+        }
+        let amount = tokens[position - 1]
+            .trim_matches(|value: char| !value.is_ascii_digit() && value != '.' && value != ',');
+        if amount.is_empty() || !amount.chars().any(|value| value.is_ascii_digit()) {
+            continue;
+        }
+        let value = format!("{amount} {token}");
+        if !found.contains(&value) {
+            found.push(value);
+        }
+        if found.len() == 5 {
+            break;
+        }
+    }
+    found
+}
+
+fn amount_end(chars: &[char], start: usize) -> usize {
+    let mut end = start;
+    while let Some(value) = chars.get(end) {
+        if value.is_ascii_digit() || matches!(value, ',' | '.' | '\'') {
+            end += 1;
+        } else {
+            break;
+        }
+    }
+    while end > start && matches!(chars.get(end - 1), Some(',' | '.' | '\'')) {
+        end -= 1;
+    }
+    end
 }
 
 fn error_text(document: &DocumentState, topology: &dyn Topology, node: &DomNode) -> Option<String> {
@@ -1438,7 +1774,11 @@ fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
                 "button" | "link" | "checkbox" | "tab" | "option" => {
                     Some(ProjectionActionKind::Click)
                 }
-                "textbox" | "searchbox" | "combobox" => Some(ProjectionActionKind::Fill),
+                "combobox" if matches!(tag.as_str(), "input" | "textarea") => {
+                    Some(ProjectionActionKind::Fill)
+                }
+                "combobox" | "menuitem" | "switch" => Some(ProjectionActionKind::Click),
+                "textbox" | "searchbox" => Some(ProjectionActionKind::Fill),
                 _ => None,
             }),
     }
@@ -2075,6 +2415,318 @@ mod tests {
             FactValue::Text("mismatched".to_owned())
         );
         assert_ne!(entity.label.as_deref(), Some("Wrong name"));
+    }
+
+    fn state_of(nodes: Vec<DomNodeCapture>) -> CanonicalState {
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/results".to_owned(),
+                title: "Results".to_owned(),
+                nodes,
+            }],
+            ax_nodes: Vec::new(),
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        };
+        StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state
+    }
+
+    fn push(
+        nodes: &mut Vec<DomNodeCapture>,
+        parent: Option<u32>,
+        node_type: NodeType,
+        name: &str,
+        attrs: &[(&str, &str)],
+    ) -> u32 {
+        let index = u32::try_from(nodes.len()).expect("fixture fits u32");
+        nodes.push(node(u64::from(index) + 1, parent, node_type, name, attrs));
+        index
+    }
+
+    fn push_result_row(
+        nodes: &mut Vec<DomNodeCapture>,
+        title: &str,
+        price: Option<&str>,
+        note: &str,
+    ) {
+        let row = push(
+            nodes,
+            Some(2),
+            NodeType::Element,
+            "DIV",
+            &[("class", "row")],
+        );
+        push(
+            nodes,
+            Some(row),
+            NodeType::Element,
+            "IMG",
+            &[("src", "photo.jpg")],
+        );
+        let heading = push(
+            nodes,
+            Some(row),
+            NodeType::Element,
+            "DIV",
+            &[("class", "title")],
+        );
+        push(nodes, Some(heading), NodeType::Text, title, &[]);
+        if let Some(price) = price {
+            let price_row = push(
+                nodes,
+                Some(row),
+                NodeType::Element,
+                "DIV",
+                &[("class", "price")],
+            );
+            push(nodes, Some(price_row), NodeType::Text, price, &[]);
+        }
+        let note_row = push(
+            nodes,
+            Some(row),
+            NodeType::Element,
+            "DIV",
+            &[("class", "note")],
+        );
+        push(nodes, Some(note_row), NodeType::Text, note, &[]);
+        let address_row = push(
+            nodes,
+            Some(row),
+            NodeType::Element,
+            "DIV",
+            &[("class", "address")],
+        );
+        push(
+            nodes,
+            Some(address_row),
+            NodeType::Text,
+            "1 Test Street, Test City, near the station",
+            &[],
+        );
+    }
+
+    fn results_fixture(extra_rows: usize) -> CanonicalState {
+        let mut nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(2, Some(0), NodeType::Element, "MAIN", &[]),
+            node(
+                3,
+                Some(1),
+                NodeType::Element,
+                "DIV",
+                &[("class", "results")],
+            ),
+        ];
+        push_result_row(
+            &mut nodes,
+            "Alpha Inn",
+            Some("€ 120.50"),
+            "Free cancellation until the day before arrival",
+        );
+        push_result_row(
+            &mut nodes,
+            "Beta Inn",
+            Some("$ 90 $ 80"),
+            "No refunds after purchase",
+        );
+        for index in 0..extra_rows {
+            push_result_row(
+                &mut nodes,
+                &format!("Row {index}"),
+                None,
+                "Breakfast included, pay at the property",
+            );
+        }
+        push(
+            &mut nodes,
+            Some(2),
+            NodeType::Element,
+            "SPAN",
+            &[
+                ("role", "combobox"),
+                ("aria-label", "Sort"),
+                ("tabindex", "0"),
+            ],
+        );
+        push(
+            &mut nodes,
+            Some(2),
+            NodeType::Element,
+            "INPUT",
+            &[
+                ("role", "combobox"),
+                ("aria-label", "Destination"),
+                ("type", "search"),
+            ],
+        );
+        state_of(nodes)
+    }
+
+    #[test]
+    fn repeated_siblings_become_cards_with_price_and_labels() {
+        let state = results_fixture(1);
+        let projection = SemanticProjector::flat(&state);
+        let cards: Vec<_> = projection
+            .entities
+            .iter()
+            .filter(|entity| {
+                entity
+                    .facts
+                    .get("card")
+                    .is_some_and(|fact| fact.value == FactValue::Bool(true))
+            })
+            .collect();
+        assert_eq!(
+            cards.len(),
+            3,
+            "{:?}",
+            projection
+                .entities
+                .iter()
+                .map(|entity| entity.label.clone())
+                .collect::<Vec<_>>()
+        );
+        let alpha = cards
+            .iter()
+            .find(|entity| entity.label.as_deref() == Some("Alpha Inn"))
+            .expect("alpha card");
+        assert_eq!(
+            alpha.facts["price"].value,
+            FactValue::Text("€120.50".to_owned())
+        );
+        assert_eq!(
+            alpha.facts["price"].provenance,
+            Provenance::Rule("currency-text".to_owned())
+        );
+        assert_eq!(
+            alpha.facts["labels"].value,
+            FactValue::Text(
+                "Free cancellation until the day before arrival | 1 Test Street, Test City, near the station"
+                    .to_owned()
+            )
+        );
+        assert_eq!(
+            alpha.facts["prices"].value,
+            FactValue::Text("€120.50".to_owned())
+        );
+        let beta = cards
+            .iter()
+            .find(|entity| entity.label.as_deref() == Some("Beta Inn"))
+            .expect("beta card");
+        assert_eq!(beta.facts["price"].value, FactValue::Unknown);
+        assert_eq!(
+            beta.facts["prices"].value,
+            FactValue::Text("$90 | $80".to_owned())
+        );
+        let gamma = cards
+            .iter()
+            .find(|entity| entity.label.as_deref() == Some("Row 0"))
+            .expect("third card");
+        assert_eq!(gamma.facts["price"].value, FactValue::Unknown);
+        assert!(!gamma.facts.contains_key("prices"));
+    }
+
+    #[test]
+    fn two_siblings_are_not_a_card_group() {
+        let projection = SemanticProjector::flat(&results_fixture(0));
+        assert!(
+            projection
+                .entities
+                .iter()
+                .all(|entity| !entity.facts.contains_key("card"))
+        );
+        let pair_state = state_of(vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(2, Some(0), NodeType::Element, "MAIN", &[]),
+            node(3, Some(1), NodeType::Element, "DIV", &[("class", "pair")]),
+            node(4, Some(2), NodeType::Element, "IMG", &[("src", "one.jpg")]),
+            node(
+                5,
+                Some(2),
+                NodeType::Text,
+                "First item with enough text to look like a record",
+                &[],
+            ),
+            node(6, Some(1), NodeType::Element, "DIV", &[("class", "pair")]),
+            node(7, Some(5), NodeType::Element, "IMG", &[("src", "two.jpg")]),
+            node(
+                8,
+                Some(5),
+                NodeType::Text,
+                "Second item with enough text to look like a record",
+                &[],
+            ),
+        ]);
+        let projection = SemanticProjector::flat(&pair_state);
+        assert!(
+            projection
+                .entities
+                .iter()
+                .all(|entity| !entity.facts.contains_key("card"))
+        );
+    }
+
+    #[test]
+    fn sort_and_filter_controls_are_addressable() {
+        let state = results_fixture(1);
+        let projection = SemanticProjector::flat(&state);
+        let click = projection
+            .actions
+            .iter()
+            .find(|action| action.name == "Sort")
+            .expect("sort action");
+        assert_eq!(click.kind, ProjectionActionKind::Click);
+        assert!(
+            projection
+                .entities
+                .iter()
+                .any(|entity| entity.node_ref == click.node_ref)
+        );
+        let fill = projection
+            .actions
+            .iter()
+            .find(|action| action.name == "Destination")
+            .expect("destination action");
+        assert_eq!(fill.kind, ProjectionActionKind::Fill);
+    }
+
+    #[test]
+    fn prices_are_read_from_currency_text() {
+        assert_eq!(
+            prices_in_text("Price from € 193.69 1 night, 2 adults"),
+            vec!["€193.69".to_owned()]
+        );
+        assert_eq!(
+            prices_in_text("$171 $161 Total price: $709"),
+            vec!["$171".to_owned(), "$161".to_owned(), "$709".to_owned()]
+        );
+        assert_eq!(prices_in_text("709 USD"), vec!["709 USD".to_owned()]);
+        assert_eq!(prices_in_text("Room 10, 2 adults").len(), 0);
+    }
+
+    #[test]
+    fn card_projection_is_identical_for_flat_and_bp() {
+        let state = results_fixture(1);
+        assert_eq!(
+            SemanticProjector::project(&state, TopologyBackend::Flat),
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
     }
 
     #[test]

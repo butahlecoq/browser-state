@@ -110,6 +110,29 @@ returns the last state with the dirty scope statuses and
 `checkpoint_required = true`; it never presents the state as fresh. The MCP
 snapshot exposes the same scopes as `dirty_scopes`.
 
+Result lists are projected structurally, without site names, selectors, or
+class values. A card root is a block container that repeats as one of at least
+three siblings with the same tag and class, each holding media and enough text
+to carry a record. A card keeps `label` (its heading or first text leaf),
+`text`, `labels` (short observed leaf texts such as a cancellation note),
+`price` when exactly one currency amount is observed, and `prices` when several
+are. Several amounts leave `price` unknown rather than choosing one, and a card
+with no amount reports `price: unknown`, not zero. Only a decimal amount next
+to a currency symbol or ISO code counts.
+
+A control that can be acted on is an entity root even when its tag is plain:
+`role=combobox` on a non-text element is a click, `role=option` is a click, and
+a burst-length control with an action is addressable. A structural wrapper
+around named regions becomes a residual region when it holds an entity that no
+region covers; otherwise that control would be reachable as a node but not as
+an entity. Wrappers with nothing uncovered stay skipped, so entities and
+actions are not duplicated.
+
+`state_snapshot` returns summaries; card facts such as `price`, `prices`, and
+`labels` are read with `state_read`. The projection preserves an observed
+cancellation label but does not infer one: if the page never renders it, the
+fact is absent.
+
 ## Topology
 
 The primary topology is a forest of normalized DOM trees from `DOMSnapshot`,
