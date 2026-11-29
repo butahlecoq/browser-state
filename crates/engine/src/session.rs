@@ -1,0 +1,301 @@
+//! The live capture path: adapter events, invalidation, capture, and resync.
+//!
+//! Every accepted state goes through this path so a DOM/AX event is never
+//! silently ignored. Events drained before and after a capture are recorded as
+//! invalidations; a capture that races an event is retried a bounded number of
+//! times. A queue overflow or disconnect is returned as `checkpoint_required`
+//! instead of being hidden.
+
+use adapter_api::{AdapterEvent, BrowserAdapter};
+use thiserror::Error;
+
+use state_core::builder::{BuildError, BuildOutcome, CaptureEnvelope, Invalidation, StateBuilder};
+use state_core::capture::PageCapture;
+use state_core::coverage::{ScopeId, Timestamp};
+use state_core::ids::ConnectionEpoch;
+use state_core::state::CanonicalState;
+
+use crate::resync::{ResyncCoordinator, ResyncPolicy};
+
+/// How many captures one observation may attempt after a race.
+pub const DEFAULT_REFRESH_ATTEMPTS: usize = 2;
+
+/// One accepted capture and the signals that shaped it.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Observed {
+    /// Canonical state.
+    pub state: CanonicalState,
+    /// Builder outcome, including dirty scopes when recovery failed.
+    pub outcome: BuildOutcome,
+    /// Capture that produced the state.
+    pub capture: PageCapture,
+    /// Events drained around the capture.
+    pub events: Vec<AdapterEvent>,
+    /// Invalidations noted from those events.
+    pub invalidations: Vec<Invalidation>,
+    /// Captures attempted for this observation.
+    pub attempts: usize,
+    /// Delivery must restart from a checkpoint.
+    pub checkpoint_required: bool,
+}
+
+/// The session could not produce a usable state.
+#[derive(Debug, Error)]
+pub enum SessionError {
+    /// The adapter failed.
+    #[error(transparent)]
+    Adapter(#[from] adapter_api::AdapterError),
+    /// The builder rejected a capture.
+    #[error(transparent)]
+    Build(#[from] BuildError),
+    /// A scope remained dirty after the bounded refresh attempts.
+    #[error("scope stayed dirty after {attempts} captures: {scopes:?}")]
+    DirtyAfterRefresh {
+        /// Scopes that remained dirty.
+        scopes: Vec<String>,
+        /// Captures attempted.
+        attempts: usize,
+    },
+}
+
+/// Owns one builder and resync coordinator for a live run.
+#[derive(Debug)]
+pub struct CaptureSession {
+    builder: StateBuilder,
+    coordinator: ResyncCoordinator,
+    generation: u64,
+    refresh_attempts: usize,
+}
+
+impl CaptureSession {
+    /// Starts a session for one connection epoch.
+    #[must_use]
+    pub fn new(connection_epoch: ConnectionEpoch) -> Self {
+        Self {
+            builder: StateBuilder::new(connection_epoch),
+            coordinator: ResyncCoordinator::new(connection_epoch, ResyncPolicy::default()),
+            generation: 0,
+            refresh_attempts: DEFAULT_REFRESH_ATTEMPTS,
+        }
+    }
+
+    /// The builder, for diagnostics.
+    #[must_use]
+    pub const fn builder(&self) -> &StateBuilder {
+        &self.builder
+    }
+
+    /// The resync coordinator, for diagnostics.
+    #[must_use]
+    pub const fn coordinator(&self) -> &ResyncCoordinator {
+        &self.coordinator
+    }
+
+    /// The last capture generation.
+    #[must_use]
+    pub const fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    /// Captures one state and resolves events around it.
+    pub fn observe(&mut self, adapter: &mut dyn BrowserAdapter) -> Result<Observed, SessionError> {
+        let mut events = Vec::new();
+        let mut invalidations = Vec::new();
+        let mut checkpoint_required = false;
+        let mut attempts = 0_usize;
+
+        loop {
+            attempts = attempts.saturating_add(1);
+            for event in adapter.drain_events() {
+                let request = self.coordinator.on_event(&event);
+                checkpoint_required |= request.checkpoint_required;
+                let scopes = if request.full || request.scopes.is_empty() {
+                    vec![None]
+                } else {
+                    request.scopes.iter().cloned().map(Some).collect()
+                };
+                for scope in scopes {
+                    let invalidation = Invalidation {
+                        scope,
+                        at: event.at,
+                        reason: format!("{:?}", event.kind),
+                    };
+                    self.builder.note_invalidation(
+                        invalidation.scope.clone(),
+                        invalidation.at,
+                        invalidation.reason.clone(),
+                    );
+                    invalidations.push(invalidation);
+                }
+                events.push(event);
+            }
+
+            self.generation = self.generation.saturating_add(1);
+            let capture = adapter.capture(&adapter_api::CaptureRequest::initial())?;
+
+            // Events that arrived during the capture are part of the race
+            // check, not the next observation.
+            for event in adapter.drain_events() {
+                let request = self.coordinator.on_event(&event);
+                checkpoint_required |= request.checkpoint_required;
+                let scopes = if request.full || request.scopes.is_empty() {
+                    vec![None]
+                } else {
+                    request.scopes.iter().cloned().map(Some).collect()
+                };
+                for scope in scopes {
+                    let invalidation = Invalidation {
+                        scope,
+                        at: event.at,
+                        reason: format!("{:?}", event.kind),
+                    };
+                    self.builder.note_invalidation(
+                        invalidation.scope.clone(),
+                        invalidation.at,
+                        invalidation.reason.clone(),
+                    );
+                    invalidations.push(invalidation);
+                }
+                events.push(event);
+            }
+
+            let outcome = self.builder.accept(&CaptureEnvelope {
+                generation: self.generation,
+                capture: capture.clone(),
+            })?;
+            self.coordinator.observe(&outcome.state);
+            let page = ScopeId::from("page");
+            if outcome.state.scopes().contains_key(&page) {
+                let routes = outcome
+                    .state
+                    .documents()
+                    .iter()
+                    .map(|document| (document.target(), document.frame()))
+                    .collect::<Vec<_>>();
+                self.coordinator.assign(page, routes);
+            }
+
+            if !outcome.requires_retry() {
+                return Ok(Observed {
+                    state: outcome.state.clone(),
+                    outcome,
+                    capture,
+                    events,
+                    invalidations,
+                    attempts,
+                    checkpoint_required,
+                });
+            }
+            if attempts >= self.refresh_attempts.saturating_add(1) {
+                return Err(SessionError::DirtyAfterRefresh {
+                    scopes: outcome
+                        .dirty_scopes
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect(),
+                    attempts,
+                });
+            }
+        }
+    }
+}
+
+/// Converts a wall-clock timestamp for a synthetic signal.
+///
+/// This exists so callers do not have to fabricate a `Timestamp` inline.
+#[must_use]
+pub const fn timestamp(millis: u64) -> Timestamp {
+    Timestamp::from_millis(millis)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use adapter_api::mock::MockAdapter;
+    use adapter_api::{AdapterEvent, AdapterEventKind, TargetInfo, TargetKind};
+    use state_core::capture::{DocumentCapture, DomNodeCapture, PageCapture};
+    use state_core::coverage::{Consistency, Coverage};
+    use state_core::ids::{DocumentEpoch, FrameId, TargetId};
+
+    use super::*;
+
+    fn capture() -> PageCapture {
+        PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "data:text/html,session".to_owned(),
+                title: "Session".to_owned(),
+                nodes: vec![DomNodeCapture {
+                    backend_node_id: 1,
+                    parent: None,
+                    node_type: state_core::capture::NodeType::Document,
+                    node_name: "#document".to_owned(),
+                    node_value: None,
+                    attributes: BTreeMap::default(),
+                    ax_node_id: None,
+                    layout: None,
+                    computed_style: BTreeMap::default(),
+                }],
+            }],
+            ax_nodes: Vec::new(),
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        }
+    }
+
+    fn adapter() -> MockAdapter {
+        MockAdapter::new()
+            .with_target(TargetInfo {
+                target: TargetId::new(1),
+                kind: TargetKind::Page,
+                url: "data:text/html,session".to_owned(),
+                title: "Session".to_owned(),
+            })
+            .with_capture(capture())
+    }
+
+    #[test]
+    fn an_event_during_capture_forces_a_retry() {
+        let mut adapter = adapter();
+        adapter.push_event(AdapterEvent {
+            at: Timestamp::from_millis(2),
+            target: TargetId::new(1),
+            frame: Some(FrameId::new(1)),
+            kind: AdapterEventKind::NodesUpdated,
+        });
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        let observed = session.observe(&mut adapter).expect("recovered");
+        assert_eq!(observed.attempts, 2);
+        assert!(!observed.outcome.requires_retry());
+        assert!(observed.invalidations.iter().any(|invalidation| {
+            invalidation.at == Timestamp::from_millis(2)
+                && invalidation.reason.contains("NodesUpdated")
+        }));
+    }
+
+    #[test]
+    fn queue_overflow_requires_a_checkpoint() {
+        let mut adapter = adapter();
+        adapter.push_event(AdapterEvent {
+            at: Timestamp::from_millis(1),
+            target: TargetId::new(0),
+            frame: None,
+            kind: AdapterEventKind::QueueOverflow,
+        });
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        let observed = session
+            .observe(&mut adapter)
+            .expect("capture after overflow");
+        assert!(observed.checkpoint_required);
+    }
+}

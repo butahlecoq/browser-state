@@ -46,6 +46,10 @@ fn stage1_orders_task_runs_end_to_end() {
     let agent = serde_json::to_string(&report.trace.agent_view()).expect("agent view");
     assert!(!agent.contains("data-status"));
     assert!(!agent.contains("Approved"));
+    report
+        .trace
+        .replay_captures()
+        .expect("recorded captures replay with the same epochs and invalidations");
 
     let cases = replay::cases_from_trace(
         &report.trace,

@@ -95,6 +95,7 @@ fn state(label: &str, with_second: bool, y: f64) -> state_core::state::Canonical
         scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
             .into_iter()
             .collect(),
+        evidence: BTreeMap::default(),
         issues: Vec::new(),
     };
     StateBuilder::new(ConnectionEpoch::new(1))

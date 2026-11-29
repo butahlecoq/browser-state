@@ -2,5 +2,6 @@
 
 pub mod action;
 pub mod resync;
+pub mod session;
 pub mod task;
 pub mod trace;

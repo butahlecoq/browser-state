@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use state_core::capture::PageCapture;
-use state_core::coverage::Timestamp;
+use state_core::capture::{PageCapture, ScopeEvidence};
+use state_core::coverage::{DataKind, Timestamp};
 use state_core::ids::{NodeRef, TargetId};
 
 use crate::{
@@ -161,7 +161,7 @@ impl BrowserAdapter for MockAdapter {
             .ok_or(AdapterError::TargetNotFound { target })
     }
 
-    fn capture(&mut self, _request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
+    fn capture(&mut self, request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
         self.capabilities.require(Capability::DomSnapshot)?;
         let mut capture = self.capture.clone().ok_or(AdapterError::InvalidResponse {
             operation: "capture".to_owned(),
@@ -173,6 +173,22 @@ impl BrowserAdapter for MockAdapter {
         capture.captured_to =
             Timestamp::from_millis(capture.captured_to.as_millis().saturating_add(advance));
         self.capture_calls = self.capture_calls.saturating_add(1);
+        let mut requested = vec![DataKind::Dom];
+        if request.include_accessibility {
+            requested.push(DataKind::Accessibility);
+        }
+        if request.include_layout {
+            requested.push(DataKind::Layout);
+        }
+        for (scope, coverage) in capture.scopes.clone() {
+            let mut kinds = BTreeMap::new();
+            for kind in &requested {
+                kinds.insert(*kind, coverage);
+            }
+            capture
+                .evidence
+                .insert(scope, ScopeEvidence::new(requested.iter().copied(), kinds));
+        }
         Ok(capture)
     }
 
@@ -195,7 +211,15 @@ impl BrowserAdapter for MockAdapter {
     }
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
-        self.capabilities.require(Capability::PointerInput)?;
+        let capability = match request.input {
+            crate::Input::Text(_) | crate::Input::Fill(_) | crate::Input::Key { .. } => {
+                Capability::KeyboardInput
+            }
+            crate::Input::Click { .. }
+            | crate::Input::Move { .. }
+            | crate::Input::Scroll { .. } => Capability::PointerInput,
+        };
+        self.capabilities.require(capability)?;
         if let Some(error) = self.dispatch_error.take() {
             return Err(error);
         }
@@ -243,6 +267,7 @@ mod tests {
             )]
             .into_iter()
             .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         }
     }

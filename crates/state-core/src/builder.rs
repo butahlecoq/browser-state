@@ -8,8 +8,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use thiserror::Error;
 
-use crate::capture::{AxNodeCapture, DocumentCapture, PageCapture};
-use crate::coverage::{Coverage, Freshness, ScopeId, ScopeStatus, Source, Timestamp};
+use crate::capture::{
+    AxNodeCapture, CaptureIssue, CaptureIssueKind, DocumentCapture, NodeType, PageCapture,
+};
+use crate::coverage::{Coverage, DataKind, DataStatus, Freshness, ScopeId, ScopeStatus, Timestamp};
 use crate::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, StateId, TargetId};
 use crate::state::{AxForest, AxIssue, AxNode, CanonicalState, DocumentState, DomNode};
 use crate::tree::{FlatTree, NodeIndex, TreeError};
@@ -24,7 +26,7 @@ pub struct CaptureEnvelope {
 }
 
 /// A known invalidation signal.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Invalidation {
     /// Affected scope, or `None` for every scope.
     pub scope: Option<ScopeId>,
@@ -155,6 +157,7 @@ pub struct StateBuilder {
     latest_document_epochs: BTreeMap<(TargetId, FrameId), DocumentEpoch>,
     latest_captured_to: BTreeMap<(TargetId, FrameId), Timestamp>,
     invalidations: Vec<Invalidation>,
+    known_scopes: BTreeMap<ScopeId, ScopeStatus>,
 }
 
 impl StateBuilder {
@@ -168,6 +171,7 @@ impl StateBuilder {
             latest_document_epochs: BTreeMap::new(),
             latest_captured_to: BTreeMap::new(),
             invalidations: Vec::new(),
+            known_scopes: BTreeMap::new(),
         }
     }
 
@@ -229,7 +233,9 @@ impl StateBuilder {
             .collect::<Result<Vec<_>, _>>()?;
         let ax = build_ax(&capture.ax_nodes)?;
 
-        let (scopes, dirty_scopes) = self.scope_statuses(capture);
+        let mut issues = capture.issues.clone();
+        audit_ax_links(&documents, &ax, &mut issues);
+        let (scopes, dirty_scopes) = self.scope_statuses(capture, &mut issues);
 
         let sequence =
             u32::try_from(self.next_state_id).map_err(|_| BuildError::StateIdExhausted)?;
@@ -245,8 +251,8 @@ impl StateBuilder {
             self.connection_epoch,
             documents,
             ax,
-            scopes,
-            capture.issues.clone(),
+            scopes.clone(),
+            issues,
         );
 
         self.latest_generation = Some(envelope.generation);
@@ -257,10 +263,24 @@ impl StateBuilder {
             self.latest_captured_to.insert(route, capture.captured_to);
         }
 
-        // Signals up to the end of this capture have already been accounted
-        // for. Later signals stay pending for the next capture.
-        self.invalidations
-            .retain(|invalidation| invalidation.at > capture.captured_to);
+        // Signals up to the end of this capture are accounted for only for
+        // scopes this capture actually covered. A signal for an omitted known
+        // scope stays pending until that scope is captured.
+        let covered = capture.scopes.keys().cloned().collect::<BTreeSet<_>>();
+        let all_known_covered = self
+            .known_scopes
+            .keys()
+            .all(|scope| covered.contains(scope));
+        self.invalidations.retain(|invalidation| {
+            if invalidation.at > capture.captured_to {
+                return true;
+            }
+            match &invalidation.scope {
+                Some(scope) => !covered.contains(scope),
+                None => !all_known_covered,
+            }
+        });
+        self.known_scopes = scopes;
 
         Ok(BuildOutcome {
             state,
@@ -318,50 +338,186 @@ impl StateBuilder {
     fn scope_statuses(
         &self,
         capture: &PageCapture,
+        issues: &mut Vec<CaptureIssue>,
     ) -> (BTreeMap<ScopeId, ScopeStatus>, Vec<ScopeId>) {
         let mut scopes = BTreeMap::new();
         let mut dirty_scopes = Vec::new();
         for (scope, coverage) in &capture.scopes {
-            let coverage = *coverage;
+            let status = self.current_scope_status(scope, *coverage, capture, issues);
+            if matches!(status.freshness(), Freshness::Dirty { .. }) {
+                dirty_scopes.push(scope.clone());
+            }
+            scopes.insert(scope.clone(), status);
+        }
+        for (scope, previous) in &self.known_scopes {
+            if scopes.contains_key(scope) {
+                continue;
+            }
             let dirty_at = self
                 .invalidations
                 .iter()
                 .filter(|invalidation| {
-                    invalidation.at >= capture.captured_from
-                        && invalidation
-                            .scope
-                            .as_ref()
-                            .is_none_or(|invalidated| invalidated == scope)
+                    invalidation
+                        .scope
+                        .as_ref()
+                        .is_none_or(|invalidated| invalidated == scope)
                 })
                 .map(|invalidation| invalidation.at)
                 .max();
+            if dirty_at.is_some() {
+                dirty_scopes.push(scope.clone());
+            }
+            scopes.insert(
+                scope.clone(),
+                omitted_scope_status(previous, capture, dirty_at),
+            );
+        }
+        (scopes, dirty_scopes)
+    }
 
+    fn current_scope_status(
+        &self,
+        scope: &ScopeId,
+        overall: Coverage,
+        capture: &PageCapture,
+        issues: &mut Vec<CaptureIssue>,
+    ) -> ScopeStatus {
+        let evidence = capture.evidence.get(scope);
+        let requested = match evidence {
+            Some(evidence) if !evidence.requested.is_empty() => {
+                evidence.requested.iter().copied().collect::<Vec<_>>()
+            }
+            _ => vec![DataKind::Dom],
+        };
+        let dirty_at = self
+            .invalidations
+            .iter()
+            .filter(|invalidation| {
+                invalidation.at >= capture.captured_from
+                    && invalidation
+                        .scope
+                        .as_ref()
+                        .is_none_or(|invalidated| invalidated == scope)
+            })
+            .map(|invalidation| invalidation.at)
+            .max();
+        let mut kinds = BTreeMap::new();
+        for kind in requested {
+            let mut coverage = evidence
+                .and_then(|evidence| evidence.captured.get(&kind).copied())
+                .unwrap_or(if kind == DataKind::Dom {
+                    overall
+                } else {
+                    Coverage::Unobserved
+                });
+            if coverage.is_complete() {
+                if kind == DataKind::Dom && capture.documents.is_empty() {
+                    coverage = Coverage::Unobserved;
+                    issues.push(CaptureIssue {
+                        scope: Some(scope.clone()),
+                        kind: CaptureIssueKind::UnsupportedData,
+                        reason: "complete DOM coverage was claimed with no captured document"
+                            .to_owned(),
+                    });
+                } else if kind == DataKind::Accessibility && capture.ax_nodes.is_empty() {
+                    coverage = Coverage::Unobserved;
+                    issues.push(CaptureIssue {
+                        scope: Some(scope.clone()),
+                        kind: CaptureIssueKind::UnsupportedData,
+                        reason:
+                            "complete accessibility coverage was claimed with no AX node captured"
+                                .to_owned(),
+                    });
+                } else if kind == DataKind::Layout && missing_layout(capture) {
+                    coverage = Coverage::Partial;
+                    issues.push(CaptureIssue {
+                        scope: Some(scope.clone()),
+                        kind: CaptureIssueKind::UnsupportedData,
+                        reason:
+                            "layout coverage was claimed complete but some elements have no box"
+                                .to_owned(),
+                    });
+                }
+            }
             let freshness = match coverage {
                 Coverage::Unobserved | Coverage::Unsupported => Freshness::Unknown,
                 Coverage::Partial | Coverage::CompleteInScope => match dirty_at {
-                    Some(at) => {
-                        dirty_scopes.push(scope.clone());
-                        Freshness::Dirty { checked_at: at }
-                    }
+                    Some(at) => Freshness::Dirty { checked_at: at },
                     None => Freshness::Observed {
                         checked_at: capture.captured_to,
                     },
                 },
             };
-            scopes.insert(
-                scope.clone(),
-                ScopeStatus::new(
+            kinds.insert(
+                kind,
+                DataStatus::new(
                     coverage,
                     freshness,
                     capture.consistency,
-                    Source::DomSnapshot,
+                    kind.source(),
                     capture.captured_from,
                     capture.captured_to,
                 ),
             );
         }
-        (scopes, dirty_scopes)
+        ScopeStatus::new(kinds)
     }
+}
+
+fn missing_layout(capture: &PageCapture) -> bool {
+    let mut elements = 0_usize;
+    let mut with_layout = 0_usize;
+    for document in &capture.documents {
+        for node in &document.nodes {
+            if node.node_type == NodeType::Element {
+                elements = elements.saturating_add(1);
+                if node.layout.is_some() {
+                    with_layout = with_layout.saturating_add(1);
+                }
+            }
+        }
+    }
+    elements > 0 && with_layout == 0
+}
+
+fn omitted_scope_status(
+    previous: &ScopeStatus,
+    capture: &PageCapture,
+    dirty_at: Option<Timestamp>,
+) -> ScopeStatus {
+    let freshness = match dirty_at {
+        Some(at) => Freshness::Dirty { checked_at: at },
+        None => Freshness::Unknown,
+    };
+    let mut kinds = BTreeMap::new();
+    if previous.kinds().is_empty() {
+        kinds.insert(
+            DataKind::Dom,
+            DataStatus::new(
+                Coverage::Unobserved,
+                freshness,
+                capture.consistency,
+                DataKind::Dom.source(),
+                capture.captured_from,
+                capture.captured_to,
+            ),
+        );
+    } else {
+        for (kind, status) in previous.kinds() {
+            kinds.insert(
+                *kind,
+                DataStatus::new(
+                    Coverage::Unobserved,
+                    freshness,
+                    capture.consistency,
+                    status.source,
+                    capture.captured_from,
+                    capture.captured_to,
+                ),
+            );
+        }
+    }
+    ScopeStatus::new(kinds)
 }
 
 fn build_document(capture: &DocumentCapture) -> Result<DocumentState, BuildError> {
@@ -412,6 +568,43 @@ fn build_document(capture: &DocumentCapture) -> Result<DocumentState, BuildError
         nodes,
         parents,
     ))
+}
+
+fn audit_ax_links(documents: &[DocumentState], ax: &AxForest, issues: &mut Vec<CaptureIssue>) {
+    for document in documents {
+        for node in document.nodes() {
+            let Some(ax_id) = &node.ax_node_id else {
+                continue;
+            };
+            match ax
+                .by_id_in(node.node_ref.target(), node.node_ref.frame(), ax_id)
+                .or_else(|| ax.by_id(ax_id))
+            {
+                Some(ax_node)
+                    if ax_node.backend_node_id != Some(node.node_ref.backend_node_id()) =>
+                {
+                    issues.push(CaptureIssue {
+                        scope: None,
+                        kind: CaptureIssueKind::AxDomMismatch,
+                        reason: format!(
+                            "DOM node {} links AX node {ax_id}, whose backend id is {:?}",
+                            node.node_ref.backend_node_id(),
+                            ax_node.backend_node_id
+                        ),
+                    });
+                }
+                Some(_) => {}
+                None => issues.push(CaptureIssue {
+                    scope: None,
+                    kind: CaptureIssueKind::AxDomMismatch,
+                    reason: format!(
+                        "DOM node {} links AX node {ax_id}, which is not in the captured forest",
+                        node.node_ref.backend_node_id()
+                    ),
+                }),
+            }
+        }
+    }
 }
 
 fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
@@ -510,8 +703,9 @@ mod tests {
     use super::*;
     use crate::capture::{
         AxNodeCapture, CaptureIssue, CaptureIssueKind, DomNodeCapture, NodeType, PageCapture, Rect,
+        ScopeEvidence,
     };
-    use crate::coverage::{Consistency, Coverage};
+    use crate::coverage::{Consistency, Coverage, DataKind};
     use crate::tree::Topology;
 
     fn node(
@@ -592,6 +786,7 @@ mod tests {
                 },
             ],
             scopes,
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         }
     }
@@ -681,7 +876,7 @@ mod tests {
         assert_eq!(outcome.dirty_scopes, vec![ScopeId::from("page")]);
         assert!(outcome.requires_retry());
         assert_eq!(
-            outcome.state.scopes()[&ScopeId::from("page")].freshness,
+            outcome.state.scopes()[&ScopeId::from("page")].freshness(),
             Freshness::Dirty {
                 checked_at: Timestamp::from_millis(15)
             }
@@ -703,7 +898,7 @@ mod tests {
         assert!(!outcome.requires_retry());
         assert!(
             outcome.state.scopes()[&ScopeId::from("page")]
-                .freshness
+                .freshness()
                 .is_observed()
         );
         assert_eq!(builder.invalidations(), []);
@@ -756,14 +951,213 @@ mod tests {
             .scopes()
             .get(&ScopeId::from("unobserved"))
             .expect("status");
-        assert_eq!(unobserved.coverage, Coverage::Unobserved);
-        assert_eq!(unobserved.freshness, Freshness::Unknown);
+        assert_eq!(unobserved.coverage(), Coverage::Unobserved);
+        assert_eq!(unobserved.freshness(), Freshness::Unknown);
         let unsupported = state
             .scopes()
             .get(&ScopeId::from("unsupported"))
             .expect("status");
-        assert_eq!(unsupported.coverage, Coverage::Unsupported);
-        assert_eq!(unsupported.freshness, Freshness::Unknown);
+        assert_eq!(unsupported.coverage(), Coverage::Unsupported);
+        assert_eq!(unsupported.freshness(), Freshness::Unknown);
+    }
+
+    #[test]
+    fn scope_status_is_per_data_kind() {
+        let mut envelope = envelope(1, 1);
+        let page = ScopeId::from("page");
+        envelope.capture.evidence.insert(
+            page.clone(),
+            ScopeEvidence::new(
+                [DataKind::Dom, DataKind::Accessibility, DataKind::Layout],
+                [
+                    (DataKind::Dom, Coverage::CompleteInScope),
+                    (DataKind::Accessibility, Coverage::Unsupported),
+                    (DataKind::Layout, Coverage::Partial),
+                ],
+            ),
+        );
+        let state = builder_state(&envelope);
+        let status = state.scopes().get(&page).expect("page status");
+        assert_eq!(
+            status.kind(DataKind::Dom).expect("dom").coverage,
+            Coverage::CompleteInScope
+        );
+        assert_eq!(
+            status
+                .kind(DataKind::Accessibility)
+                .expect("accessibility")
+                .coverage,
+            Coverage::Unsupported
+        );
+        assert_eq!(
+            status.kind(DataKind::Layout).expect("layout").coverage,
+            Coverage::Partial
+        );
+        assert_eq!(status.coverage(), Coverage::Unsupported);
+        assert_eq!(status.freshness(), Freshness::Unknown);
+        assert_eq!(status.captured_to(), Timestamp::from_millis(20));
+    }
+
+    #[test]
+    fn an_omitted_known_scope_stays_present_and_unknown() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        let mut first = envelope(1, 1);
+        first
+            .capture
+            .scopes
+            .insert(ScopeId::from("frame-2"), Coverage::CompleteInScope);
+        builder.accept(&first).expect("first capture");
+        let mut later = envelope(2, 1);
+        later.capture.captured_from = Timestamp::from_millis(30);
+        later.capture.captured_to = Timestamp::from_millis(40);
+        let state = builder.accept(&later).expect("later capture").state;
+        let frame = state
+            .scopes()
+            .get(&ScopeId::from("frame-2"))
+            .expect("omitted scope is explicit");
+        assert_eq!(frame.coverage(), Coverage::Unobserved);
+        assert_eq!(frame.freshness(), Freshness::Unknown);
+        assert_eq!(frame.captured_to(), Timestamp::from_millis(40));
+    }
+
+    #[test]
+    fn an_invalidation_for_an_omitted_scope_is_not_lost() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        let mut first = envelope(1, 1);
+        first
+            .capture
+            .scopes
+            .insert(ScopeId::from("frame-2"), Coverage::CompleteInScope);
+        builder.accept(&first).expect("first capture");
+        builder.note_invalidation(
+            Some(ScopeId::from("frame-2")),
+            Timestamp::from_millis(15),
+            "frame mutation",
+        );
+        let mut later = envelope(2, 1);
+        later.capture.captured_from = Timestamp::from_millis(30);
+        later.capture.captured_to = Timestamp::from_millis(40);
+        let outcome = builder.accept(&later).expect("later capture");
+        let frame = outcome
+            .state
+            .scopes()
+            .get(&ScopeId::from("frame-2"))
+            .expect("frame");
+        assert_eq!(
+            frame.freshness(),
+            Freshness::Dirty {
+                checked_at: Timestamp::from_millis(15)
+            }
+        );
+        assert!(outcome.dirty_scopes.contains(&ScopeId::from("frame-2")));
+        assert_eq!(builder.invalidations().len(), 1);
+
+        let mut recovered = envelope(3, 1);
+        recovered
+            .capture
+            .scopes
+            .insert(ScopeId::from("frame-2"), Coverage::CompleteInScope);
+        recovered.capture.captured_from = Timestamp::from_millis(50);
+        recovered.capture.captured_to = Timestamp::from_millis(60);
+        let outcome = builder.accept(&recovered).expect("recovered capture");
+        assert!(
+            outcome.state.scopes()[&ScopeId::from("frame-2")]
+                .freshness()
+                .is_observed()
+        );
+        assert_eq!(builder.invalidations(), []);
+    }
+
+    #[test]
+    fn a_global_invalidation_dirties_omitted_known_scopes() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        let mut first = envelope(1, 1);
+        first
+            .capture
+            .scopes
+            .insert(ScopeId::from("frame-2"), Coverage::CompleteInScope);
+        builder.accept(&first).expect("first capture");
+        builder.note_invalidation(None, Timestamp::from_millis(35), "queue overflow");
+        let mut later = envelope(2, 1);
+        later.capture.captured_from = Timestamp::from_millis(30);
+        later.capture.captured_to = Timestamp::from_millis(40);
+        let outcome = builder.accept(&later).expect("later capture");
+        let frame = outcome
+            .state
+            .scopes()
+            .get(&ScopeId::from("frame-2"))
+            .expect("frame");
+        assert!(matches!(frame.freshness(), Freshness::Dirty { .. }));
+        assert!(outcome.dirty_scopes.contains(&ScopeId::from("frame-2")));
+    }
+
+    #[test]
+    fn a_mismatched_ax_link_is_reported() {
+        let mut envelope = envelope(1, 1);
+        envelope.capture.ax_nodes[1].backend_node_id = Some(99);
+        let state = builder_state(&envelope);
+        assert!(
+            state
+                .issues()
+                .iter()
+                .any(|issue| issue.kind == CaptureIssueKind::AxDomMismatch)
+        );
+    }
+
+    #[test]
+    fn complete_coverage_without_a_document_is_downgraded() {
+        let mut envelope = envelope(1, 1);
+        envelope.capture.documents.clear();
+        envelope.capture.ax_nodes.clear();
+        let state = builder_state(&envelope);
+        let page = state.scopes().get(&ScopeId::from("page")).expect("page");
+        assert!(!page.coverage().is_complete());
+        assert!(
+            state
+                .issues()
+                .iter()
+                .any(|issue| issue.kind == CaptureIssueKind::UnsupportedData
+                    && issue.reason.contains("no captured document"))
+        );
+    }
+
+    #[test]
+    fn complete_layout_without_boxes_is_downgraded() {
+        let mut envelope = envelope(1, 1);
+        for node in &mut envelope.capture.documents[0].nodes {
+            if node.node_type == NodeType::Element {
+                node.layout = None;
+            }
+        }
+        envelope.capture.evidence.insert(
+            ScopeId::from("page"),
+            ScopeEvidence::new(
+                [DataKind::Dom, DataKind::Layout],
+                [
+                    (DataKind::Dom, Coverage::CompleteInScope),
+                    (DataKind::Layout, Coverage::CompleteInScope),
+                ],
+            ),
+        );
+        let state = builder_state(&envelope);
+        let page = state.scopes().get(&ScopeId::from("page")).expect("page");
+        assert_eq!(
+            page.kind(DataKind::Layout).expect("layout").coverage,
+            Coverage::Partial
+        );
+        assert!(
+            state
+                .issues()
+                .iter()
+                .any(|issue| issue.reason.contains("some elements have no box"))
+        );
+    }
+
+    fn builder_state(envelope: &CaptureEnvelope) -> CanonicalState {
+        StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(envelope)
+            .expect("state")
+            .state
     }
 
     #[test]

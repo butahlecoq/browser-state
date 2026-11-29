@@ -222,6 +222,12 @@ impl ObservationStore {
         self.sequence
     }
 
+    /// The state this view is pinned to.
+    #[must_use]
+    pub const fn state_id(&self) -> StateId {
+        self.state_id
+    }
+
     /// Delivered scopes.
     #[must_use]
     pub fn scopes(&self) -> &BTreeMap<ScopeId, DeliveredScope> {

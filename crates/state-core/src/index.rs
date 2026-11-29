@@ -626,6 +626,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         let state = StateBuilder::new(ConnectionEpoch::new(1))
@@ -694,6 +695,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         let state = StateBuilder::new(ConnectionEpoch::new(1))

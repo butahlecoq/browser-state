@@ -83,8 +83,10 @@ cost second. Unsupported optimizations are documented and not silently kept.
 
 ## Issue map
 
-[Kanban board](https://github.com/users/butahlecoq/projects/2/views/2) — all issues are
-in `Todo`; move them through `In Progress` and `Done` as work lands.
+[Kanban board](https://github.com/users/butahlecoq/projects/2/views/2) — move issues
+through `Todo`, `In Progress`, and `Done` as work lands. Stages 1–5 are landed;
+the pre-live hardening issues below close the Stage 1 review gaps before paired
+live runs.
 
 Landed in the bootstrap commit, before the issue map below: the converted
 specification, architecture and plan, CI, opaque identity/epoch/node-ref types,
@@ -129,6 +131,19 @@ remaining work.
 - [x] [#21 S5.1 Paired live-run protocol, manifest, and reset verification](https://github.com/butahlecoq/browser-state/issues/21) — `area/eval`, `type/feature`
 - [x] [#22 S5.2 H4–H7 results and default-mode decision](https://github.com/butahlecoq/browser-state/issues/22) — `area/eval`, `type/test`
 - [x] [#23 S5.3 Post-v0.1 spike: partial capture and base+delta, only if traces justify](https://github.com/butahlecoq/browser-state/issues/23) — `area/core`, `area/adapter`, `type/spike`
+
+### Pre-live hardening
+
+Milestone: **Pre-live hardening**. These close the contract gaps found by the
+Stage 1 review; they are prerequisites for a causal live series, not new
+product scope.
+
+- [x] [#24 S5.4 Scope status per data kind, omitted scopes, and preserved invalidations](https://github.com/butahlecoq/browser-state/issues/24) — `area/core`, `area/api`, `type/feature`
+- [x] [#25 S5.5 Capture coverage evidence and CompleteInScope audit](https://github.com/butahlecoq/browser-state/issues/25) — `area/core`, `area/adapter`, `type/feature`
+- [x] [#26 S5.6 Reciprocal AX-to-DOM link validation](https://github.com/butahlecoq/browser-state/issues/26) — `area/projection`, `area/core`, `type/test`
+- [x] [#27 S5.7 Complete trace evidence and replay with epochs and invalidations](https://github.com/butahlecoq/browser-state/issues/27) — `area/eval`, `area/core`, `type/feature`
+- [x] [#28 S5.8 Wire adapter events to invalidation and resync in the run path](https://github.com/butahlecoq/browser-state/issues/28) — `area/adapter`, `area/core`, `type/feature`
+- [x] [#29 S5.9 Fill replace semantics and bound Press input](https://github.com/butahlecoq/browser-state/issues/29) — `area/actions`, `area/adapter`, `type/test`
 
 ## Experiment protocol
 

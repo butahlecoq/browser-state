@@ -191,7 +191,7 @@ impl ResyncCoordinator {
         for (scope, status) in state.scopes() {
             let health = ScopeHealth::Current {
                 state_id: state.id(),
-                checked_at: status.captured_to,
+                checked_at: status.captured_to(),
             };
             self.scopes.insert(scope.clone(), health);
         }
@@ -485,6 +485,7 @@ mod tests {
             scopes: [(ScopeId::from(scope), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         StateBuilder::new(ConnectionEpoch::new(1))

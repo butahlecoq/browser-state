@@ -302,8 +302,10 @@ pub enum Input {
         /// Y in CSS pixels.
         y: f64,
     },
-    /// Type text.
+    /// Insert text at the current selection.
     Text(String),
+    /// Replace the target's current value with this text.
+    Fill(String),
     /// Press a key.
     Key {
         /// Key value.

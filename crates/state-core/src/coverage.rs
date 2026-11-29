@@ -4,6 +4,8 @@
 //! atomically". Coverage is always relative to a scope and a set of fields.
 
 use core::fmt;
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// A named observation scope, such as a document, region, or field set.
@@ -207,25 +209,52 @@ pub enum Source {
     Client,
 }
 
-/// Per-scope status attached to every published fact set.
+/// A kind of data observed for one scope.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DataKind {
+    /// The canonical DOM forest and its attributes.
+    Dom,
+    /// The accessibility forest and its links.
+    Accessibility,
+    /// Layout geometry and computed boxes.
+    Layout,
+    /// Facts derived deterministically from other kinds.
+    Derived,
+}
+
+impl DataKind {
+    /// The source that normally produces this kind.
+    #[must_use]
+    pub const fn source(self) -> Source {
+        match self {
+            Self::Dom => Source::DomSnapshot,
+            Self::Accessibility => Source::Accessibility,
+            Self::Layout => Source::Layout,
+            Self::Derived => Source::Derived,
+        }
+    }
+}
+
+/// Status of one data kind inside a scope.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub struct ScopeStatus {
-    /// Coverage of the declared field set.
+pub struct DataStatus {
+    /// Coverage of the declared fields for this kind.
     pub coverage: Coverage,
-    /// Whether the value is believed current.
+    /// Whether this kind is believed current.
     pub freshness: Freshness,
     /// The promised consistency guarantee.
     pub consistency: Consistency,
-    /// The primary observation path.
+    /// The observation path for this kind.
     pub source: Source,
-    /// Start of the capture interval.
+    /// Start of the interval that produced this kind.
     pub captured_from: Timestamp,
-    /// End of the capture interval.
+    /// End of the interval that produced this kind.
     pub captured_to: Timestamp,
 }
 
-impl ScopeStatus {
-    /// Creates a status for a capture interval.
+impl DataStatus {
+    /// Creates a status for one kind.
     #[must_use]
     pub const fn new(
         coverage: Coverage,
@@ -242,6 +271,153 @@ impl ScopeStatus {
             source,
             captured_from,
             captured_to,
+        }
+    }
+
+    /// Whether this kind was observed and is not dirty.
+    #[must_use]
+    pub const fn is_fresh(self) -> bool {
+        self.freshness.is_observed()
+    }
+}
+
+/// Per-scope status attached to every published fact set.
+///
+/// Every requested data kind has its own source, interval, coverage, and
+/// freshness. An unrequested kind is absent rather than reported as
+/// unsupported. A known scope that a capture omitted is present with
+/// `Unobserved`/`Unknown`; it never disappears from the map.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct ScopeStatus {
+    kinds: BTreeMap<DataKind, DataStatus>,
+}
+
+impl ScopeStatus {
+    /// Creates a scope from per-kind statuses.
+    #[must_use]
+    pub fn new(kinds: BTreeMap<DataKind, DataStatus>) -> Self {
+        Self { kinds }
+    }
+
+    /// Creates a scope with one DOM status. Used only where no richer evidence
+    /// exists.
+    #[must_use]
+    pub fn from_dom(status: DataStatus) -> Self {
+        Self {
+            kinds: [(DataKind::Dom, status)].into_iter().collect(),
+        }
+    }
+
+    /// Status for one kind, when that kind was requested.
+    #[must_use]
+    pub fn kind(&self, kind: DataKind) -> Option<&DataStatus> {
+        self.kinds.get(&kind)
+    }
+
+    /// All per-kind statuses.
+    #[must_use]
+    pub fn kinds(&self) -> &BTreeMap<DataKind, DataStatus> {
+        &self.kinds
+    }
+
+    /// Whether the scope has no kinds at all.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.kinds.is_empty()
+    }
+
+    /// Aggregate coverage: complete only when every requested kind is
+    /// complete; unobserved or unsupported if any kind is.
+    #[must_use]
+    pub fn coverage(&self) -> Coverage {
+        let mut result = Coverage::CompleteInScope;
+        for status in self.kinds.values() {
+            result = match (result, status.coverage) {
+                (Coverage::Unsupported, _) | (_, Coverage::Unsupported) => Coverage::Unsupported,
+                (Coverage::Unobserved, _) | (_, Coverage::Unobserved) => Coverage::Unobserved,
+                (Coverage::Partial, _) | (_, Coverage::Partial) => Coverage::Partial,
+                _ => Coverage::CompleteInScope,
+            };
+        }
+        result
+    }
+
+    /// Aggregate freshness: observed only when every requested kind is
+    /// observed and none is dirty.
+    #[must_use]
+    pub fn freshness(&self) -> Freshness {
+        let mut dirty = None;
+        let mut unknown = false;
+        for status in self.kinds.values() {
+            match status.freshness {
+                Freshness::Unknown => unknown = true,
+                Freshness::Dirty { checked_at } => {
+                    dirty = Some(dirty.map_or(checked_at, |at: Timestamp| at.max(checked_at)));
+                }
+                Freshness::Observed { .. } => {}
+            }
+        }
+        if let Some(checked_at) = dirty {
+            return Freshness::Dirty { checked_at };
+        }
+        if unknown {
+            return Freshness::Unknown;
+        }
+        let checked_at = self
+            .kinds
+            .values()
+            .filter_map(|status| status.freshness.last_checked())
+            .max()
+            .unwrap_or_else(|| Timestamp::from_millis(0));
+        Freshness::Observed { checked_at }
+    }
+
+    /// Earliest start of the captured kinds.
+    #[must_use]
+    pub fn captured_from(&self) -> Timestamp {
+        self.kinds
+            .values()
+            .map(|status| status.captured_from)
+            .min()
+            .unwrap_or_else(|| Timestamp::from_millis(0))
+    }
+
+    /// Latest end of the captured kinds.
+    #[must_use]
+    pub fn captured_to(&self) -> Timestamp {
+        self.kinds
+            .values()
+            .map(|status| status.captured_to)
+            .max()
+            .unwrap_or_else(|| Timestamp::from_millis(0))
+    }
+
+    /// Primary source for the scope: DOM when present, otherwise the first
+    /// requested kind.
+    #[must_use]
+    pub fn source(&self) -> Source {
+        self.kinds.get(&DataKind::Dom).map_or_else(
+            || {
+                self.kinds
+                    .values()
+                    .next()
+                    .map_or(Source::Derived, |status| status.source)
+            },
+            |status| status.source,
+        )
+    }
+
+    /// Consistency promise for the scope.
+    #[must_use]
+    pub fn consistency(&self) -> Consistency {
+        if self
+            .kinds
+            .values()
+            .any(|status| status.consistency == Consistency::BestEffort)
+        {
+            Consistency::BestEffort
+        } else {
+            Consistency::DriftChecked
         }
     }
 }
@@ -286,6 +462,8 @@ pub enum AxParticipation {
     Included,
     /// Present in the DOM but ignored by the accessibility tree.
     Ignored,
+    /// The link exists but its AX backend id names a different DOM node.
+    Mismatched,
     /// Not observed.
     Unobserved,
 }

@@ -6,11 +6,15 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use state_core::builder::{BuildError, CaptureEnvelope, StateBuilder};
+use state_core::builder::{BuildError, CaptureEnvelope, Invalidation, StateBuilder};
 use state_core::capture::PageCapture;
-use state_core::coverage::Timestamp;
-use state_core::ids::{ActionRef, ConnectionEpoch, StateId};
+use state_core::coverage::{ScopeId, ScopeStatus, Timestamp};
+use state_core::ids::{ActionRef, ConnectionEpoch, ObservationId, StateId};
 use thiserror::Error;
+
+fn default_schema() -> String {
+    "v0.1".to_owned()
+}
 
 /// Versions that must be pinned for a run.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -112,15 +116,59 @@ pub struct OracleEvent {
 pub struct RecordedCapture {
     /// Adapter capture generation.
     pub generation: u64,
+    /// Connection epoch of the capture.
+    pub connection_epoch: ConnectionEpoch,
     /// Captured records.
     pub capture: PageCapture,
     /// State id the builder assigned during the run.
     pub state_id: StateId,
+    /// Invalidations pending before this capture was accepted.
+    #[serde(default)]
+    pub invalidations: Vec<Invalidation>,
+    /// Scopes the builder reported dirty.
+    #[serde(default)]
+    pub dirty_scopes: Vec<ScopeId>,
+    /// Per-kind scope statuses the builder produced.
+    #[serde(default)]
+    pub scopes: BTreeMap<ScopeId, ScopeStatus>,
+}
+
+/// One materialized observation recorded for replay.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct RecordedObservation {
+    /// Delivered observation id.
+    pub observation_id: ObservationId,
+    /// Pinned state.
+    pub state_id: StateId,
+    /// Delivery sequence.
+    pub sequence: u64,
+    /// Serialized delivered records.
+    pub payload: String,
+}
+
+/// One read request and response recorded for replay.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct RecordedRead {
+    /// When it happened.
+    pub at: Timestamp,
+    /// Pinned state.
+    pub state_id: StateId,
+    /// Observation id used for the read.
+    pub observation_id: ObservationId,
+    /// Operation name.
+    pub operation: String,
+    /// Serialized request.
+    pub request: String,
+    /// Serialized response.
+    pub response: String,
 }
 
 /// The complete recorded run.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Trace {
+    /// Trace schema version.
+    #[serde(default = "default_schema")]
+    pub schema: String,
     /// Pinned versions.
     pub versions: Versions,
     /// Pinned configuration.
@@ -131,6 +179,12 @@ pub struct Trace {
     pub oracle: Vec<OracleEvent>,
     /// Captures used for replay.
     pub captures: Vec<RecordedCapture>,
+    /// Materialized observations delivered to the agent.
+    #[serde(default)]
+    pub observations: Vec<RecordedObservation>,
+    /// Reads and their responses.
+    #[serde(default)]
+    pub reads: Vec<RecordedRead>,
 }
 
 /// The part of a trace safe to place in an agent context.
@@ -154,15 +208,35 @@ impl Trace {
 
     /// Rebuilds every recorded state from its capture.
     ///
-    /// This is the deterministic-core check: the same captures and generations
-    /// must produce the same state ids.
-    pub fn replay_captures(
-        &self,
-        connection_epoch: ConnectionEpoch,
-    ) -> Result<Vec<StateId>, TraceReplayError> {
-        let mut builder = StateBuilder::new(connection_epoch);
+    /// The replay uses the recorded connection epoch and invalidation sequence.
+    /// A reconnect starts a new builder, so state ids from different epochs do
+    /// not collide. Recorded scope statuses and dirty scopes must match.
+    pub fn replay_captures(&self) -> Result<Vec<StateId>, TraceReplayError> {
+        if self.schema != "v0.1" {
+            return Err(TraceReplayError::UnsupportedSchema {
+                schema: self.schema.clone(),
+            });
+        }
+        let mut active: Option<(ConnectionEpoch, StateBuilder)> = None;
         let mut ids = Vec::with_capacity(self.captures.len());
         for recorded in &self.captures {
+            if active
+                .as_ref()
+                .is_none_or(|(epoch, _)| *epoch != recorded.connection_epoch)
+            {
+                active = Some((
+                    recorded.connection_epoch,
+                    StateBuilder::new(recorded.connection_epoch),
+                ));
+            }
+            let (_, builder) = active.as_mut().expect("builder was just set");
+            for invalidation in &recorded.invalidations {
+                builder.note_invalidation(
+                    invalidation.scope.clone(),
+                    invalidation.at,
+                    invalidation.reason.clone(),
+                );
+            }
             let outcome = builder.accept(&CaptureEnvelope {
                 generation: recorded.generation,
                 capture: recorded.capture.clone(),
@@ -171,6 +245,18 @@ impl Trace {
                 return Err(TraceReplayError::StateMismatch {
                     expected: recorded.state_id,
                     actual: outcome.state.id(),
+                });
+            }
+            if !recorded.scopes.is_empty() && outcome.state.scopes() != &recorded.scopes {
+                return Err(TraceReplayError::ScopeMismatch {
+                    state_id: recorded.state_id,
+                });
+            }
+            if outcome.dirty_scopes != recorded.dirty_scopes {
+                return Err(TraceReplayError::DirtyMismatch {
+                    state_id: recorded.state_id,
+                    expected: recorded.dirty_scopes.clone(),
+                    actual: outcome.dirty_scopes,
                 });
             }
             ids.push(outcome.state.id());
@@ -193,6 +279,28 @@ pub enum TraceReplayError {
         /// Replayed id.
         actual: StateId,
     },
+    /// Replayed scope statuses differ from the recorded ones.
+    #[error("replayed scope statuses differ for state {state_id}")]
+    ScopeMismatch {
+        /// State being replayed.
+        state_id: StateId,
+    },
+    /// The trace schema is not understood by this build.
+    #[error("unsupported trace schema {schema}")]
+    UnsupportedSchema {
+        /// Recorded schema.
+        schema: String,
+    },
+    /// Replayed dirty scopes differ from the recorded ones.
+    #[error("replayed dirty scopes differ for state {state_id}: {expected:?} vs {actual:?}")]
+    DirtyMismatch {
+        /// State being replayed.
+        state_id: StateId,
+        /// Recorded scopes.
+        expected: Vec<ScopeId>,
+        /// Replayed scopes.
+        actual: Vec<ScopeId>,
+    },
 }
 
 /// Builds a trace incrementally.
@@ -207,11 +315,14 @@ impl TraceRecorder {
     pub fn new(versions: Versions) -> Self {
         Self {
             trace: Trace {
+                schema: default_schema(),
                 versions,
                 config: BTreeMap::new(),
                 agent: Vec::new(),
                 oracle: Vec::new(),
                 captures: Vec::new(),
+                observations: Vec::new(),
+                reads: Vec::new(),
             },
         }
     }
@@ -233,11 +344,45 @@ impl TraceRecorder {
 
     /// Records a capture used during the run.
     pub fn capture(&mut self, generation: u64, capture: PageCapture, state_id: StateId) {
-        self.trace.captures.push(RecordedCapture {
+        self.capture_with(
             generation,
             capture,
             state_id,
+            Vec::new(),
+            Vec::new(),
+            BTreeMap::new(),
+        );
+    }
+
+    /// Records a capture with the invalidations and statuses that shaped it.
+    pub fn capture_with(
+        &mut self,
+        generation: u64,
+        capture: PageCapture,
+        state_id: StateId,
+        invalidations: Vec<Invalidation>,
+        dirty_scopes: Vec<ScopeId>,
+        scopes: BTreeMap<ScopeId, ScopeStatus>,
+    ) {
+        self.trace.captures.push(RecordedCapture {
+            generation,
+            connection_epoch: capture.connection_epoch,
+            capture,
+            state_id,
+            invalidations,
+            dirty_scopes,
+            scopes,
         });
+    }
+
+    /// Records a materialized observation.
+    pub fn observation(&mut self, observation: RecordedObservation) {
+        self.trace.observations.push(observation);
+    }
+
+    /// Records a read and its response.
+    pub fn read(&mut self, read: RecordedRead) {
+        self.trace.reads.push(read);
     }
 
     /// Finishes the trace.
@@ -285,6 +430,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::<CaptureIssue>::new(),
         }
     }
@@ -337,10 +483,87 @@ mod tests {
         recorder.capture(2, later, second.state.id());
         let trace = recorder.finish();
 
-        let replayed = trace
-            .replay_captures(ConnectionEpoch::new(1))
-            .expect("deterministic replay");
+        let replayed = trace.replay_captures().expect("deterministic replay");
         assert_eq!(replayed, vec![first.state.id(), second.state.id()]);
+    }
+
+    #[test]
+    fn replay_reproduces_a_dirty_capture_and_its_scope_statuses() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        builder.note_invalidation(
+            Some(ScopeId::from("page")),
+            Timestamp::from_millis(2),
+            "dom mutation during capture",
+        );
+        let outcome = builder
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture: capture(),
+            })
+            .expect("dirty capture builds");
+        assert!(outcome.requires_retry());
+        let mut recorder = TraceRecorder::new(Versions::default());
+        recorder.capture_with(
+            1,
+            capture(),
+            outcome.state.id(),
+            vec![Invalidation {
+                scope: Some(ScopeId::from("page")),
+                at: Timestamp::from_millis(2),
+                reason: "dom mutation during capture".to_owned(),
+            }],
+            outcome.dirty_scopes.clone(),
+            outcome.state.scopes().clone(),
+        );
+        let trace = recorder.finish();
+        let replayed = trace.replay_captures().expect("dirty replay matches");
+        assert_eq!(replayed, vec![outcome.state.id()]);
+    }
+
+    #[test]
+    fn replay_rejects_a_capture_from_another_epoch() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        let outcome = builder
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture: capture(),
+            })
+            .expect("capture");
+        let mut recorder = TraceRecorder::new(Versions::default());
+        recorder.capture(1, capture(), outcome.state.id());
+        let mut trace = recorder.finish();
+        trace.captures[0].capture.connection_epoch = ConnectionEpoch::new(9);
+        assert!(matches!(
+            trace.replay_captures(),
+            Err(TraceReplayError::Build(
+                BuildError::WrongConnectionEpoch { .. }
+            ))
+        ));
+    }
+
+    #[test]
+    fn observations_and_reads_round_trip_outside_the_agent_view() {
+        let mut recorder = TraceRecorder::new(Versions::default());
+        recorder.observation(RecordedObservation {
+            observation_id: ObservationId::new(2),
+            state_id: StateId::new(1),
+            sequence: 1,
+            payload: "{\"entity:1\":{}}".to_owned(),
+        });
+        recorder.read(RecordedRead {
+            at: Timestamp::from_millis(3),
+            state_id: StateId::new(1),
+            observation_id: ObservationId::new(2),
+            operation: "overview".to_owned(),
+            request: "{}".to_owned(),
+            response: "{\"records\":[]}".to_owned(),
+        });
+        let trace = recorder.finish();
+        assert_eq!(trace.observations.len(), 1);
+        assert_eq!(trace.reads.len(), 1);
+        let view = serde_json::to_string(&trace.agent_view()).expect("agent view");
+        assert!(!view.contains("entity:1"));
+        assert!(!view.contains("records"));
     }
 
     #[test]

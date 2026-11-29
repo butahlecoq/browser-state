@@ -747,7 +747,7 @@ fn input_for(
                 count: *count,
             })
         }
-        ActionKind::Fill { text } => Ok(Input::Text(text.clone())),
+        ActionKind::Fill { text } => Ok(Input::Fill(text.clone())),
         ActionKind::Press {
             key,
             code,
@@ -873,6 +873,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         let outcome = StateBuilder::new(ConnectionEpoch::new(1))

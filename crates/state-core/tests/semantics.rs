@@ -69,6 +69,7 @@ fn state(
             .iter()
             .map(|(scope, coverage)| (ScopeId::from(*scope), *coverage))
             .collect(),
+        evidence: BTreeMap::default(),
         issues: Vec::new(),
     };
     StateBuilder::new(ConnectionEpoch::new(1))

@@ -70,12 +70,25 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 
 ## Scope and freshness
 
-`ScopeStatus` carries source, capture interval, `Coverage`, `Freshness`, and
-`Consistency`. The valid combinations are per scope and per data kind:
+`ScopeStatus` carries a status per data kind (DOM, accessibility, layout,
+derived). Each kind has its own source, capture interval, `Coverage`,
+`Freshness`, and `Consistency`:
 
 - `Coverage`: `unobserved`, `partial`, `complete_in_scope`, `unsupported`.
 - `Freshness`: `observed`, `dirty`, `unknown`; the first two carry a check time.
 - `Consistency`: `best_effort`, `drift_checked`.
+
+A capture declares which kinds it requested and which it achieved. The builder
+audits the claim: a complete DOM claim needs a captured document, complete AX
+needs captured AX data, and complete layout cannot coexist with elements that
+have no box at all. A failed claim is downgraded and recorded as a capture
+issue. A complete claim without evidence is never invented.
+
+The builder remembers every known scope. A capture that omits a known scope
+publishes it as `unobserved`/`unknown` instead of dropping the entry. An
+invalidation for a scope that was not captured stays pending and keeps the
+omitted scope dirty; only invalidations accounted for by a capture are cleared.
+A global invalidation dirties every known scope that the capture did not cover.
 
 `hidden`, `offscreen`, `disabled`, AX-ignored, detached, and unobserved are
 different facts, not one boolean. Each entity records `visibility`, `viewport`,
@@ -97,8 +110,10 @@ flattening; host/slot links are kept separately when available.
 AX is a separate forest with its own parent links and AX-to-DOM links. Each AX
 node keeps its target and frame; duplicate ids in different frames do not merge,
 self-parents and cycles become explicit issues, and a DOM link is trusted only
-when the AX node's backend id matches the DOM node. AX-only nodes stay AX-only
-and never receive a fabricated DOM identity.
+when the AX node's backend id matches the DOM node. A link whose backend id
+names a different DOM node is `mismatched`, contributes no role, name, or fact,
+and is reported as an AX issue. AX-only nodes stay AX-only and never receive a
+fabricated DOM identity.
 
 Flat and BP implement the same `Topology` operations: `parent`, `children`,
 `descendants`, `subtree_range`, `ancestor`, traversal. `snapshot_index` values
@@ -146,6 +161,25 @@ checked against Flat for parent, children, subtree range, descendants, ancestor,
 root, and traversal. The semantic projection never records which backend built
 it, so a caller cannot branch on the backend through a semantic API.
 
+## Live capture session
+
+The run path does not call `capture` in isolation. A `CaptureSession` owns the
+builder and the `ResyncCoordinator`; it drains adapter events before and after
+each capture, records them as invalidations, and accepts the resulting state.
+An event that races a capture makes the affected scope dirty and triggers one
+bounded refresh. A queue overflow or disconnect marks all scopes unknown and
+returns `checkpoint_required`, so delta delivery restarts from a checkpoint.
+The session assigns captured routes to the page scope before the coordinator
+routes the next event.
+
+## Input binding
+
+`Input::Text` inserts at the current selection and is documented as such.
+`Input::Fill` focuses the validated node, selects the current value, and then
+inserts the replacement, so Fill replaces instead of appending. `Input::Key`
+focuses the descriptor's node before dispatching the key. The adapter capability
+check follows the input kind; a pointer capability is not required for text.
+
 ## Resync
 
 `ResyncCoordinator` maps adapter loss, document/node events, epochs, unknown
@@ -189,6 +223,17 @@ keeps paired deltas, median, range, and n; it makes no p95 or significance
 claim without enough data. The browser reset is the one the adapter can verify;
 the harness is responsible for clearing agent history and creating a fresh
 browser context.
+
+## Trace evidence
+
+A trace pins a schema version and records, for every capture, its generation,
+connection epoch, invalidations, dirty scopes, and per-kind scope statuses. It
+also records materialized observations and reads with their serialized request
+and response. `Trace::replay_captures` uses the recorded epoch and invalidation
+sequence, starts a fresh builder after a reconnect, and verifies state ids,
+scope statuses, and dirty scopes. The agent view contains only versions and
+agent-facing events; observations, reads, captures, and oracle data stay
+operator-side.
 
 ## Replay comparison
 

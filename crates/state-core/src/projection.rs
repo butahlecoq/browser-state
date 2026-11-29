@@ -386,9 +386,23 @@ impl Builder {
                     .as_ref()
                     .map_or(AxParticipation::Unobserved, |ax_id| {
                         match ax.by_id_in(document.target(), document.frame(), ax_id) {
+                            Some(ax_node)
+                                if ax_node.backend_node_id
+                                    != Some(node.node_ref.backend_node_id()) =>
+                            {
+                                AxParticipation::Mismatched
+                            }
                             Some(ax_node) if ax_node.ignored => AxParticipation::Ignored,
                             Some(_) => AxParticipation::Included,
-                            None => AxParticipation::Unobserved,
+                            None => match ax.by_id(ax_id) {
+                                Some(ax_node)
+                                    if ax_node.backend_node_id
+                                        != Some(node.node_ref.backend_node_id()) =>
+                                {
+                                    AxParticipation::Mismatched
+                                }
+                                _ => AxParticipation::Unobserved,
+                            },
                         }
                     });
             self.ax_participation.insert(node.node_ref, participation);
@@ -646,6 +660,7 @@ impl Builder {
                     match ax {
                         AxParticipation::Included => "included",
                         AxParticipation::Ignored => "ignored",
+                        AxParticipation::Mismatched => "mismatched",
                         AxParticipation::Unobserved => "unobserved",
                     }
                     .to_owned(),
@@ -863,13 +878,14 @@ impl Builder {
             });
         }
         for (scope, status) in state.scopes() {
-            if !matches!(status.freshness, Freshness::Observed { .. }) {
+            if !matches!(status.freshness(), Freshness::Observed { .. }) {
                 global.push(GlobalChange {
                     kind: GlobalChangeKind::UnknownScope,
                     scope: Some(scope.clone()),
                     detail: format!(
                         "coverage {:?}, freshness {:?}",
-                        status.coverage, status.freshness
+                        status.coverage(),
+                        status.freshness()
                     ),
                 });
             }
@@ -1628,6 +1644,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         StateBuilder::new(ConnectionEpoch::new(1))
@@ -1717,6 +1734,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         StateBuilder::new(ConnectionEpoch::new(1))
@@ -1947,6 +1965,7 @@ mod tests {
             ]
             .into_iter()
             .collect(),
+            evidence: BTreeMap::default(),
             issues: vec![crate::capture::CaptureIssue {
                 scope: Some(ScopeId::from("frame-2")),
                 kind: CaptureIssueKind::FrameDetached,
@@ -1969,6 +1988,67 @@ mod tests {
             change.kind == GlobalChangeKind::UnknownScope
                 && change.scope.as_ref() == Some(&ScopeId::from("frame-2"))
         }));
+    }
+
+    #[test]
+    fn a_mismatched_ax_link_contributes_no_semantics() {
+        let mut button = node(
+            2,
+            Some(0),
+            NodeType::Element,
+            "BUTTON",
+            &[("aria-label", "Save")],
+        );
+        button.ax_node_id = Some("ax-save".to_owned());
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/".to_owned(),
+                title: "Mismatch".to_owned(),
+                nodes: vec![node(1, None, NodeType::Document, "#document", &[]), button],
+            }],
+            ax_nodes: vec![AxNodeCapture {
+                target: None,
+                frame: None,
+                ax_id: "ax-save".to_owned(),
+                parent_id: None,
+                ignored: false,
+                role: Some("button".to_owned()),
+                name: Some("Wrong name".to_owned()),
+                description: None,
+                backend_node_id: Some(99),
+                properties: BTreeMap::new(),
+            }],
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        };
+        let state = StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state;
+        let projection = SemanticProjector::flat(&state);
+        let entity = projection
+            .entities
+            .iter()
+            .find(|entity| entity.facts.contains_key("ax"))
+            .expect("entity with AX fact");
+        assert_eq!(
+            entity.facts["ax"].value,
+            FactValue::Text("mismatched".to_owned())
+        );
+        assert_ne!(entity.label.as_deref(), Some("Wrong name"));
     }
 
     #[test]

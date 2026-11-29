@@ -4,11 +4,11 @@
 //! [`crate::state::CanonicalState`]. They are deliberately smaller than the CDP
 //! payloads and contain no protocol types.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::coverage::{Consistency, Coverage, ScopeId, Timestamp};
+use crate::coverage::{Consistency, Coverage, DataKind, ScopeId, Timestamp};
 use crate::ids::{ConnectionEpoch, DocumentEpoch, FrameId, TargetId};
 use crate::tree::NodeIndex;
 
@@ -145,6 +145,35 @@ pub enum CaptureIssueKind {
     AxCycle,
 }
 
+/// Evidence for the coverage a capture claims for one scope.
+///
+/// `requested` names the data kinds the caller asked for. `captured` carries
+/// the adapter's per-kind claim. The builder audits both; it never upgrades a
+/// claim and downgrades a complete claim that has no witness.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct ScopeEvidence {
+    /// Data kinds the capture request asked for.
+    #[serde(default)]
+    pub requested: BTreeSet<DataKind>,
+    /// Per-kind coverage the adapter actually achieved.
+    #[serde(default)]
+    pub captured: BTreeMap<DataKind, Coverage>,
+}
+
+impl ScopeEvidence {
+    /// Evidence with the given request and captured kinds.
+    #[must_use]
+    pub fn new(
+        requested: impl IntoIterator<Item = DataKind>,
+        captured: impl IntoIterator<Item = (DataKind, Coverage)>,
+    ) -> Self {
+        Self {
+            requested: requested.into_iter().collect(),
+            captured: captured.into_iter().collect(),
+        }
+    }
+}
+
 /// Everything one adapter capture produced.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct PageCapture {
@@ -162,6 +191,10 @@ pub struct PageCapture {
     pub ax_nodes: Vec<AxNodeCapture>,
     /// Declared coverage per scope.
     pub scopes: BTreeMap<ScopeId, Coverage>,
+    /// Per-kind request and capture evidence. A missing entry means the
+    /// capture carries only the legacy overall claim.
+    #[serde(default)]
+    pub evidence: BTreeMap<ScopeId, ScopeEvidence>,
     /// Explicit gaps.
     pub issues: Vec<CaptureIssue>,
 }

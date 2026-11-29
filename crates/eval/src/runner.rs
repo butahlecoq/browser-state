@@ -4,7 +4,7 @@
 //! executor, and an operator-only oracle. It is intentionally not an LLM agent;
 //! it proves the plumbing and makes failure categories visible.
 
-use adapter_api::{BrowserAdapter, CaptureRequest, TargetKind, WaitPredicate};
+use adapter_api::{BrowserAdapter, TargetKind, WaitPredicate};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -12,8 +12,7 @@ use state_core::api::{
     BudgetEstimate, Envelope, ReadBinding, ReadContext, ReadError, ReadPage, RecordView,
     estimate_tokens, full_view_records,
 };
-use state_core::builder::{BuildError, CaptureEnvelope, StateBuilder};
-use state_core::capture::PageCapture;
+use state_core::builder::BuildError;
 use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
 use state_core::ids::{
     ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, ObservationId, TargetId,
@@ -29,7 +28,10 @@ use state_engine::action::{
     ActionCatalog, ActionDescriptor, ActionKind, DispatchStatus, Executor, MaterialContext,
     Precondition,
 };
-use state_engine::trace::{AgentEvent, OracleEvent, Trace, TraceRecorder, Versions};
+use state_engine::session::{CaptureSession, Observed, SessionError};
+use state_engine::trace::{
+    AgentEvent, OracleEvent, RecordedObservation, RecordedRead, Trace, TraceRecorder, Versions,
+};
 use thiserror::Error;
 
 use crate::bundle::{Scenario, Step, StepAction};
@@ -220,52 +222,12 @@ pub fn run_with_config(
     recorder.config("projection", SemanticProjector::ALGORITHM);
     recorder.config("policy", "scripted-baseline".to_owned());
 
-    let mut builder = StateBuilder::new(connection_epoch);
-    let mut generation = 0_u64;
+    let mut session = CaptureSession::new(connection_epoch);
+    let mut generation;
     let mut states = 0_usize;
     let mut actions_offered = 0_usize;
     let mut actions_sent = 0_usize;
     let mut delivery = LazyMetrics::default();
-
-    let observe = |adapter: &mut dyn BrowserAdapter,
-                   builder: &mut StateBuilder,
-                   recorder: &mut TraceRecorder,
-                   generation: &mut u64,
-                   states: &mut usize|
-     -> Result<(CanonicalState, Projection), Failure> {
-        *generation += 1;
-        let capture: PageCapture = adapter
-            .capture(&CaptureRequest::initial())
-            .map_err(adapter_failure)?;
-        let outcome = builder
-            .accept(&CaptureEnvelope {
-                generation: *generation,
-                capture: capture.clone(),
-            })
-            .map_err(|error| Failure::Build {
-                detail: error.to_string(),
-            })?;
-        if outcome.requires_retry() {
-            return Err(Failure::DirtyCapture {
-                scopes: outcome
-                    .dirty_scopes
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect(),
-            });
-        }
-        *states += 1;
-        let state_id = outcome.state.id();
-        recorder.capture(*generation, capture, state_id);
-        recorder.agent_event(AgentEvent::StateTransition {
-            at: Timestamp::from_millis(*generation),
-            from: None,
-            to: state_id,
-            reason: "capture".to_owned(),
-        });
-        let projection = SemanticProjector::flat(&outcome.state);
-        Ok((outcome.state, projection))
-    };
 
     if let Err(failure) = navigate_and_wait(adapter, target, &scenario.initial_url) {
         recorder.oracle_event(OracleEvent {
@@ -283,13 +245,7 @@ pub fn run_with_config(
         ));
     }
 
-    let (mut state, mut projection) = match observe(
-        adapter,
-        &mut builder,
-        &mut recorder,
-        &mut generation,
-        &mut states,
-    ) {
+    let observed = match observe_state(adapter, &mut session, &mut recorder, &mut states) {
         Ok(observed) => observed,
         Err(failure) => {
             return Ok(failed_report(
@@ -301,17 +257,24 @@ pub fn run_with_config(
             ));
         }
     };
+    generation = session.generation();
+    let mut state = observed.state.clone();
+    let mut projection = SemanticProjector::flat(&state);
     actions_offered += projection.actions.len();
     let mut delta_store = if config.mode.uses_delta() {
         Some(initial_delta_store(&projection, generation, &mut delivery))
     } else {
         None
     };
+    if let Some(store) = &delta_store {
+        record_delta_observation(&mut recorder, store);
+    }
     let mut previous_projection = projection.clone();
 
     for (index, step) in scenario.steps.iter().enumerate() {
-        let (action_ids, step_metrics) =
-            match select_action_ids(config.mode, &projection, step, config.budget, generation) {
+        let context = read_context(&state, &projection, generation);
+        let (action_ids, step_metrics, reads) =
+            match select_action_ids(config.mode, &projection, &context, step, config.budget) {
                 Ok(selected) => selected,
                 Err(error) => {
                     return Ok(failed_report(
@@ -329,6 +292,9 @@ pub fn run_with_config(
             delivery.redundant_tokens = delivery
                 .redundant_tokens
                 .saturating_add(step_metrics.tokens);
+        }
+        for read in reads {
+            recorder.read(read);
         }
         delivery.merge(&step_metrics);
         let matches = action_ids
@@ -406,18 +372,17 @@ pub fn run_with_config(
             }
         }
 
-        match observe(
-            adapter,
-            &mut builder,
-            &mut recorder,
-            &mut generation,
-            &mut states,
-        ) {
+        match observe_state(adapter, &mut session, &mut recorder, &mut states) {
             Ok(observed) => {
-                state = observed.0;
-                projection = observed.1;
+                generation = session.generation();
+                state = observed.state.clone();
+                projection = SemanticProjector::flat(&state);
                 actions_offered += projection.actions.len();
-                if let Some(store) = delta_store.as_mut() {
+                if observed.checkpoint_required && delta_store.is_some() {
+                    delivery.resyncs = delivery.resyncs.saturating_add(1);
+                    delivery.checkpoints = delivery.checkpoints.saturating_add(1);
+                    delta_store = Some(initial_delta_store(&projection, generation, &mut delivery));
+                } else if let Some(store) = delta_store.as_mut() {
                     deliver_delta(
                         store,
                         &previous_projection,
@@ -425,6 +390,9 @@ pub fn run_with_config(
                         generation,
                         &mut delivery,
                     );
+                }
+                if let Some(store) = &delta_store {
+                    record_delta_observation(&mut recorder, store);
                 }
                 previous_projection = projection.clone();
             }
@@ -658,31 +626,43 @@ fn patch_matches(store: &ObservationStore, projection: &Projection) -> bool {
 fn select_action_ids(
     mode: ObserveMode,
     projection: &Projection,
+    context: &ReadContext,
     step: &Step,
     budget: Option<u64>,
-    generation: u64,
-) -> Result<(Vec<ActionId>, LazyMetrics), ReadError> {
+) -> Result<(Vec<ActionId>, LazyMetrics, Vec<RecordedRead>), ReadError> {
     let direct = matching_actions(projection, step)
         .into_iter()
         .map(|action| action.id)
         .collect::<Vec<_>>();
     if mode == ObserveMode::O0Full {
-        return Ok((direct, LazyMetrics::default()));
+        return Ok((direct, LazyMetrics::default(), Vec::new()));
     }
 
     let mut session = LazySession::new(
         projection.clone(),
-        read_context(projection, generation),
+        context.clone(),
         read_binding(projection),
         mode,
     );
     let overview = session.overview(budget)?;
+    let mut reads = vec![recorded_read(
+        context,
+        "overview",
+        "{}".to_owned(),
+        &overview.page,
+    )];
     let mut delivered = std::collections::BTreeSet::new();
     match mode {
         ObserveMode::O0Full => unreachable!("handled above"),
         ObserveMode::O1OverviewExpand | ObserveMode::O4DeltaLazy => {
             for region in overview.catalog {
                 let page = session.expand_region(region, budget)?;
+                reads.push(recorded_read(
+                    context,
+                    "expand_region",
+                    format!("{region:?}"),
+                    &page.page,
+                ));
                 collect_entities(&page.page, &mut delivered);
             }
         }
@@ -698,10 +678,17 @@ fn select_action_ids(
                 ],
             };
             let (result, page) = session.query(&predicate, budget, None)?;
+            reads.push(recorded_read(
+                context,
+                "query",
+                predicate.describe(),
+                &page.page,
+            ));
             delivered.extend(result.definite_matches.iter().copied());
             collect_entities(&page.page, &mut delivered);
             if result.definite_matches.is_empty() {
                 let page = session.full(budget)?;
+                reads.push(recorded_read(context, "full", "{}".to_owned(), &page.page));
                 collect_entities(&page.page, &mut delivered);
             }
         }
@@ -714,7 +701,32 @@ fn select_action_ids(
                 .is_some_and(|action| delivered.contains(&action.entity))
         })
         .collect();
-    Ok((selected, session.metrics().clone()))
+    Ok((selected, session.metrics().clone(), reads))
+}
+
+fn recorded_read(
+    context: &ReadContext,
+    operation: &str,
+    request: String,
+    page: &state_core::api::ReadPage,
+) -> RecordedRead {
+    RecordedRead {
+        at: Timestamp::from_millis(context.observation_id.get()),
+        state_id: context.state_id,
+        observation_id: page.envelope.observation_id,
+        operation: operation.to_owned(),
+        request,
+        response: serde_json::to_string(page).unwrap_or_default(),
+    }
+}
+
+fn record_delta_observation(recorder: &mut TraceRecorder, store: &ObservationStore) {
+    recorder.observation(RecordedObservation {
+        observation_id: store.observation_id(),
+        state_id: store.state_id(),
+        sequence: store.sequence(),
+        payload: serde_json::to_string(store.records()).unwrap_or_default(),
+    });
 }
 
 fn collect_entities(
@@ -730,15 +742,21 @@ fn collect_entities(
     }
 }
 
-fn read_context(projection: &Projection, generation: u64) -> ReadContext {
+fn read_context(state: &CanonicalState, projection: &Projection, generation: u64) -> ReadContext {
+    let scope = ScopeId::from("page");
+    let status = state.scopes().get(&scope);
     ReadContext {
         state_id: projection.state_id,
         observation_id: ObservationId::new(generation),
-        scope: ScopeId::from("page"),
-        coverage: Coverage::CompleteInScope,
-        freshness: Freshness::Observed {
-            checked_at: Timestamp::from_millis(generation),
-        },
+        scope,
+        coverage: status.map_or(
+            Coverage::Unobserved,
+            state_core::coverage::ScopeStatus::coverage,
+        ),
+        freshness: status.map_or(
+            Freshness::Unknown,
+            state_core::coverage::ScopeStatus::freshness,
+        ),
         projection: projection.algorithm.clone(),
     }
 }
@@ -758,10 +776,12 @@ fn navigate_and_wait(
     target: TargetId,
     url: &str,
 ) -> Result<(), Failure> {
-    adapter.navigate(target, url).map_err(adapter_failure)?;
+    adapter
+        .navigate(target, url)
+        .map_err(|error| adapter_failure(&error))?;
     let outcome = adapter
         .wait(&WaitPredicate::NavigationComplete { target })
-        .map_err(adapter_failure)?;
+        .map_err(|error| adapter_failure(&error))?;
     if outcome.satisfied {
         Ok(())
     } else {
@@ -770,7 +790,36 @@ fn navigate_and_wait(
 }
 
 #[allow(clippy::needless_pass_by_value)]
-fn adapter_failure(error: adapter_api::AdapterError) -> Failure {
+fn observe_state(
+    adapter: &mut dyn BrowserAdapter,
+    session: &mut CaptureSession,
+    recorder: &mut TraceRecorder,
+    states: &mut usize,
+) -> Result<Observed, Failure> {
+    let observed = session.observe(adapter).map_err(session_failure)?;
+    *states = states.saturating_add(1);
+    let state_id = observed.state.id();
+    recorder.capture(session.generation(), observed.capture.clone(), state_id);
+    recorder.agent_event(AgentEvent::StateTransition {
+        at: Timestamp::from_millis(session.generation()),
+        from: None,
+        to: state_id,
+        reason: "capture".to_owned(),
+    });
+    Ok(observed)
+}
+
+fn session_failure(error: SessionError) -> Failure {
+    match error {
+        SessionError::Adapter(error) => adapter_failure(&error),
+        SessionError::Build(error) => Failure::Build {
+            detail: error.to_string(),
+        },
+        SessionError::DirtyAfterRefresh { scopes, .. } => Failure::DirtyCapture { scopes },
+    }
+}
+
+fn adapter_failure(error: &adapter_api::AdapterError) -> Failure {
     Failure::Adapter {
         detail: error.to_string(),
     }
@@ -977,6 +1026,7 @@ mod tests {
             scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         }
     }
@@ -1144,6 +1194,9 @@ mod tests {
         assert!(baseline.success && delta.success);
         assert_eq!(delta.delivery.desyncs, 0);
         assert_eq!(delta.delivery.failed_patch_bases, 0);
+        assert_ne!(delta.trace.observations.len(), 0);
+        assert_ne!(delta.trace.reads.len(), 0);
+        assert!(delta.trace.replay_captures().is_ok());
         let report = crate::delta::compare(
             &[crate::delta::RunCost::from(&baseline)],
             &[crate::delta::RunCost::from(&delta)],

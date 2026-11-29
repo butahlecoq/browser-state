@@ -17,9 +17,9 @@ use adapter_api::{
 };
 use serde_json::{Value, json};
 use state_core::capture::{
-    AxNodeCapture, CaptureIssue, CaptureIssueKind, DocumentCapture, PageCapture,
+    AxNodeCapture, CaptureIssue, CaptureIssueKind, DocumentCapture, PageCapture, ScopeEvidence,
 };
-use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
+use state_core::coverage::{Consistency, Coverage, DataKind, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
 
 use crate::cdp::{CdpClient, CdpError, CdpEvent, ChromiumProcess};
@@ -1128,6 +1128,44 @@ impl CdpAdapter {
         Ok(())
     }
 
+    fn dispatch_fill(
+        &mut self,
+        session: &str,
+        backend: u64,
+        text: &str,
+    ) -> Result<(), AdapterError> {
+        self.call(
+            Some(session),
+            "DOM.focus",
+            json!({ "backendNodeId": backend }),
+        )?;
+        let resolved = self.call(
+            Some(session),
+            "DOM.resolveNode",
+            json!({ "backendNodeId": backend }),
+        )?;
+        let object_id = resolved
+            .get("object")
+            .and_then(|object| object.get("objectId"))
+            .and_then(Value::as_str)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "DOM.resolveNode".to_owned(),
+                reason: "no objectId for the fill target".to_owned(),
+            })?;
+        self.call(
+            Some(session),
+            "Runtime.callFunctionOn",
+            json!({
+                "objectId": object_id,
+                "functionDeclaration": "function() { if (typeof this.select === 'function') { this.select(); return true; } if (this.isContentEditable) { const range = document.createRange(); range.selectNodeContents(this); const selection = window.getSelection(); if (selection) { selection.removeAllRanges(); selection.addRange(range); } return true; } return false; }",
+                "returnByValue": true,
+                "silent": true,
+            }),
+        )?;
+        self.call_input(session, "Input.insertText", json!({ "text": text }))?;
+        Ok(())
+    }
+
     fn dispatch_key(
         &mut self,
         session: &str,
@@ -1258,6 +1296,55 @@ impl CdpAdapter {
         Ok(material)
     }
 }
+fn capture_evidence(
+    request: &CaptureRequest,
+    scopes: &[ScopeId],
+    coverage: Coverage,
+    documents: &[DocumentCapture],
+    ax_nodes: &[AxNodeCapture],
+) -> BTreeMap<ScopeId, ScopeEvidence> {
+    let mut requested = vec![DataKind::Dom];
+    if request.include_accessibility {
+        requested.push(DataKind::Accessibility);
+    }
+    if request.include_layout {
+        requested.push(DataKind::Layout);
+    }
+    let mut captured = BTreeMap::new();
+    captured.insert(DataKind::Dom, coverage);
+    if request.include_accessibility {
+        captured.insert(
+            DataKind::Accessibility,
+            if coverage.is_complete() && !ax_nodes.is_empty() {
+                Coverage::CompleteInScope
+            } else {
+                Coverage::Partial
+            },
+        );
+    }
+    if request.include_layout {
+        captured.insert(
+            DataKind::Layout,
+            if coverage.is_complete() {
+                Coverage::CompleteInScope
+            } else {
+                Coverage::Partial
+            },
+        );
+    }
+    let _ = documents;
+    scopes
+        .iter()
+        .cloned()
+        .map(|scope| {
+            (
+                scope,
+                ScopeEvidence::new(requested.iter().copied(), captured.clone()),
+            )
+        })
+        .collect()
+}
+
 impl BrowserAdapter for CdpAdapter {
     fn capabilities(&self) -> &Capabilities {
         &self.capabilities
@@ -1424,6 +1511,13 @@ impl BrowserAdapter for CdpAdapter {
         };
         let captured_to = self.now();
 
+        let evidence = capture_evidence(
+            request,
+            &scopes,
+            coverage,
+            &captured.documents,
+            &captured.ax_nodes,
+        );
         Ok(PageCapture {
             connection_epoch: self.connection_epoch,
             captured_from,
@@ -1432,6 +1526,7 @@ impl BrowserAdapter for CdpAdapter {
             documents: captured.documents,
             ax_nodes: captured.ax_nodes,
             scopes: scopes.into_iter().map(|scope| (scope, coverage)).collect(),
+            evidence,
             issues: captured.issues,
         })
     }
@@ -1534,7 +1629,7 @@ impl BrowserAdapter for CdpAdapter {
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
         let capability = match request.input {
-            Input::Text(_) | Input::Key { .. } => Capability::KeyboardInput,
+            Input::Text(_) | Input::Fill(_) | Input::Key { .. } => Capability::KeyboardInput,
             Input::Click { .. } | Input::Move { .. } | Input::Scroll { .. } => {
                 Capability::PointerInput
             }
@@ -1553,11 +1648,19 @@ impl BrowserAdapter for CdpAdapter {
             } => self.dispatch_click(&session, *x, *y, *button, *count)?,
             Input::Move { x, y } => self.dispatch_move(&session, *x, *y)?,
             Input::Text(text) => self.dispatch_text(&session, backend, text)?,
+            Input::Fill(text) => self.dispatch_fill(&session, backend, text)?,
             Input::Key {
                 key,
                 code,
                 modifiers,
-            } => self.dispatch_key(&session, key, code, *modifiers)?,
+            } => {
+                self.call(
+                    Some(&session),
+                    "DOM.focus",
+                    json!({ "backendNodeId": backend }),
+                )?;
+                self.dispatch_key(&session, key, code, *modifiers)?;
+            }
             Input::Scroll { delta_x, delta_y } => {
                 self.dispatch_scroll(&session, *delta_x, *delta_y)?;
             }

@@ -19,7 +19,7 @@ use state_core::ids::{ConnectionEpoch, DocumentEpoch, NodeRef, TargetId};
 const CHROMIUM: &str = "/usr/bin/chromium";
 const FIXTURE: &str = r#"data:text/html,<title>fixture</title><style>dialog{position:static;margin:0}</style><button aria-label="Confirm" style="width:160px;height:40px">OK</button><form aria-label="Profile"><label for="name">Name</label><input id="name" name="name"></form><div id="host"></div><script>document.getElementById('host').attachShadow({mode:'open'}).innerHTML='<button>Shadow</button>'</script><iframe srcdoc="<title>child</title><button>Child</button>"></iframe><dialog open><p>Dialog</p><button>Close</button></dialog>"#;
 const SECOND: &str = "data:text/html,<title>second</title><button>Next</button>";
-const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-label="Go" style="width:160px;height:40px" onclick="window.__clicked='yes';this.remove()">Go</button><input aria-label="Name" style="width:200px;height:30px"><div style="height:3000px"></div><script>window.__key=null;addEventListener('keydown',event=>window.__key=event.key)</script>"#;
+const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-label="Go" style="width:160px;height:40px" onclick="window.__clicked='yes';this.remove()">Go</button><input aria-label="Name" value="old" onkeydown="window.__input_key=event.key" style="width:200px;height:30px"><div style="height:3000px"></div><script>window.__key=null;window.__input_key=null;addEventListener('keydown',event=>window.__key=event.key)</script>"#;
 const TARGET_DEADLINE: Duration = Duration::from_secs(10);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
 
@@ -58,6 +58,7 @@ fn cdp_adapter_dispatches_input() {
     assert_click(&mut adapter, target, button_ref, point);
     assert_click_removed(&mut adapter, button_ref);
     assert_text(&mut adapter, target, input_ref);
+    assert_fill(&mut adapter, target, input_ref);
     assert_key(&mut adapter, target, input_ref);
     assert_scroll(&mut adapter, target, input_ref);
 }
@@ -137,8 +138,25 @@ fn assert_text(adapter: &mut CdpAdapter, target: TargetId, node_ref: NodeRef) {
         adapter,
         target,
         "document.querySelector('input').value",
-        Some("hello"),
+        Some("helloold"),
         "text effect",
+    );
+}
+
+fn assert_fill(adapter: &mut CdpAdapter, target: TargetId, node_ref: NodeRef) {
+    adapter
+        .dispatch(&DispatchRequest {
+            node_ref,
+            input: Input::Fill("new".to_owned()),
+            request_id: "test-fill".to_owned(),
+        })
+        .expect("fill dispatch");
+    assert_wait(
+        adapter,
+        target,
+        "document.querySelector('input').value",
+        Some("new"),
+        "fill replaces the value",
     );
 }
 
@@ -155,6 +173,13 @@ fn assert_key(adapter: &mut CdpAdapter, target: TargetId, node_ref: NodeRef) {
         })
         .expect("key dispatch");
     assert_wait(adapter, target, "window.__key", Some("Enter"), "key effect");
+    assert_wait(
+        adapter,
+        target,
+        "window.__input_key",
+        Some("Enter"),
+        "key is bound to the descriptor node",
+    );
 }
 
 fn assert_scroll(adapter: &mut CdpAdapter, target: TargetId, node_ref: NodeRef) {

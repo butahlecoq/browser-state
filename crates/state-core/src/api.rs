@@ -899,6 +899,7 @@ mod tests {
             scopes: [(ScopeId::from("orders"), Coverage::CompleteInScope)]
                 .into_iter()
                 .collect(),
+            evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
         let state = StateBuilder::new(ConnectionEpoch::new(1))
