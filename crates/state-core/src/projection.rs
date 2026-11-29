@@ -106,6 +106,8 @@ pub struct Entity {
     pub node_ref: NodeRef,
     /// Computed label.
     pub label: Option<String>,
+    /// Accessible role, derived from the captured node.
+    pub role: String,
     /// Observed facts, keyed by stable names.
     pub facts: BTreeMap<String, Fact>,
     /// Actions attached to this entity.
@@ -510,15 +512,17 @@ impl Builder {
             },
         );
         let text = text_content(document, topology, index);
-        if !text.is_empty() {
-            facts.insert(
-                "text".to_owned(),
-                Fact {
-                    value: FactValue::Text(text),
-                    provenance: Provenance::Text,
+        facts.insert(
+            "text".to_owned(),
+            Fact {
+                value: if text.is_empty() {
+                    FactValue::Unknown
+                } else {
+                    FactValue::Text(text)
                 },
-            );
-        }
+                provenance: Provenance::Text,
+            },
+        );
         for attribute in [
             "value",
             "placeholder",
@@ -696,6 +700,7 @@ impl Builder {
             region,
             node_ref: node.node_ref,
             label,
+            role: role_of(node),
             facts,
             actions: action_ids,
         };

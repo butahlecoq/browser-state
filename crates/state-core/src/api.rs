@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::coverage::{Coverage, Freshness, ScopeId};
 use crate::ids::{ObservationId, StateId};
 use crate::projection::{Entity, EntityId, Projection, RegionId};
+use crate::query::{Predicate, QueryResult, query};
 
 /// Estimated cost of the mandatory envelope, in approximate tokens.
 pub const ENVELOPE_MIN_TOKENS: u64 = 24;
@@ -440,6 +441,46 @@ pub fn read(
         records: views,
         omitted,
     })
+}
+
+/// A query result plus its budgeted page.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct QueryPage {
+    /// Structured query answer.
+    pub result: QueryResult,
+    /// Budgeted records for the definite matches.
+    pub page: ReadPage,
+}
+
+/// Runs a structured query and returns a budgeted page of matches.
+///
+/// The cursor binding includes the canonical predicate description, so a
+/// changed query cannot silently continue an old cursor.
+pub fn read_query(
+    context: &ReadContext,
+    binding: &ReadBinding,
+    projection: &Projection,
+    predicate: &Predicate,
+    budget: Option<u64>,
+    registry: &mut ReadRegistry,
+    cursor: Option<&Cursor>,
+) -> Result<QueryPage, ReadError> {
+    let result = query(
+        projection,
+        context.scope.clone(),
+        context.coverage,
+        predicate,
+    );
+    let records = result
+        .definite_matches
+        .iter()
+        .filter_map(|id| projection.entity(*id))
+        .map(|entity| entity_record(projection, entity))
+        .collect::<Vec<_>>();
+    let mut binding = binding.clone();
+    binding.query.clone_from(&result.criteria);
+    let page = read(context, &binding, &records, budget, registry, cursor)?;
+    Ok(QueryPage { result, page })
 }
 
 /// One read in a batch. All reads must share one state, but may use scopes.

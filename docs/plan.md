@@ -105,9 +105,9 @@ remaining work.
 
 ### Stage 2 — Semantics and lazy reads
 
-- [ ] [#9 S2.1 Deterministic semantic projection: regions, entities, facts, provenance](https://github.com/butahlecoq/browser-state/issues/9) — `area/projection`, `type/feature`
-- [ ] [#10 S2.2 State API envelope, budgets, and opaque cursors](https://github.com/butahlecoq/browser-state/issues/10) — `area/api`, `type/feature`
-- [ ] [#11 S2.3 Tri-state query engine with conclusive negative results](https://github.com/butahlecoq/browser-state/issues/11) — `area/core`, `area/api`, `type/feature`
+- [x] [#9 S2.1 Deterministic semantic projection: regions, entities, facts, provenance](https://github.com/butahlecoq/browser-state/issues/9) — `area/projection`, `type/feature`
+- [x] [#10 S2.2 State API envelope, budgets, and opaque cursors](https://github.com/butahlecoq/browser-state/issues/10) — `area/api`, `type/feature`
+- [x] [#11 S2.3 Tri-state query engine with conclusive negative results](https://github.com/butahlecoq/browser-state/issues/11) — `area/core`, `area/api`, `type/feature`
 - [ ] [#12 S2.4 Lazy observation O0–O2 with full fallback and read_batch](https://github.com/butahlecoq/browser-state/issues/12) — `area/api`, `area/eval`, `type/feature`
 - [ ] [#13 S2.5 Semantics correctness checks: reachability, labels, hidden vs offscreen](https://github.com/butahlecoq/browser-state/issues/13) — `area/projection`, `type/test`
 
