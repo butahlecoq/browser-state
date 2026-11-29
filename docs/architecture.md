@@ -78,10 +78,14 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 - `Consistency`: `best_effort`, `drift_checked`.
 
 `hidden`, `offscreen`, `disabled`, AX-ignored, detached, and unobserved are
-different facts, not one boolean. The projection keeps a disabled control with
-its reason and does not offer a click action for it. Canonical geometry keeps
-`layout: None` distinct from a zero-area box; a missing field is not rendered as
-"hidden".
+different facts, not one boolean. Each entity records `visibility`, `viewport`,
+`disabled`, `ax`, `attached`, and `detached` separately; a missing observation
+stays `unknown`, so an absent viewport is not reported as offscreen. The
+projection keeps a disabled control with its reason and does not offer a click
+action for it. Canonical geometry keeps `layout: None` distinct from a
+zero-area box; a missing field is not rendered as "hidden". Virtual-list counts
+carry `exact`, `lower_bound`, or `estimated` precision, and an unknown count is
+never rendered as zero.
 
 ## Topology
 

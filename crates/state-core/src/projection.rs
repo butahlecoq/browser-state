@@ -11,7 +11,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::capture::{CaptureIssueKind, NodeType};
-use crate::coverage::{Freshness, ScopeId};
+use crate::coverage::{AxParticipation, Count, Freshness, ScopeId};
 use crate::ids::{NodeRef, StateId};
 use crate::state::{CanonicalState, DocumentState, DomNode};
 use crate::tree::{BpTree, NodeIndex, Topology};
@@ -125,6 +125,8 @@ pub enum FactValue {
     Bool(bool),
     /// Integer.
     Number(i64),
+    /// A count whose precision is part of the value.
+    Count(Count),
     /// Not observed.
     Unknown,
 }
@@ -319,12 +321,12 @@ impl SemanticProjector {
             match backend {
                 TopologyBackend::Flat => {
                     let topology = document.topology();
-                    builder.add_document(document, &topology);
+                    builder.add_document(document, &topology, state.ax());
                 }
                 TopologyBackend::Bp => {
                     let topology = BpTree::from_parents(document.parents())
                         .expect("builder validated topology");
-                    builder.add_document(document, &topology);
+                    builder.add_document(document, &topology, state.ax());
                 }
             }
         }
@@ -346,6 +348,7 @@ struct Builder {
     residual: Vec<NodeRef>,
     dependencies: BTreeSet<Dependency>,
     nodes: BTreeSet<NodeRef>,
+    ax_participation: BTreeMap<NodeRef, AxParticipation>,
     next_region: u32,
     next_entity: u32,
     next_action: u32,
@@ -361,15 +364,32 @@ impl Builder {
             residual: Vec::new(),
             dependencies: BTreeSet::new(),
             nodes: BTreeSet::new(),
+            ax_participation: BTreeMap::new(),
             next_region: 0,
             next_entity: 0,
             next_action: 0,
         }
     }
 
-    fn add_document(&mut self, document: &DocumentState, topology: &dyn Topology) {
+    fn add_document(
+        &mut self,
+        document: &DocumentState,
+        topology: &dyn Topology,
+        ax: &crate::state::AxForest,
+    ) {
         for node in document.nodes() {
             self.nodes.insert(node.node_ref);
+            let participation =
+                node.ax_node_id
+                    .as_ref()
+                    .map_or(AxParticipation::Unobserved, |ax_id| {
+                        match ax.by_id_in(document.target(), document.frame(), ax_id) {
+                            Some(ax_node) if ax_node.ignored => AxParticipation::Ignored,
+                            Some(_) => AxParticipation::Included,
+                            None => AxParticipation::Unobserved,
+                        }
+                    });
+            self.ax_participation.insert(node.node_ref, participation);
         }
         for index in 0..topology.len() {
             let index = u32::try_from(index).expect("node index fits u32");
@@ -574,15 +594,77 @@ impl Builder {
                 );
             }
         }
-        if let Some(value) = node.attributes.get("disabled") {
-            facts.insert(
-                "disabled".to_owned(),
-                Fact {
-                    value: FactValue::Bool(value != "false"),
-                    provenance: Provenance::Attribute("disabled".to_owned()),
-                },
-            );
-        }
+        let disabled = disabled_reason(document, topology, index).is_some()
+            || node
+                .attributes
+                .get("disabled")
+                .is_some_and(|value| value != "false")
+            || node
+                .attributes
+                .get("aria-disabled")
+                .is_some_and(|value| value == "true");
+        let disabled_fact = if disabled {
+            FactValue::Bool(true)
+        } else if is_form_control(node) || node.attributes.contains_key("aria-disabled") {
+            FactValue::Bool(false)
+        } else {
+            FactValue::Unknown
+        };
+        facts.insert(
+            "disabled".to_owned(),
+            Fact {
+                value: disabled_fact,
+                provenance: Provenance::Attribute("disabled".to_owned()),
+            },
+        );
+        let (visibility, visibility_provenance) = visibility_fact(node);
+        facts.insert(
+            "visibility".to_owned(),
+            Fact {
+                value: visibility,
+                provenance: visibility_provenance,
+            },
+        );
+        facts.insert(
+            "viewport".to_owned(),
+            Fact {
+                value: FactValue::Unknown,
+                provenance: Provenance::Rule("viewport-not-captured".to_owned()),
+            },
+        );
+        let ax = self
+            .ax_participation
+            .get(&node.node_ref)
+            .copied()
+            .unwrap_or(AxParticipation::Unobserved);
+        facts.insert(
+            "ax".to_owned(),
+            Fact {
+                value: FactValue::Text(
+                    match ax {
+                        AxParticipation::Included => "included",
+                        AxParticipation::Ignored => "ignored",
+                        AxParticipation::Unobserved => "unobserved",
+                    }
+                    .to_owned(),
+                ),
+                provenance: Provenance::Rule("accessibility".to_owned()),
+            },
+        );
+        facts.insert(
+            "attached".to_owned(),
+            Fact {
+                value: FactValue::Bool(true),
+                provenance: Provenance::Rule("captured-tree".to_owned()),
+            },
+        );
+        facts.insert(
+            "detached".to_owned(),
+            Fact {
+                value: FactValue::Bool(false),
+                provenance: Provenance::Rule("captured-tree".to_owned()),
+            },
+        );
         if let Some(value) = node.attributes.get("checked") {
             facts.insert(
                 "checked".to_owned(),
@@ -889,6 +971,43 @@ fn is_labelable(node: &DomNode) -> bool {
     )
 }
 
+fn declared_rows(root: &DomNode) -> (FactValue, Provenance) {
+    if let Some(value) = root
+        .attributes
+        .get("aria-rowcount")
+        .and_then(|value| value.parse::<u64>().ok())
+    {
+        return (
+            FactValue::Count(Count::Exact(value)),
+            Provenance::Attribute("aria-rowcount".to_owned()),
+        );
+    }
+    if let Some(value) = root
+        .attributes
+        .get("aria-setsize")
+        .and_then(|value| value.parse::<u64>().ok())
+    {
+        return (
+            FactValue::Count(Count::LowerBound(value)),
+            Provenance::Attribute("aria-setsize".to_owned()),
+        );
+    }
+    if let Some(value) = root
+        .attributes
+        .get("data-row-count")
+        .and_then(|value| value.parse::<u64>().ok())
+    {
+        return (
+            FactValue::Count(Count::Estimated(value)),
+            Provenance::Attribute("data-row-count".to_owned()),
+        );
+    }
+    (
+        FactValue::Unknown,
+        Provenance::Rule("row-count-missing".to_owned()),
+    )
+}
+
 #[allow(clippy::too_many_lines)]
 fn region_facts(
     document: &DocumentState,
@@ -917,19 +1036,16 @@ fn region_facts(
             facts.insert(
                 "rows_captured".to_owned(),
                 Fact {
-                    value: FactValue::Number(i64::try_from(rows).unwrap_or(i64::MAX)),
+                    value: FactValue::Count(Count::Exact(u64::try_from(rows).unwrap_or(u64::MAX))),
                     provenance: Provenance::Rule("table-rows".to_owned()),
                 },
             );
-            let declared = root
-                .attributes
-                .get("aria-rowcount")
-                .and_then(|value| value.parse::<i64>().ok());
+            let (declared, declared_provenance) = declared_rows(root);
             facts.insert(
                 "rows_declared".to_owned(),
                 Fact {
-                    value: declared.map_or(FactValue::Unknown, FactValue::Number),
-                    provenance: Provenance::Attribute("aria-rowcount".to_owned()),
+                    value: declared,
+                    provenance: declared_provenance,
                 },
             );
             let pagination = descendants()
@@ -1264,6 +1380,45 @@ fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
                 "textbox" | "searchbox" | "combobox" => Some(ProjectionActionKind::Fill),
                 _ => None,
             }),
+    }
+}
+
+fn is_form_control(node: &DomNode) -> bool {
+    matches!(
+        node.node_name.to_ascii_lowercase().as_str(),
+        "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
+    )
+}
+
+fn visibility_fact(node: &DomNode) -> (FactValue, Provenance) {
+    let display = node
+        .computed_style
+        .get("display")
+        .map(|value| value.to_ascii_lowercase());
+    let visibility = node
+        .computed_style
+        .get("visibility")
+        .map(|value| value.to_ascii_lowercase());
+    let aria_hidden = node.attributes.get("aria-hidden").map(String::as_str);
+    let hidden = node.attributes.contains_key("hidden")
+        || aria_hidden == Some("true")
+        || display.as_deref() == Some("none")
+        || matches!(visibility.as_deref(), Some("hidden" | "collapse"));
+    if hidden {
+        (
+            FactValue::Text("hidden".to_owned()),
+            Provenance::Rule("visibility".to_owned()),
+        )
+    } else if display.is_some() || visibility.is_some() || aria_hidden == Some("false") {
+        (
+            FactValue::Text("visible".to_owned()),
+            Provenance::Rule("visibility".to_owned()),
+        )
+    } else {
+        (
+            FactValue::Unknown,
+            Provenance::Rule("visibility-not-captured".to_owned()),
+        )
     }
 }
 
@@ -1647,8 +1802,14 @@ mod tests {
             .iter()
             .find(|region| region.kind == RegionKind::Table)
             .expect("table region");
-        assert_eq!(table.facts["rows_captured"].value, FactValue::Number(1));
-        assert_eq!(table.facts["rows_declared"].value, FactValue::Number(500));
+        assert_eq!(
+            table.facts["rows_captured"].value,
+            FactValue::Count(Count::Exact(1))
+        );
+        assert_eq!(
+            table.facts["rows_declared"].value,
+            FactValue::Count(Count::Exact(500))
+        );
         assert!(table.facts.contains_key("pagination"));
 
         let row = projection
