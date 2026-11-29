@@ -122,7 +122,7 @@ remaining work.
 
 - [x] [#18 S4.1 Harden BP backend: multi-word rank/select, memory, equivalence](https://github.com/butahlecoq/browser-state/issues/18) — `area/succinct`, `type/feature`
 - [x] [#19 S4.2 Bitmap indexes for roles and flags with explicit unknown](https://github.com/butahlecoq/browser-state/issues/19) — `area/succinct`, `type/feature`
-- [ ] [#20 S4.3 Replay comparison: Flat, Flat+bitmap, BP+bitmap](https://github.com/butahlecoq/browser-state/issues/20) — `area/eval`, `area/succinct`, `type/test`
+- [x] [#20 S4.3 Replay comparison: Flat, Flat+bitmap, BP+bitmap](https://github.com/butahlecoq/browser-state/issues/20) — `area/eval`, `area/succinct`, `type/test`
 
 ### Stage 5 — Select useful modes
 

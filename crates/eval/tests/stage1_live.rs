@@ -10,6 +10,7 @@ use state_core::ids::ConnectionEpoch;
 use state_engine::action::Executor;
 use state_eval::bundle::Scenario;
 use state_eval::lazy::ObserveMode;
+use state_eval::replay;
 use state_eval::runner::{RunConfig, run, run_with_config};
 
 const CHROMIUM: &str = "/usr/bin/chromium";
@@ -45,6 +46,16 @@ fn stage1_orders_task_runs_end_to_end() {
     let agent = serde_json::to_string(&report.trace.agent_view()).expect("agent view");
     assert!(!agent.contains("data-status"));
     assert!(!agent.contains("Approved"));
+
+    let cases = replay::cases_from_trace(
+        &report.trace,
+        &[state_core::query::Predicate::Role {
+            value: "button".to_owned(),
+        }],
+    );
+    let comparison = replay::replay(&cases, ConnectionEpoch::new(1));
+    assert!(comparison.equivalent, "replayed backends agree");
+    assert_eq!(comparison.n, cases.len());
 }
 
 #[test]

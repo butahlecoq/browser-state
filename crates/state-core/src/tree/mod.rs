@@ -69,7 +69,7 @@ pub trait Topology {
 ///
 /// `retained_bytes` counts topology only; DOM payload, refs, and text are
 /// outside it. `build_peak_bytes` includes temporary validation storage.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct TopologyMemory {
     /// Number of nodes.
     pub nodes: usize,

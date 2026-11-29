@@ -169,6 +169,17 @@ and peak build; `QueryCost` reports the indexed mode, composite AND count,
 candidates, and scan count. An unused index is removable without a semantic
 change.
 
+## Replay comparison
+
+`replay` rebuilds recorded captures and runs the same predicates through Flat
+scan, Flat+bitmap, and BP+bitmap. Every state is checked for identical state id,
+node/ref counts, projection, and query results before any verdict. Per-state
+rows keep decode, build, projection, index, query, and serialize latency
+separately, plus CDP bytes, nodes, text, payload, topology, bitmap, and peak
+build. Backend totals stay separate; a hardware-counter claim is only made when
+counters were measured (currently `None`). H1–H3 verdicts use the measured
+basis and n, and an empty replay is insufficient data.
+
 ## Delivery comparison
 
 O3 is O2 delivery plus patches; O4 is O3 with overview/expand selection. Both

@@ -3,4 +3,5 @@
 pub mod bundle;
 pub mod delta;
 pub mod lazy;
+pub mod replay;
 pub mod runner;

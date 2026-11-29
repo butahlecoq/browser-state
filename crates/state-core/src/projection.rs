@@ -243,7 +243,7 @@ pub struct Projection {
     /// Known page-wide signals that are not tied to one expanded region.
     pub global: Vec<GlobalChange>,
     /// Layout box bits keyed by node. Geometry is derived, not identity.
-    pub layout: BTreeMap<NodeRef, [u64; 4]>,
+    pub layout: BTreeMap<String, [u64; 4]>,
 }
 
 /// A page-wide signal reported in the overview.
@@ -879,7 +879,7 @@ impl Builder {
             for node in document.nodes() {
                 if let Some(rect) = node.layout {
                     layout.insert(
-                        node.node_ref,
+                        node.node_ref.to_string(),
                         [
                             rect.x.to_bits(),
                             rect.y.to_bits(),
