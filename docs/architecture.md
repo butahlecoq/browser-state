@@ -289,7 +289,7 @@ crates/
   adapter-api/      transport-neutral adapter trait, capability report, mock
   adapter-cdp/      direct CDP adapter and blocking transport
   engine/           capture session, action executor, TaskSpec, trace recorder
-  eval/             task bundles, scripted baseline runner, reports
+  eval/             task bundles, OpenCode session harness, baseline runner, reports
 ```
 
 The adapter decision is direct CDP, recorded in
