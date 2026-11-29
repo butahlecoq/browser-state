@@ -17,6 +17,7 @@
 //! - [`builder`] — version assignment, epoch checks, and capture races.
 //! - [`identity`] — conservative node/action continuity.
 
+pub mod api;
 pub mod builder;
 pub mod capture;
 pub mod coverage;
