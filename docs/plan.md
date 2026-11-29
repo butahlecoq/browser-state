@@ -145,11 +145,11 @@ product scope.
 - [x] [#28 S5.8 Wire adapter events to invalidation and resync in the run path](https://github.com/butahlecoq/browser-state/issues/28) — `area/adapter`, `area/core`, `type/feature`
 - [x] [#29 S5.9 Fill replace semantics and bound Press input](https://github.com/butahlecoq/browser-state/issues/29) — `area/actions`, `area/adapter`, `type/test`
 - [ ] [#30 S6.1 Align O0–O4 with the spec's projection-first sequence](https://github.com/butahlecoq/browser-state/issues/30) — `area/core`, `type/feature`
-- [ ] [#31 S6.2 OpenCode session harness for live agent runs](https://github.com/butahlecoq/browser-state/issues/31) — `area/eval`, `area/api`, `type/feature`
+- [x] [#31 S6.2 OpenCode session harness for live agent runs](https://github.com/butahlecoq/browser-state/issues/31) — `area/eval`, `area/api`, `type/feature`
 - [ ] [#32 S6.3 Live task bundles for Booking.com and Trip.com](https://github.com/butahlecoq/browser-state/issues/32) — `area/eval`, `type/feature`
 - [ ] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
-- [ ] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
-- [ ] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
+- [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
+- [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 
 ## Experiment protocol
 

@@ -802,6 +802,11 @@ impl Builder {
             let Some(action_node) = document.node(action_index) else {
                 continue;
             };
+            if action_node.layout.is_none()
+                || hidden_by_self_or_ancestor(document, topology, action_index)
+            {
+                continue;
+            }
             if disabled_reason(document, topology, action_index).is_some() {
                 continue;
             }
@@ -1242,7 +1247,7 @@ fn region_name(
     node.attributes
         .get("aria-label")
         .cloned()
-        .or_else(|| aria_labelledby(document, node))
+        .or_else(|| aria_labelledby(document, topology, node))
         .or_else(|| {
             if tag != "table" {
                 return None;
@@ -1286,7 +1291,11 @@ fn node_index(document: &DocumentState, node: &DomNode) -> NodeIndex {
         .expect("node belongs to document")
 }
 
-fn aria_labelledby(document: &DocumentState, node: &DomNode) -> Option<String> {
+fn aria_labelledby(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    node: &DomNode,
+) -> Option<String> {
     let ids = node.attributes.get("aria-labelledby")?;
     let mut parts = Vec::new();
     for id in ids.split_whitespace() {
@@ -1298,9 +1307,8 @@ fn aria_labelledby(document: &DocumentState, node: &DomNode) -> Option<String> {
         }) else {
             continue;
         };
-        if let Some(text) = &found.node_value
-            && !text.trim().is_empty()
-        {
+        let text = text_content(document, topology, node_index(document, found));
+        if !text.trim().is_empty() {
             parts.push(text.trim().to_owned());
         }
     }
@@ -1351,6 +1359,24 @@ fn error_text(document: &DocumentState, topology: &dyn Topology, node: &DomNode)
         }
     }
     None
+}
+
+fn hidden_by_self_or_ancestor(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+) -> bool {
+    let mut current = Some(index);
+    while let Some(node_index) = current {
+        let Some(node) = document.node(node_index) else {
+            return false;
+        };
+        if matches!(visibility_fact(node).0, FactValue::Text(value) if value == "hidden") {
+            return true;
+        }
+        current = topology.parent(node_index);
+    }
+    false
 }
 
 fn disabled_reason(
@@ -1483,7 +1509,7 @@ fn computed_name(
             Provenance::Attribute("aria-label".to_owned()),
         ));
     }
-    if let Some(text) = aria_labelledby(document, node) {
+    if let Some(text) = aria_labelledby(document, topology, node) {
         return Some((text, Provenance::Rule("aria-labelledby".to_owned())));
     }
     if let Some(id) = node.attributes.get("id") {

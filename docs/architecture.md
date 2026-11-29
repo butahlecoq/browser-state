@@ -93,12 +93,14 @@ A global invalidation dirties every known scope that the capture did not cover.
 `hidden`, `offscreen`, `disabled`, AX-ignored, detached, and unobserved are
 different facts, not one boolean. Each entity records `visibility`, `viewport`,
 `disabled`, `ax`, `attached`, and `detached` separately; a missing observation
-stays `unknown`, so an absent viewport is not reported as offscreen. The
-projection keeps a disabled control with its reason and does not offer a click
-action for it. Canonical geometry keeps `layout: None` distinct from a
-zero-area box; a missing field is not rendered as "hidden". Virtual-list counts
-carry `exact`, `lower_bound`, or `estimated` precision, and an unknown count is
-never rendered as zero.
+stays `unknown`, so an absent viewport is not reported as offscreen. A control
+that is hidden by itself or an ancestor, or has no layout box, keeps its facts
+but gets no action. A disabled control keeps its reason and also gets no action.
+Canonical geometry keeps `layout: None` distinct from a zero-area box; a missing
+field is not rendered as "hidden". An `aria-labelledby` name is the text content
+of the referenced element, including descendants, not only a direct text-node
+value. Virtual-list counts carry `exact`, `lower_bound`, or `estimated`
+precision, and an unknown count is never rendered as zero.
 
 ## Topology
 
