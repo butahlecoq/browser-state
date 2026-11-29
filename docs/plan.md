@@ -126,7 +126,7 @@ remaining work.
 
 ### Stage 5 — Select useful modes
 
-- [ ] [#21 S5.1 Paired live-run protocol, manifest, and reset verification](https://github.com/butahlecoq/browser-state/issues/21) — `area/eval`, `type/feature`
+- [x] [#21 S5.1 Paired live-run protocol, manifest, and reset verification](https://github.com/butahlecoq/browser-state/issues/21) — `area/eval`, `type/feature`
 - [ ] [#22 S5.2 H4–H7 results and default-mode decision](https://github.com/butahlecoq/browser-state/issues/22) — `area/eval`, `type/test`
 - [ ] [#23 S5.3 Post-v0.1 spike: partial capture and base+delta, only if traces justify](https://github.com/butahlecoq/browser-state/issues/23) — `area/core`, `area/adapter`, `type/spike`
 

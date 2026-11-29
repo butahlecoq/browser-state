@@ -169,6 +169,17 @@ and peak build; `QueryCost` reports the indexed mode, composite AND count,
 candidates, and scan count. An unused index is removable without a semantic
 change.
 
+## Live comparisons
+
+A live pair pins a complete manifest, alternates A/B order, verifies the initial
+application state before each attempt, and keeps every attempt including setup,
+reset, timeouts, and failures. A pair with a failed reset, an incomplete
+manifest, or an external site change is research-only, not causal. The report
+keeps paired deltas, median, range, and n; it makes no p95 or significance
+claim without enough data. The browser reset is the one the adapter can verify;
+the harness is responsible for clearing agent history and creating a fresh
+browser context.
+
 ## Replay comparison
 
 `replay` rebuilds recorded captures and runs the same predicates through Flat
