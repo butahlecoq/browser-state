@@ -242,6 +242,8 @@ pub struct Projection {
     nodes: BTreeSet<NodeRef>,
     /// Known page-wide signals that are not tied to one expanded region.
     pub global: Vec<GlobalChange>,
+    /// Layout box bits keyed by node. Geometry is derived, not identity.
+    pub layout: BTreeMap<NodeRef, [u64; 4]>,
 }
 
 /// A page-wide signal reported in the overview.
@@ -872,6 +874,22 @@ impl Builder {
                 });
             }
         }
+        let mut layout = BTreeMap::new();
+        for document in state.documents() {
+            for node in document.nodes() {
+                if let Some(rect) = node.layout {
+                    layout.insert(
+                        node.node_ref,
+                        [
+                            rect.x.to_bits(),
+                            rect.y.to_bits(),
+                            rect.width.to_bits(),
+                            rect.height.to_bits(),
+                        ],
+                    );
+                }
+            }
+        }
         Projection {
             algorithm: SemanticProjector::ALGORITHM.to_owned(),
             state_id: self.state_id,
@@ -882,6 +900,7 @@ impl Builder {
             dependencies: self.dependencies.into_iter().collect(),
             nodes: self.nodes,
             global,
+            layout,
         }
     }
 }

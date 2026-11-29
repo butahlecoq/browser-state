@@ -81,6 +81,13 @@ pub enum StoreError {
         /// State of the supplied page.
         supplied: StateId,
     },
+    /// A patch base is not held; a checkpoint is required.
+    CheckpointRequired {
+        /// Observation the store holds.
+        held: ObservationId,
+        /// Base the patch was built from.
+        supplied: Option<ObservationId>,
+    },
 }
 
 /// A checkpoint of the whole agent view.
@@ -100,6 +107,12 @@ pub struct ObservationCheckpoint {
     pub scopes: BTreeMap<ScopeId, DeliveredScope>,
     /// Delivered records.
     pub records: BTreeMap<String, DeliveredRecord>,
+    /// Records explicitly invalidated and no longer served.
+    pub invalidated: BTreeMap<String, String>,
+    /// Regions whose contents changed without expansion.
+    pub frontier: BTreeMap<String, String>,
+    /// Signatures of applied patches keyed by produced observation.
+    pub patches: BTreeMap<u64, u64>,
 }
 
 /// What one apply did.
@@ -152,6 +165,9 @@ pub struct ObservationStore {
     next_id: u64,
     scopes: BTreeMap<ScopeId, DeliveredScope>,
     records: BTreeMap<String, DeliveredRecord>,
+    invalidated: BTreeMap<String, String>,
+    frontier: BTreeMap<String, String>,
+    pub(crate) patches: BTreeMap<u64, u64>,
     lease_until: Option<Timestamp>,
     lease: LeaseConfig,
 }
@@ -174,6 +190,9 @@ impl ObservationStore {
             next_id: 1,
             scopes: BTreeMap::new(),
             records: BTreeMap::new(),
+            invalidated: BTreeMap::new(),
+            frontier: BTreeMap::new(),
+            patches: BTreeMap::new(),
             lease_until: None,
             lease,
         }
@@ -213,6 +232,24 @@ impl ObservationStore {
     #[must_use]
     pub fn records(&self) -> &BTreeMap<String, DeliveredRecord> {
         &self.records
+    }
+
+    /// Records explicitly invalidated with their reason.
+    #[must_use]
+    pub fn invalidated(&self) -> &BTreeMap<String, String> {
+        &self.invalidated
+    }
+
+    /// Unexpanded regions known to have changed.
+    #[must_use]
+    pub fn frontier(&self) -> &BTreeMap<String, String> {
+        &self.frontier
+    }
+
+    /// The checkpoint to hand to a client whose base is not held.
+    #[must_use]
+    pub fn recovery(&self) -> ObservationCheckpoint {
+        self.checkpoint()
     }
 
     /// Starts a fresh overview. This always succeeds and resets the lease.
@@ -365,6 +402,9 @@ impl ObservationStore {
             sequence: self.sequence,
             scopes: self.scopes.clone(),
             records: self.records.clone(),
+            invalidated: self.invalidated.clone(),
+            frontier: self.frontier.clone(),
+            patches: self.patches.clone(),
         }
     }
 
@@ -381,6 +421,9 @@ impl ObservationStore {
             next_id,
             scopes: checkpoint.scopes,
             records: checkpoint.records,
+            invalidated: checkpoint.invalidated,
+            frontier: checkpoint.frontier,
+            patches: checkpoint.patches,
             lease_until: None,
             lease: LeaseConfig::default(),
         }
@@ -396,6 +439,72 @@ impl ObservationStore {
             && self.sequence == checkpoint.sequence
             && self.scopes == checkpoint.scopes
             && self.records == checkpoint.records
+            && self.invalidated == checkpoint.invalidated
+            && self.frontier == checkpoint.frontier
+            && self.patches == checkpoint.patches
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn upsert(
+        &mut self,
+        id: &str,
+        fields: BTreeMap<String, String>,
+        omitted_fields: Vec<String>,
+        fetch: Option<String>,
+        scope: &ScopeId,
+        observation: ObservationId,
+        sequence: u64,
+    ) {
+        self.invalidated.remove(id);
+        self.records.insert(
+            id.to_owned(),
+            DeliveredRecord {
+                scope: scope.clone(),
+                observation_id: observation,
+                fields,
+                omitted_fields,
+                fetch,
+                sequence,
+            },
+        );
+    }
+
+    pub(crate) fn remove(
+        &mut self,
+        id: &str,
+        reason: &str,
+        scope: &ScopeId,
+        observation: ObservationId,
+        sequence: u64,
+    ) {
+        if self.records.remove(id).is_some() {
+            self.invalidated.insert(id.to_owned(), reason.to_owned());
+        }
+        let _ = (scope, observation, sequence);
+    }
+
+    pub(crate) fn invalidate(
+        &mut self,
+        id: &str,
+        reason: &str,
+        scope: &ScopeId,
+        observation: ObservationId,
+        sequence: u64,
+    ) {
+        self.records.remove(id);
+        self.invalidated.insert(id.to_owned(), reason.to_owned());
+        let _ = (scope, observation, sequence);
+    }
+
+    pub(crate) fn note_frontier(&mut self, id: &str, detail: &str) {
+        self.frontier.insert(id.to_owned(), detail.to_owned());
+    }
+
+    pub(crate) fn commit(&mut self, state: StateId, observation: ObservationId, sequence: u64) {
+        self.state_id = state;
+        self.observation = observation;
+        self.sequence = sequence;
+        self.next_id = self.next_id.max(observation.get().saturating_add(1));
     }
 
     fn allocate(&mut self) -> ObservationId {

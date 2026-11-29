@@ -25,6 +25,7 @@ pub mod identity;
 pub mod ids;
 pub mod logic;
 pub mod observation;
+pub mod patch;
 pub mod projection;
 pub mod query;
 pub mod state;

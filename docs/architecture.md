@@ -117,6 +117,23 @@ order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `STALE_TARGET`, `BINDING_CHANGED`, `PRECONDITION_CHANGED`, `NOT_ACTIONABLE`,
 `AMBIGUOUS_TARGET`.
 
+## Delivery and patches
+
+An `ObservationStore` is per agent session and page. It records delivered
+scopes, fields, state/observation versions, and a delivery sequence; two agents
+never share one view. Applying an observation rejects a sequence gap, a base
+the store does not hold, a competing update on one observation id, and a stale
+state. Replaying the same observation or patch is idempotent. A read lease
+expires into a required fresh overview.
+
+A `Patch` is based on `from_observation`, not only `state_id`. `upsert`,
+`remove`, `invalidate`, and `frontier_changed` update exactly the held view.
+Removing a node removes its actions and dependent records, or invalidates them
+explicitly; an unexpanded region reports only that it changed. Semantic and
+layout changes are separate flags, and subtree hashing is never identity.
+Checkpoint-versus-patch is chosen by serialized cost from configuration; a lost
+base always returns a checkpoint path.
+
 ## Workspace layout
 
 ```text
