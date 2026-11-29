@@ -1,0 +1,519 @@
+//! One browser session behind the MCP bridge.
+//!
+//! The session owns the adapter, the capture path, and the executor. Tools can
+//! only read the projected state and act through an opaque action id. No tool
+//! exposes a selector, a raw CDP method, or an unvalidated node.
+
+use adapter_api::{BrowserAdapter, TargetKind, WaitPredicate};
+use adapter_cdp::CdpAdapter;
+use serde::Serialize;
+use serde_json::{Map, Value};
+use state_core::ids::{
+    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, TargetId,
+};
+use state_core::projection::{
+    ActionId, EntityId, FactValue, ProjectedAction, Projection, ProjectionActionKind, RegionKind,
+    SemanticProjector,
+};
+use state_core::state::CanonicalState;
+use state_engine::action::{
+    ActionCatalog, ActionDescriptor, ActionError, ActionKind, DispatchStatus, EffectStatus,
+    Executor, MaterialContext, Precondition,
+};
+use state_engine::session::CaptureSession;
+use thiserror::Error;
+
+/// The bridge could not complete a tool call.
+#[derive(Debug, Error)]
+pub enum SessionError {
+    /// The adapter failed.
+    #[error(transparent)]
+    Adapter(#[from] adapter_api::AdapterError),
+    /// Chromium could not be launched.
+    #[error("could not launch Chromium: {0}")]
+    Launch(String),
+    /// The capture path rejected the state.
+    #[error(transparent)]
+    Capture(#[from] state_engine::session::SessionError),
+    /// The browser has no page target.
+    #[error("the browser has no page target")]
+    NoPageTarget,
+    /// Navigation did not reach a complete document.
+    #[error("navigation did not complete")]
+    NavigationTimeout,
+    /// No state has been observed yet.
+    #[error("no state is available; call state_navigate or state_snapshot first")]
+    NoState,
+    /// The caller used an action id from another state.
+    #[error("state {0} is not the current state")]
+    UnknownState(u64),
+    /// The action id is not in the current projection.
+    #[error("action {0} is not in the current state")]
+    UnknownAction(u32),
+    /// The entity id is not in the current projection.
+    #[error("entity {0} is not in the current state")]
+    UnknownEntity(u32),
+    /// The action kind needs an argument.
+    #[error("action {action_id} of kind {kind} needs {argument}")]
+    MissingArgument {
+        /// Action id.
+        action_id: u32,
+        /// Kind name.
+        kind: &'static str,
+        /// Argument name.
+        argument: &'static str,
+    },
+    /// The executor rejected the action before dispatch.
+    #[error(transparent)]
+    Action(#[from] ActionError),
+}
+
+/// A compact region in a snapshot.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct RegionView {
+    /// Projection-local id.
+    pub id: u32,
+    /// Region kind.
+    pub kind: String,
+    /// Region name, when known.
+    pub name: Option<String>,
+    /// Entities in business order.
+    pub entities: Vec<u32>,
+}
+
+/// A compact action in a snapshot or entity view.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ActionView {
+    /// Projection-local id.
+    pub id: u32,
+    /// Owning entity.
+    pub entity: u32,
+    /// Action kind.
+    pub kind: String,
+    /// Accessible role.
+    pub role: String,
+    /// Accessible name.
+    pub name: String,
+}
+
+/// A compact entity in a snapshot.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct EntitySummary {
+    /// Projection-local id.
+    pub id: u32,
+    /// Owning region.
+    pub region: u32,
+    /// Accessible role.
+    pub role: String,
+    /// Computed label.
+    pub label: Option<String>,
+    /// Actions available on this entity.
+    pub actions: Vec<u32>,
+}
+
+/// The state visible to a tool caller.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct SnapshotView {
+    /// Opaque state id. Actions from another state are rejected.
+    pub state_id: u64,
+    /// Current page URL.
+    pub url: String,
+    /// Current page title.
+    pub title: String,
+    /// Regions in document order.
+    pub regions: Vec<RegionView>,
+    /// Entities in business order.
+    pub entities: Vec<EntitySummary>,
+    /// Actions in entity order.
+    pub actions: Vec<ActionView>,
+    /// Known page-wide signals.
+    pub global: Vec<String>,
+    /// Explicit capture gaps, when any.
+    pub issues: Vec<String>,
+}
+
+/// One entity with its facts and actions.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct EntityView {
+    /// Opaque state id.
+    pub state_id: u64,
+    /// Projection-local id.
+    pub id: u32,
+    /// Owning region.
+    pub region: u32,
+    /// Accessible role.
+    pub role: String,
+    /// Computed label.
+    pub label: Option<String>,
+    /// Observed facts. Unknown stays explicitly unknown.
+    pub facts: Map<String, Value>,
+    /// Actions available on this entity.
+    pub actions: Vec<ActionView>,
+}
+
+/// The result of one validated action.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ActResult {
+    /// Action that was attempted.
+    pub action_id: u32,
+    /// State the action was validated against.
+    pub state_id: u64,
+    /// Dispatch axis.
+    pub dispatch: String,
+    /// Effect axis.
+    pub effect: String,
+    /// Extra detail, such as a lost response.
+    pub detail: Option<String>,
+    /// State after the action, when capture succeeded.
+    pub next: Option<SnapshotView>,
+    /// Capture failure after a dispatched action. The action may have happened.
+    pub capture_error: Option<String>,
+}
+
+/// Arguments for one action.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ActRequest {
+    /// State the caller observed.
+    pub state_id: u64,
+    /// Action id from that state.
+    pub action_id: u32,
+    /// Text for fill and select actions.
+    pub value: Option<String>,
+    /// Key for press actions.
+    pub key: Option<String>,
+    /// Physical code for press actions.
+    pub code: Option<String>,
+}
+
+/// Owns the browser, the capture session, and the executor for one bridge.
+pub struct BrowserSession {
+    adapter: Box<dyn BrowserAdapter>,
+    capture: CaptureSession,
+    executor: Executor,
+    target: Option<TargetId>,
+    state: Option<CanonicalState>,
+    projection: Option<Projection>,
+}
+
+impl BrowserSession {
+    /// Wraps an adapter. Used by tests and by callers with a shared transport.
+    #[must_use]
+    pub fn new(adapter: Box<dyn BrowserAdapter>, connection_epoch: ConnectionEpoch) -> Self {
+        Self {
+            adapter,
+            capture: CaptureSession::new(connection_epoch),
+            executor: Executor::new(),
+            target: None,
+            state: None,
+            projection: None,
+        }
+    }
+
+    /// Launches headless Chromium and connects the bridge to it.
+    pub fn launch() -> Result<Self, SessionError> {
+        let adapter =
+            CdpAdapter::launch().map_err(|error| SessionError::Launch(error.to_string()))?;
+        Ok(Self::new(Box::new(adapter), ConnectionEpoch::new(1)))
+    }
+
+    /// Navigates to a URL, waits for the document, and captures the new state.
+    pub fn navigate(&mut self, url: &str) -> Result<SnapshotView, SessionError> {
+        let target = self.page_target()?;
+        self.adapter.navigate(target, url)?;
+        let outcome = self
+            .adapter
+            .wait(&WaitPredicate::NavigationComplete { target })?;
+        if !outcome.satisfied {
+            return Err(SessionError::NavigationTimeout);
+        }
+        self.target = Some(target);
+        self.observe()
+    }
+
+    /// Captures the current page without navigating.
+    pub fn snapshot(&mut self) -> Result<SnapshotView, SessionError> {
+        self.page_target()?;
+        self.observe()
+    }
+
+    /// Reads one entity from the stored projection. It never touches the browser.
+    pub fn read(&self, entity_id: u32) -> Result<EntityView, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let entity = projection
+            .entity(EntityId::new(entity_id))
+            .ok_or(SessionError::UnknownEntity(entity_id))?;
+        let facts = entity
+            .facts
+            .iter()
+            .map(|(name, fact)| (name.clone(), fact_json(&fact.value)))
+            .collect();
+        Ok(EntityView {
+            state_id: projection.state_id.get(),
+            id: entity.id.get(),
+            region: entity.region.get(),
+            role: entity.role.clone(),
+            label: entity.label.clone(),
+            facts,
+            actions: actions_for(projection, entity.id),
+        })
+    }
+
+    /// Validates and executes one action, then captures the resulting state.
+    pub fn act(&mut self, request: &ActRequest) -> Result<ActResult, SessionError> {
+        let (descriptor, catalog) = {
+            let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+            if projection.state_id.get() != request.state_id {
+                return Err(SessionError::UnknownState(request.state_id));
+            }
+            let action = projection
+                .action(ActionId::new(request.action_id))
+                .ok_or(SessionError::UnknownAction(request.action_id))?;
+            (
+                descriptor_for(action, request)?,
+                ActionCatalog::from_projection(projection),
+            )
+        };
+
+        // A retry of the same action against the same state reaches the
+        // executor journal, not the browser. After a lost response the state
+        // is still pinned to `request.state_id`, so the retry is idempotent.
+        let request_id = format!("tool:{}:{}", request.state_id, request.action_id);
+        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
+        let outcome = self.executor.execute(
+            &mut *self.adapter,
+            state,
+            &catalog,
+            &descriptor,
+            &request_id,
+        )?;
+
+        if let Some(target) = self.target {
+            // A non-navigating action returns at once because the document is
+            // already complete. A navigation gets a bounded wait.
+            let _ = self
+                .adapter
+                .wait(&WaitPredicate::NavigationComplete { target });
+        }
+
+        let (next, capture_error) = match self.observe() {
+            Ok(snapshot) => (Some(snapshot), None),
+            Err(error) => (None, Some(error.to_string())),
+        };
+
+        Ok(ActResult {
+            action_id: request.action_id,
+            state_id: request.state_id,
+            dispatch: dispatch_name(outcome.dispatch),
+            effect: effect_name(outcome.effect),
+            detail: outcome.detail,
+            next,
+            capture_error,
+        })
+    }
+
+    fn observe(&mut self) -> Result<SnapshotView, SessionError> {
+        let observed = self.capture.observe(&mut *self.adapter)?;
+        let projection = SemanticProjector::flat(&observed.state);
+        let snapshot = snapshot_view(&observed.state, &projection);
+        self.state = Some(observed.state);
+        self.projection = Some(projection);
+        Ok(snapshot)
+    }
+
+    fn page_target(&mut self) -> Result<TargetId, SessionError> {
+        if let Some(target) = self.target {
+            return Ok(target);
+        }
+        let target = self
+            .adapter
+            .targets()?
+            .into_iter()
+            .find(|target| target.kind == TargetKind::Page)
+            .map(|target| target.target)
+            .ok_or(SessionError::NoPageTarget)?;
+        self.target = Some(target);
+        Ok(target)
+    }
+}
+
+fn snapshot_view(state: &CanonicalState, projection: &Projection) -> SnapshotView {
+    let (url, title) = state.documents().first().map_or_else(
+        || (String::new(), String::new()),
+        |document| (document.url().to_owned(), document.title().to_owned()),
+    );
+    SnapshotView {
+        state_id: projection.state_id.get(),
+        url,
+        title,
+        regions: projection
+            .regions
+            .iter()
+            .map(|region| RegionView {
+                id: region.id.get(),
+                kind: region_kind(region.kind),
+                name: region.name.clone(),
+                entities: region.entities.iter().map(|id| id.get()).collect(),
+            })
+            .collect(),
+        entities: projection
+            .entities
+            .iter()
+            .map(|entity| EntitySummary {
+                id: entity.id.get(),
+                region: entity.region.get(),
+                role: entity.role.clone(),
+                label: entity.label.clone(),
+                actions: entity.actions.iter().map(|id| id.get()).collect(),
+            })
+            .collect(),
+        actions: projection.actions.iter().map(action_view).collect(),
+        global: projection
+            .global
+            .iter()
+            .map(|change| format!("{:?}: {}", change.kind, change.detail))
+            .collect(),
+        issues: state
+            .issues()
+            .iter()
+            .map(|issue| format!("{:?}: {}", issue.kind, issue.reason))
+            .collect(),
+    }
+}
+
+fn actions_for(projection: &Projection, entity: EntityId) -> Vec<ActionView> {
+    projection
+        .actions
+        .iter()
+        .filter(|action| action.entity == entity)
+        .map(action_view)
+        .collect()
+}
+
+fn action_view(action: &ProjectedAction) -> ActionView {
+    ActionView {
+        id: action.id.get(),
+        entity: action.entity.get(),
+        kind: action_kind(action.kind),
+        role: action.role.clone(),
+        name: action.name.clone(),
+    }
+}
+
+fn descriptor_for(
+    action: &ProjectedAction,
+    request: &ActRequest,
+) -> Result<ActionDescriptor, SessionError> {
+    let (kind, preconditions) = match action.kind {
+        ProjectionActionKind::Click => (
+            ActionKind::Click { count: 1 },
+            vec![Precondition::NodeExists, Precondition::HasLayout],
+        ),
+        ProjectionActionKind::Fill => (
+            ActionKind::Fill {
+                text: required(request.value.clone(), action.id.get(), "fill", "value")?,
+            },
+            vec![Precondition::NodeExists],
+        ),
+        ProjectionActionKind::Select => (
+            ActionKind::Select {
+                value: required(request.value.clone(), action.id.get(), "select", "value")?,
+            },
+            vec![Precondition::NodeExists],
+        ),
+        ProjectionActionKind::Press => {
+            let key = request
+                .key
+                .clone()
+                .or_else(|| request.value.clone())
+                .ok_or(SessionError::MissingArgument {
+                    action_id: action.id.get(),
+                    kind: "press",
+                    argument: "key",
+                })?;
+            (
+                ActionKind::Press {
+                    code: request.code.clone().unwrap_or_else(|| key.clone()),
+                    key,
+                    modifiers: 0,
+                },
+                vec![Precondition::NodeExists],
+            )
+        }
+    };
+
+    Ok(ActionDescriptor {
+        action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
+        action_revision: ActionRevision::new(u64::from(action.id.get())),
+        node_ref: action.node_ref,
+        entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
+        binding_revision: BindingRevision::new(u64::from(action.entity.get())),
+        kind,
+        material: MaterialContext {
+            role: Some(action.role.clone()),
+            name: Some(action.name.clone()),
+            ..MaterialContext::default()
+        },
+        preconditions,
+        postcondition: None,
+    })
+}
+
+fn required(
+    value: Option<String>,
+    action_id: u32,
+    kind: &'static str,
+    argument: &'static str,
+) -> Result<String, SessionError> {
+    value.ok_or(SessionError::MissingArgument {
+        action_id,
+        kind,
+        argument,
+    })
+}
+
+fn fact_json(value: &FactValue) -> Value {
+    serde_json::to_value(value).unwrap_or(Value::Null)
+}
+
+fn action_kind(kind: ProjectionActionKind) -> String {
+    match kind {
+        ProjectionActionKind::Click => "click",
+        ProjectionActionKind::Fill => "fill",
+        ProjectionActionKind::Select => "select",
+        ProjectionActionKind::Press => "press",
+    }
+    .to_owned()
+}
+
+fn region_kind(kind: RegionKind) -> String {
+    match kind {
+        RegionKind::Dialog => "dialog",
+        RegionKind::Form => "form",
+        RegionKind::Landmark => "landmark",
+        RegionKind::Table => "table",
+        RegionKind::List => "list",
+        RegionKind::Group => "group",
+        RegionKind::Residual => "residual",
+    }
+    .to_owned()
+}
+
+fn dispatch_name(status: DispatchStatus) -> String {
+    match status {
+        DispatchStatus::NotSent => "not_sent",
+        DispatchStatus::Sent => "sent",
+        DispatchStatus::Acknowledged => "acknowledged",
+        DispatchStatus::Unknown => "unknown",
+    }
+    .to_owned()
+}
+
+fn effect_name(status: EffectStatus) -> String {
+    match status {
+        EffectStatus::Satisfied => "satisfied",
+        EffectStatus::Unsatisfied => "unsatisfied",
+        EffectStatus::Timeout => "timeout",
+        EffectStatus::Inconclusive => "inconclusive",
+    }
+    .to_owned()
+}

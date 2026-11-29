@@ -1,0 +1,273 @@
+//! A minimal MCP server over stdio.
+//!
+//! The server implements `initialize`, `ping`, `tools/list`, and `tools/call`.
+//! Protocol messages go to stdout; diagnostics go to stderr. The tool surface
+//! names only canonical state operations, never a site or a selector.
+
+use std::io::{BufRead, Write};
+
+use serde_json::{Value, json};
+use thiserror::Error;
+
+use crate::session::{ActRequest, BrowserSession, SessionError};
+
+/// The stdio server could not start or read its input.
+#[derive(Debug, Error)]
+pub enum ServerError {
+    /// The browser session could not start.
+    #[error(transparent)]
+    Session(#[from] SessionError),
+    /// Standard input or output failed.
+    #[error("stdio failure: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+/// Owns one browser session and answers MCP requests.
+pub struct ToolServer {
+    session: BrowserSession,
+}
+
+impl ToolServer {
+    /// Wraps an existing session.
+    #[must_use]
+    pub const fn new(session: BrowserSession) -> Self {
+        Self { session }
+    }
+
+    /// Launches headless Chromium and wraps it.
+    pub fn launch() -> Result<Self, SessionError> {
+        Ok(Self::new(BrowserSession::launch()?))
+    }
+
+    /// Runs the newline-delimited JSON loop until standard input closes.
+    pub fn run_stdio(&mut self) -> Result<(), ServerError> {
+        let stdin = std::io::stdin();
+        let stdout = std::io::stdout();
+        self.serve(stdin.lock(), stdout.lock())
+    }
+
+    /// Serves one input stream. Used by the stdio loop and by tests.
+    pub fn serve<R: BufRead, W: Write>(
+        &mut self,
+        input: R,
+        mut output: W,
+    ) -> Result<(), ServerError> {
+        for line in input.lines() {
+            let line = line?;
+            if line.trim().is_empty() {
+                continue;
+            }
+            let response = match serde_json::from_str::<Value>(&line) {
+                Ok(request) => self.handle(&request),
+                Err(error) => Some(json!({
+                    "jsonrpc": "2.0",
+                    "id": Value::Null,
+                    "error": { "code": -32700, "message": error.to_string() },
+                })),
+            };
+            if let Some(response) = response {
+                writeln!(output, "{response}")?;
+                output.flush()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Handles one JSON-RPC request. Notifications produce no response.
+    pub fn handle(&mut self, request: &Value) -> Option<Value> {
+        let id = request.get("id").cloned();
+        let method = request.get("method").and_then(Value::as_str);
+        let Some(method) = method else {
+            return id.map(|id| error(&id, -32600, "invalid request"));
+        };
+        let result = match method {
+            "initialize" => Some(initialize(request)),
+            "ping" => Some(json!({})),
+            "tools/list" => Some(json!({ "tools": tool_definitions() })),
+            "tools/call" => Some(self.call(request)),
+            "notifications/initialized" | "notifications/cancelled" => None,
+            _ => {
+                return id.map(|id| error(&id, -32601, format!("unknown method {method}")));
+            }
+        };
+        result.and_then(|result| id.map(|id| success(&id, &result)))
+    }
+
+    fn call(&mut self, request: &Value) -> Value {
+        let params = request.get("params").cloned().unwrap_or(Value::Null);
+        let Some(name) = params.get("name").and_then(Value::as_str) else {
+            return tool_error("missing tool name");
+        };
+        let arguments = params
+            .get("arguments")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        match self.call_tool(name, &arguments) {
+            Ok(value) => json!({
+                "content": [{ "type": "text", "text": value.to_string() }],
+                "isError": false,
+            }),
+            Err(message) => tool_error(&message),
+        }
+    }
+
+    fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
+        match name {
+            "state_navigate" => {
+                let url = required_string(arguments, "url")?;
+                let view = self
+                    .session
+                    .navigate(&url)
+                    .map_err(|error| session_error(&error))?;
+                to_value(&view)
+            }
+            "state_snapshot" => {
+                let view = self
+                    .session
+                    .snapshot()
+                    .map_err(|error| session_error(&error))?;
+                to_value(&view)
+            }
+            "state_read" => {
+                let entity_id = required_u32(arguments, "entity_id")?;
+                let view = self
+                    .session
+                    .read(entity_id)
+                    .map_err(|error| session_error(&error))?;
+                to_value(&view)
+            }
+            "state_act" => {
+                let state_id = required_u64(arguments, "state_id")?;
+                let action_id = required_u32(arguments, "action_id")?;
+                let result = self
+                    .session
+                    .act(&ActRequest {
+                        state_id,
+                        action_id,
+                        value: optional_string(arguments, "value")?,
+                        key: optional_string(arguments, "key")?,
+                        code: optional_string(arguments, "code")?,
+                    })
+                    .map_err(|error| session_error(&error))?;
+                to_value(&result)
+            }
+            _ => Err(format!("unknown tool {name}")),
+        }
+    }
+}
+
+#[must_use]
+/// The tool definitions advertised by `tools/list`.
+pub fn tool_definitions() -> Vec<Value> {
+    vec![
+        json!({
+            "name": "state_navigate",
+            "description": "Navigate the page target, wait for the document, and return the captured state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "url": { "type": "string" } },
+                "required": ["url"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_snapshot",
+            "description": "Capture the current page and return regions, entities, and opaque action ids.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_read",
+            "description": "Read one entity's facts and actions from the current state. This does not touch the browser.",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "entity_id": { "type": "integer", "minimum": 0 } },
+                "required": ["entity_id"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_act",
+            "description": "Validate and execute one opaque action id from the current state, then return the new state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "state_id": { "type": "integer", "minimum": 0 },
+                    "action_id": { "type": "integer", "minimum": 0 },
+                    "value": { "type": "string" },
+                    "key": { "type": "string" },
+                    "code": { "type": "string" }
+                },
+                "required": ["state_id", "action_id"],
+                "additionalProperties": false
+            }
+        }),
+    ]
+}
+
+fn initialize(request: &Value) -> Value {
+    let version = request
+        .get("params")
+        .and_then(|params| params.get("protocolVersion"))
+        .and_then(Value::as_str)
+        .unwrap_or("2024-11-05");
+    json!({
+        "protocolVersion": version,
+        "capabilities": { "tools": { "listChanged": false } },
+        "serverInfo": { "name": "browser-state-harness", "version": env!("CARGO_PKG_VERSION") }
+    })
+}
+
+fn success(id: &Value, result: &Value) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "result": result })
+}
+
+fn error(id: &Value, code: i64, message: impl Into<String>) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message.into() } })
+}
+
+fn tool_error(message: &str) -> Value {
+    json!({
+        "content": [{ "type": "text", "text": message }],
+        "isError": true,
+    })
+}
+
+fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, String> {
+    serde_json::to_value(value).map_err(|error| error.to_string())
+}
+
+fn session_error(error: &SessionError) -> String {
+    error.to_string()
+}
+
+fn required_string(arguments: &Value, key: &str) -> Result<String, String> {
+    arguments
+        .get(key)
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned)
+        .ok_or_else(|| format!("missing string argument {key}"))
+}
+
+fn optional_string(arguments: &Value, key: &str) -> Result<Option<String>, String> {
+    match arguments.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(value)) => Ok(Some(value.clone())),
+        Some(_) => Err(format!("argument {key} must be a string")),
+    }
+}
+
+fn required_u64(arguments: &Value, key: &str) -> Result<u64, String> {
+    arguments
+        .get(key)
+        .and_then(Value::as_u64)
+        .ok_or_else(|| format!("missing integer argument {key}"))
+}
+
+fn required_u32(arguments: &Value, key: &str) -> Result<u32, String> {
+    let value = required_u64(arguments, key)?;
+    u32::try_from(value).map_err(|_| format!("argument {key} is too large"))
+}

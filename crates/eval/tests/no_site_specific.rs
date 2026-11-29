@@ -10,6 +10,7 @@ const SOURCE_ROOTS: &[&str] = &[
     "../adapter-api/src",
     "../adapter-cdp/src",
     "../engine/src",
+    "../harness/src",
 ];
 
 const FORBIDDEN: &[&str] = &["booking", "trip.com"];

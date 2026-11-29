@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/state-core", "crates/adapter-api", "crates/adapter-cdp", "crates/engine", "crates/eval"]
+members = ["crates/state-core", "crates/adapter-api", "crates/adapter-cdp", "crates/engine", "crates/eval", "crates/harness"]
 
 [workspace.package]
 version = "0.1.0"

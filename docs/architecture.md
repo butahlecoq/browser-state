@@ -292,13 +292,24 @@ crates/
   adapter-cdp/      direct CDP adapter and blocking transport
   engine/           capture session, action executor, TaskSpec, trace recorder
   eval/             task bundles, OpenCode session harness, baseline runner, reports
+  harness/          minimal MCP tool bridge over canonical state and CDP
 ```
 
 The adapter decision is direct CDP, recorded in
 [ADR 0001](adr/0001-adapter-choice.md); browse cannot expose the raw snapshot and
-event stream required by Stage 1 without modifying browse itself. A CLI/MCP
-surface is not implemented yet; `eval` is the local harness for the Stage 1
-gate.
+event stream required by Stage 1 without modifying browse itself. `eval` is the
+local harness for the Stage 1 gate.
+
+`harness` is the MCP surface. It owns one adapter, one capture session, and one
+executor, and advertises four tools: `state_navigate`, `state_snapshot`,
+`state_read`, and `state_act`. A snapshot carries an opaque `state_id` and
+opaque action ids. `state_read` reads the stored projection and never touches
+the browser. `state_act` rejects an action from another state, validates the
+material context, executes through the shared executor, and returns the
+dispatch and effect axes separately. A capture failure after dispatch is
+reported next to the outcome, because the action may already have happened. The
+bridge exposes no selector and no raw CDP command. `docs/live/opencode-mcp.json`
+shows the local MCP entry.
 
 `StateBuilder` rejects a capture from another `connection_epoch`, an inverted
 or overlapping capture interval, an older generation, and a regressed document

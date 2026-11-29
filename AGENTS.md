@@ -34,6 +34,7 @@ is intentional.
 - `crates/adapter-cdp/` — direct CDP adapter and blocking transport.
 - `crates/engine/` — capture session, actions, `TaskSpec`, trace recorder.
 - `crates/eval/` — run harness, replay, live protocol, oracle, reports.
+- `crates/harness/` — minimal MCP tool bridge over canonical state and CDP.
 
 Keep modules deep: a small public interface over a meaningful implementation.
 Do not expose backend details (Flat/BP) through semantic APIs.

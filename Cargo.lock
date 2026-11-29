@@ -284,6 +284,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "state-harness"
+version = "0.1.0"
+dependencies = [
+ "adapter-api",
+ "adapter-cdp",
+ "serde",
+ "serde_json",
+ "state-core",
+ "state-engine",
+ "thiserror",
+]
+
+[[package]]
 name = "syn"
 version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"

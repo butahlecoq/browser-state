@@ -1,0 +1,24 @@
+[package]
+name = "state-harness"
+description = "Minimal MCP tool bridge over browser-state and CDP"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+state-core = { path = "../state-core" }
+adapter-api = { path = "../adapter-api" }
+adapter-cdp = { path = "../adapter-cdp" }
+state-engine = { path = "../engine" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+adapter-api = { path = "../adapter-api" }
