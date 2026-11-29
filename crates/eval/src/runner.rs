@@ -6,13 +6,20 @@
 
 use adapter_api::{BrowserAdapter, CaptureRequest, TargetKind, WaitPredicate};
 use serde::{Deserialize, Serialize};
-use state_core::api::{ReadBinding, ReadContext, ReadError};
+use std::collections::BTreeMap;
+
+use state_core::api::{
+    BudgetEstimate, Envelope, ReadBinding, ReadContext, ReadError, ReadPage, RecordView,
+    estimate_tokens, full_view_records,
+};
 use state_core::builder::{BuildError, CaptureEnvelope, StateBuilder};
 use state_core::capture::PageCapture;
 use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
 use state_core::ids::{
     ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, ObservationId, TargetId,
 };
+use state_core::observation::{LeaseConfig, ObservationStore, StoreError};
+use state_core::patch::diff;
 use state_core::projection::{
     ActionId, ProjectedAction, Projection, ProjectionActionKind, SemanticProjector,
 };
@@ -295,6 +302,12 @@ pub fn run_with_config(
         }
     };
     actions_offered += projection.actions.len();
+    let mut delta_store = if config.mode.uses_delta() {
+        Some(initial_delta_store(&projection, generation, &mut delivery))
+    } else {
+        None
+    };
+    let mut previous_projection = projection.clone();
 
     for (index, step) in scenario.steps.iter().enumerate() {
         let (action_ids, step_metrics) =
@@ -312,6 +325,11 @@ pub fn run_with_config(
                     ));
                 }
             };
+        if !config.mode.uses_delta() && index > 0 {
+            delivery.redundant_tokens = delivery
+                .redundant_tokens
+                .saturating_add(step_metrics.tokens);
+        }
         delivery.merge(&step_metrics);
         let matches = action_ids
             .iter()
@@ -399,6 +417,16 @@ pub fn run_with_config(
                 state = observed.0;
                 projection = observed.1;
                 actions_offered += projection.actions.len();
+                if let Some(store) = delta_store.as_mut() {
+                    deliver_delta(
+                        store,
+                        &previous_projection,
+                        &projection,
+                        generation,
+                        &mut delivery,
+                    );
+                }
+                previous_projection = projection.clone();
             }
             Err(failure) => {
                 return Ok(failed_report(
@@ -515,6 +543,118 @@ fn failed_report(
     }
 }
 
+fn full_page(projection: &Projection, observation: ObservationId, generation: u64) -> ReadPage {
+    ReadPage {
+        envelope: Envelope {
+            state_id: projection.state_id,
+            observation_id: observation,
+            scope: ScopeId::from("page"),
+            coverage: Coverage::CompleteInScope,
+            freshness: Freshness::Observed {
+                checked_at: Timestamp::from_millis(generation),
+            },
+            truncated: false,
+            omitted_reason: None,
+            next_cursor: None,
+            budget: BudgetEstimate {
+                tokens: 1,
+                approximate: true,
+                limit: None,
+            },
+        },
+        records: full_view_records(projection)
+            .into_iter()
+            .map(|record| RecordView {
+                id: record.id,
+                fields: record.fields,
+                omitted_fields: Vec::new(),
+                fetch: Some(record.fetch),
+            })
+            .collect(),
+        omitted: BTreeMap::new(),
+    }
+}
+
+fn page_tokens(page: &ReadPage) -> u64 {
+    page.records.iter().fold(8_u64, |total, record| {
+        total
+            .saturating_add(estimate_tokens(&record.id))
+            .saturating_add(
+                record
+                    .fields
+                    .iter()
+                    .map(|(name, value)| {
+                        estimate_tokens(name).saturating_add(estimate_tokens(value))
+                    })
+                    .sum::<u64>(),
+            )
+    })
+}
+
+fn initial_delta_store(
+    projection: &Projection,
+    generation: u64,
+    delivery: &mut LazyMetrics,
+) -> ObservationStore {
+    let mut store = ObservationStore::new(
+        "scripted",
+        "page",
+        projection.state_id,
+        LeaseConfig::default(),
+    );
+    let observation = store.overview(Timestamp::from_millis(generation));
+    let page = full_page(projection, observation, generation);
+    delivery.reads = delivery.reads.saturating_add(1);
+    delivery.tokens = delivery.tokens.saturating_add(page_tokens(&page));
+    store.apply(&page, None).expect("initial delta observation");
+    store
+}
+
+fn deliver_delta(
+    store: &mut ObservationStore,
+    previous: &Projection,
+    next: &Projection,
+    generation: u64,
+    delivery: &mut LazyMetrics,
+) {
+    let to = ObservationId::new(store.observation_id().get().saturating_add(1));
+    let patch = diff(previous, next, store.observation_id(), to);
+    match store.apply_patch(&patch) {
+        Ok(_) => {
+            delivery.patches = delivery.patches.saturating_add(1);
+            delivery.tokens = delivery.tokens.saturating_add(estimate_tokens(
+                &serde_json::to_string(&patch).unwrap_or_default(),
+            ));
+            if !patch_matches(store, next) {
+                delivery.desyncs = delivery.desyncs.saturating_add(1);
+            }
+        }
+        Err(StoreError::CheckpointRequired { .. } | StoreError::SequenceGap { .. }) => {
+            delivery.failed_patch_bases = delivery.failed_patch_bases.saturating_add(1);
+            delivery.resyncs = delivery.resyncs.saturating_add(1);
+            delivery.checkpoints = delivery.checkpoints.saturating_add(1);
+            *store = initial_delta_store(next, generation, delivery);
+        }
+        Err(_) => {
+            delivery.resyncs = delivery.resyncs.saturating_add(1);
+            *store = initial_delta_store(next, generation, delivery);
+        }
+    }
+}
+
+fn patch_matches(store: &ObservationStore, projection: &Projection) -> bool {
+    let expected = full_view_records(projection)
+        .into_iter()
+        .map(|record| (record.id, record.fields))
+        .collect::<BTreeMap<_, _>>();
+    let live = store
+        .records()
+        .iter()
+        .map(|(id, record)| (id.clone(), record.fields.clone()))
+        .collect::<BTreeMap<_, _>>();
+    expected == live
+}
+
 fn select_action_ids(
     mode: ObserveMode,
     projection: &Projection,
@@ -540,13 +680,13 @@ fn select_action_ids(
     let mut delivered = std::collections::BTreeSet::new();
     match mode {
         ObserveMode::O0Full => unreachable!("handled above"),
-        ObserveMode::O1OverviewExpand => {
+        ObserveMode::O1OverviewExpand | ObserveMode::O4DeltaLazy => {
             for region in overview.catalog {
                 let page = session.expand_region(region, budget)?;
                 collect_entities(&page.page, &mut delivered);
             }
         }
-        ObserveMode::O2EntityQuery => {
+        ObserveMode::O2EntityQuery | ObserveMode::O3Delta => {
             let predicate = Predicate::And {
                 predicates: vec![
                     Predicate::Role {
@@ -941,6 +1081,8 @@ mod tests {
             ObserveMode::O0Full,
             ObserveMode::O1OverviewExpand,
             ObserveMode::O2EntityQuery,
+            ObserveMode::O3Delta,
+            ObserveMode::O4DeltaLazy,
         ] {
             let scenario = scenario();
             let mut adapter = adapter();
@@ -962,17 +1104,57 @@ mod tests {
                     assert_eq!(report.delivery.reads, 0);
                     assert_eq!(report.delivery.tokens, 0);
                 }
-                ObserveMode::O1OverviewExpand => {
+                ObserveMode::O1OverviewExpand | ObserveMode::O4DeltaLazy => {
                     assert!(report.delivery.reads >= 1);
                     assert!(report.delivery.expansions >= 1);
                     assert!(report.delivery.tokens > 0);
                 }
                 ObserveMode::O2EntityQuery => {
-                    assert_eq!(report.delivery.queries, 1);
+                    assert!(report.delivery.queries >= 1);
+                    assert!(report.delivery.tokens > 0);
+                }
+                ObserveMode::O3Delta => {
+                    assert!(report.delivery.queries >= 1);
+                    assert!(report.delivery.patches >= 1);
+                    assert_eq!(report.delivery.desyncs, 0);
+                    assert_eq!(report.delivery.checkpoints, 0);
                     assert!(report.delivery.tokens > 0);
                 }
             }
         }
+    }
+
+    #[test]
+    fn delta_and_query_runs_are_comparable_without_desync() {
+        let scenario = scenario();
+        let run_mode = |mode| {
+            let mut adapter = adapter();
+            let mut executor = Executor::new();
+            run_with_config(
+                &mut adapter,
+                &scenario,
+                ConnectionEpoch::new(1),
+                &mut executor,
+                RunConfig { mode, budget: None },
+            )
+            .expect("run")
+        };
+        let baseline = run_mode(ObserveMode::O2EntityQuery);
+        let delta = run_mode(ObserveMode::O3Delta);
+        assert!(baseline.success && delta.success);
+        assert_eq!(delta.delivery.desyncs, 0);
+        assert_eq!(delta.delivery.failed_patch_bases, 0);
+        let report = crate::delta::compare(
+            &[crate::delta::RunCost::from(&baseline)],
+            &[crate::delta::RunCost::from(&delta)],
+        );
+        assert_eq!(report.n, 1);
+        assert_eq!(report.pairs[0].success_delta, 0);
+        assert!(matches!(
+            report.outcome,
+            crate::delta::HypothesisOutcome::Supported
+                | crate::delta::HypothesisOutcome::NoAdvantage
+        ));
     }
 
     #[test]

@@ -145,6 +145,16 @@ their previous health. An expired current scope is dirty, never fresh; a scope
 that cannot be recovered is `unknown`. A cold context requires a checkpoint,
 and a patch older than the last checkpoint is replaced by it.
 
+## Delivery comparison
+
+O3 is O2 delivery plus patches; O4 is O3 with overview/expand selection. Both
+run the same bundle through the same executor and success check. After every
+patch application the delivered view is compared with a full materialization;
+a mismatch is a desync, not a cheap success. `DeltaReport` keeps every pair,
+counts lost bases, checkpoints, resyncs, and redundant history tokens, and
+states supported / no advantage / regression / insufficient data with n and a
+token range. It never changes the default mode.
+
 ## Workspace layout
 
 ```text

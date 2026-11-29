@@ -25,6 +25,25 @@ pub enum ObserveMode {
     O1OverviewExpand,
     /// Overview then entity/query reads.
     O2EntityQuery,
+    /// O2 delivery plus incremental patches between observations.
+    O3Delta,
+    /// Overview/expand delivery plus incremental patches.
+    O4DeltaLazy,
+}
+
+impl ObserveMode {
+    /// Whether this mode delivers patches instead of full pages after the
+    /// first observation.
+    #[must_use]
+    pub const fn uses_delta(self) -> bool {
+        matches!(self, Self::O3Delta | Self::O4DeltaLazy)
+    }
+
+    /// Whether this mode expands regions rather than querying entities.
+    #[must_use]
+    pub const fn uses_expansion(self) -> bool {
+        matches!(self, Self::O1OverviewExpand | Self::O4DeltaLazy)
+    }
 }
 
 /// Counters recorded for one lazy session.
@@ -46,6 +65,18 @@ pub struct LazyMetrics {
     pub expanded_regions: BTreeSet<RegionId>,
     /// Distinct entities the caller has seen.
     pub seen_entities: BTreeSet<EntityId>,
+    /// Patches applied.
+    pub patches: u64,
+    /// Checkpoints delivered or forced by a lost base.
+    pub checkpoints: u64,
+    /// Patches rejected because their base was not held.
+    pub failed_patch_bases: u64,
+    /// Resyncs triggered by delivery loss.
+    pub resyncs: u64,
+    /// Patch applications that did not match a full materialization.
+    pub desyncs: u64,
+    /// Tokens spent re-sending unchanged history rather than a delta.
+    pub redundant_tokens: u64,
 }
 
 impl LazyMetrics {

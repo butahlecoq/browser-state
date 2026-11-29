@@ -9,7 +9,8 @@ use adapter_cdp::CdpAdapter;
 use state_core::ids::ConnectionEpoch;
 use state_engine::action::Executor;
 use state_eval::bundle::Scenario;
-use state_eval::runner::run;
+use state_eval::lazy::ObserveMode;
+use state_eval::runner::{RunConfig, run, run_with_config};
 
 const CHROMIUM: &str = "/usr/bin/chromium";
 
@@ -44,4 +45,39 @@ fn stage1_orders_task_runs_end_to_end() {
     let agent = serde_json::to_string(&report.trace.agent_view()).expect("agent view");
     assert!(!agent.contains("data-status"));
     assert!(!agent.contains("Approved"));
+}
+
+#[test]
+fn stage1_orders_task_runs_with_delta_delivery() {
+    if !Path::new(CHROMIUM).exists() {
+        eprintln!(
+            "skipping stage1_orders_task_runs_with_delta_delivery: {CHROMIUM} is not installed"
+        );
+        return;
+    }
+
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("tasks")
+        .join("stage1-orders");
+    let scenario = Scenario::load(&directory).expect("stage1-orders bundle");
+    let mut adapter = CdpAdapter::launch().expect("launch Chromium");
+    let mut executor = Executor::new();
+    let report = run_with_config(
+        &mut adapter,
+        &scenario,
+        ConnectionEpoch::new(1),
+        &mut executor,
+        RunConfig {
+            mode: ObserveMode::O3Delta,
+            budget: None,
+        },
+    )
+    .expect("run stage 1 task with deltas");
+
+    assert!(report.success, "{report:#?}");
+    assert_eq!(report.delivery.desyncs, 0);
+    assert_eq!(report.delivery.failed_patch_bases, 0);
+    assert!(report.delivery.patches >= 1);
 }

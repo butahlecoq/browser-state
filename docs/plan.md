@@ -116,7 +116,7 @@ remaining work.
 - [x] [#14 S3.1 ObservationStore with delivery sequence and acknowledgements](https://github.com/butahlecoq/browser-state/issues/14) — `area/core`, `area/api`, `type/feature`
 - [x] [#15 S3.2 Patch engine, checkpoints, and dependency invalidation](https://github.com/butahlecoq/browser-state/issues/15) — `area/core`, `type/feature`
 - [x] [#16 S3.3 Resync, expiry, and cold-context recovery](https://github.com/butahlecoq/browser-state/issues/16) — `area/core`, `type/feature`
-- [ ] [#17 S3.4 O3–O4 delivery comparison and delta invariant report](https://github.com/butahlecoq/browser-state/issues/17) — `area/eval`, `type/test`
+- [x] [#17 S3.4 O3–O4 delivery comparison and delta invariant report](https://github.com/butahlecoq/browser-state/issues/17) — `area/eval`, `type/test`
 
 ### Stage 4 — Succinct comparison
 
