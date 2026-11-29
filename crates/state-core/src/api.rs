@@ -525,23 +525,34 @@ pub fn read_batch(
 /// The overview catalog: every region, including ones not expanded yet.
 #[must_use]
 pub fn overview_records(projection: &Projection) -> Vec<Record> {
-    projection
-        .regions
-        .iter()
-        .map(|region| {
-            let mut fields = BTreeMap::new();
-            fields.insert("kind".to_owned(), format!("{:?}", region.kind));
-            if let Some(name) = &region.name {
-                fields.insert("name".to_owned(), name.clone());
-            }
-            fields.insert("entities".to_owned(), region.entities.len().to_string());
-            record(
-                format!("region:{}", region.id),
-                fields,
-                format!("state.expand?region={}", region.id),
-            )
-        })
-        .collect()
+    let mut records = Vec::new();
+    for (index, change) in projection.global.iter().enumerate() {
+        let mut fields = BTreeMap::new();
+        fields.insert("kind".to_owned(), format!("{:?}", change.kind));
+        fields.insert("detail".to_owned(), change.detail.clone());
+        if let Some(scope) = &change.scope {
+            fields.insert("scope".to_owned(), scope.to_string());
+        }
+        records.push(record(
+            format!("change:{index}"),
+            fields,
+            format!("state.expand?change={index}"),
+        ));
+    }
+    records.extend(projection.regions.iter().map(|region| {
+        let mut fields = BTreeMap::new();
+        fields.insert("kind".to_owned(), format!("{:?}", region.kind));
+        if let Some(name) = &region.name {
+            fields.insert("name".to_owned(), name.clone());
+        }
+        fields.insert("entities".to_owned(), region.entities.len().to_string());
+        record(
+            format!("region:{}", region.id),
+            fields,
+            format!("state.expand?region={}", region.id),
+        )
+    }));
+    records
 }
 
 /// One region expanded to its entities and their actions.
@@ -904,12 +915,22 @@ mod tests {
     fn overview_and_full_view_keep_the_catalog() {
         let projection = projection();
         let overview = overview_records(&projection);
-        assert_eq!(overview.len(), 1);
-        assert_eq!(overview[0].fields["kind"], "Form");
-        assert_eq!(overview[0].fields["name"], "Order");
+        let regions = overview
+            .iter()
+            .filter(|record| record.id.starts_with("region:"))
+            .collect::<Vec<_>>();
+        assert_eq!(regions.len(), 1);
+        assert_eq!(regions[0].fields["kind"], "Form");
+        assert_eq!(regions[0].fields["name"], "Order");
+        assert!(
+            overview
+                .iter()
+                .any(|record| record.fields["kind"] == "Page"),
+            "overview reports the current page"
+        );
 
         let full = full_view_records(&projection);
-        assert_eq!(full.len(), 1 + projection.entities.len());
+        assert_eq!(full.len(), overview.len() + projection.entities.len());
         assert!(full.iter().any(|record| record.id.starts_with("entity:")));
     }
 

@@ -6,15 +6,17 @@
 
 use adapter_api::{BrowserAdapter, CaptureRequest, TargetKind, WaitPredicate};
 use serde::{Deserialize, Serialize};
+use state_core::api::{ReadBinding, ReadContext, ReadError};
 use state_core::builder::{BuildError, CaptureEnvelope, StateBuilder};
 use state_core::capture::PageCapture;
-use state_core::coverage::Timestamp;
+use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
 use state_core::ids::{
-    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, TargetId,
+    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, ObservationId, TargetId,
 };
 use state_core::projection::{
-    ProjectedAction, Projection, ProjectionActionKind, SemanticProjector,
+    ActionId, ProjectedAction, Projection, ProjectionActionKind, SemanticProjector,
 };
+use state_core::query::Predicate;
 use state_core::state::CanonicalState;
 use state_engine::action::{
     ActionCatalog, ActionDescriptor, ActionKind, DispatchStatus, Executor, MaterialContext,
@@ -24,6 +26,7 @@ use state_engine::trace::{AgentEvent, OracleEvent, Trace, TraceRecorder, Version
 use thiserror::Error;
 
 use crate::bundle::{Scenario, Step, StepAction};
+use crate::lazy::{LazyMetrics, LazySession, ObserveMode};
 
 /// The result of one scripted baseline run.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -44,8 +47,30 @@ pub struct RunReport {
     pub actions_sent: usize,
     /// The oracle was never placed in the agent-facing view.
     pub oracle_visible_to_agent: bool,
+    /// Observation mode used for delivery.
+    pub mode: ObserveMode,
+    /// Delivery counters for the selected mode. O0 has no lazy reads.
+    pub delivery: LazyMetrics,
     /// The complete operator trace, including captures and oracle events.
     pub trace: Trace,
+}
+
+/// Delivery configuration for a baseline run.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RunConfig {
+    /// Observation mode.
+    pub mode: ObserveMode,
+    /// Per-read budget, when the caller sets one.
+    pub budget: Option<u64>,
+}
+
+impl Default for RunConfig {
+    fn default() -> Self {
+        Self {
+            mode: ObserveMode::O0Full,
+            budget: None,
+        }
+    }
 }
 
 /// Why a run failed. Categories are stable enough to compare between runs.
@@ -108,6 +133,11 @@ pub enum Failure {
         /// Error text.
         detail: String,
     },
+    /// A lazy read failed.
+    Read {
+        /// Error text.
+        detail: String,
+    },
 }
 
 /// The runner could not start.
@@ -133,6 +163,28 @@ pub fn run(
     connection_epoch: ConnectionEpoch,
     executor: &mut Executor,
 ) -> Result<RunReport, RunError> {
+    run_with_config(
+        adapter,
+        scenario,
+        connection_epoch,
+        executor,
+        RunConfig::default(),
+    )
+}
+
+/// Runs a scenario with an explicit observation mode.
+///
+/// The mode changes only delivery: every mode sees the same captured state,
+/// the same projection, and the same executor. It never changes what is
+/// captured or what counts as success.
+#[allow(clippy::too_many_lines)]
+pub fn run_with_config(
+    adapter: &mut dyn BrowserAdapter,
+    scenario: &Scenario,
+    connection_epoch: ConnectionEpoch,
+    executor: &mut Executor,
+    config: RunConfig,
+) -> Result<RunReport, RunError> {
     let target = adapter
         .targets()?
         .into_iter()
@@ -148,6 +200,7 @@ pub fn run(
         });
         return Ok(failed_report(
             scenario,
+            config,
             Failure::NoPageTarget,
             "adapter reported no page target",
             recorder.finish(),
@@ -156,7 +209,7 @@ pub fn run(
 
     let mut recorder = TraceRecorder::new(Versions::default());
     recorder.config("task", scenario.spec.id.clone());
-    recorder.config("observation", "full".to_owned());
+    recorder.config("observation", format!("{:?}", config.mode));
     recorder.config("projection", SemanticProjector::ALGORITHM);
     recorder.config("policy", "scripted-baseline".to_owned());
 
@@ -165,6 +218,7 @@ pub fn run(
     let mut states = 0_usize;
     let mut actions_offered = 0_usize;
     let mut actions_sent = 0_usize;
+    let mut delivery = LazyMetrics::default();
 
     let observe = |adapter: &mut dyn BrowserAdapter,
                    builder: &mut StateBuilder,
@@ -215,6 +269,7 @@ pub fn run(
         });
         return Ok(failed_report(
             scenario,
+            config,
             failure,
             "initial navigation failed",
             recorder.finish(),
@@ -232,6 +287,7 @@ pub fn run(
         Err(failure) => {
             return Ok(failed_report(
                 scenario,
+                config,
                 failure,
                 "initial capture failed",
                 recorder.finish(),
@@ -241,10 +297,30 @@ pub fn run(
     actions_offered += projection.actions.len();
 
     for (index, step) in scenario.steps.iter().enumerate() {
-        let matches = matching_actions(&projection, step);
+        let (action_ids, step_metrics) =
+            match select_action_ids(config.mode, &projection, step, config.budget, generation) {
+                Ok(selected) => selected,
+                Err(error) => {
+                    return Ok(failed_report(
+                        scenario,
+                        config,
+                        Failure::Read {
+                            detail: format!("{error:?}"),
+                        },
+                        "lazy delivery could not select the target action",
+                        recorder.finish(),
+                    ));
+                }
+            };
+        delivery.merge(&step_metrics);
+        let matches = action_ids
+            .iter()
+            .filter_map(|id| projection.action(*id))
+            .collect::<Vec<_>>();
         if matches.is_empty() {
             return Ok(failed_report(
                 scenario,
+                config,
                 Failure::ActionMissing {
                     step: index,
                     name: step.name.clone(),
@@ -256,6 +332,7 @@ pub fn run(
         if matches.len() > 1 {
             return Ok(failed_report(
                 scenario,
+                config,
                 Failure::ActionAmbiguous {
                     step: index,
                     name: step.name.clone(),
@@ -284,6 +361,7 @@ pub fn run(
                 if outcome.dispatch != DispatchStatus::Acknowledged {
                     return Ok(failed_report(
                         scenario,
+                        config,
                         Failure::DispatchUnconfirmed {
                             step: index,
                             detail: format!(
@@ -299,6 +377,7 @@ pub fn run(
             Err(error) => {
                 return Ok(failed_report(
                     scenario,
+                    config,
                     Failure::ActionRejected {
                         step: index,
                         detail: error.to_string(),
@@ -324,6 +403,7 @@ pub fn run(
             Err(failure) => {
                 return Ok(failed_report(
                     scenario,
+                    config,
                     failure,
                     "post-action capture failed",
                     recorder.finish(),
@@ -353,6 +433,7 @@ pub fn run(
         });
         let mut report = failed_report(
             scenario,
+            config,
             Failure::OracleFailed { detail },
             "oracle did not observe success",
             recorder.finish(),
@@ -368,6 +449,7 @@ pub fn run(
     if let Err(failure) = navigate_and_wait(adapter, target, &scenario.initial_url) {
         return Ok(failed_report(
             scenario,
+            config,
             failure,
             "reset navigation failed",
             recorder.finish(),
@@ -383,6 +465,7 @@ pub fn run(
     if !reset.satisfied {
         return Ok(failed_report(
             scenario,
+            config,
             Failure::ResetFailed,
             "reset check did not verify the initial state",
             recorder.finish(),
@@ -404,11 +487,19 @@ pub fn run(
         actions_offered,
         actions_sent,
         oracle_visible_to_agent: false,
+        mode: config.mode,
+        delivery,
         trace: recorder.finish(),
     })
 }
 
-fn failed_report(scenario: &Scenario, failure: Failure, summary: &str, trace: Trace) -> RunReport {
+fn failed_report(
+    scenario: &Scenario,
+    config: RunConfig,
+    failure: Failure,
+    summary: &str,
+    trace: Trace,
+) -> RunReport {
     RunReport {
         task_id: scenario.spec.id.clone(),
         success: false,
@@ -418,7 +509,107 @@ fn failed_report(scenario: &Scenario, failure: Failure, summary: &str, trace: Tr
         actions_offered: 0,
         actions_sent: 0,
         oracle_visible_to_agent: false,
+        mode: config.mode,
+        delivery: LazyMetrics::default(),
         trace,
+    }
+}
+
+fn select_action_ids(
+    mode: ObserveMode,
+    projection: &Projection,
+    step: &Step,
+    budget: Option<u64>,
+    generation: u64,
+) -> Result<(Vec<ActionId>, LazyMetrics), ReadError> {
+    let direct = matching_actions(projection, step)
+        .into_iter()
+        .map(|action| action.id)
+        .collect::<Vec<_>>();
+    if mode == ObserveMode::O0Full {
+        return Ok((direct, LazyMetrics::default()));
+    }
+
+    let mut session = LazySession::new(
+        projection.clone(),
+        read_context(projection, generation),
+        read_binding(projection),
+        mode,
+    );
+    let overview = session.overview(budget)?;
+    let mut delivered = std::collections::BTreeSet::new();
+    match mode {
+        ObserveMode::O0Full => unreachable!("handled above"),
+        ObserveMode::O1OverviewExpand => {
+            for region in overview.catalog {
+                let page = session.expand_region(region, budget)?;
+                collect_entities(&page.page, &mut delivered);
+            }
+        }
+        ObserveMode::O2EntityQuery => {
+            let predicate = Predicate::And {
+                predicates: vec![
+                    Predicate::Role {
+                        value: step.role.clone(),
+                    },
+                    Predicate::NameContains {
+                        value: step.name.clone(),
+                    },
+                ],
+            };
+            let (result, page) = session.query(&predicate, budget, None)?;
+            delivered.extend(result.definite_matches.iter().copied());
+            collect_entities(&page.page, &mut delivered);
+            if result.definite_matches.is_empty() {
+                let page = session.full(budget)?;
+                collect_entities(&page.page, &mut delivered);
+            }
+        }
+    }
+    let selected = direct
+        .into_iter()
+        .filter(|id| {
+            projection
+                .action(*id)
+                .is_some_and(|action| delivered.contains(&action.entity))
+        })
+        .collect();
+    Ok((selected, session.metrics().clone()))
+}
+
+fn collect_entities(
+    page: &state_core::api::ReadPage,
+    entities: &mut std::collections::BTreeSet<state_core::projection::EntityId>,
+) {
+    for record in &page.records {
+        if let Some(raw) = record.id.strip_prefix("entity:")
+            && let Ok(value) = raw.parse::<u32>()
+        {
+            entities.insert(state_core::projection::EntityId::new(value));
+        }
+    }
+}
+
+fn read_context(projection: &Projection, generation: u64) -> ReadContext {
+    ReadContext {
+        state_id: projection.state_id,
+        observation_id: ObservationId::new(generation),
+        scope: ScopeId::from("page"),
+        coverage: Coverage::CompleteInScope,
+        freshness: Freshness::Observed {
+            checked_at: Timestamp::from_millis(generation),
+        },
+        projection: projection.algorithm.clone(),
+    }
+}
+
+fn read_binding(projection: &Projection) -> ReadBinding {
+    ReadBinding {
+        state_id: projection.state_id,
+        scope: ScopeId::from("page"),
+        projection: projection.algorithm.clone(),
+        query: "none".to_owned(),
+        order: "business".to_owned(),
     }
 }
 
@@ -560,6 +751,7 @@ fn failure_name(failure: &Failure) -> String {
         Failure::OracleFailed { .. } => "oracle_failed".to_owned(),
         Failure::ResetFailed => "reset_failed".to_owned(),
         Failure::Adapter { .. } => "adapter".to_owned(),
+        Failure::Read { .. } => "read".to_owned(),
     }
 }
 
@@ -741,6 +933,46 @@ mod tests {
         assert!(!agent_view.contains("dataset.done"));
         assert!(!agent_view.contains("oracle"));
         assert!(oracle_is_isolated(&report));
+    }
+
+    #[test]
+    fn observation_modes_deliver_the_same_task() {
+        for mode in [
+            ObserveMode::O0Full,
+            ObserveMode::O1OverviewExpand,
+            ObserveMode::O2EntityQuery,
+        ] {
+            let scenario = scenario();
+            let mut adapter = adapter();
+            let mut executor = Executor::new();
+            let report = run_with_config(
+                &mut adapter,
+                &scenario,
+                ConnectionEpoch::new(1),
+                &mut executor,
+                RunConfig { mode, budget: None },
+            )
+            .expect("run");
+
+            assert!(report.success, "{mode:?}: {report:?}");
+            assert_eq!(report.mode, mode);
+            assert_eq!(report.actions_sent, 1);
+            match mode {
+                ObserveMode::O0Full => {
+                    assert_eq!(report.delivery.reads, 0);
+                    assert_eq!(report.delivery.tokens, 0);
+                }
+                ObserveMode::O1OverviewExpand => {
+                    assert!(report.delivery.reads >= 1);
+                    assert!(report.delivery.expansions >= 1);
+                    assert!(report.delivery.tokens > 0);
+                }
+                ObserveMode::O2EntityQuery => {
+                    assert_eq!(report.delivery.queries, 1);
+                    assert!(report.delivery.tokens > 0);
+                }
+            }
+        }
     }
 
     #[test]

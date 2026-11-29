@@ -10,7 +10,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::capture::NodeType;
+use crate::capture::{CaptureIssueKind, NodeType};
+use crate::coverage::{Freshness, ScopeId};
 use crate::ids::{NodeRef, StateId};
 use crate::state::{CanonicalState, DocumentState, DomNode};
 use crate::tree::{BpTree, NodeIndex, Topology};
@@ -237,6 +238,36 @@ pub struct Projection {
     pub dependencies: Vec<Dependency>,
     /// All nodes accounted for by the projection.
     nodes: BTreeSet<NodeRef>,
+    /// Known page-wide signals that are not tied to one expanded region.
+    pub global: Vec<GlobalChange>,
+}
+
+/// A page-wide signal reported in the overview.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct GlobalChange {
+    /// Signal kind.
+    pub kind: GlobalChangeKind,
+    /// Scope the signal applies to, when known.
+    pub scope: Option<ScopeId>,
+    /// Stable human-readable detail.
+    pub detail: String,
+}
+
+/// Kinds of page-wide signals. Unknown is not the same as absent: an
+/// `UnknownScope` says the engine cannot rule the signal out.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GlobalChangeKind {
+    /// A captured document and its page identity.
+    Page,
+    /// A blocking dialog.
+    Dialog,
+    /// A frame was detached or could not be captured.
+    FrameLost,
+    /// Capture reported an error.
+    Error,
+    /// A scope whose current values cannot be trusted.
+    UnknownScope,
 }
 
 impl Projection {
@@ -297,7 +328,7 @@ impl SemanticProjector {
                 }
             }
         }
-        builder.finish()
+        builder.finish(state)
     }
 
     /// Projects with the default Flat backend.
@@ -708,7 +739,57 @@ impl Builder {
         entity_id
     }
 
-    fn finish(self) -> Projection {
+    fn finish(self, state: &CanonicalState) -> Projection {
+        let mut global = Vec::new();
+        for document in state.documents() {
+            global.push(GlobalChange {
+                kind: GlobalChangeKind::Page,
+                scope: None,
+                detail: format!(
+                    "target {} frame {} {} ({})",
+                    document.target(),
+                    document.frame(),
+                    document.title(),
+                    document.url()
+                ),
+            });
+        }
+        for region in &self.regions {
+            if region.kind == RegionKind::Dialog {
+                global.push(GlobalChange {
+                    kind: GlobalChangeKind::Dialog,
+                    scope: None,
+                    detail: region
+                        .name
+                        .clone()
+                        .unwrap_or_else(|| format!("dialog region {}", region.id)),
+                });
+            }
+        }
+        for issue in state.issues() {
+            global.push(GlobalChange {
+                kind: match issue.kind {
+                    CaptureIssueKind::FrameDetached | CaptureIssueKind::UnsupportedFrame => {
+                        GlobalChangeKind::FrameLost
+                    }
+                    _ => GlobalChangeKind::Error,
+                },
+                scope: issue.scope.clone(),
+                detail: issue.reason.clone(),
+            });
+        }
+        for (scope, status) in state.scopes() {
+            if !matches!(status.freshness, Freshness::Observed { .. }) {
+                global.push(GlobalChange {
+                    kind: GlobalChangeKind::UnknownScope,
+                    scope: Some(scope.clone()),
+                    detail: format!(
+                        "coverage {:?}, freshness {:?}",
+                        status.coverage, status.freshness
+                    ),
+                });
+            }
+        }
         Projection {
             algorithm: SemanticProjector::ALGORITHM.to_owned(),
             state_id: self.state_id,
@@ -718,6 +799,7 @@ impl Builder {
             residual: self.residual,
             dependencies: self.dependencies.into_iter().collect(),
             nodes: self.nodes,
+            global,
         }
     }
 }
@@ -1634,6 +1716,79 @@ mod tests {
                 assert!(projection.is_reachable(node.node_ref));
             }
         }
+    }
+
+    #[test]
+    fn overview_globals_report_dialog_page_frame_loss_and_unknown_scope() {
+        let state = rich_fixture("Email");
+        let projection = SemanticProjector::flat(&state);
+        assert!(
+            projection
+                .global
+                .iter()
+                .any(|change| change.kind == GlobalChangeKind::Dialog),
+            "a captured dialog is a known global change"
+        );
+        assert!(
+            projection
+                .global
+                .iter()
+                .any(|change| change.kind == GlobalChangeKind::Page
+                    && change.detail.contains("Checkout")),
+            "the current page is reported"
+        );
+        assert_eq!(
+            projection
+                .global
+                .iter()
+                .filter(|change| change.kind == GlobalChangeKind::UnknownScope)
+                .count(),
+            0,
+            "a complete observed scope is not marked unknown"
+        );
+
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/".to_owned(),
+                title: "Partial".to_owned(),
+                nodes: vec![node(1, None, NodeType::Document, "#document", &[])],
+            }],
+            ax_nodes: Vec::new(),
+            scopes: [
+                (ScopeId::from("page"), Coverage::CompleteInScope),
+                (ScopeId::from("frame-2"), Coverage::Unobserved),
+            ]
+            .into_iter()
+            .collect(),
+            issues: vec![crate::capture::CaptureIssue {
+                scope: Some(ScopeId::from("frame-2")),
+                kind: CaptureIssueKind::FrameDetached,
+                reason: "frame detached during capture".to_owned(),
+            }],
+        };
+        let state = StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state;
+        let projection = SemanticProjector::flat(&state);
+        assert!(projection.global.iter().any(|change| {
+            change.kind == GlobalChangeKind::FrameLost
+                && change.scope.as_ref() == Some(&ScopeId::from("frame-2"))
+        }));
+        assert!(projection.global.iter().any(|change| {
+            change.kind == GlobalChangeKind::UnknownScope
+                && change.scope.as_ref() == Some(&ScopeId::from("frame-2"))
+        }));
     }
 
     #[test]
