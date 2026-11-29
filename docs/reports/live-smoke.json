@@ -15,29 +15,30 @@
       "external_change": false,
       "answer": {
         "hotels": [
+          "Imperial Hotel, Tokyo",
           "Daiwa Roynet Hotel Nishi-Shinjuku PREMIER",
-          "remm Plus Ginza",
-          "Imperial Hotel, Tokyo"
+          "remm Plus Ginza"
         ]
       },
       "hotels": [
+        "Imperial Hotel, Tokyo",
         "Daiwa Roynet Hotel Nishi-Shinjuku PREMIER",
-        "remm Plus Ginza",
-        "Imperial Hotel, Tokyo"
+        "remm Plus Ginza"
       ],
+      "grounded": 3,
       "matched": 3,
-      "tokens": 6405,
+      "tokens": 6269,
       "token_detail": {
-        "input": 6091,
-        "output": 159,
-        "reasoning": 155,
+        "input": 6000,
+        "output": 174,
+        "reasoning": 95,
         "cache_read": 2560
       },
       "steps": 3,
       "retries": 0,
       "tools": [
         {
-          "id": "call_fb83ac47a247423bb63d54a7",
+          "id": "call_b6692172eb6c40e4ba455274",
           "tool": "generate_image",
           "input": {
             "prompt": "test"
@@ -45,7 +46,7 @@
           "status": "completed"
         },
         {
-          "id": "call_227d5c923b1d489788cb5c40",
+          "id": "call_1526eb24ca524819a926fd74",
           "tool": "browser_state_state_navigate",
           "input": {
             "url": "https://us.trip.com/hotels/list?city=228&checkin=2026-11-30&checkout=2026-12-04&adult=2&children=0"
@@ -53,11 +54,11 @@
           "status": "completed"
         }
       ],
-      "elapsed_ms": 20656,
+      "elapsed_ms": 23005,
       "exit": 0,
       "stderr_tail": "",
-      "stdout_tail": "tlKYxjOzluj\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795987227285,\"sessionID\":\"ses_dd6d1fd4bffeLlnhDja9wNu01S\",\"part\":{\"id\":\"prt_2292e4219002a4ebEnrJKmk6bN\",\"sessionID\":\"ses_dd6d1fd4bffeLlnhDja9wNu01S\",\"messageID\":\"msg_2292e3b3f001hcVtlKYxjOzluj\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"Daiwa Roynet Hotel Nishi-Shinjuku PREMIER\\\",\\\"remm Plus Ginza\\\",\\\"Imperial Hotel, Tokyo\\\"]}\",\"time\":{\"start\":1795987227161,\"end\":1795987227285}}}\n{\"type\":\"step_finish\",\"timestamp\":1795987227304,\"sessionID\":\"ses_dd6d1fd4bffeLlnhDja9wNu01S\",\"part\":{\"id\":\"prt_2292e42a8001RZ8RhuUc448TYd\",\"sessionID\":\"ses_dd6d1fd4bffeLlnhDja9wNu01S\",\"messageID\":\"msg_2292e3b3f001hcVtlKYxjOzluj\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":2572,\"output\":34,\"reasoning\":72,\"cache\":{\"read\":2176,\"write\":0}}}}\n",
-      "reference_chars": 1356544,
+      "stdout_tail": "W12SMFUYJ0V\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795988560542,\"sessionID\":\"ses_dd6bdaf69ffenbgkomcZo3J2qa\",\"part\":{\"id\":\"prt_229429a1b002zPHdn2s1Urdh7N\",\"sessionID\":\"ses_dd6bdaf69ffenbgkomcZo3J2qa\",\"messageID\":\"msg_2294292d1001JzSW12SMFUYJ0V\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"Imperial Hotel, Tokyo\\\",\\\"Daiwa Roynet Hotel Nishi-Shinjuku PREMIER\\\",\\\"remm Plus Ginza\\\"]}\",\"time\":{\"start\":1795988560411,\"end\":1795988560542}}}\n{\"type\":\"step_finish\",\"timestamp\":1795988560560,\"sessionID\":\"ses_dd6bdaf69ffenbgkomcZo3J2qa\",\"part\":{\"id\":\"prt_229429ab0001g4V9gDWTJO52U5\",\"sessionID\":\"ses_dd6bdaf69ffenbgkomcZo3J2qa\",\"messageID\":\"msg_2294292d1001JzSW12SMFUYJ0V\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":2511,\"output\":34,\"reasoning\":65,\"cache\":{\"read\":2176,\"write\":0}}}}\n",
+      "reference_chars": 1360821,
       "reference_title": "Tokyo Hotels - Where to stay in Tokyo | Trip.com",
       "after_title": "Tokyo Hotels - Where to stay in Tokyo | Trip.com"
     },
@@ -84,19 +85,20 @@
         "Onyado Nono Asakusa Annex - Natural Hot Spring",
         "Hotel Metropolitan Tokyo Haneda"
       ],
+      "grounded": 3,
       "matched": 3,
-      "tokens": 18087,
+      "tokens": 19325,
       "token_detail": {
-        "input": 17857,
-        "output": 132,
-        "reasoning": 98,
+        "input": 18986,
+        "output": 140,
+        "reasoning": 199,
         "cache_read": 3968
       },
-      "steps": 3,
-      "retries": 0,
+      "steps": 4,
+      "retries": 1,
       "tools": [
         {
-          "id": "call_1039ea5e5ae64182aa9bc1c6",
+          "id": "call_880b5001339f4df39268d1c1",
           "tool": "browser_state_state_navigate",
           "input": {
             "url": "https://www.booking.com/city/jp/tokyo.en-gb.html"
@@ -104,17 +106,17 @@
           "status": "error"
         },
         {
-          "id": "call_893e9098afd24e6ba8604899",
+          "id": "call_f1cc5e329fc04228bfdd56b4",
           "tool": "browser_state_state_snapshot",
           "input": {},
           "status": "completed"
         }
       ],
-      "elapsed_ms": 32020,
+      "elapsed_ms": 44568,
       "exit": 0,
       "stderr_tail": "",
-      "stdout_tail": "e\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795987304003,\"sessionID\":\"ses_dd6d0fc4bffede3frIJU7T9mAX\",\"part\":{\"id\":\"prt_2292f6dc20028zURPPQW7uDU3o\",\"sessionID\":\"ses_dd6d0fc4bffede3frIJU7T9mAX\",\"messageID\":\"msg_2292f6574001qS773RuDapx17K\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"da Haus Shinjuku\\\",\\\"Onyado Nono Asakusa Annex - Natural Hot Spring\\\",\\\"Hotel Metropolitan Tokyo Haneda\\\"]}\",\"time\":{\"start\":1795987303874,\"end\":1795987304003}}}\n{\"type\":\"step_finish\",\"timestamp\":1795987304011,\"sessionID\":\"ses_dd6d0fc4bffede3frIJU7T9mAX\",\"part\":{\"id\":\"prt_2292f6e4b001FUEcfBP7cPgp1n\",\"sessionID\":\"ses_dd6d0fc4bffede3frIJU7T9mAX\",\"messageID\":\"msg_2292f6574001qS773RuDapx17K\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":15780,\"output\":34,\"reasoning\":92,\"cache\":{\"read\":2048,\"write\":0}}}}\n",
-      "reference_chars": 929931,
+      "stdout_tail": "e\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795988896302,\"sessionID\":\"ses_dd6b8b7f6ffeH6O35q4ioy6znR\",\"part\":{\"id\":\"prt_22947b967001EaRCm2oiN0oc9z\",\"sessionID\":\"ses_dd6b8b7f6ffeH6O35q4ioy6znR\",\"messageID\":\"msg_22947b0ce001337P5xEpyDmnzT\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"da Haus Shinjuku\\\",\\\"Onyado Nono Asakusa Annex - Natural Hot Spring\\\",\\\"Hotel Metropolitan Tokyo Haneda\\\"]}\",\"time\":{\"start\":1795988896103,\"end\":1795988896302}}}\n{\"type\":\"step_finish\",\"timestamp\":1795988896324,\"sessionID\":\"ses_dd6b8b7f6ffeH6O35q4ioy6znR\",\"part\":{\"id\":\"prt_22947ba44001M6xIe63VsmyzB1\",\"sessionID\":\"ses_dd6b8b7f6ffeH6O35q4ioy6znR\",\"messageID\":\"msg_22947b0ce001337P5xEpyDmnzT\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":15278,\"output\":34,\"reasoning\":18,\"cache\":{\"read\":2048,\"write\":0}}}}\n",
+      "reference_chars": 936875,
       "reference_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a039)",
       "after_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a039)"
     },
@@ -141,19 +143,20 @@
         "remm Plus Ginza",
         "Imperial Hotel, Tokyo"
       ],
+      "grounded": 3,
       "matched": 3,
-      "tokens": 9025,
+      "tokens": 8055,
       "token_detail": {
-        "input": 8070,
-        "output": 167,
-        "reasoning": 788,
-        "cache_read": 2688
+        "input": 7559,
+        "output": 187,
+        "reasoning": 309,
+        "cache_read": 5248
       },
       "steps": 4,
-      "retries": 1,
+      "retries": 0,
       "tools": [
         {
-          "id": "call_cab6fd6f70f64d21972c39bb",
+          "id": "call_4528916ec3714d5688e48de1",
           "tool": "generate_image",
           "input": {
             "prompt": "test"
@@ -161,19 +164,25 @@
           "status": "completed"
         },
         {
-          "id": "call_68378edf067b4445be1d2a7f",
+          "id": "call_44be2a9d29454039b1e1cb19",
           "tool": "browser_state_state_navigate",
           "input": {
             "url": "https://us.trip.com/hotels/list?city=228&checkin=2026-11-30&checkout=2026-12-04&adult=2&children=0"
           },
+          "status": "error"
+        },
+        {
+          "id": "call_e7d501fd5eb543ea8f2eb8bb",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
           "status": "completed"
         }
       ],
-      "elapsed_ms": 41909,
+      "elapsed_ms": 40866,
       "exit": 0,
       "stderr_tail": "",
-      "stdout_tail": "EiPdQP06BvQ\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795987404334,\"sessionID\":\"ses_dd6cf5aecffeLzQ5LBQbGMcWyT\",\"part\":{\"id\":\"prt_22930f60a002RJUaynt7e3Zo9P\",\"sessionID\":\"ses_dd6cf5aecffeLzQ5LBQbGMcWyT\",\"messageID\":\"msg_22930ef78001gXPEiPdQP06BvQ\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"Daiwa Roynet Hotel Nishi-Shinjuku PREMIER\\\",\\\"remm Plus Ginza\\\",\\\"Imperial Hotel, Tokyo\\\"]}\",\"time\":{\"start\":1795987404298,\"end\":1795987404334}}}\n{\"type\":\"step_finish\",\"timestamp\":1795987404352,\"sessionID\":\"ses_dd6cf5aecffeLzQ5LBQbGMcWyT\",\"part\":{\"id\":\"prt_22930f640001LBJhmjFGDLGP3e\",\"sessionID\":\"ses_dd6cf5aecffeLzQ5LBQbGMcWyT\",\"messageID\":\"msg_22930ef78001gXPEiPdQP06BvQ\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":2803,\"output\":34,\"reasoning\":45,\"cache\":{\"read\":2304,\"write\":0}}}}\n",
-      "reference_chars": 1356375,
+      "stdout_tail": "phe8Oe3wDvI\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795988985637,\"sessionID\":\"ses_dd6b76a75ffed1t3qr3KU9peey\",\"part\":{\"id\":\"prt_22949159b002DpICw0LX6jg9sz\",\"sessionID\":\"ses_dd6b76a75ffed1t3qr3KU9peey\",\"messageID\":\"msg_22949098d001t37phe8Oe3wDvI\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"Daiwa Roynet Hotel Nishi-Shinjuku PREMIER\\\",\\\"remm Plus Ginza\\\",\\\"Imperial Hotel, Tokyo\\\"]}\",\"time\":{\"start\":1795988985243,\"end\":1795988985637}}}\n{\"type\":\"step_finish\",\"timestamp\":1795988985825,\"sessionID\":\"ses_dd6b76a75ffed1t3qr3KU9peey\",\"part\":{\"id\":\"prt_2294917e1001c7USyteb08Szes\",\"sessionID\":\"ses_dd6b76a75ffed1t3qr3KU9peey\",\"messageID\":\"msg_22949098d001t37phe8Oe3wDvI\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":3658,\"output\":34,\"reasoning\":84,\"cache\":{\"read\":2560,\"write\":0}}}}\n",
+      "reference_chars": 1355944,
       "reference_title": "Tokyo Hotels - Where to stay in Tokyo | Trip.com",
       "after_title": "Tokyo Hotels - Where to stay in Tokyo | Trip.com"
     },
@@ -200,27 +209,20 @@
         "Onyado Nono Asakusa Annex - Natural Hot Spring",
         "Hotel Metropolitan Tokyo Haneda"
       ],
+      "grounded": 3,
       "matched": 3,
-      "tokens": 19546,
+      "tokens": 18014,
       "token_detail": {
-        "input": 19362,
-        "output": 147,
-        "reasoning": 37,
-        "cache_read": 2560
+        "input": 17788,
+        "output": 93,
+        "reasoning": 133,
+        "cache_read": 1920
       },
-      "steps": 3,
+      "steps": 2,
       "retries": 0,
       "tools": [
         {
-          "id": "call_92b54f89b34a4cf096408a4e",
-          "tool": "generate_image",
-          "input": {
-            "prompt": "no"
-          },
-          "status": "completed"
-        },
-        {
-          "id": "call_73e16fac9cf34296ab4c621d",
+          "id": "call_59c09f8a670047b88c1eef2b",
           "tool": "browser_state_state_navigate",
           "input": {
             "url": "https://www.booking.com/city/jp/tokyo.en-gb.html"
@@ -228,11 +230,11 @@
           "status": "completed"
         }
       ],
-      "elapsed_ms": 27285,
+      "elapsed_ms": 23572,
       "exit": 0,
       "stderr_tail": "",
-      "stdout_tail": "e\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795987489271,\"sessionID\":\"ses_dd6ce1e02ffel0oCFv3c7FRUPV\",\"part\":{\"id\":\"prt_22932412a0023j3ukAubCYtMGN\",\"sessionID\":\"ses_dd6ce1e02ffel0oCFv3c7FRUPV\",\"messageID\":\"msg_229323b33001Jds3rHETO2n2eP\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"da Haus Shinjuku\\\",\\\"Onyado Nono Asakusa Annex - Natural Hot Spring\\\",\\\"Hotel Metropolitan Tokyo Haneda\\\"]}\",\"time\":{\"start\":1795987489066,\"end\":1795987489271}}}\n{\"type\":\"step_finish\",\"timestamp\":1795987489286,\"sessionID\":\"ses_dd6ce1e02ffel0oCFv3c7FRUPV\",\"part\":{\"id\":\"prt_229324206001bXAFO2bOEVjTrU\",\"sessionID\":\"ses_dd6ce1e02ffel0oCFv3c7FRUPV\",\"messageID\":\"msg_229323b33001Jds3rHETO2n2eP\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":15926,\"output\":34,\"reasoning\":18,\"cache\":{\"read\":2176,\"write\":0}}}}\n",
-      "reference_chars": 939349,
+      "stdout_tail": "\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795989066113,\"sessionID\":\"ses_dd6b5fac1ffewm5sodB4wbl3Vu\",\"part\":{\"id\":\"prt_2294a50d4002SokOctRa12avC3\",\"sessionID\":\"ses_dd6b5fac1ffewm5sodB4wbl3Vu\",\"messageID\":\"msg_2294a483b001txyCdHn8Z2opQG\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"da Haus Shinjuku\\\",\\\"Onyado Nono Asakusa Annex - Natural Hot Spring\\\",\\\"Hotel Metropolitan Tokyo Haneda\\\"]}\",\"time\":{\"start\":1795989065940,\"end\":1795989066113}}}\n{\"type\":\"step_finish\",\"timestamp\":1795989066152,\"sessionID\":\"ses_dd6b5fac1ffewm5sodB4wbl3Vu\",\"part\":{\"id\":\"prt_2294a51a8001m05ReuQPQG5BJO\",\"sessionID\":\"ses_dd6b5fac1ffewm5sodB4wbl3Vu\",\"messageID\":\"msg_2294a483b001txyCdHn8Z2opQG\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":15840,\"output\":34,\"reasoning\":119,\"cache\":{\"read\":1920,\"write\":0}}}}\n",
+      "reference_chars": 909860,
       "reference_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a039)",
       "after_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a039)"
     },
@@ -249,49 +251,48 @@
       "external_change": false,
       "answer": {
         "hotels": [
-          "Daiwa Roynet Hotel Nishi-Shinjuku PREMIER",
+          "Imperial Hotel, Tokyo",
           "remm Plus Ginza",
-          "Imperial Hotel, Tokyo"
+          "Daiwa Roynet Hotel Nishi-Shinjuku PREMIER"
         ]
       },
       "hotels": [
-        "Daiwa Roynet Hotel Nishi-Shinjuku PREMIER",
+        "Imperial Hotel, Tokyo",
         "remm Plus Ginza",
-        "Imperial Hotel, Tokyo"
+        "Daiwa Roynet Hotel Nishi-Shinjuku PREMIER"
       ],
+      "grounded": 3,
       "matched": 3,
-      "tokens": 8360,
+      "tokens": 8751,
       "token_detail": {
-        "input": 7689,
-        "output": 324,
-        "reasoning": 347,
-        "cache_read": 2560
+        "input": 8089,
+        "output": 272,
+        "reasoning": 390,
+        "cache_read": 6528
       },
       "steps": 4,
       "retries": 1,
       "tools": [
         {
-          "id": "call_c95528c0d6f34a3784cef441",
-          "tool": "generate_image",
-          "input": {
-            "prompt": "x"
-          },
-          "status": "completed"
-        },
-        {
-          "id": "call_89cb56ddc5f6470fb2706339",
+          "id": "call_ab33cfbc508f4216a1c425ba",
           "tool": "browser_state_state_navigate",
           "input": {
             "url": "https://us.trip.com/hotels/list?city=228&checkin=2026-11-30&checkout=2026-12-04&adult=2&children=0"
           },
           "status": "completed"
+        },
+        {
+          "id": "call_20d056d6c3dd4f00becbe5d2",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
         }
       ],
-      "elapsed_ms": 42633,
+      "elapsed_ms": 38134,
       "exit": 0,
       "stderr_tail": "",
-      "stdout_tail": "ro2irnIX991\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795987581826,\"sessionID\":\"ses_dd6cc9ee6ffe596F9XfVWG8sf6\",\"part\":{\"id\":\"prt_22933ab38001NF0TeYV4H1Dcjy\",\"sessionID\":\"ses_dd6cc9ee6ffe596F9XfVWG8sf6\",\"messageID\":\"msg_22933a52c0019Trro2irnIX991\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"Daiwa Roynet Hotel Nishi-Shinjuku PREMIER\\\",\\\"remm Plus Ginza\\\",\\\"Imperial Hotel, Tokyo\\\"]}\",\"time\":{\"start\":1795987581752,\"end\":1795987581826}}}\n{\"type\":\"step_finish\",\"timestamp\":1795987581848,\"sessionID\":\"ses_dd6cc9ee6ffe596F9XfVWG8sf6\",\"part\":{\"id\":\"prt_22933ab98001r7wYksDO6t0dK1\",\"sessionID\":\"ses_dd6cc9ee6ffe596F9XfVWG8sf6\",\"messageID\":\"msg_22933a52c0019Trro2irnIX991\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":2541,\"output\":34,\"reasoning\":56,\"cache\":{\"read\":2176,\"write\":0}}}}\n",
-      "reference_chars": 1356339,
+      "stdout_tail": "E2NPzzQxsHP\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795989152750,\"sessionID\":\"ses_dd6b4ad58ffevgNuPb0d8AzmiY\",\"part\":{\"id\":\"prt_2294ba3930015qmVNw2vu07L8w\",\"sessionID\":\"ses_dd6b4ad58ffevgNuPb0d8AzmiY\",\"messageID\":\"msg_2294b9c83001uFbE2NPzzQxsHP\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"Imperial Hotel, Tokyo\\\",\\\"remm Plus Ginza\\\",\\\"Daiwa Roynet Hotel Nishi-Shinjuku PREMIER\\\"]}\",\"time\":{\"start\":1795989152659,\"end\":1795989152750}}}\n{\"type\":\"step_finish\",\"timestamp\":1795989152784,\"sessionID\":\"ses_dd6b4ad58ffevgNuPb0d8AzmiY\",\"part\":{\"id\":\"prt_2294ba40f001Nd3rAisQRi9B7i\",\"sessionID\":\"ses_dd6b4ad58ffevgNuPb0d8AzmiY\",\"messageID\":\"msg_2294b9c83001uFbE2NPzzQxsHP\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":2441,\"output\":34,\"reasoning\":42,\"cache\":{\"read\":4224,\"write\":0}}}}\n",
+      "reference_chars": 1355816,
       "reference_title": "Tokyo Hotels - Where to stay in Tokyo | Trip.com",
       "after_title": "Tokyo Hotels - Where to stay in Tokyo | Trip.com"
     },
@@ -318,27 +319,20 @@
         "Onyado Nono Asakusa Annex - Natural Hot Spring",
         "Hotel Metropolitan Tokyo Haneda"
       ],
+      "grounded": 3,
       "matched": 3,
-      "tokens": 20082,
+      "tokens": 18045,
       "token_detail": {
-        "input": 19639,
-        "output": 133,
-        "reasoning": 310,
-        "cache_read": 2688
+        "input": 17785,
+        "output": 104,
+        "reasoning": 156,
+        "cache_read": 1920
       },
-      "steps": 3,
+      "steps": 2,
       "retries": 0,
       "tools": [
         {
-          "id": "call_88e3560d1dbf48d896f39829",
-          "tool": "generate_image",
-          "input": {
-            "prompt": "test"
-          },
-          "status": "completed"
-        },
-        {
-          "id": "call_1bb8050d8c434e0fa27e184f",
+          "id": "call_ea384e51720a45b4b7660b99",
           "tool": "browser_state_state_navigate",
           "input": {
             "url": "https://www.booking.com/city/jp/tokyo.en-gb.html"
@@ -346,11 +340,11 @@
           "status": "completed"
         }
       ],
-      "elapsed_ms": 26457,
+      "elapsed_ms": 27303,
       "exit": 0,
       "stderr_tail": "",
-      "stdout_tail": "e\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795987672955,\"sessionID\":\"ses_dd6cb4f26ffeGd17W1cPjohUiG\",\"part\":{\"id\":\"prt_229350ef8001xAYng3InTMWbHW\",\"sessionID\":\"ses_dd6cb4f26ffeGd17W1cPjohUiG\",\"messageID\":\"msg_229350791001VX3t8HowqXtZCa\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"da Haus Shinjuku\\\",\\\"Onyado Nono Asakusa Annex - Natural Hot Spring\\\",\\\"Hotel Metropolitan Tokyo Haneda\\\"]}\",\"time\":{\"start\":1795987672824,\"end\":1795987672955}}}\n{\"type\":\"step_finish\",\"timestamp\":1795987672970,\"sessionID\":\"ses_dd6cb4f26ffeGd17W1cPjohUiG\",\"part\":{\"id\":\"prt_229350f8a0017BckCNk5I4ICcJ\",\"sessionID\":\"ses_dd6cb4f26ffeGd17W1cPjohUiG\",\"messageID\":\"msg_229350791001VX3t8HowqXtZCa\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":16018,\"output\":34,\"reasoning\":72,\"cache\":{\"read\":2304,\"write\":0}}}}\n",
-      "reference_chars": 943786,
+      "stdout_tail": "\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1795989231800,\"sessionID\":\"ses_dd6b3870bfferFfHYz6vJgaDIG\",\"part\":{\"id\":\"prt_2294cd861002QLaEF6dZUgdYrl\",\"sessionID\":\"ses_dd6b3870bfferFfHYz6vJgaDIG\",\"messageID\":\"msg_2294cce4c001vWiMby5xNnx8J7\",\"type\":\"text\",\"text\":\"{\\\"hotels\\\":[\\\"da Haus Shinjuku\\\",\\\"Onyado Nono Asakusa Annex - Natural Hot Spring\\\",\\\"Hotel Metropolitan Tokyo Haneda\\\"]}\",\"time\":{\"start\":1795989231713,\"end\":1795989231800}}}\n{\"type\":\"step_finish\",\"timestamp\":1795989231813,\"sessionID\":\"ses_dd6b3870bfferFfHYz6vJgaDIG\",\"part\":{\"id\":\"prt_2294cd8c5001jBFKVLn7HtE423\",\"sessionID\":\"ses_dd6b3870bfferFfHYz6vJgaDIG\",\"messageID\":\"msg_2294cce4c001vWiMby5xNnx8J7\",\"type\":\"step-finish\",\"reason\":\"stop\",\"cost\":0,\"tokens\":{\"input\":15837,\"output\":34,\"reasoning\":156,\"cache\":{\"read\":1920,\"write\":0}}}}\n",
+      "reference_chars": 922942,
       "reference_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a039)",
       "after_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a039)"
     }
@@ -361,15 +355,15 @@
       "booking.com": {
         "attempts": 3,
         "success": 3,
-        "median_tokens": 19546,
-        "max_tokens": 20082,
+        "median_tokens": 18045,
+        "max_tokens": 19325,
         "failures": []
       },
       "trip.com": {
         "attempts": 3,
         "success": 3,
-        "median_tokens": 8360,
-        "max_tokens": 9025,
+        "median_tokens": 8055,
+        "max_tokens": 8751,
         "failures": []
       }
     }

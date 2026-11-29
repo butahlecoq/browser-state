@@ -183,6 +183,7 @@ def write_workspace(workspace: Path) -> None:
 def parse_events(stdout: str) -> dict[str, Any]:
     texts: list[str] = []
     tools: list[dict[str, Any]] = []
+    outputs: list[str] = []
     tokens = {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0}
     steps = 0
     session_id = None
@@ -209,6 +210,9 @@ def parse_events(stdout: str) -> dict[str, Any]:
             }
             if not any(existing.get("id") == entry["id"] for existing in tools):
                 tools.append(entry)
+            output = part.get("state", {}).get("output")
+            if isinstance(output, str):
+                outputs.append(output[:200_000])
         elif kind == "step_finish":
             steps += 1
             usage = part.get("tokens", {})
@@ -229,6 +233,7 @@ def parse_events(stdout: str) -> dict[str, Any]:
         "texts": texts,
         "answer": answer,
         "tools": tools,
+        "outputs": outputs,
         "tokens": tokens,
         "steps": steps,
         "session_id": session_id,
@@ -267,6 +272,7 @@ def run_attempt(task: dict[str, Any], repetition: int) -> dict[str, Any]:
     parsed: dict[str, Any] = {}
     token_total = {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0}
     tools_total: list[dict[str, Any]] = []
+    outputs_total: list[str] = []
     steps_total = 0
     retries = 0
     for attempt in range(3):
@@ -297,6 +303,7 @@ def run_attempt(task: dict[str, Any], repetition: int) -> dict[str, Any]:
         for key in token_total:
             token_total[key] += parsed["tokens"].get(key, 0)
         tools_total.extend(parsed["tools"])
+        outputs_total.extend(parsed["outputs"])
         steps_total += parsed["steps"]
         used_mcp = any(
             str(tool.get("tool", "")).startswith("browser_state_")
@@ -311,14 +318,19 @@ def run_attempt(task: dict[str, Any], repetition: int) -> dict[str, Any]:
     assert completed is not None
     parsed["tokens"] = token_total
     parsed["tools"] = tools_total
+    parsed["outputs"] = outputs_total
     parsed["steps"] = steps_total
     after = capture_page(task["url"])
     answer = parsed["answer"] or {}
     hotels = answer.get("hotels") if isinstance(answer.get("hotels"), list) else []
     hotels = [str(name) for name in hotels if str(name).strip()]
+    delivered = normalize("\n".join(parsed["outputs"]))
+    grounded = [name for name in hotels if normalize(name) in delivered]
     matched = [name for name in hotels if normalize(name) in before["text"]]
     destination_ok = task["destination"].lower() in before["title"].lower()
-    answer_ok = destination_ok and len(hotels) >= 3 and len(matched) >= 3
+    answer_ok = (
+        destination_ok and len(hotels) >= 3 and len(grounded) >= 3 and len(matched) >= 3
+    )
     after_ok = task["destination"].lower() in after["title"].lower()
     total_tokens = parsed["tokens"]["input"] + parsed["tokens"]["output"] + parsed["tokens"]["reasoning"]
     return {
@@ -335,6 +347,8 @@ def run_attempt(task: dict[str, Any], repetition: int) -> dict[str, Any]:
             if not destination_ok
             else "answer_missing"
             if len(hotels) < 3
+            else "ungrounded_name"
+            if len(grounded) < 3
             else "unsupported_name"
         ),
         "destination_ok": destination_ok,
@@ -342,6 +356,7 @@ def run_attempt(task: dict[str, Any], repetition: int) -> dict[str, Any]:
         "external_change": before["title"] != after["title"] or not after["ok"],
         "answer": answer,
         "hotels": hotels,
+        "grounded": len(grounded),
         "matched": len(matched),
         "tokens": total_tokens,
         "token_detail": parsed["tokens"],
