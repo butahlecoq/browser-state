@@ -14,7 +14,9 @@ dependencies = [
 name = "adapter-cdp"
 version = "0.1.0"
 dependencies = [
+ "adapter-api",
  "serde_json",
+ "state-core",
  "thiserror",
  "tungstenite",
 ]
@@ -264,6 +266,18 @@ dependencies = [
  "serde",
  "serde_json",
  "state-core",
+ "thiserror",
+]
+
+[[package]]
+name = "state-eval"
+version = "0.1.0"
+dependencies = [
+ "adapter-api",
+ "serde",
+ "serde_json",
+ "state-core",
+ "state-engine",
  "thiserror",
 ]
 

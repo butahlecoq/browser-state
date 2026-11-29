@@ -107,7 +107,7 @@ opaque_id! {
 /// The reference is meaningful only together with the target, frame, and
 /// document epoch it was issued for. A numeric `backendNodeId` is not a
 /// global identity and must not be compared across epochs.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct NodeRef {
     target: TargetId,
     frame: FrameId,

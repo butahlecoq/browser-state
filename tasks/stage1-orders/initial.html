@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orders</title>
+  </head>
+  <body>
+    <main aria-label="Orders">
+      <h1>Orders</h1>
+      <table aria-label="Order list">
+        <caption>Open orders</caption>
+        <thead>
+          <tr><th>Order</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr data-order="1042">
+            <td>1042</td>
+            <td data-status>Pending</td>
+            <td>
+              <button aria-label="Approve order 1042" onclick="approve('1042')">
+                Approve
+              </button>
+            </td>
+          </tr>
+          <tr data-order="2001">
+            <td>2001</td>
+            <td data-status>Shipped</td>
+            <td>
+              <button aria-label="Approve order 2001" disabled>Approve</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p role="status" aria-live="polite" data-feedback></p>
+    </main>
+    <script>
+      function approve(id) {
+        const row = document.querySelector('[data-order="' + id + '"]');
+        row.querySelector("[data-status]").textContent = "Approved";
+        document.querySelector("[data-feedback]").textContent = "Order " + id + " approved";
+        document.body.dataset.done = "1";
+      }
+    </script>
+  </body>
+</html>

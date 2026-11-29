@@ -95,6 +95,12 @@ pub enum TaskSpecError {
         /// Field name.
         field: &'static str,
     },
+    /// The runner does not implement this oracle kind.
+    #[error("oracle kind {kind:?} is not supported by this runner")]
+    UnsupportedOracle {
+        /// Requested kind.
+        kind: OracleKind,
+    },
 }
 
 impl TaskSpec {

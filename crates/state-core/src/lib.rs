@@ -23,5 +23,6 @@ pub mod coverage;
 pub mod identity;
 pub mod ids;
 pub mod logic;
+pub mod projection;
 pub mod state;
 pub mod tree;

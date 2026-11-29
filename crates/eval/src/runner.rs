@@ -1,0 +1,758 @@
+//! Scripted baseline runner over the real adapter boundary.
+//!
+//! This is the O0 path: full observation, deterministic projection, the common
+//! executor, and an operator-only oracle. It is intentionally not an LLM agent;
+//! it proves the plumbing and makes failure categories visible.
+
+use adapter_api::{BrowserAdapter, CaptureRequest, TargetKind, WaitPredicate};
+use serde::{Deserialize, Serialize};
+use state_core::builder::{BuildError, CaptureEnvelope, StateBuilder};
+use state_core::capture::PageCapture;
+use state_core::coverage::Timestamp;
+use state_core::ids::{ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, TargetId};
+use state_core::projection::{
+    ProjectedAction, Projection, ProjectionActionKind, SemanticProjector,
+};
+use state_core::state::CanonicalState;
+use state_engine::action::{
+    ActionDescriptor, ActionKind, DispatchStatus, Executor, MaterialContext, Precondition,
+};
+use state_engine::trace::{AgentEvent, OracleEvent, Trace, TraceRecorder, Versions};
+use thiserror::Error;
+
+use crate::bundle::{Scenario, Step, StepAction};
+
+/// The result of one scripted baseline run.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct RunReport {
+    /// Task id.
+    pub task_id: String,
+    /// Whether the oracle observed success and reset verified.
+    pub success: bool,
+    /// First failure category, when the run failed.
+    pub failure: Option<Failure>,
+    /// Brief human-readable summary.
+    pub summary: String,
+    /// Number of canonical states built.
+    pub states: usize,
+    /// Number of projected actions offered across the run.
+    pub actions_offered: usize,
+    /// Number of dispatched actions.
+    pub actions_sent: usize,
+    /// The oracle was never placed in the agent-facing view.
+    pub oracle_visible_to_agent: bool,
+    /// The complete operator trace, including captures and oracle events.
+    pub trace: Trace,
+}
+
+/// Why a run failed. Categories are stable enough to compare between runs.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Failure {
+    /// The adapter reported no page target.
+    NoPageTarget,
+    /// Navigation did not complete.
+    NavigationTimeout,
+    /// A capture was built but contains a dirty scope.
+    DirtyCapture {
+        /// Scopes that were invalidated during capture.
+        scopes: Vec<String>,
+    },
+    /// The builder rejected a capture.
+    Build {
+        /// Error text.
+        detail: String,
+    },
+    /// A requested step did not exist in the current projection.
+    ActionMissing {
+        /// Step index.
+        step: usize,
+        /// Expected accessible name.
+        name: String,
+    },
+    /// A step matched more than one projected action.
+    ActionAmbiguous {
+        /// Step index.
+        step: usize,
+        /// Expected accessible name.
+        name: String,
+        /// Number of matches.
+        matches: usize,
+    },
+    /// The executor rejected the action.
+    ActionRejected {
+        /// Step index.
+        step: usize,
+        /// Error text.
+        detail: String,
+    },
+    /// The protocol did not acknowledge the input.
+    DispatchUnconfirmed {
+        /// Step index.
+        step: usize,
+        /// Status detail.
+        detail: String,
+    },
+    /// The oracle did not observe success.
+    OracleFailed {
+        /// Last observed value, when available.
+        detail: String,
+    },
+    /// The reset check did not verify the initial state.
+    ResetFailed,
+    /// The adapter returned an error.
+    Adapter {
+        /// Error text.
+        detail: String,
+    },
+}
+
+/// The runner could not start.
+#[derive(Debug, Error)]
+pub enum RunError {
+    /// The adapter failed before the run could begin.
+    #[error(transparent)]
+    Adapter(#[from] adapter_api::AdapterError),
+    /// A capture could not be built.
+    #[error(transparent)]
+    Build(#[from] BuildError),
+}
+
+/// Runs a scenario and always returns a report when the run started.
+///
+/// The caller supplies the adapter, the connection epoch, and a base executor.
+/// The trace includes operator-only oracle events; use
+/// [`Trace::agent_view`](state_engine::trace::Trace::agent_view) for the agent.
+#[allow(clippy::too_many_lines)]
+pub fn run(
+    adapter: &mut dyn BrowserAdapter,
+    scenario: &Scenario,
+    connection_epoch: ConnectionEpoch,
+    executor: &mut Executor,
+) -> Result<RunReport, RunError> {
+    let target = adapter
+        .targets()?
+        .into_iter()
+        .find(|target| target.kind == TargetKind::Page)
+        .map(|target| target.target);
+
+    let Some(target) = target else {
+        let mut recorder = TraceRecorder::new(Versions::default());
+        recorder.agent_event(AgentEvent::Error {
+            at: Timestamp::from_millis(0),
+            code: "no_page_target".to_owned(),
+            scope: None,
+        });
+        return Ok(failed_report(
+            scenario,
+            Failure::NoPageTarget,
+            "adapter reported no page target",
+            recorder.finish(),
+        ));
+    };
+
+    let mut recorder = TraceRecorder::new(Versions::default());
+    recorder.config("task", scenario.spec.id.clone());
+    recorder.config("observation", "full".to_owned());
+    recorder.config("projection", SemanticProjector::ALGORITHM);
+    recorder.config("policy", "scripted-baseline".to_owned());
+
+    let mut builder = StateBuilder::new(connection_epoch);
+    let mut generation = 0_u64;
+    let mut states = 0_usize;
+    let mut actions_offered = 0_usize;
+    let mut actions_sent = 0_usize;
+
+    let observe = |adapter: &mut dyn BrowserAdapter,
+                   builder: &mut StateBuilder,
+                   recorder: &mut TraceRecorder,
+                   generation: &mut u64,
+                   states: &mut usize|
+     -> Result<(CanonicalState, Projection), Failure> {
+        *generation += 1;
+        let capture: PageCapture = adapter
+            .capture(&CaptureRequest::initial())
+            .map_err(adapter_failure)?;
+        let outcome = builder
+            .accept(&CaptureEnvelope {
+                generation: *generation,
+                capture: capture.clone(),
+            })
+            .map_err(|error| Failure::Build {
+                detail: error.to_string(),
+            })?;
+        if outcome.requires_retry() {
+            return Err(Failure::DirtyCapture {
+                scopes: outcome
+                    .dirty_scopes
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect(),
+            });
+        }
+        *states += 1;
+        let state_id = outcome.state.id();
+        recorder.capture(*generation, capture, state_id);
+        recorder.agent_event(AgentEvent::StateTransition {
+            at: Timestamp::from_millis(*generation),
+            from: None,
+            to: state_id,
+            reason: "capture".to_owned(),
+        });
+        let projection = SemanticProjector::flat(&outcome.state);
+        Ok((outcome.state, projection))
+    };
+
+    if let Err(failure) = navigate_and_wait(adapter, target, &scenario.initial_url) {
+        recorder.oracle_event(OracleEvent {
+            at: Timestamp::from_millis(0),
+            task_id: scenario.spec.id.clone(),
+            success: Some(false),
+            detail: format!("navigation failed: {failure:?}"),
+        });
+        return Ok(failed_report(
+            scenario,
+            failure,
+            "initial navigation failed",
+            recorder.finish(),
+        ));
+    }
+
+    let (mut state, mut projection) = match observe(
+        adapter,
+        &mut builder,
+        &mut recorder,
+        &mut generation,
+        &mut states,
+    ) {
+        Ok(observed) => observed,
+        Err(failure) => {
+            return Ok(failed_report(
+                scenario,
+                failure,
+                "initial capture failed",
+                recorder.finish(),
+            ));
+        }
+    };
+    actions_offered += projection.actions.len();
+
+    for (index, step) in scenario.steps.iter().enumerate() {
+        let matches = matching_actions(&projection, step);
+        if matches.is_empty() {
+            return Ok(failed_report(
+                scenario,
+                Failure::ActionMissing {
+                    step: index,
+                    name: step.name.clone(),
+                },
+                "scripted target action is not present",
+                recorder.finish(),
+            ));
+        }
+        if matches.len() > 1 {
+            return Ok(failed_report(
+                scenario,
+                Failure::ActionAmbiguous {
+                    step: index,
+                    name: step.name.clone(),
+                    matches: matches.len(),
+                },
+                "scripted target action is ambiguous",
+                recorder.finish(),
+            ));
+        }
+        let action = matches[0];
+        let request_id = format!("{}:step{}", scenario.spec.id, index);
+        let descriptor = descriptor_for(action, step);
+        match executor.execute(adapter, &state, &descriptor, &request_id) {
+            Ok(outcome) => {
+                if outcome.dispatch == DispatchStatus::Acknowledged {
+                    actions_sent += 1;
+                }
+                recorder.agent_event(AgentEvent::Action {
+                    at: Timestamp::from_millis(generation),
+                    request_id: request_id.clone(),
+                    action_ref: outcome.action_ref,
+                    dispatch: format!("{:?}", outcome.dispatch),
+                    effect: format!("{:?}", outcome.effect),
+                });
+                if outcome.dispatch != DispatchStatus::Acknowledged {
+                    return Ok(failed_report(
+                        scenario,
+                        Failure::DispatchUnconfirmed {
+                            step: index,
+                            detail: format!(
+                                "dispatch={:?} effect={:?}",
+                                outcome.dispatch, outcome.effect
+                            ),
+                        },
+                        "input was not acknowledged",
+                        recorder.finish(),
+                    ));
+                }
+            }
+            Err(error) => {
+                return Ok(failed_report(
+                    scenario,
+                    Failure::ActionRejected {
+                        step: index,
+                        detail: error.to_string(),
+                    },
+                    "executor rejected the action",
+                    recorder.finish(),
+                ));
+            }
+        }
+
+        match observe(
+            adapter,
+            &mut builder,
+            &mut recorder,
+            &mut generation,
+            &mut states,
+        ) {
+            Ok(observed) => {
+                state = observed.0;
+                projection = observed.1;
+                actions_offered += projection.actions.len();
+            }
+            Err(failure) => {
+                return Ok(failed_report(
+                    scenario,
+                    failure,
+                    "post-action capture failed",
+                    recorder.finish(),
+                ));
+            }
+        }
+    }
+
+    let oracle = adapter
+        .wait(&WaitPredicate::Expression {
+            target,
+            expression: scenario.oracle.clone(),
+            expected: None,
+        })
+        .map_err(adapter_error)?;
+
+    if !oracle.satisfied {
+        let detail = oracle
+            .last_value
+            .clone()
+            .unwrap_or_else(|| "oracle was not observed true".to_owned());
+        recorder.oracle_event(OracleEvent {
+            at: Timestamp::from_millis(generation),
+            task_id: scenario.spec.id.clone(),
+            success: Some(false),
+            detail: detail.clone(),
+        });
+        let mut report = failed_report(
+            scenario,
+            Failure::OracleFailed { detail },
+            "oracle did not observe success",
+            recorder.finish(),
+        );
+        report.states = states;
+        report.actions_offered = actions_offered;
+        report.actions_sent = actions_sent;
+        return Ok(report);
+    }
+
+    // Reset verification runs only after the oracle, so it can never teach the
+    // agent-facing path what the success condition was.
+    if let Err(failure) = navigate_and_wait(adapter, target, &scenario.initial_url) {
+        return Ok(failed_report(
+            scenario,
+            failure,
+            "reset navigation failed",
+            recorder.finish(),
+        ));
+    }
+    let reset = adapter
+        .wait(&WaitPredicate::Expression {
+            target,
+            expression: scenario.reset_check.clone(),
+            expected: None,
+        })
+        .map_err(adapter_error)?;
+    if !reset.satisfied {
+        return Ok(failed_report(
+            scenario,
+            Failure::ResetFailed,
+            "reset check did not verify the initial state",
+            recorder.finish(),
+        ));
+    }
+
+    recorder.oracle_event(OracleEvent {
+        at: Timestamp::from_millis(generation),
+        task_id: scenario.spec.id.clone(),
+        success: Some(true),
+        detail: "oracle observed success and reset verified".to_owned(),
+    });
+    Ok(RunReport {
+        task_id: scenario.spec.id.clone(),
+        success: true,
+        failure: None,
+        summary: "scripted baseline completed the task and reset verified".to_owned(),
+        states,
+        actions_offered,
+        actions_sent,
+        oracle_visible_to_agent: false,
+        trace: recorder.finish(),
+    })
+}
+
+fn failed_report(scenario: &Scenario, failure: Failure, summary: &str, trace: Trace) -> RunReport {
+    RunReport {
+        task_id: scenario.spec.id.clone(),
+        success: false,
+        failure: Some(failure),
+        summary: summary.to_owned(),
+        states: trace.captures.len(),
+        actions_offered: 0,
+        actions_sent: 0,
+        oracle_visible_to_agent: false,
+        trace,
+    }
+}
+
+fn navigate_and_wait(
+    adapter: &mut dyn BrowserAdapter,
+    target: TargetId,
+    url: &str,
+) -> Result<(), Failure> {
+    adapter.navigate(target, url).map_err(adapter_failure)?;
+    let outcome = adapter
+        .wait(&WaitPredicate::NavigationComplete { target })
+        .map_err(adapter_failure)?;
+    if outcome.satisfied {
+        Ok(())
+    } else {
+        Err(Failure::NavigationTimeout)
+    }
+}
+
+#[allow(clippy::needless_pass_by_value)]
+fn adapter_failure(error: adapter_api::AdapterError) -> Failure {
+    Failure::Adapter {
+        detail: error.to_string(),
+    }
+}
+
+fn adapter_error(error: adapter_api::AdapterError) -> RunError {
+    RunError::Adapter(error)
+}
+
+fn matching_actions<'a>(projection: &'a Projection, step: &Step) -> Vec<&'a ProjectedAction> {
+    let role = step.role.to_ascii_lowercase();
+    let name = step.name.trim();
+    projection
+        .actions
+        .iter()
+        .filter(|action| {
+            action.role.eq_ignore_ascii_case(&role)
+                && action.name.trim() == name
+                && action_matches(action.kind, &step.action)
+        })
+        .collect()
+}
+
+fn action_matches(kind: ProjectionActionKind, step: &StepAction) -> bool {
+    match step {
+        StepAction::Click => kind == ProjectionActionKind::Click,
+        StepAction::Fill { .. } | StepAction::Press { .. } => kind == ProjectionActionKind::Fill,
+        StepAction::Select { .. } => kind == ProjectionActionKind::Select,
+    }
+}
+
+fn descriptor_for(action: &ProjectedAction, step: &Step) -> ActionDescriptor {
+    let (kind, preconditions, postcondition) = match &step.action {
+        StepAction::Click => (
+            ActionKind::Click { count: 1 },
+            vec![Precondition::NodeExists, Precondition::HasLayout],
+            None,
+        ),
+        StepAction::Fill { text } => (
+            ActionKind::Fill { text: text.clone() },
+            vec![Precondition::NodeExists],
+            None,
+        ),
+        StepAction::Press { key, code } => (
+            ActionKind::Press {
+                key: key.clone(),
+                code: code.clone(),
+                modifiers: 0,
+            },
+            vec![Precondition::NodeExists],
+            None,
+        ),
+        StepAction::Select { value } => (
+            ActionKind::Select {
+                value: value.clone(),
+            },
+            vec![Precondition::NodeExists],
+            None,
+        ),
+    };
+
+    ActionDescriptor {
+        action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
+        action_revision: ActionRevision::new(1),
+        node_ref: action.node_ref,
+        entity_ref: None,
+        binding_revision: BindingRevision::new(1),
+        kind,
+        material: MaterialContext {
+            role: Some(action.role.clone()),
+            name: Some(action.name.clone()),
+            ..MaterialContext::default()
+        },
+        preconditions,
+        postcondition,
+    }
+}
+
+/// A compact summary suitable for a report file.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct ReportSummary {
+    /// Task id.
+    pub task_id: String,
+    /// Whether the task succeeded.
+    pub success: bool,
+    /// Failure category name.
+    pub failure: Option<String>,
+    /// Number of states.
+    pub states: usize,
+    /// Number of actions dispatched.
+    pub actions_sent: usize,
+}
+
+impl RunReport {
+    /// A summary that omits captures and event payloads.
+    #[must_use]
+    pub fn summary(&self) -> ReportSummary {
+        ReportSummary {
+            task_id: self.task_id.clone(),
+            success: self.success,
+            failure: self.failure.as_ref().map(failure_name),
+            states: self.states,
+            actions_sent: self.actions_sent,
+        }
+    }
+}
+
+fn failure_name(failure: &Failure) -> String {
+    match failure {
+        Failure::NoPageTarget => "no_page_target".to_owned(),
+        Failure::NavigationTimeout => "navigation_timeout".to_owned(),
+        Failure::DirtyCapture { .. } => "dirty_capture".to_owned(),
+        Failure::Build { .. } => "build".to_owned(),
+        Failure::ActionMissing { .. } => "action_missing".to_owned(),
+        Failure::ActionAmbiguous { .. } => "action_ambiguous".to_owned(),
+        Failure::ActionRejected { .. } => "action_rejected".to_owned(),
+        Failure::DispatchUnconfirmed { .. } => "dispatch_unconfirmed".to_owned(),
+        Failure::OracleFailed { .. } => "oracle_failed".to_owned(),
+        Failure::ResetFailed => "reset_failed".to_owned(),
+        Failure::Adapter { .. } => "adapter".to_owned(),
+    }
+}
+
+/// Ensures a report never exposes oracle text in the agent view.
+#[must_use]
+pub fn oracle_is_isolated(report: &RunReport) -> bool {
+    let view = serde_json::to_string(&report.trace.agent_view()).unwrap_or_default();
+    !view.contains("oracle") && !view.contains("dataset.done")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use adapter_api::mock::MockAdapter;
+    use adapter_api::{TargetInfo, TargetValidation};
+    use state_core::capture::{
+        AxNodeCapture, DocumentCapture, DomNodeCapture, NodeType, PageCapture, Rect,
+    };
+    use state_core::coverage::{Consistency, Coverage, ScopeId};
+    use state_core::ids::{DocumentEpoch, FrameId};
+
+    use super::*;
+    use crate::bundle::StepAction;
+    use state_engine::task::TaskSpec;
+
+    fn capture() -> PageCapture {
+        PageCapture {
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "data:text/html,fixture".to_owned(),
+                title: "Orders".to_owned(),
+                nodes: vec![
+                    DomNodeCapture {
+                        backend_node_id: 1,
+                        parent: None,
+                        node_type: NodeType::Document,
+                        node_name: "#document".to_owned(),
+                        node_value: None,
+                        attributes: BTreeMap::new(),
+                        ax_node_id: None,
+                        layout: None,
+                        computed_style: BTreeMap::new(),
+                    },
+                    DomNodeCapture {
+                        backend_node_id: 2,
+                        parent: Some(0),
+                        node_type: NodeType::Element,
+                        node_name: "BUTTON".to_owned(),
+                        node_value: None,
+                        attributes: [("aria-label".to_owned(), "Approve".to_owned())]
+                            .into_iter()
+                            .collect(),
+                        ax_node_id: Some("ax-1".to_owned()),
+                        layout: Some(Rect {
+                            x: 10.0,
+                            y: 10.0,
+                            width: 80.0,
+                            height: 30.0,
+                        }),
+                        computed_style: BTreeMap::new(),
+                    },
+                ],
+            }],
+            ax_nodes: vec![AxNodeCapture {
+                ax_id: "ax-1".to_owned(),
+                parent_id: None,
+                ignored: false,
+                role: Some("button".to_owned()),
+                name: Some("Approve".to_owned()),
+                description: None,
+                backend_node_id: Some(2),
+                properties: BTreeMap::new(),
+            }],
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            issues: Vec::new(),
+        }
+    }
+
+    fn scenario() -> Scenario {
+        Scenario {
+            spec: TaskSpec {
+                id: "stage1-orders".to_owned(),
+                goal: "Approve order 1042".to_owned(),
+                setup: state_engine::task::SetupSpec {
+                    initial_state_ref: "initial.html".to_owned(),
+                },
+                reset: state_engine::task::ResetSpec {
+                    procedure_ref: "navigate-to-initial".to_owned(),
+                    verification_ref: "reset.js".to_owned(),
+                },
+                success_oracle: state_engine::task::OracleSpec {
+                    kind: state_engine::task::OracleKind::Assertion,
+                    checks_ref: "oracle.js".to_owned(),
+                },
+                constraints: state_engine::task::Constraints {
+                    allowed_actions_ref: "steps.json".to_owned(),
+                    time_limit_s: 120,
+                    token_budget: 20_000,
+                },
+                evaluation: state_engine::task::EvaluationSpec {
+                    required_facts_ref: None,
+                    external_failure_rules_ref: None,
+                },
+            },
+            initial_url: "data:text/html,fixture".to_owned(),
+            steps: vec![Step {
+                role: "button".to_owned(),
+                name: "Approve".to_owned(),
+                action: StepAction::Click,
+            }],
+            oracle: "document.body.dataset.done === '1'".to_owned(),
+            reset_check: "document.body.dataset.done !== '1'".to_owned(),
+            directory: std::path::PathBuf::from("."),
+        }
+    }
+
+    fn adapter() -> MockAdapter {
+        let node = state_core::ids::NodeRef::new(
+            TargetId::new(1),
+            FrameId::new(1),
+            DocumentEpoch::new(1),
+            2,
+        );
+        let mut adapter = MockAdapter::new()
+            .with_target(TargetInfo {
+                target: TargetId::new(1),
+                kind: TargetKind::Page,
+                url: "data:text/html,fixture".to_owned(),
+                title: "Orders".to_owned(),
+            })
+            .with_capture(capture());
+        for _ in 0..4 {
+            adapter.push_wait(adapter_api::WaitOutcome {
+                satisfied: true,
+                timed_out: false,
+                last_value: Some("true".to_owned()),
+            });
+        }
+        adapter.push_validation(TargetValidation {
+            exists: true,
+            route_matches: true,
+            attached: true,
+            hit: Some(node),
+            checked_at: Timestamp::from_millis(3),
+        });
+        adapter
+    }
+
+    #[test]
+    fn scripted_run_reaches_oracle_and_isolates_it() {
+        let scenario = scenario();
+        let mut adapter = adapter();
+        let mut executor = Executor::new();
+        let report = run(
+            &mut adapter,
+            &scenario,
+            ConnectionEpoch::new(1),
+            &mut executor,
+        )
+        .expect("run");
+
+        assert!(report.success, "{report:?}");
+        assert_eq!(report.actions_sent, 1);
+        assert_eq!(adapter.navigations().len(), 2);
+        let agent_view =
+            serde_json::to_string(&report.trace.agent_view()).expect("serialize agent view");
+        assert!(!agent_view.contains("dataset.done"));
+        assert!(!agent_view.contains("oracle"));
+        assert!(oracle_is_isolated(&report));
+    }
+
+    #[test]
+    fn missing_action_is_a_visible_failure_category() {
+        let mut scenario = scenario();
+        scenario.steps[0].name = "Delete".to_owned();
+        let mut adapter = adapter();
+        let mut executor = Executor::new();
+        let report = run(
+            &mut adapter,
+            &scenario,
+            ConnectionEpoch::new(1),
+            &mut executor,
+        )
+        .expect("run");
+        assert!(!report.success);
+        assert!(matches!(
+            report.failure,
+            Some(Failure::ActionMissing { .. })
+        ));
+        assert_eq!(report.summary().failure.as_deref(), Some("action_missing"));
+    }
+}

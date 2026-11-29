@@ -1,0 +1,24 @@
+{
+  "id": "stage1-orders",
+  "goal": "Approve order 1042 and report that it is approved.",
+  "setup": {
+    "initial_state_ref": "initial.html"
+  },
+  "reset": {
+    "procedure_ref": "navigate-to-initial",
+    "verification_ref": "reset.js"
+  },
+  "success_oracle": {
+    "kind": "assertion",
+    "checks_ref": "oracle.js"
+  },
+  "constraints": {
+    "allowed_actions_ref": "steps.json",
+    "time_limit_s": 120,
+    "token_budget": 20000
+  },
+  "evaluation": {
+    "required_facts_ref": null,
+    "external_failure_rules_ref": null
+  }
+}
