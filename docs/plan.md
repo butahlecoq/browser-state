@@ -144,6 +144,12 @@ product scope.
 - [x] [#27 S5.7 Complete trace evidence and replay with epochs and invalidations](https://github.com/butahlecoq/browser-state/issues/27) — `area/eval`, `area/core`, `type/feature`
 - [x] [#28 S5.8 Wire adapter events to invalidation and resync in the run path](https://github.com/butahlecoq/browser-state/issues/28) — `area/adapter`, `area/core`, `type/feature`
 - [x] [#29 S5.9 Fill replace semantics and bound Press input](https://github.com/butahlecoq/browser-state/issues/29) — `area/actions`, `area/adapter`, `type/test`
+- [ ] [#30 S6.1 Align O0–O4 with the spec's projection-first sequence](https://github.com/butahlecoq/browser-state/issues/30) — `area/core`, `type/feature`
+- [ ] [#31 S6.2 OpenCode session harness for live agent runs](https://github.com/butahlecoq/browser-state/issues/31) — `area/eval`, `area/api`, `type/feature`
+- [ ] [#32 S6.3 Live task bundles for Booking.com and Trip.com](https://github.com/butahlecoq/browser-state/issues/32) — `area/eval`, `type/feature`
+- [ ] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
+- [ ] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
+- [ ] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 
 ## Experiment protocol
 
@@ -156,6 +162,53 @@ product scope.
   memory, and peak rebuild. Fixed costs are reported separately for small pages.
 - Storage backends in a comparison are measured as alternatives, never summed
   as one production footprint.
+
+### Confirmed live series (pre-live hardening)
+
+Purpose: quality first. H4 is the first decision-critical comparison; H5 runs
+only if H4 preserves task quality. H6/H7 run on the winning projection and stay
+secondary.
+
+**Model and harness.** Each attempt is one fresh OpenCode session on
+`opencode-go/deepseek-v4.1-flash`, with the pinned tool-free agent
+`browser-state-eval`, the same system prompt, and the same parameters in both
+arms. The harness receives the task goal and the projected observation only. The
+oracle, reset check, and hidden annotations never enter the session.
+
+**Modes follow the spec.** O0 is the full base projection; O1 is semantic
+reduction (H4); O2 is entity/action form at the same normalized facts (H5); O3
+adds incremental delivery (H6); O4 adds lazy delivery (H7). The current
+delivery-only labels are realigned under #30 before any measured run.
+
+**Task matrix.** Three shallow families per site. Every task stops at the
+results list; no detail page, login, payment, or personal data. `hotel` is used
+on both sites. Relative dates are resolved at run time in `Asia/Tokyo`; locale is
+`en-US`, currency is the site default and is recorded in the attempt.
+
+| Id | Site | Goal | Oracle |
+|---|---|---|---|
+| B1 | Booking.com | Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults; report three with total price. | Location, dates, guests, three names in results, prices match cards. |
+| B2 | Booking.com | Hotel in Shinjuku, Tokyo, next Friday, 7 nights, 2 adults, free cancellation; report three. | B1 plus a free-cancellation badge on each reported card. |
+| B3 | Booking.com | Hotel in Kyoto, next Monday, 3 nights, 2 adults; sort by lowest total price, report three. | Ascending sort; reported three are the top three; prices match. |
+| T1 | Trip.com | Same as B1. | Same as B1. |
+| T2 | Trip.com | Same as B2. | Same as B2. |
+| T3 | Trip.com | Same as B3. | Same as B3. |
+
+**Sample and stop rule.** Three tasks per site times three repetitions gives 18
+pairs per comparison. Stop the series if the candidate loses two or more tasks
+that the baseline completed. Any change to task text, oracle, prompt, model,
+budget, or engine after the first measured run starts a new series.
+
+**Default rule.** A tested mode replaces the current default only if it loses no
+completed task on either site and lowers total cost without a new failure
+category. Mixed cost keeps the current default. No fixed speedup percentage is
+an acceptance criterion.
+
+**Anti-overfitting.** No site names, domains, selectors, or per-site branches in
+`state-core`, `engine`, or `adapter-cdp`; engine code is frozen during a measured
+series; a generated structural holdout must pass before live results count; and
+results are reported per site and family. Two travel sites alone do not support
+a cross-site transfer claim.
 
 ### Paired live runs
 
@@ -188,7 +241,8 @@ cross-site transfer are not claimed without enough data.
 Adapter and revision, Chromium version, model and parameters, base instructions,
 API/transport versions, viewport, locale, input settings, capture profile,
 projection algorithm version, `TaskSpec` schema, budgets, retained versions,
-refresh policy, compaction threshold, cost/quality tradeoff.
+refresh policy, compaction threshold, cost/quality tradeoff, session agent,
+timezone, currency, action limit, time limit, code-freeze state.
 
 ## Initial decisions
 

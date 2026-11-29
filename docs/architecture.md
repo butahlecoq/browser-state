@@ -210,8 +210,9 @@ task, keeps per-run outcomes, and marks H4–H7 insufficient because no model
 participated. The default stays O0 as a conservative insufficient-data
 decision. `docs/spikes/0001-post-v0.1.md` records the measured capture/rebuild
 cost and rejects partial capture, base+delta topology, and succinct/SIMD
-variants for v0.1. Live task results need the user-supplied tasks, oracles, and
-model harness.
+variants for v0.1. The live series now has confirmed tasks, oracles, a model
+harness, and a structural holdout; results stay insufficient until #30–#34 land
+and the measured series runs.
 
 ## Live comparisons
 
@@ -219,10 +220,34 @@ A live pair pins a complete manifest, alternates A/B order, verifies the initial
 application state before each attempt, and keeps every attempt including setup,
 reset, timeouts, and failures. A pair with a failed reset, an incomplete
 manifest, or an external site change is research-only, not causal. The report
-keeps paired deltas, median, range, and n; it makes no p95 or significance
-claim without enough data. The browser reset is the one the adapter can verify;
-the harness is responsible for clearing agent history and creating a fresh
-browser context.
+keeps paired deltas, median, range, and n, and reports each site and task family
+separately; it makes no p95 or significance claim without enough data.
+
+A live task is judged by **time-local truth**: the results visible during that
+attempt, not a property list captured earlier. Reset is verified both before and
+after every attempt. The browser reset is the one the adapter can verify; the
+harness clears agent history by starting a fresh session and a fresh browser
+context.
+
+## Live agent harness
+
+Each attempt runs as one fresh OpenCode session on
+`opencode-go/deepseek-v4.1-flash` with the pinned tool-free agent
+`browser-state-eval`. The session receives the task goal and the projected
+observation; it decides through a JSON `act` / `answer` / `give_up` protocol. The
+runner executes the action and records session id, wall time, and token usage.
+The session never receives the oracle, reset check, hidden annotations, or raw
+browser tools. A dedicated workspace avoids project instructions leaking into
+the prompt.
+
+## Mode contract
+
+The spec defines the live sequence projection-first: O0 full base, O1 semantic
+reduction (H4), O2 entity/action form at the same facts (H5), O3 incremental
+delivery (H6), O4 lazy delivery (H7). The current implementation labels O1 as
+overview+expand and O2 as entity/query; #30 realigns the contract before a
+measured series. Delivery features remain selectable independently where the
+runner needs them.
 
 ## Trace evidence
 
