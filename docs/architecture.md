@@ -134,6 +134,18 @@ layout changes are separate flags, and subtree hashing is never identity.
 Checkpoint-versus-patch is chosen by serialized cost from configuration; a lost
 base always returns a checkpoint path.
 
+## Topology
+
+`FlatTree` and `BpTree` share one `Topology` trait and one payload; only the
+topology encoding differs. BP uses `2n` bits plus a rank directory, and that
+bound is topology-only, not total RSS: DOM payload, refs, text, and indexes are
+counted separately. `TopologyMemory` reports encoded bits, word bytes, rank
+bytes, retained bytes, temporary construction bytes, and peak build bytes.
+Word-boundary forests (63/64/65 and further multiples) and a large chain are
+checked against Flat for parent, children, subtree range, descendants, ancestor,
+root, and traversal. The semantic projection never records which backend built
+it, so a caller cannot branch on the backend through a semantic API.
+
 ## Resync
 
 `ResyncCoordinator` maps adapter loss, document/node events, epochs, unknown

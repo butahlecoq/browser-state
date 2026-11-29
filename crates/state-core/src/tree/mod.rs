@@ -65,6 +65,28 @@ pub trait Topology {
     }
 }
 
+/// Memory and size accounting for one topology backend.
+///
+/// `retained_bytes` counts topology only; DOM payload, refs, and text are
+/// outside it. `build_peak_bytes` includes temporary validation storage.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct TopologyMemory {
+    /// Number of nodes.
+    pub nodes: usize,
+    /// Bits in the encoded topology.
+    pub topology_bits: usize,
+    /// Bytes of the main encoded words.
+    pub word_bytes: usize,
+    /// Bytes of the rank directory.
+    pub rank_bytes: usize,
+    /// Bytes retained after construction.
+    pub retained_bytes: usize,
+    /// Temporary bytes held during construction.
+    pub temporary_bytes: usize,
+    /// Peak bytes during construction.
+    pub build_peak_bytes: usize,
+}
+
 /// A malformed forest description.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TreeError {
@@ -124,9 +146,10 @@ impl fmt::Display for TreeError {
 impl std::error::Error for TreeError {}
 
 /// Validates a preorder parent array and returns each subtree's end offset.
-pub(crate) fn validate_and_compute_ends(
+/// Validates a forest and also reports peak ancestry storage.
+pub(crate) fn validate_and_compute_ends_with_peak(
     parents: &[Option<NodeIndex>],
-) -> Result<Vec<NodeIndex>, TreeError> {
+) -> Result<(Vec<NodeIndex>, usize), TreeError> {
     if parents.len() > NodeIndex::MAX as usize {
         return Err(TreeError::TooManyNodes {
             count: parents.len(),
@@ -134,6 +157,7 @@ pub(crate) fn validate_and_compute_ends(
     }
 
     let mut ancestry: Vec<NodeIndex> = Vec::new();
+    let mut peak_ancestry = 0_usize;
     for (index, parent) in parents.iter().enumerate() {
         match *parent {
             None => ancestry.clear(),
@@ -164,6 +188,7 @@ pub(crate) fn validate_and_compute_ends(
         }
 
         ancestry.push(NodeIndex::try_from(index).expect("node count checked above"));
+        peak_ancestry = peak_ancestry.max(ancestry.len());
     }
 
     let mut ends: Vec<NodeIndex> = (0..parents.len())
@@ -176,7 +201,10 @@ pub(crate) fn validate_and_compute_ends(
         }
     }
 
-    Ok(ends)
+    Ok((
+        ends,
+        peak_ancestry.saturating_mul(core::mem::size_of::<NodeIndex>()),
+    ))
 }
 
 #[cfg(test)]
@@ -267,6 +295,63 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn bp_crosses_word_boundaries() {
+        for count in [63, 64, 65, 127, 128, 129, 191, 192, 193] {
+            for seed in 1..=5 {
+                assert_equivalent(&random_forest(seed, count));
+            }
+        }
+    }
+
+    #[test]
+    fn bp_large_forest_matches_flat_on_samples() {
+        let count = 50_000_usize;
+        let mut chain = Vec::with_capacity(count);
+        chain.push(None);
+        for index in 1..count {
+            chain.push(Some(
+                NodeIndex::try_from(index - 1).expect("test forest fits u32"),
+            ));
+        }
+        let flat = FlatTree::from_parents(&chain).expect("flat");
+        let bp = BpTree::from_parents(&chain).expect("bp");
+        assert_eq!(flat.len(), bp.len());
+        assert_eq!(bp.memory().nodes, count);
+        assert_eq!(bp.memory().topology_bits, count * 2);
+
+        for node in (0..count).step_by(97) {
+            let node = NodeIndex::try_from(node).expect("fits");
+            assert_eq!(flat.parent(node), bp.parent(node));
+            assert_eq!(flat.subtree_range(node), bp.subtree_range(node));
+            assert_eq!(flat.children(node), bp.children(node));
+            assert_eq!(flat.root(node), bp.root(node));
+            assert_eq!(flat.ancestor(node, 3), bp.ancestor(node, 3));
+            assert_eq!(
+                flat.descendants(node).take(4).collect::<Vec<_>>(),
+                bp.descendants(node).take(4).collect::<Vec<_>>()
+            );
+        }
+    }
+
+    #[test]
+    fn topology_memory_is_reported_separately_from_payload() {
+        let parents = random_forest(7, 64);
+        let (bp, build) = BpTree::from_parents_with_memory(&parents).expect("bp");
+        let memory = bp.memory();
+        assert_eq!(memory, build);
+        assert_eq!(memory.topology_bits, parents.len() * 2);
+        assert!(memory.retained_bytes >= memory.word_bytes + memory.rank_bytes);
+        assert!(memory.build_peak_bytes >= memory.retained_bytes);
+        assert!(memory.temporary_bytes <= memory.build_peak_bytes);
+
+        let flat = FlatTree::from_parents(&parents).expect("flat");
+        let flat_memory = flat.memory();
+        assert_eq!(flat_memory.nodes, parents.len());
+        assert!(flat_memory.retained_bytes > 0);
+        assert!(flat_memory.build_peak_bytes >= flat_memory.retained_bytes);
     }
 
     #[test]

@@ -8,7 +8,7 @@
 //! This is the experimental backend. It shares payloads, refs, and semantics
 //! with [`super::flat::FlatTree`]; only the topology representation differs.
 
-use super::{NodeIndex, Topology, TreeError, validate_and_compute_ends};
+use super::{NodeIndex, Topology, TopologyMemory, TreeError, validate_and_compute_ends_with_peak};
 use core::ops::Range;
 
 /// A normalized forest encoded as balanced parentheses.
@@ -18,12 +18,21 @@ pub struct BpTree {
     /// Prefix popcount: `rank[i]` is the number of set bits before word `i`.
     rank: Vec<u32>,
     nodes: u32,
+    temporary_bytes: usize,
+    build_peak_bytes: usize,
 }
 
 impl BpTree {
     /// Builds a forest from the same preorder parent array used by the Flat backend.
     pub fn from_parents(parents: &[Option<NodeIndex>]) -> Result<Self, TreeError> {
-        let ends = validate_and_compute_ends(parents)?;
+        Self::from_parents_with_memory(parents).map(|(tree, _)| tree)
+    }
+
+    /// Builds a forest and reports construction and retained memory.
+    pub fn from_parents_with_memory(
+        parents: &[Option<NodeIndex>],
+    ) -> Result<(Self, TopologyMemory), TreeError> {
+        let (ends, ancestry_peak_bytes) = validate_and_compute_ends_with_peak(parents)?;
         let nodes = NodeIndex::try_from(parents.len()).map_err(|_| TreeError::TooManyNodes {
             count: parents.len(),
         })?;
@@ -61,7 +70,49 @@ impl BpTree {
         }
         debug_assert_eq!(total, nodes);
 
-        Ok(Self { words, rank, nodes })
+        let ends_bytes = ends.len().saturating_mul(core::mem::size_of::<NodeIndex>());
+        let word_bytes = words.len().saturating_mul(core::mem::size_of::<u64>());
+        let rank_bytes = rank.len().saturating_mul(core::mem::size_of::<u32>());
+        let retained_bytes = word_bytes.saturating_add(rank_bytes);
+        let build_peak_bytes = ends_bytes
+            .saturating_add(ancestry_peak_bytes)
+            .max(ends_bytes.saturating_add(retained_bytes));
+        let temporary_bytes = build_peak_bytes.saturating_sub(retained_bytes);
+        let memory = TopologyMemory {
+            nodes: parents.len(),
+            topology_bits: parents.len().saturating_mul(2),
+            word_bytes,
+            rank_bytes,
+            retained_bytes,
+            temporary_bytes,
+            build_peak_bytes,
+        };
+        Ok((
+            Self {
+                words,
+                rank,
+                nodes,
+                temporary_bytes,
+                build_peak_bytes,
+            },
+            memory,
+        ))
+    }
+
+    /// Retained and construction memory for this topology only.
+    #[must_use]
+    pub fn memory(&self) -> TopologyMemory {
+        let word_bytes = self.words.len().saturating_mul(core::mem::size_of::<u64>());
+        let rank_bytes = self.rank.len().saturating_mul(core::mem::size_of::<u32>());
+        TopologyMemory {
+            nodes: self.nodes as usize,
+            topology_bits: self.bit_len(),
+            word_bytes,
+            rank_bytes,
+            retained_bytes: word_bytes.saturating_add(rank_bytes),
+            temporary_bytes: self.temporary_bytes,
+            build_peak_bytes: self.build_peak_bytes,
+        }
     }
 
     /// Number of bits in the parenthesis sequence (`2 * len()`).

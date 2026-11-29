@@ -4,7 +4,7 @@
 //! reference backend: simple, predictable, and the default unless measurements
 //! justify something else.
 
-use super::{NodeIndex, Topology, TreeError, validate_and_compute_ends};
+use super::{NodeIndex, Topology, TopologyMemory, TreeError, validate_and_compute_ends_with_peak};
 use core::ops::Range;
 
 /// A normalized forest stored as a preorder parent array.
@@ -12,6 +12,7 @@ use core::ops::Range;
 pub struct FlatTree {
     parents: Vec<Option<NodeIndex>>,
     subtree_ends: Vec<NodeIndex>,
+    build_peak_bytes: usize,
 }
 
 impl FlatTree {
@@ -20,11 +21,44 @@ impl FlatTree {
     /// A parent must appear before its children, so `parent[i] < i` for every
     /// node. Multiple roots (`None`) describe multiple documents.
     pub fn from_parents(parents: &[Option<NodeIndex>]) -> Result<Self, TreeError> {
-        let subtree_ends = validate_and_compute_ends(parents)?;
+        let (subtree_ends, ancestry_peak_bytes) = validate_and_compute_ends_with_peak(parents)?;
+        let retained = parents
+            .len()
+            .saturating_mul(core::mem::size_of::<Option<NodeIndex>>())
+            .saturating_add(
+                subtree_ends
+                    .len()
+                    .saturating_mul(core::mem::size_of::<NodeIndex>()),
+            );
+        let build_peak_bytes = retained.saturating_add(ancestry_peak_bytes);
         Ok(Self {
             parents: parents.to_vec(),
             subtree_ends,
+            build_peak_bytes,
         })
+    }
+
+    /// Retained and construction memory for this topology only.
+    #[must_use]
+    pub fn memory(&self) -> TopologyMemory {
+        let parent_bytes = self
+            .parents
+            .len()
+            .saturating_mul(core::mem::size_of::<Option<NodeIndex>>());
+        let end_bytes = self
+            .subtree_ends
+            .len()
+            .saturating_mul(core::mem::size_of::<NodeIndex>());
+        let retained_bytes = parent_bytes.saturating_add(end_bytes);
+        TopologyMemory {
+            nodes: self.parents.len(),
+            topology_bits: 0,
+            word_bytes: parent_bytes,
+            rank_bytes: end_bytes,
+            retained_bytes,
+            temporary_bytes: self.build_peak_bytes.saturating_sub(retained_bytes),
+            build_peak_bytes: self.build_peak_bytes,
+        }
     }
 
     /// The underlying preorder parent array.
