@@ -169,6 +169,16 @@ and peak build; `QueryCost` reports the indexed mode, composite AND count,
 candidates, and scan count. An unused index is removable without a semantic
 change.
 
+## Stage 5 evidence
+
+`docs/reports/stage5-results.md` records scripted O0–O4 runs on the available
+task, keeps per-run outcomes, and marks H4–H7 insufficient because no model
+participated. The default stays O0 as a conservative insufficient-data
+decision. `docs/spikes/0001-post-v0.1.md` records the measured capture/rebuild
+cost and rejects partial capture, base+delta topology, and succinct/SIMD
+variants for v0.1. Live task results need the user-supplied tasks, oracles, and
+model harness.
+
 ## Live comparisons
 
 A live pair pins a complete manifest, alternates A/B order, verifies the initial

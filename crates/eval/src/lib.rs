@@ -5,4 +5,5 @@ pub mod delta;
 pub mod lazy;
 pub mod live;
 pub mod replay;
+pub mod results;
 pub mod runner;
