@@ -29,9 +29,11 @@ is intentional.
 ## Layout
 
 - `crates/state-core/` — transport-agnostic. No WebSocket, CDP, MCP, or CLI
-  types. This is the only crate today.
-- `crates/adapter-*/` — browser adapters, added after the S1.1 spike.
-- `crates/eval/` — TaskSpec runner, replay, oracle, reports.
+  types.
+- `crates/adapter-api/` — adapter trait, capability report, mock adapter.
+- `crates/adapter-cdp/` — direct CDP adapter and blocking transport.
+- `crates/engine/` — capture session, actions, `TaskSpec`, trace recorder.
+- `crates/eval/` — run harness, replay, live protocol, oracle, reports.
 
 Keep modules deep: a small public interface over a meaningful implementation.
 Do not expose backend details (Flat/BP) through semantic APIs.
@@ -51,19 +53,115 @@ Do not expose backend details (Flat/BP) through semantic APIs.
 - Flat and BP must return identical logical results for identical input.
 - Every captured node is reachable or has an explicit exclusion reason.
 
+## GitHub tracking
+
+Work is tracked as GitHub issues on the public board, not in chat, TODOs, or
+commit messages alone.
+
+- Board: <https://github.com/users/butahlecoq/projects/2/views/2>
+- Repository: <https://github.com/butahlecoq/browser-state>
+- Milestones mirror the stages: `1`–`5` for the landed stages, `6` for
+  **Pre-live hardening**. Every issue belongs to exactly one stage milestone.
+- Labels: one `area/*` and one `type/*` per issue. Use `hypothesis/H*` when the
+  work produces evidence for a named hypothesis.
+- Status flow: `Todo` → `In Progress` → `Done`. Nothing is worked on while it
+  is still `Todo`; nothing is `Done` before CI is green and the close comment
+  cites evidence.
+
+Project metadata currently in use:
+
+| Item | Id |
+|---|---|
+| Project | `PVT_kwHOAzhUSM4BtutH` |
+| Status field | `PVTSSF_lAHOAzhUSM4BtutHzhr2uec` |
+| `Todo` | `f75ad846` |
+| `In Progress` | `47fc9ee4` |
+| `Done` | `98236657` |
+
+If an id stops resolving, rediscover it rather than guessing:
+
+```bash
+gh project field-list 2 --owner butahlecoq --format json
+gh project item-list 2 --owner butahlecoq --format json --limit 100
+```
+
+### Starting an issue
+
+1. Pick the next issue from the current milestone. Read its dependencies; do
+   not start a dependent issue against an unmerged contract.
+2. Confirm the issue has a scope, acceptance criteria, and at least one
+   negative/incomplete case to verify.
+3. Assign yourself and move the item to `In Progress`:
+
+```bash
+gh issue edit <number> --add-assignee @me
+gh project item-edit --id <item-id> --project-id PVT_kwHOAzhUSM4BtutH \
+  --field-id PVTSSF_lAHOAzhUSM4BtutHzhr2uec \
+  --single-select-option-id 47fc9ee4
+```
+
+### Creating an issue
+
+Only create an issue when the work is not already covered. State the contract
+and dependencies in the body; never encode a spec change only in code.
+
+```bash
+gh issue create --title "S5.x Short imperative title" --body-file /tmp/issue.md \
+  --label area/core --label type/feature --milestone "Pre-live hardening"
+gh project item-add 2 --owner butahlecoq --url <issue-url>
+```
+
+New issues start in `Todo`. Add them to `docs/plan.md` under the matching stage
+in the same change that creates them.
+
+### Finishing an issue
+
+1. Run the three repository checks and keep the output.
+2. Update `docs/architecture.md` when a boundary, invariant, or contract
+   changes. Update `docs/plan.md` when stage scope or the issue map changes.
+3. Commit with an imperative subject and a body that names the contract
+   affected. Use `Closes #<number>` in the body so the push to `main` closes the
+   issue.
+4. Push, then wait for CI explicitly:
+
+```bash
+gh run watch $(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')
+```
+
+5. Add a close comment with the commit hash and what was verified. If the issue
+   auto-closed, comment anyway; the comment is the record, not the state.
+6. Move the board item to `Done`:
+
+```bash
+gh project item-edit --id <item-id> --project-id PVT_kwHOAzhUSM4BtutH \
+  --field-id PVTSSF_lAHOAzhUSM4BtutHzhr2uec \
+  --single-select-option-id 98236657
+```
+
+Do not reopen a completed milestone to add leftover work. File a new issue in
+the appropriate milestone and link the original.
+
+### Evidence rules
+
+- Never claim a check passed without the command output or the CI run id.
+- A close comment names the commit and the contract it changed; "done" alone is
+  not evidence.
+- Live H4–H7 results require user-supplied tasks, oracles, reset procedures, and
+  a model/agent harness. Do not invent tasks, oracle values, or model outcomes.
+  Mark a series `insufficient data` when those inputs are absent.
+
 ## Workflow
 
-- Pick an issue from the current milestone. State dependencies in the issue; do
-  not start a dependent issue on an unmerged contract.
 - Keep changes scoped. Separate pure refactors from behavior changes.
 - Add tests for the contract being changed, not only for the happy path. Include
   at least one negative/incomplete case (dirty scope, unknown count, expired
   cursor, stale target).
-- Update `docs/architecture.md` when a boundary or invariant changes, and
-  `docs/plan.md` when stage scope changes.
 - Commits: imperative subject, body explains the contract affected.
 - PRs: link the issue, list what was verified, and call out any deliberately
   unsupported case.
+- Keep the code, `docs/architecture.md`, `docs/plan.md`, the issue, and the
+  board consistent in the same change. A merged contract with a stale board item
+  is incomplete work.
 
 ## Testing style
 
