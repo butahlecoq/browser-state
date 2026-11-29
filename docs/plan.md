@@ -83,6 +83,9 @@ cost second. Unsupported optimizations are documented and not silently kept.
 
 ## Issue map
 
+[Kanban board](https://github.com/users/butahlecoq/projects/2/views/2) — all issues are
+in `Todo`; move them through `In Progress` and `Done` as work lands.
+
 Landed in the bootstrap commit, before the issue map below: the converted
 specification, architecture and plan, CI, opaque identity/epoch/node-ref types,
 coverage/freshness/count contracts, Kleene logic, and Flat + BP topology

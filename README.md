@@ -86,6 +86,10 @@ GitHub milestones map 1:1 to the five stages in the specification. Issues carry
 a stage label, an area label, and — where relevant — the hypothesis they test.
 The stage plan and current issue map live in [`docs/plan.md`](docs/plan.md).
 
+- [Kanban board](https://github.com/users/butahlecoq/projects/2/views/2) — Status is
+  `Todo` / `In Progress` / `Done`; milestones and labels carry the stage and
+  area.
+
 The first concrete deliverable is small on purpose: **one agent completes one
 of our own tasks twice, once with a full projection and once with lazy
 observation, with explainable traces and recovery after stale context.**
