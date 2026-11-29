@@ -71,6 +71,8 @@ pub struct Region {
     pub node_ref: NodeRef,
     /// Entities in business order.
     pub entities: Vec<EntityId>,
+    /// Region-level facts that are not attached to one entity.
+    pub facts: BTreeMap<String, Fact>,
 }
 
 /// The kind of a region.
@@ -152,6 +154,37 @@ pub struct Fact {
     pub provenance: Provenance,
 }
 
+/// A non-tree dependency that shapes a computed fact or action.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+pub struct Dependency {
+    /// Dependent node.
+    pub node: NodeRef,
+    /// Node the fact depends on.
+    pub depends_on: NodeRef,
+    /// Kind of relation.
+    pub kind: DependencyKind,
+}
+
+/// The external relations tracked separately from the DOM tree.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DependencyKind {
+    /// `aria-labelledby`.
+    LabelledBy,
+    /// `aria-describedby`.
+    DescribedBy,
+    /// `aria-controls`.
+    Controls,
+    /// `aria-errormessage`.
+    ErrorMessage,
+    /// `<label for=...>`.
+    LabelFor,
+    /// An ancestor `<label>`.
+    AncestorLabel,
+    /// `form=...` ownership.
+    FormOwner,
+}
+
 /// The kind of an offered action.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -198,6 +231,8 @@ pub struct Projection {
     pub actions: Vec<ProjectedAction>,
     /// Nodes not covered by a named region.
     pub residual: Vec<NodeRef>,
+    /// External label/description/control/form dependencies.
+    pub dependencies: Vec<Dependency>,
     /// All nodes accounted for by the projection.
     nodes: BTreeSet<NodeRef>,
 }
@@ -276,6 +311,7 @@ struct Builder {
     entities: Vec<Entity>,
     actions: Vec<ProjectedAction>,
     residual: Vec<NodeRef>,
+    dependencies: BTreeSet<Dependency>,
     nodes: BTreeSet<NodeRef>,
     next_region: u32,
     next_entity: u32,
@@ -290,6 +326,7 @@ impl Builder {
             entities: Vec::new(),
             actions: Vec::new(),
             residual: Vec::new(),
+            dependencies: BTreeSet::new(),
             nodes: BTreeSet::new(),
             next_region: 0,
             next_entity: 0,
@@ -300,6 +337,13 @@ impl Builder {
     fn add_document(&mut self, document: &DocumentState, topology: &dyn Topology) {
         for node in document.nodes() {
             self.nodes.insert(node.node_ref);
+        }
+        for index in 0..topology.len() {
+            let index = u32::try_from(index).expect("node index fits u32");
+            if let Some(node) = document.node(index) {
+                self.dependencies
+                    .extend(node_dependencies(document, topology, node, index));
+            }
         }
 
         let mut covered = vec![false; document.nodes().len()];
@@ -416,12 +460,14 @@ impl Builder {
             entity_ids.push(self.entity(region_id, document, topology, range.start, entity_range));
         }
 
+        let facts = region_facts(document, topology, range.start, kind);
         self.regions.push(Region {
             id: region_id,
             kind,
             name,
             node_ref,
             entities: entity_ids,
+            facts,
         });
         region_id
     }
@@ -438,13 +484,17 @@ impl Builder {
         let node = document.node(index).expect("entity node exists");
         let entity_id = EntityId::new(self.next_entity);
         self.next_entity += 1;
-        let label = computed_name(document, topology, node);
+        let named = computed_name(document, topology, node);
+        let label = named.as_ref().map(|(text, _)| text.clone());
         let mut facts = BTreeMap::new();
         facts.insert(
             "label".to_owned(),
             Fact {
                 value: label.clone().map_or(FactValue::Unknown, FactValue::Text),
-                provenance: Provenance::Rule("computed-name".to_owned()),
+                provenance: named.as_ref().map_or_else(
+                    || Provenance::Rule("computed-name-missing".to_owned()),
+                    |(_, provenance)| provenance.clone(),
+                ),
             },
         );
         let text = text_content(document, topology, index);
@@ -495,6 +545,94 @@ impl Builder {
                 },
             );
         }
+        for attribute in [
+            "required",
+            "min",
+            "max",
+            "minlength",
+            "maxlength",
+            "pattern",
+            "step",
+            "aria-expanded",
+            "aria-pressed",
+            "aria-checked",
+            "aria-current",
+            "aria-live",
+        ] {
+            if let Some(value) = node.attributes.get(attribute) {
+                facts.insert(
+                    attribute.to_owned(),
+                    Fact {
+                        value: FactValue::Text(value.clone()),
+                        provenance: Provenance::Attribute(attribute.to_owned()),
+                    },
+                );
+            }
+        }
+        if let Some(value) = node.attributes.get("aria-busy") {
+            facts.insert(
+                "busy".to_owned(),
+                Fact {
+                    value: FactValue::Bool(value == "true"),
+                    provenance: Provenance::Attribute("aria-busy".to_owned()),
+                },
+            );
+        }
+        if let Some(value) = node.attributes.get("aria-invalid") {
+            facts.insert(
+                "invalid".to_owned(),
+                Fact {
+                    value: FactValue::Bool(value == "true"),
+                    provenance: Provenance::Attribute("aria-invalid".to_owned()),
+                },
+            );
+        }
+        if let Some(value) = node
+            .attributes
+            .get("selected")
+            .or_else(|| node.attributes.get("aria-selected"))
+        {
+            facts.insert(
+                "selected".to_owned(),
+                Fact {
+                    value: FactValue::Bool(value != "false"),
+                    provenance: Provenance::Attribute("selected".to_owned()),
+                },
+            );
+        }
+        if let Some(error) = error_text(document, topology, node) {
+            facts.insert(
+                "error".to_owned(),
+                Fact {
+                    value: FactValue::Text(truncate(error, 2000)),
+                    provenance: Provenance::Rule("error-message".to_owned()),
+                },
+            );
+        }
+        if node.node_name.eq_ignore_ascii_case("TR") {
+            let key = node
+                .attributes
+                .get("data-key")
+                .cloned()
+                .or_else(|| {
+                    range
+                        .clone()
+                        .filter_map(|index| document.node(index))
+                        .find(|candidate| {
+                            candidate.node_name.eq_ignore_ascii_case("TD")
+                                || candidate.node_name.eq_ignore_ascii_case("TH")
+                        })
+                        .map(|cell| text_content(document, topology, node_index(document, cell)))
+                })
+                .filter(|key| !key.is_empty());
+            facts.insert(
+                "key".to_owned(),
+                Fact {
+                    value: key.map_or(FactValue::Unknown, FactValue::Text),
+                    provenance: Provenance::Rule("row-key".to_owned()),
+                },
+            );
+        }
 
         if let Some(reason) = disabled_reason(document, topology, index) {
             facts.insert(
@@ -526,7 +664,9 @@ impl Builder {
             };
             let action_id = ActionId::new(self.next_action);
             self.next_action += 1;
-            let name = computed_name(document, topology, action_node).unwrap_or_default();
+            let name = computed_name(document, topology, action_node)
+                .map(|(text, _)| text)
+                .unwrap_or_default();
             let role = role_of(action_node);
             self.actions.push(ProjectedAction {
                 id: action_id,
@@ -559,9 +699,267 @@ impl Builder {
             entities: self.entities,
             actions: self.actions,
             residual: self.residual,
+            dependencies: self.dependencies.into_iter().collect(),
             nodes: self.nodes,
         }
     }
+}
+
+fn node_dependencies(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    node: &DomNode,
+    index: NodeIndex,
+) -> Vec<Dependency> {
+    let mut dependencies = Vec::new();
+    for (attribute, kind) in [
+        ("aria-labelledby", DependencyKind::LabelledBy),
+        ("aria-describedby", DependencyKind::DescribedBy),
+        ("aria-controls", DependencyKind::Controls),
+        ("aria-errormessage", DependencyKind::ErrorMessage),
+    ] {
+        let Some(ids) = node.attributes.get(attribute) else {
+            continue;
+        };
+        for id in ids.split_whitespace() {
+            if let Some(target) = by_id(document, id) {
+                dependencies.push(Dependency {
+                    node: node.node_ref,
+                    depends_on: target.node_ref,
+                    kind,
+                });
+            }
+        }
+    }
+
+    if node.node_name.eq_ignore_ascii_case("LABEL")
+        && let Some(target_id) = node.attributes.get("for")
+        && let Some(target) = by_id(document, target_id)
+    {
+        dependencies.push(Dependency {
+            node: target.node_ref,
+            depends_on: node.node_ref,
+            kind: DependencyKind::LabelFor,
+        });
+    }
+
+    if let Some(form_id) = node.attributes.get("form")
+        && let Some(form) = by_id(document, form_id)
+    {
+        dependencies.push(Dependency {
+            node: node.node_ref,
+            depends_on: form.node_ref,
+            kind: DependencyKind::FormOwner,
+        });
+    }
+
+    if is_labelable(node) {
+        let mut current = index;
+        while let Some(parent) = topology.parent(current) {
+            current = parent;
+            let Some(ancestor) = document.node(current) else {
+                break;
+            };
+            if ancestor.node_name.eq_ignore_ascii_case("LABEL") {
+                dependencies.push(Dependency {
+                    node: node.node_ref,
+                    depends_on: ancestor.node_ref,
+                    kind: DependencyKind::AncestorLabel,
+                });
+                break;
+            }
+        }
+    }
+
+    dependencies
+}
+
+fn by_id<'a>(document: &'a DocumentState, id: &str) -> Option<&'a DomNode> {
+    document.nodes().iter().find(|candidate| {
+        candidate
+            .attributes
+            .get("id")
+            .is_some_and(|candidate_id| candidate_id == id)
+    })
+}
+
+fn is_labelable(node: &DomNode) -> bool {
+    matches!(
+        node.node_name.to_ascii_lowercase().as_str(),
+        "input" | "select" | "textarea" | "button" | "meter" | "output" | "progress"
+    )
+}
+
+#[allow(clippy::too_many_lines)]
+fn region_facts(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+    kind: RegionKind,
+) -> BTreeMap<String, Fact> {
+    let mut facts = BTreeMap::new();
+    let Some(root) = document.node(index) else {
+        return facts;
+    };
+    let range = topology.subtree_range(index);
+    let descendants = || range.clone().filter_map(|index| document.node(index));
+
+    match kind {
+        RegionKind::Table => {
+            let rows = descendants()
+                .filter(|node| {
+                    node.node_name.eq_ignore_ascii_case("TR")
+                        || node
+                            .attributes
+                            .get("role")
+                            .is_some_and(|role| role == "row")
+                })
+                .count();
+            facts.insert(
+                "rows_captured".to_owned(),
+                Fact {
+                    value: FactValue::Number(i64::try_from(rows).unwrap_or(i64::MAX)),
+                    provenance: Provenance::Rule("table-rows".to_owned()),
+                },
+            );
+            let declared = root
+                .attributes
+                .get("aria-rowcount")
+                .and_then(|value| value.parse::<i64>().ok());
+            facts.insert(
+                "rows_declared".to_owned(),
+                Fact {
+                    value: declared.map_or(FactValue::Unknown, FactValue::Number),
+                    provenance: Provenance::Attribute("aria-rowcount".to_owned()),
+                },
+            );
+            let pagination = descendants()
+                .filter_map(|node| {
+                    node.attributes
+                        .get("rel")
+                        .filter(|rel| rel.contains("next") || rel.contains("prev"))
+                        .cloned()
+                        .or_else(|| {
+                            node.attributes.get("aria-label").and_then(|label| {
+                                let lower = label.to_ascii_lowercase();
+                                (lower.contains("next")
+                                    || lower.contains("previous")
+                                    || lower.contains("page"))
+                                .then(|| label.clone())
+                            })
+                        })
+                })
+                .collect::<Vec<_>>();
+            if !pagination.is_empty() {
+                facts.insert(
+                    "pagination".to_owned(),
+                    Fact {
+                        value: FactValue::Text(pagination.join(" | ")),
+                        provenance: Provenance::Rule("pagination-links".to_owned()),
+                    },
+                );
+            }
+        }
+        RegionKind::Dialog => {
+            let text = text_content(document, topology, index);
+            if !text.is_empty() {
+                facts.insert(
+                    "text".to_owned(),
+                    Fact {
+                        value: FactValue::Text(truncate(text, 4000)),
+                        provenance: Provenance::Text,
+                    },
+                );
+            }
+            if let Some(modal) = root.attributes.get("aria-modal") {
+                facts.insert(
+                    "modal".to_owned(),
+                    Fact {
+                        value: FactValue::Bool(modal == "true"),
+                        provenance: Provenance::Attribute("aria-modal".to_owned()),
+                    },
+                );
+            }
+        }
+        RegionKind::Form => {
+            let invalid = descendants()
+                .filter(|node| {
+                    node.attributes
+                        .get("aria-invalid")
+                        .is_some_and(|value| value == "true")
+                })
+                .count();
+            facts.insert(
+                "invalid_fields".to_owned(),
+                Fact {
+                    value: FactValue::Number(i64::try_from(invalid).unwrap_or(i64::MAX)),
+                    provenance: Provenance::Rule("form-invalid-fields".to_owned()),
+                },
+            );
+            let errors = descendants()
+                .filter(|node| {
+                    node.attributes
+                        .get("role")
+                        .is_some_and(|role| role == "alert")
+                        || node.attributes.get("class").is_some_and(|class| {
+                            let class = class.to_ascii_lowercase();
+                            class.contains("error") || class.contains("invalid")
+                        })
+                        || node.attributes.get("id").is_some_and(|id| {
+                            let id = id.to_ascii_lowercase();
+                            id.contains("error") || id.contains("invalid")
+                        })
+                })
+                .map(|node| {
+                    node.attributes
+                        .get("aria-label")
+                        .cloned()
+                        .unwrap_or_else(|| {
+                            text_content(document, topology, node_index(document, node))
+                        })
+                })
+                .filter(|text| !text.is_empty())
+                .collect::<Vec<_>>();
+            if !errors.is_empty() {
+                facts.insert(
+                    "errors".to_owned(),
+                    Fact {
+                        value: FactValue::Text(truncate(errors.join(" | "), 4000)),
+                        provenance: Provenance::Rule("form-errors".to_owned()),
+                    },
+                );
+            }
+        }
+        RegionKind::List => {
+            let items = descendants()
+                .filter(|node| {
+                    node.node_name.eq_ignore_ascii_case("LI")
+                        || node
+                            .attributes
+                            .get("role")
+                            .is_some_and(|role| role == "listitem")
+                })
+                .count();
+            facts.insert(
+                "items_captured".to_owned(),
+                Fact {
+                    value: FactValue::Number(i64::try_from(items).unwrap_or(i64::MAX)),
+                    provenance: Provenance::Rule("list-items".to_owned()),
+                },
+            );
+        }
+        RegionKind::Landmark | RegionKind::Group | RegionKind::Residual => {}
+    }
+    facts
+}
+
+fn truncate(mut text: String, limit: usize) -> String {
+    if text.chars().count() <= limit {
+        return text;
+    }
+    text = text.chars().take(limit).collect();
+    text.push('…');
+    text
 }
 
 fn region_kind(
@@ -663,13 +1061,46 @@ fn is_entity_root(node: &DomNode) -> bool {
     let tag = node.node_name.to_ascii_lowercase();
     matches!(
         tag.as_str(),
-        "tr" | "li" | "input" | "select" | "textarea" | "button" | "a"
+        "tr" | "li" | "option" | "input" | "select" | "textarea" | "button" | "a"
     ) || node.attributes.get("role").is_some_and(|role| {
         matches!(
             role.as_str(),
             "row" | "listitem" | "button" | "link" | "checkbox" | "textbox"
         )
     })
+}
+
+fn error_text(document: &DocumentState, topology: &dyn Topology, node: &DomNode) -> Option<String> {
+    for attribute in ["aria-errormessage", "aria-describedby"] {
+        let Some(ids) = node.attributes.get(attribute) else {
+            continue;
+        };
+        for id in ids.split_whitespace() {
+            let Some(target) = by_id(document, id) else {
+                continue;
+            };
+            let looks_like_error = target
+                .attributes
+                .get("role")
+                .is_some_and(|role| role == "alert")
+                || target.attributes.get("class").is_some_and(|class| {
+                    let class = class.to_ascii_lowercase();
+                    class.contains("error") || class.contains("invalid")
+                })
+                || target.attributes.get("id").is_some_and(|id| {
+                    let id = id.to_ascii_lowercase();
+                    id.contains("error") || id.contains("invalid")
+                });
+            if !looks_like_error {
+                continue;
+            }
+            let text = text_content(document, topology, node_index(document, target));
+            if !text.is_empty() {
+                return Some(text);
+            }
+        }
+    }
+    None
 }
 
 fn disabled_reason(
@@ -756,45 +1187,47 @@ fn computed_name(
     document: &DocumentState,
     topology: &dyn Topology,
     node: &DomNode,
-) -> Option<String> {
-    node.attributes
-        .get("aria-label")
-        .cloned()
-        .or_else(|| aria_labelledby(document, node))
-        .or_else(|| {
-            let id = node.attributes.get("id")?;
-            document.nodes().iter().find_map(|candidate| {
-                if candidate.node_name.eq_ignore_ascii_case("LABEL")
-                    && candidate
-                        .attributes
-                        .get("for")
-                        .is_some_and(|target| target == id)
-                {
-                    let text = text_content(document, topology, node_index(document, candidate));
-                    (!text.is_empty()).then_some(text)
-                } else {
-                    None
-                }
-            })
-        })
-        .or_else(|| {
-            let mut current = node_index(document, node);
-            while let Some(parent) = topology.parent(current) {
-                current = parent;
-                let ancestor = document.node(current)?;
-                if ancestor.node_name.eq_ignore_ascii_case("LABEL") {
-                    let text = text_content(document, topology, current);
-                    if !text.is_empty() {
-                        return Some(text);
-                    }
-                }
+) -> Option<(String, Provenance)> {
+    if let Some(label) = node.attributes.get("aria-label") {
+        return Some((
+            label.clone(),
+            Provenance::Attribute("aria-label".to_owned()),
+        ));
+    }
+    if let Some(text) = aria_labelledby(document, node) {
+        return Some((text, Provenance::Rule("aria-labelledby".to_owned())));
+    }
+    if let Some(id) = node.attributes.get("id") {
+        let labelled = document.nodes().iter().find_map(|candidate| {
+            if candidate.node_name.eq_ignore_ascii_case("LABEL")
+                && candidate
+                    .attributes
+                    .get("for")
+                    .is_some_and(|target| target == id)
+            {
+                let text = text_content(document, topology, node_index(document, candidate));
+                (!text.is_empty()).then_some(text)
+            } else {
+                None
             }
-            None
-        })
-        .or_else(|| {
-            let text = text_content(document, topology, node_index(document, node));
-            (!text.is_empty()).then_some(text)
-        })
+        });
+        if let Some(text) = labelled {
+            return Some((text, Provenance::Rule("label-for".to_owned())));
+        }
+    }
+    let mut current = node_index(document, node);
+    while let Some(parent) = topology.parent(current) {
+        current = parent;
+        let ancestor = document.node(current)?;
+        if ancestor.node_name.eq_ignore_ascii_case("LABEL") {
+            let text = text_content(document, topology, current);
+            if !text.is_empty() {
+                return Some((text, Provenance::Rule("label-ancestor".to_owned())));
+            }
+        }
+    }
+    let text = text_content(document, topology, node_index(document, node));
+    (!text.is_empty()).then_some((text, Provenance::Text))
 }
 
 fn text_content(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> String {
@@ -928,6 +1361,199 @@ mod tests {
             })
             .expect("state")
             .state
+    }
+
+    fn rich_fixture(label: &str) -> CanonicalState {
+        let nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(2, Some(0), NodeType::Element, "LABEL", &[("for", "email")]),
+            node(3, Some(1), NodeType::Text, label, &[]),
+            node(
+                4,
+                Some(0),
+                NodeType::Element,
+                "FORM",
+                &[("aria-label", "Checkout")],
+            ),
+            node(
+                5,
+                Some(3),
+                NodeType::Element,
+                "INPUT",
+                &[
+                    ("id", "email"),
+                    ("value", ""),
+                    ("aria-invalid", "true"),
+                    ("aria-describedby", "email-error"),
+                ],
+            ),
+            node(
+                6,
+                Some(3),
+                NodeType::Element,
+                "SPAN",
+                &[("id", "email-error"), ("role", "alert"), ("class", "error")],
+            ),
+            node(7, Some(5), NodeType::Text, "Enter an email", &[]),
+            node(
+                8,
+                Some(0),
+                NodeType::Element,
+                "TABLE",
+                &[("aria-label", "Orders"), ("aria-rowcount", "500")],
+            ),
+            node(9, Some(7), NodeType::Element, "TR", &[("data-key", "1042")]),
+            node(10, Some(8), NodeType::Element, "TD", &[]),
+            node(11, Some(9), NodeType::Text, "1042", &[]),
+            node(
+                12,
+                Some(7),
+                NodeType::Element,
+                "A",
+                &[("href", "/next"), ("rel", "next")],
+            ),
+            node(13, Some(11), NodeType::Text, "Next", &[]),
+            node(
+                14,
+                Some(0),
+                NodeType::Element,
+                "DIALOG",
+                &[("aria-modal", "true")],
+            ),
+            node(15, Some(13), NodeType::Text, "Confirm order?", &[]),
+            node(16, Some(0), NodeType::Element, "DIV", &[("class", "loose")]),
+            node(17, Some(15), NodeType::Text, "Loose content", &[]),
+        ];
+        let capture = PageCapture {
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/checkout".to_owned(),
+                title: "Checkout".to_owned(),
+                nodes,
+            }],
+            ax_nodes: Vec::new(),
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            issues: Vec::new(),
+        };
+        StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state
+    }
+
+    #[test]
+    fn tracks_external_labels_and_form_errors() {
+        let state = rich_fixture("Email");
+        let projection = SemanticProjector::flat(&state);
+
+        let input = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 5)
+            .expect("input entity");
+        assert_eq!(input.label.as_deref(), Some("Email"));
+        assert_eq!(
+            input.facts["label"].provenance,
+            Provenance::Rule("label-for".to_owned())
+        );
+        assert_eq!(input.facts["invalid"].value, FactValue::Bool(true));
+        assert_eq!(
+            input.facts["error"].value,
+            FactValue::Text("Enter an email".to_owned())
+        );
+        assert!(
+            projection
+                .actions
+                .iter()
+                .any(|action| action.node_ref.backend_node_id() == 5
+                    && action.name == "Email"
+                    && action.kind == ProjectionActionKind::Fill)
+        );
+
+        let label = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("label entity");
+        assert!(projection.dependencies.iter().any(|dependency| {
+            dependency.node == input.node_ref
+                && dependency.depends_on == label.node_ref
+                && dependency.kind == DependencyKind::LabelFor
+        }));
+        assert!(projection.dependencies.iter().any(|dependency| {
+            dependency.node == input.node_ref
+                && dependency.depends_on.backend_node_id() == 6
+                && dependency.kind == DependencyKind::DescribedBy
+        }));
+    }
+
+    #[test]
+    fn external_label_change_changes_the_computed_name() {
+        let first = SemanticProjector::flat(&rich_fixture("Email"));
+        let second = SemanticProjector::flat(&rich_fixture("Work email"));
+        let label = |projection: &Projection| {
+            projection
+                .entities
+                .iter()
+                .find(|entity| entity.node_ref.backend_node_id() == 5)
+                .and_then(|entity| entity.label.clone())
+        };
+        assert_eq!(label(&first).as_deref(), Some("Email"));
+        assert_eq!(label(&second).as_deref(), Some("Work email"));
+        let action = |projection: &Projection| {
+            projection
+                .actions
+                .iter()
+                .find(|action| action.node_ref.backend_node_id() == 5)
+                .map(|action| action.name.clone())
+        };
+        assert_eq!(action(&first).as_deref(), Some("Email"));
+        assert_eq!(action(&second).as_deref(), Some("Work email"));
+    }
+
+    #[test]
+    fn table_declares_unknown_rows_and_pagination() {
+        let state = rich_fixture("Email");
+        let projection = SemanticProjector::flat(&state);
+        assert!(
+            projection
+                .regions
+                .iter()
+                .any(|region| region.kind == RegionKind::Form)
+        );
+        assert!(projection.regions.iter().any(|region| {
+            region.kind == RegionKind::Dialog
+                && region
+                    .facts
+                    .get("text")
+                    .is_some_and(|fact| fact.value == FactValue::Text("Confirm order?".to_owned()))
+        }));
+
+        let table = projection
+            .regions
+            .iter()
+            .find(|region| region.kind == RegionKind::Table)
+            .expect("table region");
+        assert_eq!(table.facts["rows_captured"].value, FactValue::Number(1));
+        assert_eq!(table.facts["rows_declared"].value, FactValue::Number(500));
+        assert!(table.facts.contains_key("pagination"));
+
+        let row = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 9)
+            .expect("row entity");
+        assert_eq!(row.facts["key"].value, FactValue::Text("1042".to_owned()));
     }
 
     #[test]
