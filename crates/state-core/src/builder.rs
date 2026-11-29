@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
 use crate::capture::{AxNodeCapture, DocumentCapture, PageCapture};
-use crate::coverage::{Freshness, ScopeId, ScopeStatus, Source, Timestamp};
+use crate::coverage::{Coverage, Freshness, ScopeId, ScopeStatus, Source, Timestamp};
 use crate::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, StateId, TargetId};
 use crate::state::{AxForest, AxIssue, AxNode, CanonicalState, DocumentState, DomNode};
 use crate::tree::{FlatTree, NodeIndex, TreeError};
@@ -111,18 +111,49 @@ pub enum BuildError {
         /// Duplicate AX id.
         ax_id: String,
     },
+    /// The capture came from a different connection generation.
+    #[error("capture connection epoch {captured} does not match builder epoch {expected}")]
+    WrongConnectionEpoch {
+        /// Epoch in the capture.
+        captured: ConnectionEpoch,
+        /// Builder epoch.
+        expected: ConnectionEpoch,
+    },
+    /// The capture interval is inverted.
+    #[error("capture interval is inverted: from {from:?} to {to:?}")]
+    InvalidInterval {
+        /// Start.
+        from: Timestamp,
+        /// End.
+        to: Timestamp,
+    },
+    /// A capture started before a newer capture for the same route ended.
+    #[error(
+        "capture for target {target} frame {frame} started at {started:?} before the latest known end {latest_end:?}"
+    )]
+    OutOfOrderCapture {
+        /// Target route.
+        target: TargetId,
+        /// Frame route.
+        frame: FrameId,
+        /// New capture start.
+        started: Timestamp,
+        /// Latest accepted end for the route.
+        latest_end: Timestamp,
+    },
     /// State id space was exhausted.
     #[error("state id space exhausted")]
     StateIdExhausted,
 }
 
 /// Builds immutable states from adapter captures.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct StateBuilder {
     connection_epoch: ConnectionEpoch,
     next_state_id: u64,
     latest_generation: Option<u64>,
     latest_document_epochs: BTreeMap<(TargetId, FrameId), DocumentEpoch>,
+    latest_captured_to: BTreeMap<(TargetId, FrameId), Timestamp>,
     invalidations: Vec<Invalidation>,
 }
 
@@ -135,6 +166,7 @@ impl StateBuilder {
             next_state_id: 1,
             latest_generation: None,
             latest_document_epochs: BTreeMap::new(),
+            latest_captured_to: BTreeMap::new(),
             invalidations: Vec::new(),
         }
     }
@@ -188,6 +220,68 @@ impl StateBuilder {
         }
 
         let capture = &envelope.capture;
+        self.validate_capture(capture)?;
+
+        let documents = capture
+            .documents
+            .iter()
+            .map(build_document)
+            .collect::<Result<Vec<_>, _>>()?;
+        let ax = build_ax(&capture.ax_nodes)?;
+
+        let (scopes, dirty_scopes) = self.scope_statuses(capture);
+
+        let sequence =
+            u32::try_from(self.next_state_id).map_err(|_| BuildError::StateIdExhausted)?;
+        let raw = (self.connection_epoch.get() << 32) | u64::from(sequence);
+        let state_id = StateId::new(raw);
+        self.next_state_id = self
+            .next_state_id
+            .checked_add(1)
+            .ok_or(BuildError::StateIdExhausted)?;
+
+        let state = CanonicalState::new(
+            state_id,
+            self.connection_epoch,
+            documents,
+            ax,
+            scopes,
+            capture.issues.clone(),
+        );
+
+        self.latest_generation = Some(envelope.generation);
+        for document in &capture.documents {
+            let route = (document.target, document.frame);
+            self.latest_document_epochs
+                .insert(route, document.document_epoch);
+            self.latest_captured_to.insert(route, capture.captured_to);
+        }
+
+        // Signals up to the end of this capture have already been accounted
+        // for. Later signals stay pending for the next capture.
+        self.invalidations
+            .retain(|invalidation| invalidation.at > capture.captured_to);
+
+        Ok(BuildOutcome {
+            state,
+            dirty_scopes,
+        })
+    }
+
+    fn validate_capture(&self, capture: &PageCapture) -> Result<(), BuildError> {
+        if capture.connection_epoch != self.connection_epoch {
+            return Err(BuildError::WrongConnectionEpoch {
+                captured: capture.connection_epoch,
+                expected: self.connection_epoch,
+            });
+        }
+        if capture.captured_from > capture.captured_to {
+            return Err(BuildError::InvalidInterval {
+                from: capture.captured_from,
+                to: capture.captured_to,
+            });
+        }
+
         let mut routes = BTreeSet::new();
         for document in &capture.documents {
             let route = (document.target, document.frame);
@@ -207,18 +301,28 @@ impl StateBuilder {
                     latest: *latest,
                 });
             }
+            if let Some(latest_end) = self.latest_captured_to.get(&route)
+                && capture.captured_from < *latest_end
+            {
+                return Err(BuildError::OutOfOrderCapture {
+                    target: document.target,
+                    frame: document.frame,
+                    started: capture.captured_from,
+                    latest_end: *latest_end,
+                });
+            }
         }
+        Ok(())
+    }
 
-        let documents = capture
-            .documents
-            .iter()
-            .map(build_document)
-            .collect::<Result<Vec<_>, _>>()?;
-        let ax = build_ax(&capture.ax_nodes)?;
-
+    fn scope_statuses(
+        &self,
+        capture: &PageCapture,
+    ) -> (BTreeMap<ScopeId, ScopeStatus>, Vec<ScopeId>) {
         let mut scopes = BTreeMap::new();
         let mut dirty_scopes = Vec::new();
         for (scope, coverage) in &capture.scopes {
+            let coverage = *coverage;
             let dirty_at = self
                 .invalidations
                 .iter()
@@ -232,19 +336,22 @@ impl StateBuilder {
                 .map(|invalidation| invalidation.at)
                 .max();
 
-            let freshness = match dirty_at {
-                Some(at) => {
-                    dirty_scopes.push(scope.clone());
-                    Freshness::Dirty { checked_at: at }
-                }
-                None => Freshness::Observed {
-                    checked_at: capture.captured_to,
+            let freshness = match coverage {
+                Coverage::Unobserved | Coverage::Unsupported => Freshness::Unknown,
+                Coverage::Partial | Coverage::CompleteInScope => match dirty_at {
+                    Some(at) => {
+                        dirty_scopes.push(scope.clone());
+                        Freshness::Dirty { checked_at: at }
+                    }
+                    None => Freshness::Observed {
+                        checked_at: capture.captured_to,
+                    },
                 },
             };
             scopes.insert(
                 scope.clone(),
                 ScopeStatus::new(
-                    *coverage,
+                    coverage,
                     freshness,
                     capture.consistency,
                     Source::DomSnapshot,
@@ -253,37 +360,7 @@ impl StateBuilder {
                 ),
             );
         }
-
-        let state_id = StateId::new(self.next_state_id);
-        self.next_state_id = self
-            .next_state_id
-            .checked_add(1)
-            .ok_or(BuildError::StateIdExhausted)?;
-
-        let state = CanonicalState::new(
-            state_id,
-            self.connection_epoch,
-            documents,
-            ax,
-            scopes,
-            capture.issues.clone(),
-        );
-
-        self.latest_generation = Some(envelope.generation);
-        for document in &capture.documents {
-            self.latest_document_epochs
-                .insert((document.target, document.frame), document.document_epoch);
-        }
-
-        // Signals up to the end of this capture have already been accounted
-        // for. Later signals stay pending for the next capture.
-        self.invalidations
-            .retain(|invalidation| invalidation.at > capture.captured_to);
-
-        Ok(BuildOutcome {
-            state,
-            dirty_scopes,
-        })
+        (scopes, dirty_scopes)
     }
 }
 
@@ -338,19 +415,24 @@ fn build_document(capture: &DocumentCapture) -> Result<DocumentState, BuildError
 }
 
 fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
+    let mut keys = BTreeSet::new();
     let mut by_id = BTreeMap::new();
     for (index, capture) in captures.iter().enumerate() {
         let index = u32::try_from(index).expect("AX forest fits the u32 index space");
-        if by_id.insert(capture.ax_id.clone(), index).is_some() {
+        let key = (capture.target, capture.frame, capture.ax_id.clone());
+        if !keys.insert(key) {
             return Err(BuildError::DuplicateAxId {
                 ax_id: capture.ax_id.clone(),
             });
         }
+        by_id.entry(capture.ax_id.clone()).or_insert(index);
     }
 
     let mut nodes: Vec<AxNode> = captures
         .iter()
         .map(|capture| AxNode {
+            target: capture.target,
+            frame: capture.frame,
             ax_id: capture.ax_id.clone(),
             parent: None,
             children: Vec::new(),
@@ -363,22 +445,61 @@ fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
         })
         .collect();
 
+    let index_by_key: BTreeMap<(Option<TargetId>, Option<FrameId>, String), u32> = captures
+        .iter()
+        .enumerate()
+        .map(|(index, capture)| {
+            (
+                (capture.target, capture.frame, capture.ax_id.clone()),
+                u32::try_from(index).expect("AX forest fits the u32 index space"),
+            )
+        })
+        .collect();
+
     let mut issues = Vec::new();
     for (index, capture) in captures.iter().enumerate() {
         let Some(parent_id) = &capture.parent_id else {
             continue;
         };
-        let Some(parent) = by_id.get(parent_id).copied() else {
+        let parent_key = (capture.target, capture.frame, parent_id.clone());
+        let Some(parent) = index_by_key.get(&parent_key).copied() else {
             issues.push(AxIssue {
                 ax_id: capture.ax_id.clone(),
                 parent_id: parent_id.clone(),
             });
             continue;
         };
+        if parent == u32::try_from(index).expect("AX forest fits the u32 index space") {
+            issues.push(AxIssue {
+                ax_id: capture.ax_id.clone(),
+                parent_id: "self".to_owned(),
+            });
+            continue;
+        }
         nodes[index].parent = Some(parent);
         nodes[parent as usize]
             .children
             .push(u32::try_from(index).expect("AX forest fits the u32 index space"));
+    }
+
+    // A cycle is never a valid forest. Break it at the repeated node and keep
+    // the issue visible instead of hanging a projector that walks parents.
+    for index in 0..nodes.len() {
+        let mut seen = BTreeSet::new();
+        let mut current = Some(u32::try_from(index).expect("AX forest fits u32"));
+        while let Some(node_index) = current {
+            if !seen.insert(node_index) {
+                let ax_id = nodes[node_index as usize].ax_id.clone();
+                nodes[node_index as usize].parent = None;
+                nodes[node_index as usize].children.clear();
+                issues.push(AxIssue {
+                    ax_id,
+                    parent_id: "cycle".to_owned(),
+                });
+                break;
+            }
+            current = nodes[node_index as usize].parent;
+        }
     }
 
     Ok(AxForest::new(nodes, by_id, issues))
@@ -432,6 +553,7 @@ mod tests {
         scopes.insert(ScopeId::from("page"), Coverage::CompleteInScope);
 
         PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(10),
             captured_to: Timestamp::from_millis(20),
             consistency: Consistency::BestEffort,
@@ -445,6 +567,8 @@ mod tests {
             }],
             ax_nodes: vec![
                 AxNodeCapture {
+                    target: None,
+                    frame: None,
                     ax_id: "ax-1".to_owned(),
                     parent_id: None,
                     ignored: false,
@@ -455,6 +579,8 @@ mod tests {
                     properties: BTreeMap::new(),
                 },
                 AxNodeCapture {
+                    target: None,
+                    frame: None,
                     ax_id: "ax-2".to_owned(),
                     parent_id: Some("ax-1".to_owned()),
                     ignored: false,
@@ -479,12 +605,12 @@ mod tests {
 
     #[test]
     fn builds_an_immutable_state_with_refs_and_ax() {
-        let mut builder = StateBuilder::new(ConnectionEpoch::new(7));
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
         let outcome = builder.accept(&envelope(1, 1)).expect("valid capture");
         let state = outcome.state.clone();
 
-        assert_eq!(state.id(), StateId::new(1));
-        assert_eq!(state.connection_epoch(), ConnectionEpoch::new(7));
+        assert_eq!(state.id(), StateId::new((1 << 32) | 1));
+        assert_eq!(state.connection_epoch(), ConnectionEpoch::new(1));
         assert_eq!(state.documents().len(), 1);
 
         let document = &state.documents()[0];
@@ -567,6 +693,7 @@ mod tests {
             .accept(&CaptureEnvelope {
                 generation: 2,
                 capture: PageCapture {
+                    connection_epoch: ConnectionEpoch::new(1),
                     captured_from: Timestamp::from_millis(30),
                     captured_to: Timestamp::from_millis(40),
                     ..capture(1)
@@ -589,6 +716,54 @@ mod tests {
         let outcome = builder.accept(&envelope(1, 1)).expect("capture");
         assert!(outcome.requires_retry());
         assert_eq!(outcome.dirty_scopes, vec![ScopeId::from("page")]);
+    }
+
+    #[test]
+    fn rejects_a_capture_from_another_connection_epoch() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(2));
+        let error = builder
+            .accept(&envelope(1, 1))
+            .expect_err("wrong connection epoch");
+        assert!(matches!(error, BuildError::WrongConnectionEpoch { .. }));
+    }
+
+    #[test]
+    fn rejects_an_older_capture_that_overlaps_the_newer_one() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        builder.accept(&envelope(5, 1)).expect("newer capture");
+        let mut older = envelope(6, 1);
+        older.capture.captured_from = Timestamp::from_millis(5);
+        older.capture.captured_to = Timestamp::from_millis(15);
+        let error = builder.accept(&older).expect_err("older capture");
+        assert!(matches!(error, BuildError::OutOfOrderCapture { .. }));
+    }
+
+    #[test]
+    fn unobserved_and_unsupported_scopes_are_not_fresh() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        let mut envelope = envelope(1, 1);
+        envelope
+            .capture
+            .scopes
+            .insert(ScopeId::from("unobserved"), Coverage::Unobserved);
+        envelope
+            .capture
+            .scopes
+            .insert(ScopeId::from("unsupported"), Coverage::Unsupported);
+        let state = builder.accept(&envelope).expect("state").state;
+
+        let unobserved = state
+            .scopes()
+            .get(&ScopeId::from("unobserved"))
+            .expect("status");
+        assert_eq!(unobserved.coverage, Coverage::Unobserved);
+        assert_eq!(unobserved.freshness, Freshness::Unknown);
+        let unsupported = state
+            .scopes()
+            .get(&ScopeId::from("unsupported"))
+            .expect("status");
+        assert_eq!(unsupported.coverage, Coverage::Unsupported);
+        assert_eq!(unsupported.freshness, Freshness::Unknown);
     }
 
     #[test]

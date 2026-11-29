@@ -7,9 +7,10 @@
 use std::collections::BTreeMap;
 
 use adapter_api::{
-    AdapterError, BrowserAdapter, DispatchRequest, Input, MouseButton, WaitPredicate,
+    AdapterError, BrowserAdapter, Capability, DispatchRequest, Input, MouseButton, WaitPredicate,
 };
 use state_core::ids::{ActionRef, ActionRevision, BindingRevision, EntityRef, NodeRef, StateId};
+use state_core::projection::Projection;
 use state_core::state::{CanonicalState, DomNode};
 use thiserror::Error;
 
@@ -260,15 +261,102 @@ pub enum ActionError {
         /// Why.
         reason: String,
     },
+    /// The action reference is not in the current catalog.
+    #[error("unknown action {action_ref}")]
+    UnknownAction {
+        /// Offered action.
+        action_ref: ActionRef,
+    },
+    /// The material revision of the action changed.
+    #[error("action revision changed for {action_ref}: expected {expected}, current {current}")]
+    ActionRevisionChanged {
+        /// Offered action.
+        action_ref: ActionRef,
+        /// Descriptor revision.
+        expected: ActionRevision,
+        /// Current revision.
+        current: ActionRevision,
+    },
+    /// The same request id was reused for a different action.
+    #[error("request id {request_id} already belongs to action {existing}")]
+    RequestIdReused {
+        /// Caller request id.
+        request_id: String,
+        /// Action already journaled under it.
+        existing: ActionRef,
+    },
     /// The adapter failed before a reliable send.
     #[error(transparent)]
     Adapter(#[from] AdapterError),
 }
 
+/// One action currently offered by the projection.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct CurrentAction {
+    /// Action reference.
+    pub action_ref: ActionRef,
+    /// Material revision.
+    pub action_revision: ActionRevision,
+    /// Entity/node binding revision.
+    pub binding_revision: BindingRevision,
+    /// Bound entity, when any.
+    pub entity_ref: Option<EntityRef>,
+}
+
+/// The current action versions a descriptor must match.
+#[derive(Clone, Debug, Default)]
+pub struct ActionCatalog {
+    actions: BTreeMap<ActionRef, CurrentAction>,
+}
+
+impl ActionCatalog {
+    /// An empty catalog.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds or replaces one action.
+    pub fn insert(&mut self, action: CurrentAction) {
+        self.actions.insert(action.action_ref, action);
+    }
+
+    /// An action by reference.
+    #[must_use]
+    pub fn get(&self, action_ref: ActionRef) -> Option<&CurrentAction> {
+        self.actions.get(&action_ref)
+    }
+
+    /// Builds the catalog from a deterministic projection.
+    ///
+    /// Projection action ids and entity ids are stable for one projection
+    /// version; the executor only compares them with the descriptor that the
+    /// agent received.
+    #[must_use]
+    pub fn from_projection(projection: &Projection) -> Self {
+        let mut catalog = Self::new();
+        for action in &projection.actions {
+            catalog.insert(CurrentAction {
+                action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
+                action_revision: ActionRevision::new(u64::from(action.id.get())),
+                binding_revision: BindingRevision::new(u64::from(action.entity.get())),
+                entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
+            });
+        }
+        catalog
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct JournalEntry {
+    action_ref: ActionRef,
+    outcome: ExecutionOutcome,
+}
+
 /// Executes validated actions and deduplicates known request ids.
 #[derive(Clone, Debug, Default)]
 pub struct Executor {
-    journal: BTreeMap<String, ExecutionOutcome>,
+    journal: BTreeMap<String, JournalEntry>,
 }
 
 impl Executor {
@@ -282,15 +370,55 @@ impl Executor {
     ///
     /// A repeated `request_id` returns the previous outcome without sending
     /// again. A lost response is reported as `Unknown`, never retried.
+    #[allow(clippy::too_many_lines)]
     pub fn execute(
         &mut self,
         adapter: &mut dyn BrowserAdapter,
         state: &CanonicalState,
+        catalog: &ActionCatalog,
         descriptor: &ActionDescriptor,
         request_id: &str,
     ) -> Result<ExecutionOutcome, ActionError> {
         if let Some(previous) = self.journal.get(request_id) {
-            return Ok(previous.clone());
+            if previous.action_ref != descriptor.action_ref {
+                return Err(ActionError::RequestIdReused {
+                    request_id: request_id.to_owned(),
+                    existing: previous.action_ref,
+                });
+            }
+            return Ok(previous.outcome.clone());
+        }
+
+        let current_action =
+            catalog
+                .get(descriptor.action_ref)
+                .ok_or(ActionError::UnknownAction {
+                    action_ref: descriptor.action_ref,
+                })?;
+        if current_action.action_revision != descriptor.action_revision {
+            return Err(ActionError::ActionRevisionChanged {
+                action_ref: descriptor.action_ref,
+                expected: descriptor.action_revision,
+                current: current_action.action_revision,
+            });
+        }
+        if current_action.binding_revision != descriptor.binding_revision {
+            return Err(ActionError::BindingChanged {
+                node: descriptor.node_ref,
+                field: "binding_revision".to_owned(),
+                expected: descriptor.binding_revision.to_string(),
+                actual: Some(current_action.binding_revision.to_string()),
+            });
+        }
+        if current_action.entity_ref != descriptor.entity_ref {
+            return Err(ActionError::BindingChanged {
+                node: descriptor.node_ref,
+                field: "entity_ref".to_owned(),
+                expected: format!("{:?}", descriptor.entity_ref),
+                actual: current_action
+                    .entity_ref
+                    .map(|entity| format!("{entity:?}")),
+            });
         }
 
         let node = state
@@ -314,6 +442,9 @@ impl Executor {
         }
 
         let hit_point = click_point(descriptor, node)?;
+        if hit_point.is_some() {
+            adapter.capabilities().require(Capability::HitTest)?;
+        }
         let validation = adapter.validate(descriptor.node_ref, hit_point)?;
         if !validation.exists || !validation.route_matches || !validation.attached {
             return Err(ActionError::StaleTarget {
@@ -321,20 +452,53 @@ impl Executor {
                 reason: "adapter validation failed for the route or node".to_owned(),
             });
         }
-        if validation.hit.is_some()
-            && hit_point.is_some()
-            && validation.hit != Some(descriptor.node_ref)
-        {
+        if validation.material.disabled == Some(true) {
             return Err(ActionError::NotActionable {
                 node: descriptor.node_ref,
-                reason: format!(
-                    "point is covered by a different node ({} backend id)",
-                    validation
-                        .hit
-                        .map(NodeRef::backend_node_id)
-                        .unwrap_or_default()
-                ),
+                reason: "control is disabled in the current page".to_owned(),
             });
+        }
+        let validated_material = MaterialContext {
+            role: validation
+                .material
+                .role
+                .clone()
+                .or_else(|| current.role.clone()),
+            name: validation
+                .material
+                .name
+                .clone()
+                .or_else(|| current.name.clone()),
+            entity: current.entity,
+            field: validation
+                .material
+                .field
+                .clone()
+                .or_else(|| current.field.clone()),
+            value: validation
+                .material
+                .value
+                .clone()
+                .or_else(|| current.value.clone()),
+        };
+        compare_material(descriptor, &validated_material)?;
+
+        if hit_point.is_some() {
+            let Some(hit) = validation.hit else {
+                return Err(ActionError::NotActionable {
+                    node: descriptor.node_ref,
+                    reason: "hit-test did not return a node".to_owned(),
+                });
+            };
+            if !is_same_or_descendant(state, descriptor.node_ref, hit) {
+                return Err(ActionError::NotActionable {
+                    node: descriptor.node_ref,
+                    reason: format!(
+                        "point is covered by a different node ({} backend id)",
+                        hit.backend_node_id()
+                    ),
+                });
+            }
         }
 
         let input = input_for(descriptor, node, hit_point)?;
@@ -344,19 +508,36 @@ impl Executor {
             request_id: request_id.to_owned(),
         }) {
             Ok(receipt) => receipt,
-            Err(error @ (AdapterError::Timeout { .. } | AdapterError::Disconnected)) => {
-                let outcome = ExecutionOutcome {
-                    action_ref: descriptor.action_ref,
-                    request_id: request_id.to_owned(),
-                    dispatch: DispatchStatus::Unknown,
-                    effect: EffectStatus::Inconclusive,
-                    observed_state: state.id(),
-                    detail: Some(error.to_string()),
-                };
-                self.journal.insert(request_id.to_owned(), outcome.clone());
-                return Ok(outcome);
-            }
-            Err(error) => return Err(ActionError::Adapter(error)),
+            Err(error) => match error {
+                AdapterError::UnsupportedCapability { .. }
+                | AdapterError::TargetNotFound { .. }
+                | AdapterError::FrameUnavailable { .. } => {
+                    return Err(ActionError::Adapter(error));
+                }
+                // Once input may have reached the page, a failed response is
+                // unknown. Never blind-retry a side effect.
+                AdapterError::Timeout { .. }
+                | AdapterError::Disconnected
+                | AdapterError::Protocol { .. }
+                | AdapterError::InvalidResponse { .. } => {
+                    let outcome = ExecutionOutcome {
+                        action_ref: descriptor.action_ref,
+                        request_id: request_id.to_owned(),
+                        dispatch: DispatchStatus::Unknown,
+                        effect: EffectStatus::Inconclusive,
+                        observed_state: state.id(),
+                        detail: Some(error.to_string()),
+                    };
+                    self.journal.insert(
+                        request_id.to_owned(),
+                        JournalEntry {
+                            action_ref: descriptor.action_ref,
+                            outcome: outcome.clone(),
+                        },
+                    );
+                    return Ok(outcome);
+                }
+            },
         };
 
         let dispatch = if receipt.acknowledged {
@@ -364,7 +545,15 @@ impl Executor {
         } else {
             DispatchStatus::Sent
         };
-        let effect = evaluate_effect(adapter, descriptor, node)?;
+        let (effect, detail) = match evaluate_effect(adapter, descriptor, node) {
+            Ok(effect) => (effect, None),
+            Err(error) => (
+                EffectStatus::Inconclusive,
+                Some(format!(
+                    "dispatch succeeded but effect check failed: {error}"
+                )),
+            ),
+        };
 
         let outcome = ExecutionOutcome {
             action_ref: descriptor.action_ref,
@@ -372,16 +561,22 @@ impl Executor {
             dispatch,
             effect,
             observed_state: state.id(),
-            detail: None,
+            detail,
         };
-        self.journal.insert(request_id.to_owned(), outcome.clone());
+        self.journal.insert(
+            request_id.to_owned(),
+            JournalEntry {
+                action_ref: descriptor.action_ref,
+                outcome: outcome.clone(),
+            },
+        );
         Ok(outcome)
     }
 
     /// A previous outcome by request id.
     #[must_use]
     pub fn outcome(&self, request_id: &str) -> Option<&ExecutionOutcome> {
-        self.journal.get(request_id)
+        self.journal.get(request_id).map(|entry| &entry.outcome)
     }
 }
 
@@ -422,14 +617,69 @@ fn compare_material(
             actual: current.entity.map(|entity| format!("{entity:?}")),
         });
     }
+    for (field, expected, actual) in [
+        (
+            "field",
+            descriptor.material.field.as_ref(),
+            current.field.as_ref(),
+        ),
+        (
+            "value",
+            descriptor.material.value.as_ref(),
+            current.value.as_ref(),
+        ),
+    ] {
+        if let Some(expected) = expected
+            && actual != Some(expected)
+        {
+            return Err(ActionError::BindingChanged {
+                node: descriptor.node_ref,
+                field: field.to_owned(),
+                expected: expected.clone(),
+                actual: actual.cloned(),
+            });
+        }
+    }
     Ok(())
 }
 
+fn is_same_or_descendant(state: &CanonicalState, target: NodeRef, hit: NodeRef) -> bool {
+    if hit.target() != target.target()
+        || hit.frame() != target.frame()
+        || hit.document_epoch() != target.document_epoch()
+    {
+        return false;
+    }
+    let Some(document) = state.documents().iter().find(|document| {
+        document.target() == target.target() && document.frame() == target.frame()
+    }) else {
+        return false;
+    };
+    let Some(mut index) = document
+        .nodes()
+        .iter()
+        .position(|node| node.node_ref == hit)
+    else {
+        return false;
+    };
+    loop {
+        if document.nodes()[index].node_ref == target {
+            return true;
+        }
+        let Some(parent) = document.parents()[index] else {
+            return false;
+        };
+        index = parent as usize;
+    }
+}
+
 fn current_material(state: &CanonicalState, node: &DomNode) -> MaterialContext {
-    let ax = node
-        .ax_node_id
-        .as_deref()
-        .and_then(|id| state.ax().by_id(id));
+    let ax = node.ax_node_id.as_deref().and_then(|id| {
+        state
+            .ax()
+            .by_id_in(node.node_ref.target(), node.node_ref.frame(), id)
+            .filter(|ax| ax.backend_node_id == Some(node.node_ref.backend_node_id()))
+    });
 
     let role = ax
         .and_then(|ax| ax.role.clone())
@@ -440,12 +690,19 @@ fn current_material(state: &CanonicalState, node: &DomNode) -> MaterialContext {
         .or_else(|| node.attributes.get("name").cloned())
         .or_else(|| node.node_value.clone());
 
+    let field = node
+        .attributes
+        .get("name")
+        .cloned()
+        .or_else(|| node.attributes.get("id").cloned());
+    let value = node.attributes.get("value").cloned();
+
     MaterialContext {
         role,
         name,
         entity: None,
-        field: None,
-        value: None,
+        field,
+        value,
     }
 }
 
@@ -576,6 +833,7 @@ mod tests {
             .attributes
             .insert("aria-label".to_owned(), "Save".to_owned());
         let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,
@@ -601,6 +859,8 @@ mod tests {
                 ],
             }],
             ax_nodes: vec![AxNodeCapture {
+                target: None,
+                frame: None,
                 ax_id: "ax-1".to_owned(),
                 parent_id: None,
                 ignored: false,
@@ -625,6 +885,17 @@ mod tests {
         (outcome.state, node)
     }
 
+    fn catalog() -> ActionCatalog {
+        let mut catalog = ActionCatalog::new();
+        catalog.insert(CurrentAction {
+            action_ref: ActionRef::new(7),
+            action_revision: ActionRevision::new(1),
+            binding_revision: BindingRevision::new(1),
+            entity_ref: None,
+        });
+        catalog
+    }
+
     fn descriptor(node: NodeRef) -> ActionDescriptor {
         ActionDescriptor {
             action_ref: ActionRef::new(7),
@@ -646,6 +917,7 @@ mod tests {
     fn adapter(node: NodeRef) -> MockAdapter {
         let mut adapter = MockAdapter::new();
         adapter.push_validation(TargetValidation {
+            material: ValidatedMaterial::default(),
             exists: true,
             route_matches: true,
             attached: true,
@@ -655,13 +927,22 @@ mod tests {
         adapter
     }
 
+    use adapter_api::ValidatedMaterial;
+
     #[test]
     fn validates_and_dispatches_a_click_without_claiming_effect() {
         let (state, node) = demo_state();
         let mut adapter = adapter(node);
         let mut executor = Executor::new();
+        let catalog = catalog();
         let outcome = executor
-            .execute(&mut adapter, &state, &descriptor(node), "run1-step1")
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog,
+                &descriptor(node),
+                "run1-step1",
+            )
             .expect("execution");
         assert_eq!(outcome.dispatch, DispatchStatus::Acknowledged);
         assert_eq!(outcome.effect, EffectStatus::Inconclusive);
@@ -681,11 +962,12 @@ mod tests {
         let (state, node) = demo_state();
         let mut adapter = adapter(node);
         let mut executor = Executor::new();
+        let catalog = catalog();
 
         let mut descriptor = descriptor(node);
         descriptor.material.name = Some("Delete".to_owned());
         let error = executor
-            .execute(&mut adapter, &state, &descriptor, "run1-step2")
+            .execute(&mut adapter, &state, &catalog, &descriptor, "run1-step2")
             .expect_err("binding changed");
         assert!(matches!(error, ActionError::BindingChanged { .. }));
     }
@@ -695,13 +977,14 @@ mod tests {
         let (state, node) = demo_state();
         let mut adapter = adapter(node);
         let mut executor = Executor::new();
+        let catalog = catalog();
         let mut descriptor = descriptor(node);
         descriptor.preconditions = vec![Precondition::AttributeEquals {
             name: "class".to_owned(),
             value: "secondary".to_owned(),
         }];
         let error = executor
-            .execute(&mut adapter, &state, &descriptor, "run1-step3")
+            .execute(&mut adapter, &state, &catalog, &descriptor, "run1-step3")
             .expect_err("precondition changed");
         assert!(matches!(error, ActionError::PreconditionChanged { .. }));
     }
@@ -711,6 +994,7 @@ mod tests {
         let (state, node) = demo_state();
         let mut adapter = MockAdapter::new();
         adapter.push_validation(TargetValidation {
+            material: ValidatedMaterial::default(),
             exists: true,
             route_matches: true,
             attached: true,
@@ -723,8 +1007,15 @@ mod tests {
             checked_at: Timestamp::from_millis(3),
         });
         let mut executor = Executor::new();
+        let catalog = catalog();
         let error = executor
-            .execute(&mut adapter, &state, &descriptor(node), "run1-step4")
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog,
+                &descriptor(node),
+                "run1-step4",
+            )
             .expect_err("covered target");
         assert!(matches!(error, ActionError::NotActionable { .. }));
     }
@@ -736,8 +1027,15 @@ mod tests {
             operation: "Input.dispatchMouseEvent".to_owned(),
         });
         let mut executor = Executor::new();
+        let catalog = catalog();
         let outcome = executor
-            .execute(&mut adapter, &state, &descriptor(node), "run1-step5")
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog,
+                &descriptor(node),
+                "run1-step5",
+            )
             .expect("unknown outcome");
         assert_eq!(outcome.dispatch, DispatchStatus::Unknown);
         assert_eq!(outcome.effect, EffectStatus::Inconclusive);
@@ -749,11 +1047,24 @@ mod tests {
         let (state, node) = demo_state();
         let mut adapter = adapter(node);
         let mut executor = Executor::new();
+        let catalog = catalog();
         let first = executor
-            .execute(&mut adapter, &state, &descriptor(node), "run1-step6")
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog,
+                &descriptor(node),
+                "run1-step6",
+            )
             .expect("first");
         let second = executor
-            .execute(&mut adapter, &state, &descriptor(node), "run1-step6")
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog,
+                &descriptor(node),
+                "run1-step6",
+            )
             .expect("second");
         assert_eq!(first, second);
         assert_eq!(adapter.dispatches().len(), 1);
@@ -764,14 +1075,110 @@ mod tests {
         let (state, node) = demo_state();
         let mut adapter = adapter(node);
         let mut executor = Executor::new();
+        let catalog = catalog();
         let mut descriptor = descriptor(node);
         descriptor.kind = ActionKind::Select {
             value: "x".to_owned(),
         };
         let error = executor
-            .execute(&mut adapter, &state, &descriptor, "run1-step7")
+            .execute(&mut adapter, &state, &catalog, &descriptor, "run1-step7")
             .expect_err("unsupported");
         assert!(matches!(error, ActionError::UnsupportedAction { .. }));
+    }
+
+    #[test]
+    fn stale_action_revision_is_rejected_before_dispatch() {
+        let (state, node) = demo_state();
+        let mut adapter = adapter(node);
+        let mut executor = Executor::new();
+        let mut descriptor = descriptor(node);
+        descriptor.action_revision = ActionRevision::new(99);
+        let error = executor
+            .execute(&mut adapter, &state, &catalog(), &descriptor, "run1-rev")
+            .expect_err("stale action revision");
+        assert!(matches!(error, ActionError::ActionRevisionChanged { .. }));
+        assert_eq!(adapter.dispatches().len(), 0);
+    }
+
+    #[test]
+    fn effect_error_does_not_lose_a_successful_dispatch() {
+        let (state, node) = demo_state();
+        let mut adapter = adapter(node);
+        let mut executor = Executor::new();
+        let mut descriptor = descriptor(node);
+        descriptor.postcondition = Some(Postcondition {
+            expression: "document.body.dataset.done === '1'".to_owned(),
+            expected: None,
+        });
+
+        let first = executor
+            .execute(&mut adapter, &state, &catalog(), &descriptor, "run1-effect")
+            .expect("dispatch still reported");
+        assert_eq!(first.dispatch, DispatchStatus::Acknowledged);
+        assert_eq!(first.effect, EffectStatus::Inconclusive);
+        assert!(
+            first
+                .detail
+                .as_deref()
+                .unwrap_or_default()
+                .contains("effect")
+        );
+
+        let second = executor
+            .execute(&mut adapter, &state, &catalog(), &descriptor, "run1-effect")
+            .expect("journaled");
+        assert_eq!(first, second);
+        assert_eq!(adapter.dispatches().len(), 1);
+    }
+
+    #[test]
+    fn request_id_cannot_be_reused_for_another_action() {
+        let (state, node) = demo_state();
+        let mut adapter = adapter(node);
+        let mut executor = Executor::new();
+        executor
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(node),
+                "run1-reused",
+            )
+            .expect("first action");
+
+        let mut other = descriptor(node);
+        other.action_ref = ActionRef::new(8);
+        let mut catalog = catalog();
+        catalog.insert(CurrentAction {
+            action_ref: ActionRef::new(8),
+            action_revision: ActionRevision::new(2),
+            binding_revision: BindingRevision::new(1),
+            entity_ref: None,
+        });
+        other.action_revision = ActionRevision::new(2);
+        let error = executor
+            .execute(&mut adapter, &state, &catalog, &other, "run1-reused")
+            .expect_err("request id reused");
+        assert!(matches!(error, ActionError::RequestIdReused { .. }));
+        assert_eq!(adapter.dispatches().len(), 1);
+    }
+
+    #[test]
+    fn stale_field_value_is_rejected_for_fill() {
+        let (state, node) = demo_state();
+        let mut adapter = adapter(node);
+        let mut executor = Executor::new();
+        let mut descriptor = descriptor(node);
+        descriptor.kind = ActionKind::Fill {
+            text: "new value".to_owned(),
+        };
+        descriptor.material.field = Some("status".to_owned());
+        descriptor.material.value = Some("pending".to_owned());
+        let error = executor
+            .execute(&mut adapter, &state, &catalog(), &descriptor, "run1-field")
+            .expect_err("stale field value");
+        assert!(matches!(error, ActionError::BindingChanged { .. }));
+        assert_eq!(adapter.dispatches().len(), 0);
     }
 
     #[test]
@@ -784,8 +1191,15 @@ mod tests {
         let (state, node) = demo_state();
         let mut adapter = MockAdapter::new().with_capabilities(capabilities);
         let mut executor = Executor::new();
+        let catalog = catalog();
         let error = executor
-            .execute(&mut adapter, &state, &descriptor(node), "run1-step8")
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog,
+                &descriptor(node),
+                "run1-step8",
+            )
             .expect_err("unsupported");
         assert!(matches!(
             error,

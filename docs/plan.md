@@ -94,14 +94,14 @@ remaining work.
 
 ### Stage 1 — Contract and baseline
 
-- [ ] [#1 S1.1 Spike: verify anomalyco/browse adapter contracts](https://github.com/butahlecoq/browser-state/issues/1) — `area/adapter`, `type/spike`
-- [ ] [#2 S1.2 Adapter API boundary and explicit capability report](https://github.com/butahlecoq/browser-state/issues/2) — `area/core`, `area/adapter`, `type/feature`
-- [ ] [#3 S1.3 First browser adapter: targets, frames, DOMSnapshot, AX, layout](https://github.com/butahlecoq/browser-state/issues/3) — `area/adapter`, `type/feature`
-- [ ] [#4 S1.4 CanonicalState and StateBuilder with epochs and capture races](https://github.com/butahlecoq/browser-state/issues/4) — `area/core`, `type/feature`
-- [ ] [#5 S1.5 Node identity and continuity across DOM changes](https://github.com/butahlecoq/browser-state/issues/5) — `area/core`, `type/feature`
-- [ ] [#6 S1.6 ActionDescriptor, validation, and dispatch outcomes](https://github.com/butahlecoq/browser-state/issues/6) — `area/actions`, `type/feature`
-- [ ] [#7 S1.7 TaskSpec, trace recorder, and isolated oracle harness](https://github.com/butahlecoq/browser-state/issues/7) — `area/eval`, `type/feature`
-- [ ] [#8 S1.8 Stage 1 gate: first end-to-end task on full observation](https://github.com/butahlecoq/browser-state/issues/8) — `area/eval`, `type/test`
+- [x] [#1 S1.1 Spike: verify anomalyco/browse adapter contracts](https://github.com/butahlecoq/browser-state/issues/1) — `area/adapter`, `type/spike`
+- [x] [#2 S1.2 Adapter API boundary and explicit capability report](https://github.com/butahlecoq/browser-state/issues/2) — `area/core`, `area/adapter`, `type/feature`
+- [x] [#3 S1.3 First browser adapter: targets, frames, DOMSnapshot, AX, layout](https://github.com/butahlecoq/browser-state/issues/3) — `area/adapter`, `type/feature`
+- [x] [#4 S1.4 CanonicalState and StateBuilder with epochs and capture races](https://github.com/butahlecoq/browser-state/issues/4) — `area/core`, `type/feature`
+- [x] [#5 S1.5 Node identity and continuity across DOM changes](https://github.com/butahlecoq/browser-state/issues/5) — `area/core`, `type/feature`
+- [x] [#6 S1.6 ActionDescriptor, validation, and dispatch outcomes](https://github.com/butahlecoq/browser-state/issues/6) — `area/actions`, `type/feature`
+- [x] [#7 S1.7 TaskSpec, trace recorder, and isolated oracle harness](https://github.com/butahlecoq/browser-state/issues/7) — `area/eval`, `type/feature`
+- [x] [#8 S1.8 Stage 1 gate: first end-to-end task on full observation](https://github.com/butahlecoq/browser-state/issues/8) — `area/eval`, `type/test`
 
 ### Stage 2 — Semantics and lazy reads
 

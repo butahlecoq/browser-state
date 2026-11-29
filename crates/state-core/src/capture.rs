@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::coverage::{Consistency, Coverage, ScopeId, Timestamp};
-use crate::ids::{DocumentEpoch, FrameId, TargetId};
+use crate::ids::{ConnectionEpoch, DocumentEpoch, FrameId, TargetId};
 use crate::tree::NodeIndex;
 
 /// The kind of a captured DOM node.
@@ -92,6 +92,12 @@ pub struct DocumentCapture {
 /// One node in the accessibility forest.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct AxNodeCapture {
+    /// Owning target, when the adapter can attribute it.
+    #[serde(default)]
+    pub target: Option<TargetId>,
+    /// Owning frame, when the adapter can attribute it.
+    #[serde(default)]
+    pub frame: Option<FrameId>,
     /// CDP accessibility node id.
     pub ax_id: String,
     /// Parent AX id, when known.
@@ -133,11 +139,17 @@ pub enum CaptureIssueKind {
     FrameDetached,
     /// An AX parent was not part of the captured forest.
     AxParentMissing,
+    /// An AX link points at a different DOM node.
+    AxDomMismatch,
+    /// The AX parent chain contains a cycle.
+    AxCycle,
 }
 
 /// Everything one adapter capture produced.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct PageCapture {
+    /// Connection generation that produced this capture.
+    pub connection_epoch: ConnectionEpoch,
     /// Start of the capture interval.
     pub captured_from: Timestamp,
     /// End of the capture interval.

@@ -827,6 +827,7 @@ mod tests {
             computed_style: BTreeMap::new(),
         };
         let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: crate::coverage::Consistency::BestEffort,

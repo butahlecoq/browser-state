@@ -249,6 +249,21 @@ pub enum AdapterEventKind {
     Disconnected,
 }
 
+/// Current material facts read during validation.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct ValidatedMaterial {
+    /// Current accessible role.
+    pub role: Option<String>,
+    /// Current accessible name.
+    pub name: Option<String>,
+    /// Current field name.
+    pub field: Option<String>,
+    /// Current field value.
+    pub value: Option<String>,
+    /// Current disabled state.
+    pub disabled: Option<bool>,
+}
+
 /// The result of re-checking one node before input.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TargetValidation {
@@ -260,6 +275,8 @@ pub struct TargetValidation {
     pub attached: bool,
     /// The topmost node at the tested point, when hit-testing was requested.
     pub hit: Option<NodeRef>,
+    /// Current material context read from the browser, not the pinned state.
+    pub material: ValidatedMaterial,
     /// When the check ran.
     pub checked_at: Timestamp,
 }

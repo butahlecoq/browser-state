@@ -274,6 +274,7 @@ name = "state-eval"
 version = "0.1.0"
 dependencies = [
  "adapter-api",
+ "adapter-cdp",
  "serde",
  "serde_json",
  "state-core",

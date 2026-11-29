@@ -9,13 +9,16 @@ use serde::{Deserialize, Serialize};
 use state_core::builder::{BuildError, CaptureEnvelope, StateBuilder};
 use state_core::capture::PageCapture;
 use state_core::coverage::Timestamp;
-use state_core::ids::{ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, TargetId};
+use state_core::ids::{
+    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, TargetId,
+};
 use state_core::projection::{
     ProjectedAction, Projection, ProjectionActionKind, SemanticProjector,
 };
 use state_core::state::CanonicalState;
 use state_engine::action::{
-    ActionDescriptor, ActionKind, DispatchStatus, Executor, MaterialContext, Precondition,
+    ActionCatalog, ActionDescriptor, ActionKind, DispatchStatus, Executor, MaterialContext,
+    Precondition,
 };
 use state_engine::trace::{AgentEvent, OracleEvent, Trace, TraceRecorder, Versions};
 use thiserror::Error;
@@ -265,7 +268,8 @@ pub fn run(
         let action = matches[0];
         let request_id = format!("{}:step{}", scenario.spec.id, index);
         let descriptor = descriptor_for(action, step);
-        match executor.execute(adapter, &state, &descriptor, &request_id) {
+        let catalog = ActionCatalog::from_projection(&projection);
+        match executor.execute(adapter, &state, &catalog, &descriptor, &request_id) {
             Ok(outcome) => {
                 if outcome.dispatch == DispatchStatus::Acknowledged {
                     actions_sent += 1;
@@ -499,10 +503,10 @@ fn descriptor_for(action: &ProjectedAction, step: &Step) -> ActionDescriptor {
 
     ActionDescriptor {
         action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
-        action_revision: ActionRevision::new(1),
+        action_revision: ActionRevision::new(u64::from(action.id.get())),
         node_ref: action.node_ref,
-        entity_ref: None,
-        binding_revision: BindingRevision::new(1),
+        entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
+        binding_revision: BindingRevision::new(u64::from(action.entity.get())),
         kind,
         material: MaterialContext {
             role: Some(action.role.clone()),
@@ -571,7 +575,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use adapter_api::mock::MockAdapter;
-    use adapter_api::{TargetInfo, TargetValidation};
+    use adapter_api::{TargetInfo, TargetValidation, ValidatedMaterial};
     use state_core::capture::{
         AxNodeCapture, DocumentCapture, DomNodeCapture, NodeType, PageCapture, Rect,
     };
@@ -584,6 +588,7 @@ mod tests {
 
     fn capture() -> PageCapture {
         PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,
@@ -626,6 +631,8 @@ mod tests {
                 ],
             }],
             ax_nodes: vec![AxNodeCapture {
+                target: None,
+                frame: None,
                 ax_id: "ax-1".to_owned(),
                 parent_id: None,
                 ignored: false,
@@ -703,6 +710,7 @@ mod tests {
             });
         }
         adapter.push_validation(TargetValidation {
+            material: ValidatedMaterial::default(),
             exists: true,
             route_matches: true,
             attached: true,

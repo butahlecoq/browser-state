@@ -78,9 +78,10 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 - `Consistency`: `best_effort`, `drift_checked`.
 
 `hidden`, `offscreen`, `disabled`, AX-ignored, detached, and unobserved are
-different facts, not one boolean. The current crate models presence, visibility,
-viewport position, and AX participation separately. `disabled` is a tri-state
-fact once canonical state lands.
+different facts, not one boolean. The projection keeps a disabled control with
+its reason and does not offer a click action for it. Canonical geometry keeps
+`layout: None` distinct from a zero-area box; a missing field is not rendered as
+"hidden".
 
 ## Topology
 
@@ -89,8 +90,11 @@ one root per captured document, with a synthetic root only for core navigation.
 The iframe → child-document link is explicit. Shadow DOM follows source
 flattening; host/slot links are kept separately when available.
 
-AX is a separate forest with its own parent links and AX-to-DOM links. AX-only
-nodes stay AX-only and never receive a fabricated DOM identity.
+AX is a separate forest with its own parent links and AX-to-DOM links. Each AX
+node keeps its target and frame; duplicate ids in different frames do not merge,
+self-parents and cycles become explicit issues, and a DOM link is trusted only
+when the AX node's backend id matches the DOM node. AX-only nodes stay AX-only
+and never receive a fabricated DOM identity.
 
 Flat and BP implement the same `Topology` operations: `parent`, `children`,
 `descendants`, `subtree_range`, `ancestor`, traversal. `snapshot_index` values
@@ -109,17 +113,25 @@ order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `STALE_TARGET`, `BINDING_CHANGED`, `PRECONDITION_CHANGED`, `NOT_ACTIONABLE`,
 `AMBIGUOUS_TARGET`.
 
-## Workspace layout (target)
+## Workspace layout
 
 ```text
 crates/
-  state-core/       canonical state, query, projection, observation store
-  adapter-api/      transport-neutral adapter trait and capability report
-  adapter-cdp/      direct CDP adapter (or a thin browse adapter if the spike wins)
-  state-cli/        local harness and MCP-facing tool surface
-  eval/             TaskSpec runner, replay, oracle, reports
+  state-core/       canonical state, projection, read envelope, cursors
+  adapter-api/      transport-neutral adapter trait, capability report, mock
+  adapter-cdp/      direct CDP adapter and blocking transport
+  engine/           action executor, TaskSpec, trace recorder
+  eval/             task bundles, scripted baseline runner, reports
 ```
 
-Only `state-core` exists today. The adapter decision is direct CDP, recorded in
+The adapter decision is direct CDP, recorded in
 [ADR 0001](adr/0001-adapter-choice.md); browse cannot expose the raw snapshot and
-event stream required by Stage 1 without modifying browse itself.
+event stream required by Stage 1 without modifying browse itself. A CLI/MCP
+surface is not implemented yet; `eval` is the local harness for the Stage 1
+gate.
+
+`StateBuilder` rejects a capture from another `connection_epoch`, an inverted
+or overlapping capture interval, an older generation, and a regressed document
+epoch before publishing a state. `state_id` includes the connection epoch and a
+per-builder sequence, so reconnects cannot collide and a forked builder cannot
+reuse an id.

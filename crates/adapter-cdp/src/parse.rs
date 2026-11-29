@@ -1,0 +1,504 @@
+//! Parsing for raw `DOMSnapshot` and `Accessibility` payloads.
+//!
+//! These helpers keep CDP's flat, string-indexed tables out of the adapter
+//! state machine. They return state-core capture records and never observe the
+//! browser themselves.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use serde_json::Value;
+use state_core::capture::{AxNodeCapture, DocumentCapture, DomNodeCapture, NodeType, Rect};
+use state_core::ids::TargetId;
+
+/// One document extracted from a `DOMSnapshot.captureSnapshot` result.
+#[derive(Debug)]
+pub(crate) struct ParsedDocument {
+    /// CDP frame id from the document snapshot.
+    pub(crate) cdp_frame_id: String,
+    /// Document URL.
+    pub(crate) url: String,
+    /// Document title.
+    pub(crate) title: String,
+    /// Parsed DOM nodes in snapshot order.
+    pub(crate) nodes: Vec<DomNodeCapture>,
+}
+
+/// Parses the flat tables of a `DOMSnapshot.captureSnapshot` result.
+pub(crate) fn parse_snapshot(
+    value: &Value,
+    computed_styles: &[String],
+) -> Result<Vec<ParsedDocument>, String> {
+    let strings = value
+        .get("strings")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "snapshot has no strings table".to_owned())?
+        .iter()
+        .map(|entry| entry.as_str().unwrap_or_default().to_owned())
+        .collect::<Vec<_>>();
+    let documents = value
+        .get("documents")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "snapshot has no documents table".to_owned())?;
+
+    let mut parsed = Vec::with_capacity(documents.len());
+    for document in documents {
+        parsed.push(parse_document(document, &strings, computed_styles)?);
+    }
+    Ok(parsed)
+}
+
+fn parse_document(
+    document: &Value,
+    strings: &[String],
+    computed_styles: &[String],
+) -> Result<ParsedDocument, String> {
+    let cdp_frame_id = string_at(strings, integer(document, "frameId"))
+        .ok_or_else(|| "document snapshot has no usable frameId".to_owned())?;
+    let url = string_at(strings, integer(document, "documentURL")).unwrap_or_default();
+    let title = string_at(strings, integer(document, "title")).unwrap_or_default();
+
+    let nodes = document
+        .get("nodes")
+        .ok_or_else(|| "document snapshot has no node table".to_owned())?;
+    let parent_index = integers(nodes, "parentIndex");
+    let node_type = integers(nodes, "nodeType");
+    let node_name = integers(nodes, "nodeName");
+    let node_value = integers(nodes, "nodeValue");
+    let backend_node_id = integers(nodes, "backendNodeId");
+    let attributes = integer_matrices(nodes, "attributes");
+
+    let count = node_type
+        .len()
+        .max(node_name.len())
+        .max(backend_node_id.len())
+        .max(parent_index.len());
+    if count == 0 {
+        return Err("document snapshot has no nodes".to_owned());
+    }
+
+    let (layout, computed) = parse_layout(document.get("layout"), strings, computed_styles, count);
+
+    let mut parsed_nodes = Vec::with_capacity(count);
+    for index in 0..count {
+        let backend = backend_node_id
+            .get(index)
+            .copied()
+            .ok_or_else(|| format!("node {index} has no backendNodeId"))?;
+        let backend_node_id = u64::try_from(backend)
+            .map_err(|_| format!("node {index} has a negative backendNodeId"))?;
+        parsed_nodes.push(DomNodeCapture {
+            backend_node_id,
+            parent: parent_index
+                .get(index)
+                .copied()
+                .and_then(|raw| u32::try_from(raw).ok()),
+            node_type: node_kind(node_type.get(index).copied().unwrap_or(0)),
+            node_name: string_at(strings, node_name.get(index).copied())
+                .unwrap_or_else(|| "#unknown".to_owned()),
+            node_value: string_at(strings, node_value.get(index).copied()),
+            attributes: parse_attributes(attributes.get(index).map(Vec::as_slice), strings),
+            ax_node_id: None,
+            layout: layout.get(&index).copied(),
+            computed_style: computed.get(&index).cloned().unwrap_or_default(),
+        });
+    }
+
+    Ok(ParsedDocument {
+        cdp_frame_id,
+        url,
+        title,
+        nodes: parsed_nodes,
+    })
+}
+
+/// Parses the accessibility forest and optionally trims it to `max_depth`.
+pub(crate) fn parse_ax(
+    value: &Value,
+    max_depth: Option<u32>,
+) -> Result<Vec<AxNodeCapture>, String> {
+    let nodes = value
+        .get("nodes")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "AX result has no nodes".to_owned())?;
+
+    let mut parsed = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        let ax_id = node
+            .get("nodeId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "AX node has no nodeId".to_owned())?
+            .to_owned();
+        parsed.push(AxNodeCapture {
+            target: None,
+            frame: None,
+            ax_id,
+            parent_id: node
+                .get("parentId")
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned),
+            ignored: node
+                .get("ignored")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            role: ax_value(node.get("role")),
+            name: ax_value(node.get("name")),
+            description: ax_value(node.get("description")),
+            backend_node_id: node
+                .get("backendDOMNodeId")
+                .and_then(Value::as_u64)
+                .filter(|id| *id != 0),
+            properties: ax_properties(node.get("properties")),
+        });
+    }
+
+    if let Some(max_depth) = max_depth {
+        parsed = trim_ax_depth(parsed, max_depth);
+    }
+    Ok(parsed)
+}
+
+/// Links DOM nodes to AX nodes by backend id, preferring non-ignored AX nodes.
+///
+/// AX ids and backend ids are scoped to a target, so the mapping is applied per
+/// target rather than globally.
+pub(crate) fn link_ax(
+    documents: &mut [DocumentCapture],
+    ax_by_target: &BTreeMap<TargetId, Vec<AxNodeCapture>>,
+) {
+    for (target, ax) in ax_by_target {
+        let mut by_backend: HashMap<u64, (&str, bool)> = HashMap::new();
+        for node in ax {
+            let Some(backend) = node.backend_node_id else {
+                continue;
+            };
+            let entry = by_backend
+                .entry(backend)
+                .or_insert((node.ax_id.as_str(), node.ignored));
+            if entry.1 && !node.ignored {
+                *entry = (node.ax_id.as_str(), false);
+            }
+        }
+
+        for document in documents
+            .iter_mut()
+            .filter(|document| document.target == *target)
+        {
+            for node in &mut document.nodes {
+                if let Some((ax_id, _)) = by_backend.get(&node.backend_node_id) {
+                    node.ax_node_id = Some((*ax_id).to_owned());
+                }
+            }
+        }
+    }
+}
+
+/// AX parent references that point outside the captured forest.
+pub(crate) fn missing_ax_parents(ax: &[AxNodeCapture]) -> usize {
+    let ids = ax
+        .iter()
+        .map(|node| node.ax_id.as_str())
+        .collect::<BTreeSet<_>>();
+    ax.iter()
+        .filter(|node| {
+            node.parent_id
+                .as_deref()
+                .is_some_and(|parent| !ids.contains(parent))
+        })
+        .count()
+}
+
+fn parse_layout(
+    layout: Option<&Value>,
+    strings: &[String],
+    computed_styles: &[String],
+    node_count: usize,
+) -> (
+    BTreeMap<usize, Rect>,
+    BTreeMap<usize, BTreeMap<String, String>>,
+) {
+    let mut bounds_by_node = BTreeMap::new();
+    let mut styles_by_node = BTreeMap::new();
+    let Some(layout) = layout else {
+        return (bounds_by_node, styles_by_node);
+    };
+
+    let node_index = integers(layout, "nodeIndex");
+    let bounds = layout.get("bounds").and_then(Value::as_array);
+    let styles = layout.get("styles").and_then(Value::as_array);
+
+    for (position, raw_node) in node_index.iter().enumerate() {
+        let Ok(index) = usize::try_from(*raw_node) else {
+            continue;
+        };
+        if index >= node_count {
+            continue;
+        }
+        if let Some(rect) = bounds
+            .and_then(|entries| entries.get(position))
+            .and_then(rect_from_value)
+        {
+            bounds_by_node.insert(index, rect);
+        }
+        if let Some(inner) = styles
+            .and_then(|entries| entries.get(position))
+            .and_then(Value::as_array)
+        {
+            let mut values = BTreeMap::new();
+            for (name, raw_index) in computed_styles.iter().zip(inner) {
+                if let Some(value) = string_at(strings, raw_index.as_i64()) {
+                    values.insert(name.clone(), value);
+                }
+            }
+            styles_by_node.insert(index, values);
+        }
+    }
+    (bounds_by_node, styles_by_node)
+}
+
+fn rect_from_value(value: &Value) -> Option<Rect> {
+    let entries = value.as_array()?;
+    if entries.len() < 4 {
+        return None;
+    }
+    Some(Rect {
+        x: entries.first()?.as_f64()?,
+        y: entries.get(1)?.as_f64()?,
+        width: entries.get(2)?.as_f64()?,
+        height: entries.get(3)?.as_f64()?,
+    })
+}
+
+fn parse_attributes(indices: Option<&[i64]>, strings: &[String]) -> BTreeMap<String, String> {
+    let mut attributes = BTreeMap::new();
+    let Some(indices) = indices else {
+        return attributes;
+    };
+    let mut iter = indices.iter();
+    while let (Some(name), Some(value)) = (iter.next(), iter.next()) {
+        if let (Some(name), Some(value)) = (
+            string_at(strings, Some(*name)),
+            string_at(strings, Some(*value)),
+        ) {
+            attributes.insert(name, value);
+        }
+    }
+    attributes
+}
+
+fn node_kind(raw: i64) -> NodeType {
+    match raw {
+        9 => NodeType::Document,
+        1 => NodeType::Element,
+        3 => NodeType::Text,
+        8 => NodeType::Comment,
+        _ => NodeType::Other,
+    }
+}
+
+fn string_at(strings: &[String], index: Option<i64>) -> Option<String> {
+    let index = usize::try_from(index?).ok()?;
+    strings.get(index).cloned()
+}
+
+fn integer(object: &Value, key: &str) -> Option<i64> {
+    object.get(key).and_then(Value::as_i64)
+}
+
+fn integers(object: &Value, key: &str) -> Vec<i64> {
+    object
+        .get(key)
+        .and_then(Value::as_array)
+        .map_or_else(Vec::new, |entries| {
+            entries
+                .iter()
+                .map(|entry| entry.as_i64().unwrap_or(-1))
+                .collect()
+        })
+}
+
+fn integer_matrices(object: &Value, key: &str) -> Vec<Vec<i64>> {
+    object
+        .get(key)
+        .and_then(Value::as_array)
+        .map_or_else(Vec::new, |entries| {
+            entries
+                .iter()
+                .map(|entry| {
+                    entry.as_array().map_or_else(Vec::new, |inner| {
+                        inner
+                            .iter()
+                            .map(|value| value.as_i64().unwrap_or(-1))
+                            .collect()
+                    })
+                })
+                .collect()
+        })
+}
+
+fn ax_value(value: Option<&Value>) -> Option<String> {
+    let value = value?.get("value")?;
+    match value {
+        Value::Null => None,
+        Value::String(text) => Some(text.clone()),
+        other => Some(other.to_string()),
+    }
+}
+
+fn ax_properties(value: Option<&Value>) -> BTreeMap<String, String> {
+    let mut properties = BTreeMap::new();
+    let Some(entries) = value.and_then(Value::as_array) else {
+        return properties;
+    };
+    for entry in entries {
+        let Some(name) = entry.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        if let Some(rendered) = ax_value(entry.get("value")) {
+            properties.insert(name.to_owned(), rendered);
+        }
+    }
+    properties
+}
+
+fn trim_ax_depth(nodes: Vec<AxNodeCapture>, max_depth: u32) -> Vec<AxNodeCapture> {
+    let index = nodes
+        .iter()
+        .enumerate()
+        .map(|(position, node)| (node.ax_id.as_str(), position))
+        .collect::<HashMap<_, _>>();
+
+    let mut keep = BTreeSet::new();
+    for node in &nodes {
+        let mut depth = 0_u32;
+        let mut current = node;
+        let mut steps = 0_usize;
+        while let Some(parent) = current.parent_id.as_deref() {
+            let Some(position) = index.get(parent) else {
+                break;
+            };
+            let Some(parent_node) = nodes.get(*position) else {
+                break;
+            };
+            depth = depth.saturating_add(1);
+            steps += 1;
+            if steps > nodes.len() {
+                break;
+            }
+            current = parent_node;
+        }
+        if depth <= max_depth {
+            keep.insert(node.ax_id.clone());
+        }
+    }
+
+    nodes
+        .into_iter()
+        .filter(|node| keep.contains(&node.ax_id))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn parses_flat_snapshot_tables() {
+        let value = json!({
+            "strings": ["", "HTML", "BODY", "BUTTON", "aria-label", "Confirm", "fixture"],
+            "documents": [{
+                "frameId": 0,
+                "documentURL": 6,
+                "title": 6,
+                "nodes": {
+                    "parentIndex": [-1, 0, 1, 2],
+                    "nodeType": [9, 1, 1, 1],
+                    "nodeName": [0, 1, 2, 3],
+                    "nodeValue": [-1, -1, -1, -1],
+                    "backendNodeId": [10, 11, 12, 13],
+                    "attributes": [[], [], [], [4, 5]]
+                },
+                "layout": {
+                    "nodeIndex": [3],
+                    "styles": [[0]],
+                    "bounds": [[10.0, 20.0, 30.0, 40.0]]
+                }
+            }]
+        });
+
+        let documents = parse_snapshot(&value, &["display".to_owned()]).expect("parse");
+        assert_eq!(documents.len(), 1);
+        let document = &documents[0];
+        assert_eq!(document.title, "fixture");
+        assert_eq!(document.nodes.len(), 4);
+        assert_eq!(document.nodes[0].node_type, NodeType::Document);
+        assert_eq!(document.nodes[3].node_name, "BUTTON");
+        assert_eq!(
+            document.nodes[3]
+                .attributes
+                .get("aria-label")
+                .map(String::as_str),
+            Some("Confirm")
+        );
+        assert_eq!(
+            document.nodes[3].layout,
+            Some(Rect {
+                x: 10.0,
+                y: 20.0,
+                width: 30.0,
+                height: 40.0
+            })
+        );
+        assert_eq!(
+            document.nodes[3]
+                .computed_style
+                .get("display")
+                .map(String::as_str),
+            Some("")
+        );
+    }
+
+    #[test]
+    fn rejects_snapshot_without_documents() {
+        let error = parse_snapshot(&json!({"strings": []}), &[]).expect_err("must fail");
+        assert!(error.contains("documents"));
+    }
+
+    #[test]
+    fn parses_ax_nodes_and_ignores_empty_backend_ids() {
+        let value = json!({
+            "nodes": [
+                {"nodeId": "1", "ignored": false, "role": {"type": "role", "value": "button"},
+                 "name": {"type": "computedString", "value": "OK"}, "backendDOMNodeId": 13,
+                 "properties": [{"name": "focusable", "value": {"type": "boolean", "value": true}}]},
+                {"nodeId": "2", "ignored": true, "parentId": "1", "backendDOMNodeId": 0}
+            ]
+        });
+        let nodes = parse_ax(&value, None).expect("parse");
+        assert_eq!(nodes.len(), 2);
+        assert_eq!(nodes[0].role.as_deref(), Some("button"));
+        assert_eq!(nodes[0].name.as_deref(), Some("OK"));
+        assert_eq!(nodes[0].backend_node_id, Some(13));
+        assert_eq!(
+            nodes[0].properties.get("focusable").map(String::as_str),
+            Some("true")
+        );
+        assert_eq!(nodes[1].backend_node_id, None);
+        assert_eq!(nodes[1].parent_id.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn trims_ax_depth_and_reports_missing_parents() {
+        let value = json!({
+            "nodes": [
+                {"nodeId": "1", "ignored": false},
+                {"nodeId": "2", "ignored": false, "parentId": "1"},
+                {"nodeId": "3", "ignored": false, "parentId": "2"},
+                {"nodeId": "4", "ignored": false, "parentId": "missing"}
+            ]
+        });
+        let nodes = parse_ax(&value, Some(1)).expect("parse");
+        assert_eq!(nodes.len(), 3);
+        assert_eq!(missing_ax_parents(&nodes), 1);
+    }
+}

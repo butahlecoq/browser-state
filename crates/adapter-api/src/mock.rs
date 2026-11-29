@@ -19,6 +19,7 @@ pub struct MockAdapter {
     targets: Vec<TargetInfo>,
     frames: BTreeMap<TargetId, Vec<FrameInfo>>,
     capture: Option<PageCapture>,
+    capture_calls: u64,
     events: Vec<AdapterEvent>,
     validations: VecDeque<TargetValidation>,
     dispatches: Vec<DispatchRequest>,
@@ -55,6 +56,7 @@ impl MockAdapter {
             targets: Vec::new(),
             frames: BTreeMap::new(),
             capture: None,
+            capture_calls: 0,
             events: Vec::new(),
             validations: VecDeque::new(),
             dispatches: Vec::new(),
@@ -161,10 +163,17 @@ impl BrowserAdapter for MockAdapter {
 
     fn capture(&mut self, _request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
         self.capabilities.require(Capability::DomSnapshot)?;
-        self.capture.clone().ok_or(AdapterError::InvalidResponse {
+        let mut capture = self.capture.clone().ok_or(AdapterError::InvalidResponse {
             operation: "capture".to_owned(),
             reason: "mock has no capture configured".to_owned(),
-        })
+        })?;
+        let advance = self.capture_calls.saturating_mul(10);
+        capture.captured_from =
+            Timestamp::from_millis(capture.captured_from.as_millis().saturating_add(advance));
+        capture.captured_to =
+            Timestamp::from_millis(capture.captured_to.as_millis().saturating_add(advance));
+        self.capture_calls = self.capture_calls.saturating_add(1);
+        Ok(capture)
     }
 
     fn drain_events(&mut self) -> Vec<AdapterEvent> {
@@ -216,12 +225,13 @@ impl BrowserAdapter for MockAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Capability;
+    use crate::{Capability, ValidatedMaterial};
     use state_core::coverage::ScopeId;
-    use state_core::ids::{DocumentEpoch, FrameId};
+    use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId};
 
     fn empty_capture() -> PageCapture {
         PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: state_core::coverage::Consistency::BestEffort,
@@ -280,6 +290,7 @@ mod tests {
         let mut adapter = MockAdapter::new();
         let node = NodeRef::new(TargetId::new(1), FrameId::new(2), DocumentEpoch::new(3), 4);
         adapter.push_validation(TargetValidation {
+            material: ValidatedMaterial::default(),
             exists: true,
             route_matches: true,
             attached: true,

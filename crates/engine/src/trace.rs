@@ -253,12 +253,13 @@ mod tests {
 
     use state_core::capture::{CaptureIssue, DocumentCapture, NodeType, PageCapture};
     use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
-    use state_core::ids::{DocumentEpoch, FrameId, TargetId};
+    use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, TargetId};
 
     use super::*;
 
     fn capture() -> PageCapture {
         PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,
@@ -321,20 +322,23 @@ mod tests {
                 capture: capture(),
             })
             .expect("first");
+        let mut later = capture();
+        later.captured_from = Timestamp::from_millis(3);
+        later.captured_to = Timestamp::from_millis(4);
         let second = builder
             .accept(&CaptureEnvelope {
                 generation: 2,
-                capture: capture(),
+                capture: later.clone(),
             })
             .expect("second");
 
         let mut recorder = TraceRecorder::new(Versions::default());
         recorder.capture(1, capture(), first.state.id());
-        recorder.capture(2, capture(), second.state.id());
+        recorder.capture(2, later, second.state.id());
         let trace = recorder.finish();
 
         let replayed = trace
-            .replay_captures(ConnectionEpoch::new(9))
+            .replay_captures(ConnectionEpoch::new(1))
             .expect("deterministic replay");
         assert_eq!(replayed, vec![first.state.id(), second.state.id()]);
     }

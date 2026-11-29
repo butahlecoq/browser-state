@@ -386,6 +386,15 @@ impl Builder {
             if node.node_type == NodeType::Document {
                 continue;
             }
+            if topology
+                .subtree_range(index)
+                .any(|index| covered[index as usize])
+            {
+                // A structural wrapper around a named region must not become a
+                // second residual region; that would duplicate entities and
+                // actions.
+                continue;
+            }
             // A child of any non-document node is covered either by the named
             // region that owns its parent or by an earlier residual root.
             let is_nested = topology.parent(index).is_some_and(|parent| {
@@ -430,6 +439,9 @@ impl Builder {
         let mut entity_ids = Vec::new();
         let mut entity_ranges: Vec<(NodeIndex, NodeIndex)> = Vec::new();
         for index in range.clone() {
+            if covered[index as usize] {
+                continue;
+            }
             covered[index as usize] = true;
             if entity_ranges
                 .iter()
@@ -1328,6 +1340,7 @@ mod tests {
             node(11, Some(9), NodeType::Text, "Loose text", &[]),
         ];
         let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,
@@ -1340,6 +1353,8 @@ mod tests {
                 nodes,
             }],
             ax_nodes: vec![AxNodeCapture {
+                target: None,
+                frame: None,
                 ax_id: "ax-button".to_owned(),
                 parent_id: None,
                 ignored: false,
@@ -1425,6 +1440,7 @@ mod tests {
             node(17, Some(15), NodeType::Text, "Loose content", &[]),
         ];
         let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,

@@ -128,6 +128,10 @@ pub type AxIndex = u32;
 /// One node in the accessibility forest.
 #[derive(Clone, PartialEq, Debug)]
 pub struct AxNode {
+    /// Owning target.
+    pub target: Option<TargetId>,
+    /// Owning frame.
+    pub frame: Option<FrameId>,
     /// CDP accessibility node id.
     pub ax_id: String,
     /// Parent AX index, or `None` for a root or when the parent was not captured.
@@ -184,12 +188,21 @@ impl AxForest {
         &self.nodes
     }
 
-    /// An AX node by CDP id.
+    /// An AX node by CDP id. When frames reuse an id, the first captured one
+    /// is returned; use [`Self::by_id_in`] when the frame is known.
     #[must_use]
     pub fn by_id(&self, ax_id: &str) -> Option<&AxNode> {
         self.by_id
             .get(ax_id)
             .map(|index| &self.nodes[*index as usize])
+    }
+
+    /// An AX node by target, frame, and CDP id.
+    #[must_use]
+    pub fn by_id_in(&self, target: TargetId, frame: FrameId, ax_id: &str) -> Option<&AxNode> {
+        self.nodes.iter().find(|node| {
+            node.target == Some(target) && node.frame == Some(frame) && node.ax_id == ax_id
+        })
     }
 
     /// Explicit gaps, such as a parent outside the captured forest.

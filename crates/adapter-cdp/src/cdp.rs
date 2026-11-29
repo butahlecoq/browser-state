@@ -151,6 +151,31 @@ impl CdpClient {
         self.call_inner(Some(session_id), method, params)
     }
 
+    /// Sends a command on the browser connection with a bounded response wait.
+    ///
+    /// A timeout leaves the side effect unconfirmed; the caller must not retry
+    /// a mutating command. The connection remains usable because the read
+    /// timeout is restored.
+    pub fn call_with_timeout(
+        &mut self,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> Result<Value, CdpError> {
+        self.call_inner_with_timeout(None, method, params, timeout)
+    }
+
+    /// Sends a command in an attached flat session with a bounded response wait.
+    pub fn call_session_with_timeout(
+        &mut self,
+        session_id: &str,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> Result<Value, CdpError> {
+        self.call_inner_with_timeout(Some(session_id), method, params, timeout)
+    }
+
     /// Returns every event buffered while waiting for previous responses.
     ///
     /// The buffer is drained. Events are never dropped silently by the transport;
@@ -181,6 +206,22 @@ impl CdpClient {
         let restored = self.set_read_timeout(None);
         match (result, restored) {
             (Ok(event), Ok(())) => Ok(event),
+            (Ok(_), Err(error)) | (Err(error), _) => Err(error),
+        }
+    }
+
+    fn call_inner_with_timeout(
+        &mut self,
+        session_id: Option<&str>,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> Result<Value, CdpError> {
+        self.set_read_timeout(Some(timeout))?;
+        let result = self.call_inner(session_id, method, params);
+        let restored = self.set_read_timeout(None);
+        match (result, restored) {
+            (Ok(value), Ok(())) => Ok(value),
             (Ok(_), Err(error)) | (Err(error), _) => Err(error),
         }
     }

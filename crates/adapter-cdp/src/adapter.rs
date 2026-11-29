@@ -1,0 +1,1811 @@
+//! The direct-CDP [`BrowserAdapter`] implementation.
+//!
+//! The adapter owns one browser WebSocket, attaches to page targets lazily with
+//! flat sessions, and translates CDP state into the transport-neutral records in
+//! `state-core`. It never hides a routing gap: frames it cannot capture become
+//! capture issues, and events it cannot attribute become explicit resync
+//! signals.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use adapter_api::{
+    AdapterError, AdapterEvent, AdapterEventKind, BrowserAdapter, Capabilities, Capability,
+    CaptureRequest, DispatchReceipt, DispatchRequest, FrameInfo, Input, MouseButton, Support,
+    TargetInfo, TargetKind, TargetValidation, ValidatedMaterial, WaitOutcome, WaitPredicate,
+};
+use serde_json::{Value, json};
+use state_core::capture::{
+    AxNodeCapture, CaptureIssue, CaptureIssueKind, DocumentCapture, PageCapture,
+};
+use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
+use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
+
+use crate::cdp::{CdpClient, CdpError, CdpEvent, ChromiumProcess};
+use crate::parse::{ParsedDocument, link_ax, missing_ax_parents, parse_ax, parse_snapshot};
+
+/// Default deadline for [`BrowserAdapter::wait`].
+const DEFAULT_WAIT: Duration = Duration::from_secs(10);
+/// Poll interval for bounded waits.
+const WAIT_POLL: Duration = Duration::from_millis(25);
+/// Maximum buffered adapter events before a [`AdapterEventKind::QueueOverflow`].
+const MAX_EVENT_QUEUE: usize = 1024;
+/// Target used for adapter-wide signals that cannot be attributed.
+const UNROUTED_TARGET: TargetId = TargetId::new(0);
+/// Why OOPIF routing is only partial in this revision.
+const INPUT_TIMEOUT: Duration = Duration::from_secs(5);
+/// Why OOPIF routing is only partial in this revision.
+const OOPIF_REASON: &str = "out-of-process iframe targets are enumerated but not attached; their documents are reported as unsupported issues instead of being captured";
+
+/// A direct CDP browser adapter.
+pub struct CdpAdapter {
+    _process: Option<ChromiumProcess>,
+    client: CdpClient,
+    start: Instant,
+    connection_epoch: ConnectionEpoch,
+    capabilities: Capabilities,
+    target_id_by_cdp: HashMap<String, TargetId>,
+    target_by_id: BTreeMap<TargetId, TargetState>,
+    frame_id_by_key: HashMap<(TargetId, String), FrameId>,
+    frames: BTreeMap<FrameId, FrameState>,
+    main_frames: BTreeMap<TargetId, FrameId>,
+    oopif_frames: BTreeMap<String, String>,
+    session_targets: HashMap<String, TargetId>,
+    captured_frames: BTreeSet<(TargetId, FrameId)>,
+    pending_loaders: BTreeMap<TargetId, String>,
+    events: VecDeque<AdapterEvent>,
+    next_target: u64,
+    next_frame: u64,
+    disconnected_pending: bool,
+}
+
+struct TargetState {
+    cdp_id: String,
+    kind: TargetKind,
+    url: String,
+    title: String,
+    present: bool,
+    session: Option<String>,
+    accessibility_enabled: bool,
+}
+
+struct FrameState {
+    target: TargetId,
+    parent: Option<FrameId>,
+    loader_id: Option<String>,
+    url: String,
+    epoch: DocumentEpoch,
+    detached: bool,
+}
+
+struct FrameEntry {
+    cdp_id: String,
+    parent_id: Option<String>,
+    loader_id: String,
+    url: String,
+}
+
+#[derive(Default)]
+struct CaptureAccumulator {
+    documents: Vec<DocumentCapture>,
+    ax_nodes: Vec<AxNodeCapture>,
+    ax_by_target: BTreeMap<TargetId, Vec<AxNodeCapture>>,
+    issues: Vec<CaptureIssue>,
+    captured_frames: BTreeSet<(TargetId, FrameId)>,
+    captured_epochs: BTreeMap<(TargetId, FrameId), DocumentEpoch>,
+}
+
+impl CaptureAccumulator {
+    fn issue(&mut self, kind: CaptureIssueKind, reason: String) {
+        self.issues.push(issue(kind, reason));
+    }
+}
+
+impl CdpAdapter {
+    /// Launches headless Chromium on `about:blank` and connects to it.
+    pub fn launch() -> Result<Self, CdpError> {
+        Self::launch_with_url("about:blank")
+    }
+
+    /// Launches headless Chromium on `url` and connects to it.
+    pub fn launch_with_url(url: &str) -> Result<Self, CdpError> {
+        let process = ChromiumProcess::launch_with_url(url)?;
+        let client = CdpClient::connect(process.browser_ws_url())?;
+        Ok(Self::new(Some(process), client))
+    }
+
+    /// Connects to an existing browser WebSocket endpoint.
+    pub fn connect(browser_ws_url: &str) -> Result<Self, CdpError> {
+        let client = CdpClient::connect(browser_ws_url)?;
+        Ok(Self::new(None, client))
+    }
+
+    fn new(process: Option<ChromiumProcess>, client: CdpClient) -> Self {
+        let mut capabilities = Capabilities::new();
+        for capability in [
+            Capability::Targets,
+            Capability::Frames,
+            Capability::DomSnapshot,
+            Capability::Accessibility,
+            Capability::Layout,
+            Capability::DomEvents,
+            Capability::AccessibilityEvents,
+            Capability::NodeValidation,
+            Capability::HitTest,
+            Capability::PointerInput,
+            Capability::KeyboardInput,
+            Capability::Navigation,
+            Capability::Waits,
+        ] {
+            capabilities.support(capability);
+        }
+        capabilities.insert(
+            Capability::OopifRouting,
+            Support::Partial(OOPIF_REASON.to_owned()),
+        );
+
+        Self {
+            _process: process,
+            client,
+            start: Instant::now(),
+            connection_epoch: ConnectionEpoch::new(1),
+            capabilities,
+            target_id_by_cdp: HashMap::new(),
+            target_by_id: BTreeMap::new(),
+            frame_id_by_key: HashMap::new(),
+            frames: BTreeMap::new(),
+            main_frames: BTreeMap::new(),
+            oopif_frames: BTreeMap::new(),
+            session_targets: HashMap::new(),
+            captured_frames: BTreeSet::new(),
+            pending_loaders: BTreeMap::new(),
+            events: VecDeque::new(),
+            next_target: 1,
+            next_frame: 1,
+            disconnected_pending: false,
+        }
+    }
+
+    fn now(&self) -> Timestamp {
+        let millis = u64::try_from(self.start.elapsed().as_millis()).unwrap_or(u64::MAX);
+        Timestamp::from_millis(millis)
+    }
+
+    fn call(
+        &mut self,
+        session: Option<&str>,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, AdapterError> {
+        let result = match session {
+            Some(session) => self.client.call_session(session, method, params),
+            None => self.client.call(method, params),
+        };
+        self.ingest_transport_events();
+        match result {
+            Ok(value) => Ok(value),
+            Err(error) => Err(self.map_cdp_error(method, error)),
+        }
+    }
+
+    fn call_input(
+        &mut self,
+        session: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, AdapterError> {
+        let result = self
+            .client
+            .call_session_with_timeout(session, method, params, INPUT_TIMEOUT);
+        self.ingest_transport_events();
+        match result {
+            Ok(value) => Ok(value),
+            Err(error) => Err(self.map_cdp_error(method, error)),
+        }
+    }
+
+    fn map_cdp_error(&mut self, method: &str, error: CdpError) -> AdapterError {
+        match error {
+            CdpError::Protocol { message, .. } => AdapterError::Protocol {
+                method: method.to_owned(),
+                message,
+            },
+            CdpError::Timeout { operation, .. } => AdapterError::Timeout { operation },
+            CdpError::Disconnected(_) | CdpError::Io(_) | CdpError::WebSocket(_) => {
+                self.disconnected_pending = true;
+                AdapterError::Disconnected
+            }
+            CdpError::InvalidResponse(reason)
+            | CdpError::Launch(reason)
+            | CdpError::Http { reason, .. } => AdapterError::InvalidResponse {
+                operation: method.to_owned(),
+                reason,
+            },
+        }
+    }
+
+    fn refresh_targets(&mut self) -> Result<(), AdapterError> {
+        let result = self.call(None, "Target.getTargets", json!({}))?;
+        let infos = result
+            .get("targetInfos")
+            .and_then(Value::as_array)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Target.getTargets".to_owned(),
+                reason: "result has no targetInfos array".to_owned(),
+            })?;
+
+        let previous = self
+            .target_by_id
+            .iter()
+            .filter(|(_, state)| state.present)
+            .map(|(target, state)| (*target, state.session.clone()))
+            .collect::<Vec<_>>();
+        for state in self.target_by_id.values_mut() {
+            state.present = false;
+        }
+        self.oopif_frames.clear();
+
+        for info in infos {
+            let Some(cdp_id) = info.get("targetId").and_then(Value::as_str) else {
+                continue;
+            };
+            let kind = match info.get("type").and_then(Value::as_str) {
+                Some("page") => TargetKind::Page,
+                Some("iframe") => TargetKind::Iframe,
+                _ => continue,
+            };
+            let target = if let Some(target) = self.target_id_by_cdp.get(cdp_id) {
+                *target
+            } else {
+                let target = TargetId::new(self.next_target);
+                self.next_target = self.next_target.saturating_add(1);
+                self.target_id_by_cdp.insert(cdp_id.to_owned(), target);
+                target
+            };
+            let url = info
+                .get("url")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let title = info
+                .get("title")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let state = self
+                .target_by_id
+                .entry(target)
+                .or_insert_with(|| TargetState {
+                    cdp_id: cdp_id.to_owned(),
+                    kind,
+                    url: String::new(),
+                    title: String::new(),
+                    present: false,
+                    session: None,
+                    accessibility_enabled: false,
+                });
+            state.kind = kind;
+            state.url = url;
+            state.title = title;
+            state.present = true;
+
+            if kind == TargetKind::Iframe {
+                if let Some(parent) = info.get("parentFrameId").and_then(Value::as_str) {
+                    self.oopif_frames
+                        .insert(parent.to_owned(), cdp_id.to_owned());
+                }
+            }
+        }
+
+        let mut disappeared = Vec::new();
+        for (target, session) in previous {
+            if self
+                .target_by_id
+                .get(&target)
+                .is_some_and(|state| !state.present)
+            {
+                if let Some(session) = session {
+                    self.session_targets.remove(&session);
+                    if let Some(state) = self.target_by_id.get_mut(&target) {
+                        state.session = None;
+                        state.accessibility_enabled = false;
+                    }
+                }
+                disappeared.push(target);
+            }
+        }
+        for target in disappeared {
+            self.detach_target(target);
+        }
+        Ok(())
+    }
+
+    fn ensure_session(&mut self, target: TargetId) -> Result<String, AdapterError> {
+        let (present, kind, session) = {
+            let state = self
+                .target_by_id
+                .get(&target)
+                .ok_or(AdapterError::TargetNotFound { target })?;
+            (state.present, state.kind, state.session.clone())
+        };
+        if !present {
+            return Err(AdapterError::TargetNotFound { target });
+        }
+        if kind != TargetKind::Page {
+            return Err(AdapterError::UnsupportedCapability {
+                capability: Capability::OopifRouting,
+                reason:
+                    "only page targets are attached; out-of-process iframe targets stay unsupported"
+                        .to_owned(),
+            });
+        }
+        if let Some(session) = session {
+            return Ok(session);
+        }
+
+        let cdp_id = self
+            .target_by_id
+            .get(&target)
+            .map(|state| state.cdp_id.clone())
+            .ok_or(AdapterError::TargetNotFound { target })?;
+        let value = self.call(
+            None,
+            "Target.attachToTarget",
+            json!({ "targetId": cdp_id, "flatten": true }),
+        )?;
+        let session = value
+            .get("sessionId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Target.attachToTarget".to_owned(),
+                reason: "result has no sessionId".to_owned(),
+            })?
+            .to_owned();
+
+        if let Some(state) = self.target_by_id.get_mut(&target) {
+            state.session = Some(session.clone());
+        }
+        self.session_targets.insert(session.clone(), target);
+
+        if let Err(error) = self.call(Some(&session), "Page.enable", json!({})) {
+            self.forget_session(&session);
+            return Err(error);
+        }
+        if let Err(error) = self.call(Some(&session), "DOM.enable", json!({})) {
+            self.forget_session(&session);
+            return Err(error);
+        }
+        Ok(session)
+    }
+
+    fn forget_session(&mut self, session: &str) {
+        if let Some(target) = self.session_targets.remove(session) {
+            if let Some(state) = self.target_by_id.get_mut(&target) {
+                if state.session.as_deref() == Some(session) {
+                    state.session = None;
+                    state.accessibility_enabled = false;
+                }
+            }
+        }
+    }
+
+    fn enable_accessibility(
+        &mut self,
+        target: TargetId,
+        session: &str,
+    ) -> Result<bool, AdapterError> {
+        if self
+            .target_by_id
+            .get(&target)
+            .is_some_and(|state| state.accessibility_enabled)
+        {
+            return Ok(true);
+        }
+        self.call(Some(session), "Accessibility.enable", json!({}))?;
+        if let Some(state) = self.target_by_id.get_mut(&target) {
+            state.accessibility_enabled = true;
+        }
+        Ok(true)
+    }
+
+    fn intern_frame(&mut self, target: TargetId, cdp_frame_id: &str) -> FrameId {
+        let key = (target, cdp_frame_id.to_owned());
+        if let Some(frame) = self.frame_id_by_key.get(&key) {
+            return *frame;
+        }
+        let frame = FrameId::new(self.next_frame);
+        self.next_frame = self.next_frame.saturating_add(1);
+        self.frame_id_by_key.insert(key, frame);
+        self.frames.insert(
+            frame,
+            FrameState {
+                target,
+                parent: None,
+                loader_id: None,
+                url: String::new(),
+                epoch: DocumentEpoch::new(1),
+                detached: false,
+            },
+        );
+        frame
+    }
+
+    /// Applies a frame tree, bumping a document epoch only when the loader
+    /// changed (a cross-document navigation) or a previously detached frame
+    /// returned.
+    fn sync_frame_tree(&mut self, target: TargetId, entries: &[FrameEntry]) -> Vec<FrameId> {
+        let mut seen = BTreeSet::new();
+        for entry in entries {
+            let parent = entry
+                .parent_id
+                .as_deref()
+                .map(|parent| self.intern_frame(target, parent));
+            let frame = self.intern_frame(target, &entry.cdp_id);
+            seen.insert(frame);
+            if let Some(state) = self.frames.get_mut(&frame) {
+                let loader_changed = state.loader_id.as_deref() != Some(entry.loader_id.as_str());
+                if state.loader_id.is_some() && loader_changed {
+                    state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
+                }
+                state.loader_id = Some(entry.loader_id.clone());
+                state.url.clone_from(&entry.url);
+                state.parent = parent;
+                state.detached = false;
+            }
+            if parent.is_none() {
+                self.main_frames.insert(target, frame);
+            }
+        }
+
+        let target_frames = self
+            .frames
+            .iter()
+            .filter(|(_, state)| state.target == target)
+            .map(|(frame, _)| *frame)
+            .collect::<Vec<_>>();
+        let mut detached = Vec::new();
+        for frame in target_frames {
+            if seen.contains(&frame) {
+                continue;
+            }
+            if let Some(state) = self.frames.get_mut(&frame) {
+                if !state.detached {
+                    state.detached = true;
+                    state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
+                    detached.push(frame);
+                }
+            }
+        }
+        detached
+    }
+
+    fn detach_target(&mut self, target: TargetId) {
+        for state in self
+            .frames
+            .values_mut()
+            .filter(|state| state.target == target)
+        {
+            if !state.detached {
+                state.detached = true;
+                state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
+            }
+        }
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target,
+            frame: None,
+            kind: AdapterEventKind::Detached,
+        });
+    }
+
+    fn ingest_transport_events(&mut self) {
+        let events = self.client.take_events();
+        for event in events {
+            self.handle_event(&event);
+        }
+    }
+
+    fn event_target(&self, event: &CdpEvent) -> Option<TargetId> {
+        if let Some(session) = event.session_id.as_deref() {
+            if let Some(target) = self.session_targets.get(session) {
+                return Some(*target);
+            }
+        }
+        event
+            .params
+            .get("targetId")
+            .and_then(Value::as_str)
+            .and_then(|cdp_id| self.target_id_by_cdp.get(cdp_id).copied())
+    }
+
+    fn handle_event(&mut self, event: &CdpEvent) {
+        match event.method.as_str() {
+            "Target.detachedFromTarget" | "Target.targetDestroyed" => {
+                self.handle_detached_target(event);
+            }
+            "Target.targetCrashed" => {
+                if let Some(target) = self.event_target(event) {
+                    let at = self.now();
+                    self.push_event(AdapterEvent {
+                        at,
+                        target,
+                        frame: None,
+                        kind: AdapterEventKind::Disconnected,
+                    });
+                } else {
+                    self.push_unrouted(AdapterEventKind::QueueOverflow);
+                }
+            }
+            "Page.frameNavigated" => self.handle_frame_navigated(event),
+            "Page.frameDetached" => self.handle_frame_detached(event),
+            "Page.navigatedWithinDocument" => self.handle_navigated_within_document(event),
+            "DOM.documentUpdated" => self.handle_document_updated(event),
+            "DOM.childNodeInserted"
+            | "DOM.childNodeRemoved"
+            | "DOM.attributeModified"
+            | "DOM.characterDataModified" => self.handle_dom_node_event(event),
+            "Accessibility.nodesUpdated" => {
+                if let Some(target) = self.event_target(event) {
+                    let at = self.now();
+                    self.push_event(AdapterEvent {
+                        at,
+                        target,
+                        frame: None,
+                        kind: AdapterEventKind::NodesUpdated,
+                    });
+                } else {
+                    self.push_unrouted(AdapterEventKind::QueueOverflow);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn handle_detached_target(&mut self, event: &CdpEvent) {
+        let target = self.event_target(event);
+        let session = event.session_id.clone().or_else(|| {
+            event
+                .params
+                .get("sessionId")
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned)
+        });
+        if let Some(session) = session {
+            self.forget_session(&session);
+        }
+        if let Some(target) = target {
+            self.detach_target(target);
+        } else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+        }
+    }
+
+    fn handle_frame_navigated(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let Some(frame) = event.params.get("frame") else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let Some(cdp_id) = frame.get("id").and_then(Value::as_str) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let loader_id = frame
+            .get("loaderId")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let url = frame
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let parent = frame
+            .get("parentId")
+            .and_then(Value::as_str)
+            .map(|parent| self.intern_frame(target, parent));
+        let key = (target, cdp_id.to_owned());
+        let made_new = !self.frame_id_by_key.contains_key(&key);
+        let frame_id = self.intern_frame(target, cdp_id);
+        let restored =
+            event.params.get("type").and_then(Value::as_str) == Some("BackForwardCacheRestore");
+
+        let Some(state) = self.frames.get_mut(&frame_id) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let loader_changed = state.loader_id.as_deref() != Some(loader_id.as_str());
+        let url_changed = state.url != url;
+        let epoch_changed = state.loader_id.is_some() && (loader_changed || restored);
+        if epoch_changed {
+            state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
+        }
+        let was_detached = state.detached;
+        state.loader_id = Some(loader_id);
+        state.url = url;
+        state.parent = parent;
+        state.detached = false;
+
+        if parent.is_none() {
+            self.main_frames.insert(target, frame_id);
+        }
+
+        let kind = if made_new {
+            AdapterEventKind::ChildDocumentAttached
+        } else if epoch_changed || was_detached {
+            AdapterEventKind::DocumentUpdated
+        } else if url_changed {
+            AdapterEventKind::NodesUpdated
+        } else {
+            return;
+        };
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target,
+            frame: Some(frame_id),
+            kind,
+        });
+    }
+
+    fn handle_frame_detached(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let Some(cdp_id) = event.params.get("frameId").and_then(Value::as_str) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let frame = self.intern_frame(target, cdp_id);
+        if let Some(state) = self.frames.get_mut(&frame) {
+            if !state.detached {
+                state.detached = true;
+                state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
+            }
+        }
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target,
+            frame: Some(frame),
+            kind: AdapterEventKind::Detached,
+        });
+    }
+
+    fn handle_navigated_within_document(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let Some(cdp_id) = event.params.get("frameId").and_then(Value::as_str) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let url = event
+            .params
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let frame = self.intern_frame(target, cdp_id);
+        if let Some(state) = self.frames.get_mut(&frame) {
+            state.url = url;
+        }
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target,
+            frame: Some(frame),
+            kind: AdapterEventKind::NodesUpdated,
+        });
+    }
+
+    fn handle_document_updated(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let main = self.main_frames.get(&target).copied();
+        if let Some(frame) = main {
+            if let Some(state) = self.frames.get_mut(&frame) {
+                state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
+            }
+        }
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target,
+            frame: main,
+            kind: AdapterEventKind::DocumentUpdated,
+        });
+    }
+
+    fn handle_dom_node_event(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            self.push_unrouted(AdapterEventKind::QueueOverflow);
+            return;
+        };
+        let frame = event
+            .params
+            .get("node")
+            .or_else(|| event.params.get("parentNode"))
+            .and_then(|node| node.get("frameId"))
+            .and_then(Value::as_str)
+            .and_then(|cdp_id| {
+                self.frame_id_by_key
+                    .get(&(target, cdp_id.to_owned()))
+                    .copied()
+            });
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target,
+            frame,
+            kind: AdapterEventKind::NodesUpdated,
+        });
+    }
+
+    fn push_event(&mut self, event: AdapterEvent) {
+        if self.events.len() >= MAX_EVENT_QUEUE {
+            self.events.clear();
+            let at = self.now();
+            self.events.push_back(AdapterEvent {
+                at,
+                target: UNROUTED_TARGET,
+                frame: None,
+                kind: AdapterEventKind::QueueOverflow,
+            });
+        }
+        self.events.push_back(event);
+    }
+
+    fn push_unrouted(&mut self, kind: AdapterEventKind) {
+        if self
+            .events
+            .back()
+            .is_some_and(|event| event.target == UNROUTED_TARGET && event.kind == kind)
+        {
+            return;
+        }
+        let at = self.now();
+        self.push_event(AdapterEvent {
+            at,
+            target: UNROUTED_TARGET,
+            frame: None,
+            kind,
+        });
+    }
+
+    fn capture_target(
+        &mut self,
+        target: TargetId,
+        request: &CaptureRequest,
+        captured: &mut CaptureAccumulator,
+    ) {
+        let Some((session, entries)) = self.capture_frames(target, captured) else {
+            return;
+        };
+        self.capture_documents(target, &session, &entries, request, captured);
+        if request.include_accessibility {
+            self.capture_accessibility(target, &session, request, captured);
+        }
+    }
+
+    fn capture_frames(
+        &mut self,
+        target: TargetId,
+        captured: &mut CaptureAccumulator,
+    ) -> Option<(String, Vec<FrameEntry>)> {
+        let session = match self.ensure_session(target) {
+            Ok(session) => session,
+            Err(error) => {
+                captured.issue(
+                    CaptureIssueKind::UnsupportedData,
+                    format!("target {target} could not be attached: {error}"),
+                );
+                return None;
+            }
+        };
+        let frame_tree = match self.call(Some(&session), "Page.getFrameTree", json!({})) {
+            Ok(value) => value,
+            Err(error) => {
+                captured.issue(
+                    CaptureIssueKind::UnsupportedData,
+                    format!("target {target} frame tree is unavailable: {error}"),
+                );
+                return None;
+            }
+        };
+        let entries = match parse_frame_tree(&frame_tree) {
+            Ok(entries) => entries,
+            Err(reason) => {
+                captured.issue(
+                    CaptureIssueKind::UnsupportedData,
+                    format!("target {target} frame tree is invalid: {reason}"),
+                );
+                return None;
+            }
+        };
+        let _detached = self.sync_frame_tree(target, &entries);
+        let detached = self
+            .frames
+            .iter()
+            .filter(|(_, state)| state.target == target && state.detached)
+            .map(|(frame, _)| *frame)
+            .collect::<Vec<_>>();
+        for frame in detached {
+            captured.issue(
+                CaptureIssueKind::FrameDetached,
+                format!("frame {frame} in target {target} is detached and was not captured"),
+            );
+        }
+        Some((session, entries))
+    }
+
+    fn capture_documents(
+        &mut self,
+        target: TargetId,
+        session: &str,
+        entries: &[FrameEntry],
+        request: &CaptureRequest,
+        captured: &mut CaptureAccumulator,
+    ) {
+        let frame_epochs = entries
+            .iter()
+            .filter_map(|entry| {
+                let frame = self
+                    .frame_id_by_key
+                    .get(&(target, entry.cdp_id.clone()))
+                    .copied()?;
+                let epoch = self.frames.get(&frame)?.epoch;
+                Some((frame, epoch))
+            })
+            .collect::<BTreeMap<_, _>>();
+
+        let Some(parsed) = self.snapshot_documents(target, session, request, captured) else {
+            return;
+        };
+
+        let mut snapshot_frames = BTreeSet::new();
+        for document in parsed {
+            let cdp_frame_id = document.cdp_frame_id.clone();
+            let frame = if let Some(frame) = self
+                .frame_id_by_key
+                .get(&(target, cdp_frame_id.clone()))
+                .copied()
+            {
+                frame
+            } else {
+                let frame = self.intern_frame(target, &cdp_frame_id);
+                captured.issue(
+                    CaptureIssueKind::UnsupportedFrame,
+                    format!(
+                        "document frame {cdp_frame_id} in target {target} was not in the frame tree; its route is new and unverified"
+                    ),
+                );
+                frame
+            };
+            let epoch = frame_epochs.get(&frame).copied().unwrap_or_else(|| {
+                self.frames
+                    .get(&frame)
+                    .map_or_else(|| DocumentEpoch::new(1), |state| state.epoch)
+            });
+            captured.captured_frames.insert((target, frame));
+            captured.captured_epochs.insert((target, frame), epoch);
+            snapshot_frames.insert(cdp_frame_id);
+            captured.documents.push(DocumentCapture {
+                target,
+                frame,
+                document_epoch: epoch,
+                url: document.url,
+                title: document.title,
+                nodes: document.nodes,
+            });
+        }
+
+        for entry in entries {
+            if snapshot_frames.contains(&entry.cdp_id) {
+                continue;
+            }
+            let reason = self.oopif_frames.get(&entry.cdp_id).map_or_else(
+                || {
+                    format!(
+                        "frame {} in target {target} produced no DOMSnapshot document; it may be detached or unsupported",
+                        entry.cdp_id
+                    )
+                },
+                |oopif| {
+                    format!(
+                        "frame {} belongs to out-of-process target {oopif}, which is not attached: {OOPIF_REASON}",
+                        entry.cdp_id
+                    )
+                },
+            );
+            captured.issue(CaptureIssueKind::UnsupportedFrame, reason);
+        }
+    }
+
+    fn snapshot_documents(
+        &mut self,
+        target: TargetId,
+        session: &str,
+        request: &CaptureRequest,
+        captured: &mut CaptureAccumulator,
+    ) -> Option<Vec<ParsedDocument>> {
+        let snapshot = match self.call(
+            Some(session),
+            "DOMSnapshot.captureSnapshot",
+            json!({
+                "computedStyles": &request.computed_styles,
+                "includeDOMRects": request.include_layout,
+            }),
+        ) {
+            Ok(value) => value,
+            Err(error) => {
+                captured.issue(
+                    CaptureIssueKind::UnsupportedData,
+                    format!("target {target} snapshot is unavailable: {error}"),
+                );
+                return None;
+            }
+        };
+        match parse_snapshot(&snapshot, &request.computed_styles) {
+            Ok(parsed) => Some(parsed),
+            Err(reason) => {
+                captured.issue(
+                    CaptureIssueKind::UnsupportedData,
+                    format!("target {target} snapshot could not be parsed: {reason}"),
+                );
+                None
+            }
+        }
+    }
+
+    fn capture_accessibility(
+        &mut self,
+        target: TargetId,
+        session: &str,
+        request: &CaptureRequest,
+        captured: &mut CaptureAccumulator,
+    ) {
+        match self.enable_accessibility(target, session) {
+            Ok(true) => {
+                let params = request
+                    .max_ax_depth
+                    .map_or_else(|| json!({}), |depth| json!({ "depth": depth }));
+                match self.call(Some(session), "Accessibility.getFullAXTree", params) {
+                    Ok(value) => match parse_ax(&value, request.max_ax_depth) {
+                        Ok(mut nodes) => {
+                            let frame = self.main_frames.get(&target).copied();
+                            for node in &mut nodes {
+                                node.target = Some(target);
+                                node.frame = frame;
+                            }
+                            captured.ax_nodes.extend(nodes.iter().cloned());
+                            captured.ax_by_target.insert(target, nodes);
+                        }
+                        Err(reason) => captured.issue(
+                            CaptureIssueKind::UnsupportedData,
+                            format!("target {target} AX result could not be parsed: {reason}"),
+                        ),
+                    },
+                    Err(error) => captured.issue(
+                        CaptureIssueKind::UnsupportedData,
+                        format!("target {target} AX tree is unavailable: {error}"),
+                    ),
+                }
+            }
+            Ok(false) => {}
+            Err(error) => captured.issue(
+                CaptureIssueKind::UnsupportedData,
+                format!("target {target} accessibility could not be enabled: {error}"),
+            ),
+        }
+    }
+}
+
+impl CdpAdapter {
+    /// Resolves a backend node and checks that it is still connected.
+    ///
+    /// `DOM.resolveNode` also succeeds for a node removed from the document, so
+    /// attachment is checked with a JavaScript property read on the resolved
+    /// node. `None` means the node could not be resolved or its attached state
+    /// was not readable.
+    fn node_attached(&mut self, session: &str, backend: u64) -> Result<Option<bool>, AdapterError> {
+        let resolution = match self.call(
+            Some(session),
+            "DOM.resolveNode",
+            json!({ "backendNodeId": backend }),
+        ) {
+            Ok(value) => value,
+            Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
+                return Ok(None);
+            }
+            Err(error) => return Err(error),
+        };
+        let Some(object_id) = resolution
+            .get("object")
+            .and_then(|object| object.get("objectId"))
+            .and_then(Value::as_str)
+        else {
+            return Ok(None);
+        };
+        let value = match self.call(
+            Some(session),
+            "Runtime.callFunctionOn",
+            json!({
+                "objectId": object_id,
+                "functionDeclaration": "function() { return this.isConnected === true; }",
+                "returnByValue": true,
+                "silent": true,
+            }),
+        ) {
+            Ok(value) => value,
+            Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
+                return Ok(None);
+            }
+            Err(error) => return Err(error),
+        };
+        Ok(value
+            .get("result")
+            .and_then(|result| result.get("value"))
+            .and_then(Value::as_bool))
+    }
+
+    fn dispatch_click(
+        &mut self,
+        session: &str,
+        x: f64,
+        y: f64,
+        button: MouseButton,
+        count: u8,
+    ) -> Result<(), AdapterError> {
+        let (page_x, page_y) = self.viewport_offset(session)?;
+        let x = x - page_x;
+        let y = y - page_y;
+        let (name, mask) = mouse_button(button);
+        let click_count = i64::from(count);
+        self.call_input(
+            session,
+            "Input.dispatchMouseEvent",
+            json!({
+                "type": "mousePressed",
+                "x": x,
+                "y": y,
+                "button": name,
+                "buttons": mask,
+                "clickCount": click_count,
+            }),
+        )?;
+        self.call_input(
+            session,
+            "Input.dispatchMouseEvent",
+            json!({
+                "type": "mouseReleased",
+                "x": x,
+                "y": y,
+                "button": name,
+                "buttons": 0,
+                "clickCount": click_count,
+            }),
+        )?;
+        Ok(())
+    }
+
+    fn dispatch_move(&mut self, session: &str, x: f64, y: f64) -> Result<(), AdapterError> {
+        let (page_x, page_y) = self.viewport_offset(session)?;
+        self.call_input(
+            session,
+            "Input.dispatchMouseEvent",
+            json!({
+                "type": "mouseMoved",
+                "x": x - page_x,
+                "y": y - page_y,
+                "buttons": 0,
+            }),
+        )?;
+        Ok(())
+    }
+
+    fn dispatch_text(
+        &mut self,
+        session: &str,
+        backend: u64,
+        text: &str,
+    ) -> Result<(), AdapterError> {
+        self.call(
+            Some(session),
+            "DOM.focus",
+            json!({ "backendNodeId": backend }),
+        )?;
+        self.call_input(session, "Input.insertText", json!({ "text": text }))?;
+        Ok(())
+    }
+
+    fn dispatch_key(
+        &mut self,
+        session: &str,
+        key: &str,
+        code: &str,
+        modifiers: u32,
+    ) -> Result<(), AdapterError> {
+        for event_type in ["keyDown", "keyUp"] {
+            self.call(
+                Some(session),
+                "Input.dispatchKeyEvent",
+                json!({
+                    "type": event_type,
+                    "key": key,
+                    "code": code,
+                    "modifiers": modifiers,
+                }),
+            )?;
+        }
+        Ok(())
+    }
+
+    fn viewport_offset(&mut self, session: &str) -> Result<(f64, f64), AdapterError> {
+        let metrics = self.call(Some(session), "Page.getLayoutMetrics", json!({}))?;
+        let viewport = metrics.get("cssVisualViewport");
+        let x = viewport
+            .and_then(|value| value.get("pageX"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        let y = viewport
+            .and_then(|value| value.get("pageY"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        Ok((x, y))
+    }
+
+    fn dispatch_scroll(
+        &mut self,
+        session: &str,
+        delta_x: f64,
+        delta_y: f64,
+    ) -> Result<(), AdapterError> {
+        let metrics = self.call(Some(session), "Page.getLayoutMetrics", json!({}))?;
+        let viewport = metrics.get("cssLayoutViewport");
+        let x = viewport
+            .and_then(|value| value.get("clientWidth"))
+            .and_then(Value::as_f64)
+            .map_or(0.0, |width| width / 2.0);
+        let y = viewport
+            .and_then(|value| value.get("clientHeight"))
+            .and_then(Value::as_f64)
+            .map_or(0.0, |height| height / 2.0);
+        self.call_input(
+            session,
+            "Input.dispatchMouseEvent",
+            json!({
+                "type": "mouseWheel",
+                "x": x,
+                "y": y,
+                "deltaX": delta_x,
+                "deltaY": delta_y,
+            }),
+        )?;
+        Ok(())
+    }
+
+    fn read_material(
+        &mut self,
+        session: &str,
+        backend: u64,
+    ) -> Result<ValidatedMaterial, AdapterError> {
+        let mut material = ValidatedMaterial::default();
+        if let Ok(value) = self.call(
+            Some(session),
+            "Accessibility.getPartialAXTree",
+            json!({ "backendNodeId": backend, "fetchRelatives": false }),
+        ) && let Some(node) = value
+            .get("nodes")
+            .and_then(Value::as_array)
+            .and_then(|nodes| nodes.first())
+        {
+            material.role = ax_value(node, "role");
+            material.name = ax_value(node, "name");
+        }
+
+        let resolution = match self.call(
+            Some(session),
+            "DOM.resolveNode",
+            json!({ "backendNodeId": backend }),
+        ) {
+            Ok(value) => value,
+            Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
+                return Ok(material);
+            }
+            Err(error) => return Err(error),
+        };
+        let Some(object_id) = resolution
+            .get("object")
+            .and_then(|object| object.get("objectId"))
+            .and_then(Value::as_str)
+        else {
+            return Ok(material);
+        };
+        let value = match self.call(
+                Some(session),
+                "Runtime.callFunctionOn",
+                json!({
+                    "objectId": object_id,
+                    "functionDeclaration": "function() { const el = this; const tag = (el.tagName || '').toLowerCase(); return { role: el.getAttribute('role') || tag, name: el.getAttribute('aria-label') || el.getAttribute('name') || (el.innerText || '').trim(), field: el.getAttribute('name') || el.id || null, value: el.value != null ? String(el.value) : el.getAttribute('value'), disabled: el.disabled === true || el.getAttribute('aria-disabled') === 'true' }; }",
+                    "returnByValue": true,
+                    "silent": true,
+                }),
+            ) {
+                Ok(value) => value,
+                Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
+                    return Ok(material);
+                }
+                Err(error) => return Err(error),
+            };
+        let Some(current) = value.get("result").and_then(|result| result.get("value")) else {
+            return Ok(material);
+        };
+        material.role = material.role.or_else(|| string_field(current, "role"));
+        material.name = material.name.or_else(|| string_field(current, "name"));
+        material.field = string_field(current, "field");
+        material.value = string_field(current, "value");
+        material.disabled = current.get("disabled").and_then(Value::as_bool);
+        Ok(material)
+    }
+}
+impl BrowserAdapter for CdpAdapter {
+    fn capabilities(&self) -> &Capabilities {
+        &self.capabilities
+    }
+
+    fn targets(&mut self) -> Result<Vec<TargetInfo>, AdapterError> {
+        self.refresh_targets()?;
+        Ok(self
+            .target_by_id
+            .iter()
+            .filter(|(_, state)| state.present)
+            .map(|(target, state)| TargetInfo {
+                target: *target,
+                kind: state.kind,
+                url: state.url.clone(),
+                title: state.title.clone(),
+            })
+            .collect())
+    }
+
+    fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError> {
+        self.refresh_targets()?;
+        let kind = self
+            .target_by_id
+            .get(&target)
+            .ok_or(AdapterError::TargetNotFound { target })?
+            .kind;
+        if kind != TargetKind::Page {
+            return Err(AdapterError::UnsupportedCapability {
+                capability: Capability::Frames,
+                reason:
+                    "frames are enumerated through page sessions; OOPIF targets are not attached"
+                        .to_owned(),
+            });
+        }
+        let session = self.ensure_session(target)?;
+        let value = self.call(Some(&session), "Page.getFrameTree", json!({}))?;
+        let entries = parse_frame_tree(&value).map_err(|reason| AdapterError::InvalidResponse {
+            operation: "Page.getFrameTree".to_owned(),
+            reason,
+        })?;
+        let _detached = self.sync_frame_tree(target, &entries);
+
+        let mut infos = Vec::new();
+        for entry in &entries {
+            let Some(frame) = self
+                .frame_id_by_key
+                .get(&(target, entry.cdp_id.clone()))
+                .copied()
+            else {
+                continue;
+            };
+            let Some(state) = self.frames.get(&frame) else {
+                continue;
+            };
+            let support = if state.detached {
+                Support::Unsupported("frame is detached".to_owned())
+            } else if self.oopif_frames.contains_key(&entry.cdp_id) {
+                Support::Unsupported(OOPIF_REASON.to_owned())
+            } else if self.captured_frames.contains(&(target, frame)) || state.parent.is_none() {
+                Support::Supported
+            } else {
+                Support::Partial(
+                    "frame is enumerated but its document has not been captured yet".to_owned(),
+                )
+            };
+            infos.push(FrameInfo {
+                target,
+                frame,
+                parent: state.parent,
+                url: state.url.clone(),
+                document_epoch: state.epoch,
+                support,
+            });
+        }
+        Ok(infos)
+    }
+
+    fn capture(&mut self, request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
+        let captured_from = self.now();
+        self.ingest_transport_events();
+        self.refresh_targets()?;
+
+        let targets = self
+            .target_by_id
+            .iter()
+            .filter(|(_, state)| state.present && state.kind == TargetKind::Page)
+            .map(|(target, _)| *target)
+            .collect::<Vec<_>>();
+
+        let mut captured = CaptureAccumulator::default();
+        if targets.is_empty() {
+            captured.issue(
+                CaptureIssueKind::UnsupportedData,
+                "no page targets were reported; capture cannot report a fresh page".to_owned(),
+            );
+        }
+        for target in targets {
+            self.capture_target(target, request, &mut captured);
+        }
+
+        if !self.oopif_frames.is_empty()
+            && !captured
+                .issues
+                .iter()
+                .any(|issue| issue.reason.contains("out-of-process"))
+        {
+            captured.issue(
+                CaptureIssueKind::UnsupportedFrame,
+                format!(
+                    "{} out-of-process iframe target(s) are enumerated but not attached: {OOPIF_REASON}",
+                    self.oopif_frames.len()
+                ),
+            );
+        }
+
+        self.ingest_transport_events();
+        let drifted = captured
+            .captured_epochs
+            .iter()
+            .filter(|((_, frame), epoch)| {
+                self.frames
+                    .get(frame)
+                    .map(|state| state.epoch)
+                    .is_none_or(|current| current != **epoch)
+            })
+            .map(|((target, frame), _)| (*target, *frame))
+            .collect::<Vec<_>>();
+        for (target, frame) in drifted {
+            captured.issue(
+                CaptureIssueKind::UnsupportedData,
+                format!(
+                    "frame {frame} in target {target} changed document during capture; recapture that scope"
+                ),
+            );
+        }
+
+        link_ax(&mut captured.documents, &captured.ax_by_target);
+        let missing_parents = captured
+            .ax_by_target
+            .values()
+            .map(|ax_nodes| missing_ax_parents(ax_nodes))
+            .sum::<usize>();
+        if missing_parents > 0 {
+            captured.issue(
+                CaptureIssueKind::AxParentMissing,
+                format!("{missing_parents} AX nodes reference parents outside the captured forest"),
+            );
+        }
+
+        self.captured_frames = std::mem::take(&mut captured.captured_frames);
+
+        let coverage = if captured.documents.is_empty() {
+            Coverage::Unsupported
+        } else if captured.issues.is_empty() {
+            Coverage::CompleteInScope
+        } else {
+            Coverage::Partial
+        };
+        let scopes = if request.scopes.is_empty() {
+            vec![ScopeId::from("page")]
+        } else {
+            request.scopes.clone()
+        };
+        let captured_to = self.now();
+
+        Ok(PageCapture {
+            connection_epoch: self.connection_epoch,
+            captured_from,
+            captured_to,
+            consistency: Consistency::BestEffort,
+            documents: captured.documents,
+            ax_nodes: captured.ax_nodes,
+            scopes: scopes.into_iter().map(|scope| (scope, coverage)).collect(),
+            issues: captured.issues,
+        })
+    }
+
+    fn drain_events(&mut self) -> Vec<AdapterEvent> {
+        self.ingest_transport_events();
+        if self.disconnected_pending {
+            self.disconnected_pending = false;
+            let at = self.now();
+            self.push_event(AdapterEvent {
+                at,
+                target: UNROUTED_TARGET,
+                frame: None,
+                kind: AdapterEventKind::Disconnected,
+            });
+        }
+        self.events.drain(..).collect()
+    }
+
+    fn validate(
+        &mut self,
+        node_ref: NodeRef,
+        hit_point: Option<(f64, f64)>,
+    ) -> Result<TargetValidation, AdapterError> {
+        let checked_at = self.now();
+        let target = node_ref.target();
+        let state = self
+            .target_by_id
+            .get(&target)
+            .ok_or(AdapterError::TargetNotFound { target })?;
+        if !state.present {
+            return Err(AdapterError::TargetNotFound { target });
+        }
+
+        let route_matches = self.frames.get(&node_ref.frame()).is_some_and(|frame| {
+            frame.target == target && !frame.detached && frame.epoch == node_ref.document_epoch()
+        });
+        if !route_matches {
+            return Ok(TargetValidation {
+                material: ValidatedMaterial::default(),
+                exists: false,
+                route_matches: false,
+                attached: false,
+                hit: None,
+                checked_at,
+            });
+        }
+
+        let session = self.ensure_session(target)?;
+        let attached = self.node_attached(&session, node_ref.backend_node_id())?;
+        if attached != Some(true) {
+            return Ok(TargetValidation {
+                material: ValidatedMaterial::default(),
+                exists: false,
+                route_matches: true,
+                attached: false,
+                hit: None,
+                checked_at,
+            });
+        }
+
+        let hit = if let Some((x, y)) = hit_point {
+            let (page_x, page_y) = self.viewport_offset(&session)?;
+            match self.call(
+                Some(&session),
+                "DOM.getNodeForLocation",
+                json!({
+                    "x": coordinate(x - page_x),
+                    "y": coordinate(y - page_y),
+                }),
+            ) {
+                Ok(value) => value
+                    .get("backendNodeId")
+                    .and_then(Value::as_u64)
+                    .map(|backend| {
+                        NodeRef::new(
+                            node_ref.target(),
+                            node_ref.frame(),
+                            node_ref.document_epoch(),
+                            backend,
+                        )
+                    }),
+                Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => None,
+                Err(error) => return Err(error),
+            }
+        } else {
+            None
+        };
+
+        let material = self.read_material(&session, node_ref.backend_node_id())?;
+        Ok(TargetValidation {
+            material,
+            exists: true,
+            route_matches: true,
+            attached: true,
+            hit,
+            checked_at,
+        })
+    }
+
+    fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
+        let capability = match request.input {
+            Input::Text(_) | Input::Key { .. } => Capability::KeyboardInput,
+            Input::Click { .. } | Input::Move { .. } | Input::Scroll { .. } => {
+                Capability::PointerInput
+            }
+        };
+        self.capabilities.require(capability)?;
+        let target = request.node_ref.target();
+        let session = self.ensure_session(target)?;
+        let backend = request.node_ref.backend_node_id();
+
+        match &request.input {
+            Input::Click {
+                x,
+                y,
+                button,
+                count,
+            } => self.dispatch_click(&session, *x, *y, *button, *count)?,
+            Input::Move { x, y } => self.dispatch_move(&session, *x, *y)?,
+            Input::Text(text) => self.dispatch_text(&session, backend, text)?,
+            Input::Key {
+                key,
+                code,
+                modifiers,
+            } => self.dispatch_key(&session, key, code, *modifiers)?,
+            Input::Scroll { delta_x, delta_y } => {
+                self.dispatch_scroll(&session, *delta_x, *delta_y)?;
+            }
+        }
+
+        Ok(DispatchReceipt {
+            acknowledged: true,
+            sent_at: self.now(),
+        })
+    }
+
+    fn navigate(&mut self, target: TargetId, url: &str) -> Result<(), AdapterError> {
+        let session = self.ensure_session(target)?;
+        let value = self.call(Some(&session), "Page.navigate", json!({ "url": url }))?;
+        if let Some(error) = value.get("errorText").and_then(Value::as_str) {
+            return Err(AdapterError::Protocol {
+                method: "Page.navigate".to_owned(),
+                message: error.to_owned(),
+            });
+        }
+        if value.get("isDownload").and_then(Value::as_bool) == Some(true) {
+            return Err(AdapterError::Protocol {
+                method: "Page.navigate".to_owned(),
+                message: "navigation resulted in a download".to_owned(),
+            });
+        }
+        if let Some(loader) = value.get("loaderId").and_then(Value::as_str) {
+            self.pending_loaders.insert(target, loader.to_owned());
+        }
+        Ok(())
+    }
+
+    fn wait(&mut self, predicate: &WaitPredicate) -> Result<WaitOutcome, AdapterError> {
+        let target = match predicate {
+            WaitPredicate::NavigationComplete { target }
+            | WaitPredicate::Expression { target, .. } => *target,
+        };
+        let session = self.ensure_session(target)?;
+        let deadline = Instant::now() + DEFAULT_WAIT;
+        let mut last_value = None;
+
+        loop {
+            let observed = match predicate {
+                WaitPredicate::NavigationComplete { .. } => {
+                    let mut loader_matches = true;
+                    if let Some(pending) = self.pending_loaders.get(&target).cloned() {
+                        let value = self.call(Some(&session), "Page.getFrameTree", json!({}))?;
+                        let entries = parse_frame_tree(&value).map_err(|reason| {
+                            AdapterError::InvalidResponse {
+                                operation: "Page.getFrameTree".to_owned(),
+                                reason,
+                            }
+                        })?;
+                        let current = entries
+                            .iter()
+                            .find(|entry| entry.parent_id.is_none())
+                            .map(|entry| entry.loader_id.clone());
+                        if current.as_deref() == Some(pending.as_str()) {
+                            self.pending_loaders.remove(&target);
+                        } else {
+                            loader_matches = false;
+                            last_value = current;
+                        }
+                    }
+                    if loader_matches {
+                        let value = self.call(
+                            Some(&session),
+                            "Runtime.evaluate",
+                            json!({ "expression": "document.readyState", "returnByValue": true }),
+                        )?;
+                        let state = value
+                            .get("result")
+                            .and_then(|result| result.get("value"))
+                            .and_then(Value::as_str)
+                            .map(ToOwned::to_owned);
+                        last_value.clone_from(&state);
+                        state.as_deref() == Some("complete")
+                    } else {
+                        false
+                    }
+                }
+                WaitPredicate::Expression {
+                    expression,
+                    expected,
+                    ..
+                } => {
+                    let value = self.call(
+                        Some(&session),
+                        "Runtime.evaluate",
+                        json!({
+                            "expression": expression,
+                            "returnByValue": true,
+                            "awaitPromise": true,
+                        }),
+                    )?;
+                    if let Some(exception) = value.get("exceptionDetails") {
+                        last_value = exception
+                            .get("text")
+                            .and_then(Value::as_str)
+                            .map(ToOwned::to_owned);
+                        false
+                    } else {
+                        let result = value.get("result").unwrap_or(&Value::Null);
+                        let actual = js_string(result);
+                        last_value.clone_from(&actual);
+                        match expected {
+                            Some(expected) => actual.as_deref() == Some(expected.as_str()),
+                            None => js_truthy(result),
+                        }
+                    }
+                }
+            };
+
+            if observed {
+                return Ok(WaitOutcome {
+                    satisfied: true,
+                    timed_out: false,
+                    last_value,
+                });
+            }
+            if Instant::now() >= deadline {
+                self.pending_loaders.remove(&target);
+                return Ok(WaitOutcome {
+                    satisfied: false,
+                    timed_out: true,
+                    last_value,
+                });
+            }
+            thread::sleep(WAIT_POLL);
+        }
+    }
+}
+
+fn issue(kind: CaptureIssueKind, reason: String) -> CaptureIssue {
+    CaptureIssue {
+        scope: None,
+        kind,
+        reason,
+    }
+}
+
+fn parse_frame_tree(value: &Value) -> Result<Vec<FrameEntry>, String> {
+    let tree = value
+        .get("frameTree")
+        .ok_or_else(|| "frame tree result has no frameTree".to_owned())?;
+    let mut entries = Vec::new();
+    walk_frame_tree(tree, &mut entries)?;
+    Ok(entries)
+}
+
+fn walk_frame_tree(tree: &Value, entries: &mut Vec<FrameEntry>) -> Result<(), String> {
+    let frame = tree
+        .get("frame")
+        .ok_or_else(|| "frame tree node has no frame".to_owned())?;
+    let cdp_id = frame
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "frame has no id".to_owned())?
+        .to_owned();
+    let loader_id = frame
+        .get("loaderId")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let url = frame
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let parent_id = frame
+        .get("parentId")
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned);
+    entries.push(FrameEntry {
+        cdp_id,
+        parent_id,
+        loader_id,
+        url,
+    });
+
+    if let Some(children) = tree.get("childFrames").and_then(Value::as_array) {
+        for child in children {
+            walk_frame_tree(child, entries)?;
+        }
+    }
+    Ok(())
+}
+
+fn mouse_button(button: MouseButton) -> (&'static str, u32) {
+    match button {
+        MouseButton::Left => ("left", 1),
+        MouseButton::Middle => ("middle", 4),
+        MouseButton::Right => ("right", 2),
+    }
+}
+
+fn is_missing_node(message: &str) -> bool {
+    let message = message.to_ascii_lowercase();
+    message.contains("no node")
+        || message.contains("could not find node")
+        || message.contains("could not find object")
+        || message.contains("cannot find context")
+        || message.contains("node is detached")
+        || (message.contains("backend") && message.contains("not found"))
+}
+
+#[allow(clippy::cast_possible_truncation)] // CDP accepts integer coordinates; the value is clamped first
+fn coordinate(value: f64) -> i64 {
+    value.round().clamp(-1.0e9, 1.0e9) as i64
+}
+
+fn js_truthy(result: &Value) -> bool {
+    let Some(kind) = result.get("type").and_then(Value::as_str) else {
+        return false;
+    };
+    match result.get("value") {
+        Some(Value::Null) | None => matches!(kind, "object" | "function" | "symbol" | "bigint"),
+        Some(Value::Bool(value)) => *value,
+        Some(Value::Number(value)) => value.as_f64().is_some_and(|number| number != 0.0),
+        Some(Value::String(value)) => !value.is_empty(),
+        Some(Value::Array(_) | Value::Object(_)) => true,
+    }
+}
+
+fn js_string(result: &Value) -> Option<String> {
+    if let Some(value) = result.get("value") {
+        return match value {
+            Value::Null => Some("null".to_owned()),
+            Value::String(text) => Some(text.clone()),
+            other => Some(other.to_string()),
+        };
+    }
+    result
+        .get("type")
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned)
+}
+
+fn ax_value(node: &Value, field: &str) -> Option<String> {
+    node.get(field)
+        .and_then(|value| value.get("value"))
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned)
+}
+
+fn string_field(value: &Value, field: &str) -> Option<String> {
+    value
+        .get(field)
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned)
+}
