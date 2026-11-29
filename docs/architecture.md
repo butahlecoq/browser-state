@@ -157,6 +157,18 @@ their previous health. An expired current scope is dirty, never fresh; a scope
 that cannot be recovered is `unknown`. A cold context requires a checkpoint,
 and a patch older than the last checkpoint is replaced by it.
 
+## Bitmap indexes
+
+`QueryIndex` builds value bitmaps for roles and boolean flags selected from a
+recorded query workload. Each flag has a separate valid bitmap; an unknown value
+is not a zero bit. Composite AND/OR/NOT composes truth, falsity, and unknown
+bitmaps, and non-indexable leaves fall back to per-entity evaluation. The scan
+path stays behind `query_with_index(..., None)` and returns the same result.
+`IndexMemory` reports value/valid bits, retained bytes, temporary build bytes,
+and peak build; `QueryCost` reports the indexed mode, composite AND count,
+candidates, and scan count. An unused index is removable without a semantic
+change.
+
 ## Delivery comparison
 
 O3 is O2 delivery plus patches; O4 is O3 with overview/expand selection. Both

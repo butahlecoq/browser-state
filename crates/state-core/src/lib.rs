@@ -23,6 +23,7 @@ pub mod capture;
 pub mod coverage;
 pub mod identity;
 pub mod ids;
+pub mod index;
 pub mod logic;
 pub mod observation;
 pub mod patch;
