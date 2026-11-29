@@ -4,9 +4,52 @@
 //! atomically". Coverage is always relative to a scope and a set of fields.
 
 use core::fmt;
+use serde::{Deserialize, Serialize};
+
+/// A named observation scope, such as a document, region, or field set.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct ScopeId(String);
+
+impl ScopeId {
+    /// Creates a scope identifier.
+    #[must_use]
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// The scope name.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for ScopeId {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+
+impl From<String> for ScopeId {
+    fn from(value: String) -> Self {
+        Self(value)
+    }
+}
+
+impl fmt::Display for ScopeId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl fmt::Debug for ScopeId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ScopeId({:?})", self.0)
+    }
+}
 
 /// Monotonic milliseconds since the engine started.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 pub struct Timestamp(u64);
 
 impl Timestamp {
@@ -24,7 +67,7 @@ impl Timestamp {
 }
 
 /// How much of a declared scope and field set was captured.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Coverage {
     /// The scope has not been observed.
     Unobserved,
@@ -48,7 +91,7 @@ impl Coverage {
 }
 
 /// Whether the current value is believed to match the browser.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Freshness {
     /// The scope was observed and is not known to be stale.
     Observed {
@@ -82,7 +125,7 @@ impl Freshness {
 }
 
 /// The strongest consistency guarantee promised for a captured scope.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Consistency {
     /// Parts may come from different moments; races are reported as dirty.
     BestEffort,
@@ -91,7 +134,7 @@ pub enum Consistency {
 }
 
 /// The kind of a count.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum CountKind {
     /// The exact value is known.
     Exact,
@@ -104,7 +147,7 @@ pub enum CountKind {
 /// A count whose precision is part of the contract.
 ///
 /// Unknown is never rendered as zero.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Count {
     /// The exact count.
     Exact(u64),
@@ -150,7 +193,7 @@ impl fmt::Display for Count {
 }
 
 /// Which observation path produced a value.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Source {
     /// `DOMSnapshot.captureSnapshot`.
     DomSnapshot,
@@ -165,7 +208,7 @@ pub enum Source {
 }
 
 /// Per-scope status attached to every published fact set.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct ScopeStatus {
     /// Coverage of the declared field set.
     pub coverage: Coverage,
@@ -204,7 +247,7 @@ impl ScopeStatus {
 }
 
 /// Whether a node exists in the captured topology.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Presence {
     /// The node is attached to a captured document.
     Attached,
@@ -215,7 +258,7 @@ pub enum Presence {
 }
 
 /// Whether an element is rendered.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Visibility {
     /// Rendered and not hidden by CSS or the `hidden` attribute.
     Visible,
@@ -226,7 +269,7 @@ pub enum Visibility {
 }
 
 /// Where an element sits relative to the viewport.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum ViewportPosition {
     /// Intersects the viewport.
     InViewport,
@@ -237,7 +280,7 @@ pub enum ViewportPosition {
 }
 
 /// How the accessibility tree treats a node.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum AxParticipation {
     /// Present in the accessibility tree.
     Included,

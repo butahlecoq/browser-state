@@ -11,9 +11,10 @@
 //! no unresolved candidates.
 
 use core::fmt;
+use serde::{Deserialize, Serialize};
 
 /// A predicate result that can be true, false, or not determined.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum Tri {
     /// The predicate holds.
     True,

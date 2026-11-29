@@ -12,8 +12,16 @@
 //! - [`coverage`] — coverage, freshness, consistency, and unknown counts.
 //! - [`logic`] — three-valued predicate logic.
 //! - [`tree`] — the topology seam shared by the Flat and BP backends.
+//! - [`capture`] — transport-neutral capture records consumed by the builder.
+//! - [`state`] — immutable canonical state and AX forest.
+//! - [`builder`] — version assignment, epoch checks, and capture races.
+//! - [`identity`] — conservative node/action continuity.
 
+pub mod builder;
+pub mod capture;
 pub mod coverage;
+pub mod identity;
 pub mod ids;
 pub mod logic;
+pub mod state;
 pub mod tree;

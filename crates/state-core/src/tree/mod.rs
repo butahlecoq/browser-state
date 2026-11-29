@@ -12,6 +12,9 @@
 pub mod bp;
 pub mod flat;
 
+pub use bp::BpTree;
+pub use flat::FlatTree;
+
 use core::fmt;
 use core::ops::Range;
 

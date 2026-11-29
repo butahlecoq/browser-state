@@ -5,11 +5,12 @@
 //! within its target, frame, and document epoch.
 
 use core::fmt;
+use serde::{Deserialize, Serialize};
 
 macro_rules! opaque_id {
     ($(#[$meta:meta])* $name:ident) => {
         $(#[$meta])*
-        #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         pub struct $name(u64);
 
         impl $name {
@@ -106,7 +107,7 @@ opaque_id! {
 /// The reference is meaningful only together with the target, frame, and
 /// document epoch it was issued for. A numeric `backendNodeId` is not a
 /// global identity and must not be compared across epochs.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct NodeRef {
     target: TargetId,
     frame: FrameId,
@@ -153,6 +154,16 @@ impl NodeRef {
     #[must_use]
     pub const fn backend_node_id(self) -> u64 {
         self.backend_node_id
+    }
+}
+
+impl fmt::Display for NodeRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "node({}:{}:{}/{})",
+            self.target.0, self.frame.0, self.document_epoch.0, self.backend_node_id
+        )
     }
 }
 

@@ -1,0 +1,21 @@
+[package]
+name = "state-engine"
+description = "Action execution and evaluation harness for browser-state"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+state-core = { path = "../state-core" }
+adapter-api = { path = "../adapter-api" }
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

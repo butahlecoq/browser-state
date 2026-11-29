@@ -1,0 +1,288 @@
+//! Immutable canonical state.
+//!
+//! A [`CanonicalState`] is one version of the engine's known facts. It is not
+//! the same thing as an observation delivered to an agent.
+
+use std::collections::BTreeMap;
+
+use crate::capture::{CaptureIssue, NodeType, Rect};
+use crate::coverage::{ScopeId, ScopeStatus};
+use crate::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, StateId, TargetId};
+use crate::tree::{FlatTree, NodeIndex};
+
+/// One captured DOM node with its runtime reference.
+#[derive(Clone, PartialEq, Debug)]
+pub struct DomNode {
+    /// Stable reference scoped to target, frame, and document epoch.
+    pub node_ref: NodeRef,
+    /// DOM node kind.
+    pub node_type: NodeType,
+    /// Tag or node name.
+    pub node_name: String,
+    /// Text for text/comment nodes.
+    pub node_value: Option<String>,
+    /// Attributes.
+    pub attributes: BTreeMap<String, String>,
+    /// Matching AX node id.
+    pub ax_node_id: Option<String>,
+    /// Layout box.
+    pub layout: Option<Rect>,
+    /// Selected computed styles.
+    pub computed_style: BTreeMap<String, String>,
+}
+
+/// One document/frame in the canonical forest.
+#[derive(Clone, PartialEq, Debug)]
+pub struct DocumentState {
+    target: TargetId,
+    frame: FrameId,
+    document_epoch: DocumentEpoch,
+    url: String,
+    title: String,
+    nodes: Vec<DomNode>,
+    parents: Vec<Option<NodeIndex>>,
+}
+
+impl DocumentState {
+    pub(crate) fn new(
+        target: TargetId,
+        frame: FrameId,
+        document_epoch: DocumentEpoch,
+        url: String,
+        title: String,
+        nodes: Vec<DomNode>,
+        parents: Vec<Option<NodeIndex>>,
+    ) -> Self {
+        Self {
+            target,
+            frame,
+            document_epoch,
+            url,
+            title,
+            nodes,
+            parents,
+        }
+    }
+
+    /// Owning target.
+    #[must_use]
+    pub fn target(&self) -> TargetId {
+        self.target
+    }
+
+    /// Frame route.
+    #[must_use]
+    pub fn frame(&self) -> FrameId {
+        self.frame
+    }
+
+    /// Document generation.
+    #[must_use]
+    pub fn document_epoch(&self) -> DocumentEpoch {
+        self.document_epoch
+    }
+
+    /// Document URL.
+    #[must_use]
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    /// Document title.
+    #[must_use]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// Nodes in preorder.
+    #[must_use]
+    pub fn nodes(&self) -> &[DomNode] {
+        &self.nodes
+    }
+
+    /// Preorder parent array.
+    #[must_use]
+    pub fn parents(&self) -> &[Option<NodeIndex>] {
+        &self.parents
+    }
+
+    /// The validated Flat topology for this document.
+    ///
+    /// The builder validates the parent array, so this cannot fail for a state
+    /// produced by [`crate::builder::StateBuilder`].
+    #[must_use]
+    pub fn topology(&self) -> FlatTree {
+        FlatTree::from_parents(&self.parents).expect("builder validated the document topology")
+    }
+
+    /// A node by preorder index.
+    #[must_use]
+    pub fn node(&self, index: NodeIndex) -> Option<&DomNode> {
+        self.nodes.get(index as usize)
+    }
+}
+
+/// Index into [`AxForest::nodes`].
+pub type AxIndex = u32;
+
+/// One node in the accessibility forest.
+#[derive(Clone, PartialEq, Debug)]
+pub struct AxNode {
+    /// CDP accessibility node id.
+    pub ax_id: String,
+    /// Parent AX index, or `None` for a root or when the parent was not captured.
+    pub parent: Option<AxIndex>,
+    /// Child AX indices.
+    pub children: Vec<AxIndex>,
+    /// Whether the accessibility tree ignores this node.
+    pub ignored: bool,
+    /// Computed role.
+    pub role: Option<String>,
+    /// Computed name.
+    pub name: Option<String>,
+    /// Computed description.
+    pub description: Option<String>,
+    /// Backing DOM node, when present.
+    pub backend_node_id: Option<u64>,
+    /// Selected AX properties.
+    pub properties: BTreeMap<String, String>,
+}
+
+/// An explicit AX construction issue.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct AxIssue {
+    /// Node whose parent was missing.
+    pub ax_id: String,
+    /// Missing parent id.
+    pub parent_id: String,
+}
+
+/// The accessibility forest, kept separate from the DOM forest.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct AxForest {
+    nodes: Vec<AxNode>,
+    by_id: BTreeMap<String, AxIndex>,
+    issues: Vec<AxIssue>,
+}
+
+impl AxForest {
+    pub(crate) fn new(
+        nodes: Vec<AxNode>,
+        by_id: BTreeMap<String, AxIndex>,
+        issues: Vec<AxIssue>,
+    ) -> Self {
+        Self {
+            nodes,
+            by_id,
+            issues,
+        }
+    }
+
+    /// AX nodes.
+    #[must_use]
+    pub fn nodes(&self) -> &[AxNode] {
+        &self.nodes
+    }
+
+    /// An AX node by CDP id.
+    #[must_use]
+    pub fn by_id(&self, ax_id: &str) -> Option<&AxNode> {
+        self.by_id
+            .get(ax_id)
+            .map(|index| &self.nodes[*index as usize])
+    }
+
+    /// Explicit gaps, such as a parent outside the captured forest.
+    #[must_use]
+    pub fn issues(&self) -> &[AxIssue] {
+        &self.issues
+    }
+}
+
+/// One immutable version of the engine's known facts.
+#[derive(Clone, PartialEq, Debug)]
+pub struct CanonicalState {
+    id: StateId,
+    connection_epoch: ConnectionEpoch,
+    documents: Vec<DocumentState>,
+    ax: AxForest,
+    scopes: BTreeMap<ScopeId, ScopeStatus>,
+    issues: Vec<CaptureIssue>,
+}
+
+impl CanonicalState {
+    pub(crate) fn new(
+        id: StateId,
+        connection_epoch: ConnectionEpoch,
+        documents: Vec<DocumentState>,
+        ax: AxForest,
+        scopes: BTreeMap<ScopeId, ScopeStatus>,
+        issues: Vec<CaptureIssue>,
+    ) -> Self {
+        Self {
+            id,
+            connection_epoch,
+            documents,
+            ax,
+            scopes,
+            issues,
+        }
+    }
+
+    /// Immutable state version.
+    #[must_use]
+    pub fn id(&self) -> StateId {
+        self.id
+    }
+
+    /// Connection generation that produced the state.
+    #[must_use]
+    pub fn connection_epoch(&self) -> ConnectionEpoch {
+        self.connection_epoch
+    }
+
+    /// Captured documents, one entry per frame route.
+    #[must_use]
+    pub fn documents(&self) -> &[DocumentState] {
+        &self.documents
+    }
+
+    /// The accessibility forest.
+    #[must_use]
+    pub fn ax(&self) -> &AxForest {
+        &self.ax
+    }
+
+    /// Per-scope coverage and freshness.
+    #[must_use]
+    pub fn scopes(&self) -> &BTreeMap<ScopeId, ScopeStatus> {
+        &self.scopes
+    }
+
+    /// Explicit capture gaps.
+    #[must_use]
+    pub fn issues(&self) -> &[CaptureIssue] {
+        &self.issues
+    }
+
+    /// A document by target and frame.
+    #[must_use]
+    pub fn document(&self, target: TargetId, frame: FrameId) -> Option<&DocumentState> {
+        self.documents
+            .iter()
+            .find(|document| document.target == target && document.frame == frame)
+    }
+
+    /// A node by reference. References never cross document epochs.
+    #[must_use]
+    pub fn node(&self, node_ref: NodeRef) -> Option<&DomNode> {
+        self.documents
+            .iter()
+            .find(|document| {
+                document.target == node_ref.target()
+                    && document.frame == node_ref.frame()
+                    && document.document_epoch == node_ref.document_epoch()
+            })
+            .and_then(|document| document.nodes.iter().find(|node| node.node_ref == node_ref))
+    }
+}

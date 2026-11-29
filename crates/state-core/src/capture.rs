@@ -1,0 +1,155 @@
+//! Transport-neutral capture records.
+//!
+//! An adapter produces these records; the builder turns them into an immutable
+//! [`crate::state::CanonicalState`]. They are deliberately smaller than the CDP
+//! payloads and contain no protocol types.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::coverage::{Consistency, Coverage, ScopeId, Timestamp};
+use crate::ids::{DocumentEpoch, FrameId, TargetId};
+use crate::tree::NodeIndex;
+
+/// The kind of a captured DOM node.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NodeType {
+    /// A document root.
+    Document,
+    /// An element.
+    Element,
+    /// A text node.
+    Text,
+    /// A comment.
+    Comment,
+    /// Any other DOM node.
+    Other,
+}
+
+/// A rectangle in CSS pixels, relative to the owning document.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Rect {
+    /// Left edge.
+    pub x: f64,
+    /// Top edge.
+    pub y: f64,
+    /// Width.
+    pub width: f64,
+    /// Height.
+    pub height: f64,
+}
+
+impl Rect {
+    /// Whether the rectangle has positive area.
+    #[must_use]
+    pub fn has_area(self) -> bool {
+        self.width > 0.0 && self.height > 0.0
+    }
+}
+
+/// One node in a captured document, in preorder.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct DomNodeCapture {
+    /// Adapter-local backend node id.
+    pub backend_node_id: u64,
+    /// Parent index in this document, or `None` for a root.
+    pub parent: Option<NodeIndex>,
+    /// DOM node kind.
+    pub node_type: NodeType,
+    /// Tag or node name (`BUTTON`, `#text`, ...).
+    pub node_name: String,
+    /// Text value for text/comment nodes.
+    pub node_value: Option<String>,
+    /// Attributes, including ARIA attributes.
+    pub attributes: BTreeMap<String, String>,
+    /// Matching AX node id when one was found.
+    pub ax_node_id: Option<String>,
+    /// Layout box, when captured.
+    pub layout: Option<Rect>,
+    /// Selected computed styles, when the capture profile requests them.
+    pub computed_style: BTreeMap<String, String>,
+}
+
+/// One captured document/frame.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct DocumentCapture {
+    /// Owning target.
+    pub target: TargetId,
+    /// Frame route.
+    pub frame: FrameId,
+    /// Document generation.
+    pub document_epoch: DocumentEpoch,
+    /// Document URL.
+    pub url: String,
+    /// Document title.
+    pub title: String,
+    /// Nodes in preorder.
+    pub nodes: Vec<DomNodeCapture>,
+}
+
+/// One node in the accessibility forest.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct AxNodeCapture {
+    /// CDP accessibility node id.
+    pub ax_id: String,
+    /// Parent AX id, when known.
+    pub parent_id: Option<String>,
+    /// Whether the accessibility tree ignores this node.
+    pub ignored: bool,
+    /// Computed role.
+    pub role: Option<String>,
+    /// Computed name.
+    pub name: Option<String>,
+    /// Computed description.
+    pub description: Option<String>,
+    /// Backing DOM node, when the AX node has one.
+    pub backend_node_id: Option<u64>,
+    /// Selected AX properties, rendered as strings.
+    pub properties: BTreeMap<String, String>,
+}
+
+/// A capability or data gap that must remain visible to the agent.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct CaptureIssue {
+    /// Affected scope, when the issue is scoped.
+    pub scope: Option<ScopeId>,
+    /// Stable issue kind.
+    pub kind: CaptureIssueKind,
+    /// Human-readable reason and recovery hint.
+    pub reason: String,
+}
+
+/// Why a capture could not include some data.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureIssueKind {
+    /// A frame route is not supported by the adapter.
+    UnsupportedFrame,
+    /// A data kind is unsupported.
+    UnsupportedData,
+    /// A frame was detached during capture.
+    FrameDetached,
+    /// An AX parent was not part of the captured forest.
+    AxParentMissing,
+}
+
+/// Everything one adapter capture produced.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct PageCapture {
+    /// Start of the capture interval.
+    pub captured_from: Timestamp,
+    /// End of the capture interval.
+    pub captured_to: Timestamp,
+    /// Consistency promise for this capture.
+    pub consistency: Consistency,
+    /// Captured documents. Never merge nodes across entries.
+    pub documents: Vec<DocumentCapture>,
+    /// Accessibility nodes across the captured frames.
+    pub ax_nodes: Vec<AxNodeCapture>,
+    /// Declared coverage per scope.
+    pub scopes: BTreeMap<ScopeId, Coverage>,
+    /// Explicit gaps.
+    pub issues: Vec<CaptureIssue>,
+}

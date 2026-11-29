@@ -1,0 +1,306 @@
+//! A configurable adapter for core tests and contract checks.
+
+use std::collections::{BTreeMap, VecDeque};
+
+use state_core::capture::PageCapture;
+use state_core::coverage::Timestamp;
+use state_core::ids::{NodeRef, TargetId};
+
+use crate::{
+    AdapterError, AdapterEvent, BrowserAdapter, Capabilities, Capability, CaptureRequest,
+    DispatchReceipt, DispatchRequest, FrameInfo, Support, TargetInfo, TargetValidation,
+    WaitOutcome, WaitPredicate,
+};
+
+/// A scripted adapter. It never touches a browser.
+#[derive(Clone, Debug)]
+pub struct MockAdapter {
+    capabilities: Capabilities,
+    targets: Vec<TargetInfo>,
+    frames: BTreeMap<TargetId, Vec<FrameInfo>>,
+    capture: Option<PageCapture>,
+    events: Vec<AdapterEvent>,
+    validations: VecDeque<TargetValidation>,
+    dispatches: Vec<DispatchRequest>,
+    dispatch_error: Option<AdapterError>,
+    navigations: Vec<(TargetId, String)>,
+    waits: VecDeque<WaitOutcome>,
+}
+
+impl MockAdapter {
+    /// Creates an empty mock with a full Stage 1 capability report.
+    #[must_use]
+    pub fn new() -> Self {
+        let mut capabilities = Capabilities::new();
+        for capability in [
+            Capability::Targets,
+            Capability::Frames,
+            Capability::DomSnapshot,
+            Capability::Accessibility,
+            Capability::Layout,
+            Capability::DomEvents,
+            Capability::AccessibilityEvents,
+            Capability::NodeValidation,
+            Capability::HitTest,
+            Capability::PointerInput,
+            Capability::KeyboardInput,
+            Capability::Navigation,
+            Capability::Waits,
+            Capability::OopifRouting,
+        ] {
+            capabilities.support(capability);
+        }
+        Self {
+            capabilities,
+            targets: Vec::new(),
+            frames: BTreeMap::new(),
+            capture: None,
+            events: Vec::new(),
+            validations: VecDeque::new(),
+            dispatches: Vec::new(),
+            dispatch_error: None,
+            navigations: Vec::new(),
+            waits: VecDeque::new(),
+        }
+    }
+
+    /// Sets the capability report.
+    #[must_use]
+    pub fn with_capabilities(mut self, capabilities: Capabilities) -> Self {
+        self.capabilities = capabilities;
+        self
+    }
+
+    /// Adds a target.
+    #[must_use]
+    pub fn with_target(mut self, target: TargetInfo) -> Self {
+        self.targets.push(target);
+        self
+    }
+
+    /// Adds a supported frame.
+    #[must_use]
+    pub fn with_frame(mut self, frame: FrameInfo) -> Self {
+        self.frames.entry(frame.target).or_default().push(frame);
+        self
+    }
+
+    /// Sets the capture returned by [`BrowserAdapter::capture`].
+    #[must_use]
+    pub fn with_capture(mut self, capture: PageCapture) -> Self {
+        self.capture = Some(capture);
+        self
+    }
+
+    /// Queues an invalidation signal.
+    pub fn push_event(&mut self, event: AdapterEvent) {
+        self.events.push(event);
+    }
+
+    /// Queues a validation result.
+    pub fn push_validation(&mut self, validation: TargetValidation) {
+        self.validations.push_back(validation);
+    }
+
+    /// Queues a wait outcome.
+    pub fn push_wait(&mut self, outcome: WaitOutcome) {
+        self.waits.push_back(outcome);
+    }
+
+    /// Dispatched requests, in order.
+    #[must_use]
+    pub fn dispatches(&self) -> &[DispatchRequest] {
+        &self.dispatches
+    }
+
+    /// Navigation calls, in order.
+    #[must_use]
+    pub fn navigations(&self) -> &[(TargetId, String)] {
+        &self.navigations
+    }
+
+    /// Makes the next dispatch fail with this adapter error.
+    #[must_use]
+    pub fn with_dispatch_error(mut self, error: AdapterError) -> Self {
+        self.dispatch_error = Some(error);
+        self
+    }
+
+    /// Marks a capability unsupported.
+    #[must_use]
+    pub fn set_unsupported(mut self, capability: Capability, reason: &str) -> Self {
+        self.capabilities
+            .insert(capability, Support::Unsupported(reason.to_owned()));
+        self
+    }
+}
+
+impl Default for MockAdapter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl BrowserAdapter for MockAdapter {
+    fn capabilities(&self) -> &Capabilities {
+        &self.capabilities
+    }
+
+    fn targets(&mut self) -> Result<Vec<TargetInfo>, AdapterError> {
+        self.capabilities.require(Capability::Targets)?;
+        Ok(self.targets.clone())
+    }
+
+    fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError> {
+        self.capabilities.require(Capability::Frames)?;
+        self.frames
+            .get(&target)
+            .cloned()
+            .ok_or(AdapterError::TargetNotFound { target })
+    }
+
+    fn capture(&mut self, _request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
+        self.capabilities.require(Capability::DomSnapshot)?;
+        self.capture.clone().ok_or(AdapterError::InvalidResponse {
+            operation: "capture".to_owned(),
+            reason: "mock has no capture configured".to_owned(),
+        })
+    }
+
+    fn drain_events(&mut self) -> Vec<AdapterEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    fn validate(
+        &mut self,
+        node_ref: NodeRef,
+        _hit_point: Option<(f64, f64)>,
+    ) -> Result<TargetValidation, AdapterError> {
+        self.capabilities.require(Capability::NodeValidation)?;
+        self.validations
+            .pop_front()
+            .ok_or(AdapterError::InvalidResponse {
+                operation: format!("validate {}", node_ref.backend_node_id()),
+                reason: "mock has no validation queued".to_owned(),
+            })
+    }
+
+    fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
+        self.capabilities.require(Capability::PointerInput)?;
+        if let Some(error) = self.dispatch_error.take() {
+            return Err(error);
+        }
+        self.dispatches.push(request.clone());
+        Ok(DispatchReceipt {
+            acknowledged: true,
+            sent_at: Timestamp::from_millis(0),
+        })
+    }
+
+    fn navigate(&mut self, target: TargetId, url: &str) -> Result<(), AdapterError> {
+        self.capabilities.require(Capability::Navigation)?;
+        self.navigations.push((target, url.to_owned()));
+        Ok(())
+    }
+
+    fn wait(&mut self, _predicate: &WaitPredicate) -> Result<WaitOutcome, AdapterError> {
+        self.capabilities.require(Capability::Waits)?;
+        self.waits.pop_front().ok_or(AdapterError::InvalidResponse {
+            operation: "wait".to_owned(),
+            reason: "mock has no wait outcome queued".to_owned(),
+        })
+    }
+}
+
+#[allow(dead_code)]
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Capability;
+    use state_core::coverage::ScopeId;
+    use state_core::ids::{DocumentEpoch, FrameId};
+
+    fn empty_capture() -> PageCapture {
+        PageCapture {
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: state_core::coverage::Consistency::BestEffort,
+            documents: Vec::new(),
+            ax_nodes: Vec::new(),
+            scopes: [(
+                ScopeId::from("page"),
+                state_core::coverage::Coverage::Unobserved,
+            )]
+            .into_iter()
+            .collect(),
+            issues: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn missing_capability_fails_explicitly() {
+        let adapter = MockAdapter::new().set_unsupported(
+            Capability::Accessibility,
+            "accessibility was disabled in this profile",
+        );
+        let error = adapter
+            .capabilities()
+            .require(Capability::Accessibility)
+            .expect_err("capability is unsupported");
+        assert!(matches!(
+            error,
+            AdapterError::UnsupportedCapability {
+                capability: Capability::Accessibility,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn capture_and_events_round_trip() {
+        let mut adapter = MockAdapter::new().with_capture(empty_capture());
+        let capture = adapter
+            .capture(&CaptureRequest::initial())
+            .expect("configured capture");
+        assert_eq!(capture.scopes.len(), 1);
+
+        adapter.push_event(AdapterEvent {
+            at: Timestamp::from_millis(3),
+            target: TargetId::new(1),
+            frame: Some(FrameId::new(2)),
+            kind: crate::AdapterEventKind::DocumentUpdated,
+        });
+        let events = adapter.drain_events();
+        assert_eq!(events.len(), 1);
+        assert_eq!(adapter.drain_events(), []);
+    }
+
+    #[test]
+    fn dispatch_is_recorded_only_after_validation() {
+        let mut adapter = MockAdapter::new();
+        let node = NodeRef::new(TargetId::new(1), FrameId::new(2), DocumentEpoch::new(3), 4);
+        adapter.push_validation(TargetValidation {
+            exists: true,
+            route_matches: true,
+            attached: true,
+            hit: Some(node),
+            checked_at: Timestamp::from_millis(5),
+        });
+        assert!(adapter.validate(node, None).expect("validation").exists);
+
+        let receipt = adapter
+            .dispatch(&DispatchRequest {
+                node_ref: node,
+                input: crate::Input::Click {
+                    x: 10.0,
+                    y: 20.0,
+                    button: crate::MouseButton::Left,
+                    count: 1,
+                },
+                request_id: "run1-step1".to_owned(),
+            })
+            .expect("dispatch");
+        assert!(receipt.acknowledged);
+        assert_eq!(adapter.dispatches().len(), 1);
+    }
+}

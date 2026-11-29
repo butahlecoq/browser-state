@@ -120,6 +120,6 @@ crates/
   eval/             TaskSpec runner, replay, oracle, reports
 ```
 
-Only `state-core` exists today. The adapter decision is deliberately deferred to
-the compatibility spike (issue S1.1) so the boundary is driven by observed CDP
-capabilities rather than guesses.
+Only `state-core` exists today. The adapter decision is direct CDP, recorded in
+[ADR 0001](adr/0001-adapter-choice.md); browse cannot expose the raw snapshot and
+event stream required by Stage 1 without modifying browse itself.
