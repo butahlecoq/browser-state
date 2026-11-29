@@ -92,9 +92,11 @@ plumbing result, not as list coverage.
 - Some built-in OpenCode tools (`generate_image`, session rename/move, subagent)
   were still reachable and are counted in the tokens. The agent permission deny
   list is not complete; `generate_image` is not covered by the current entries.
-- The projection has no results-list entity for either site and no price,
-  cancellation, or sort fact. The filter and sort families cannot be measured
-  today. See #39.
+- At the time of this run the projection had no results-list entity for either
+  site and no price, cancellation, or sort fact. Follow-up work in #39 added
+  structural card entities, `price`/`prices`, short `labels`, and actionable
+  combobox/option controls; this baseline was not re-run after that change, so
+  its token numbers describe the earlier surface.
 - Direct Booking search URLs redirected to city landing pages, so dates and
   guests in the URL were not applied. The planned matrix needs an in-page
   search flow or a stable results URL.
@@ -104,8 +106,9 @@ plumbing result, not as list coverage.
 
 ## Decision
 
-- Shallow name-listing works 6/6 today, but only through incidental
-  link/gallery labels.
+- Shallow name-listing worked 6/6 at the time of the run, but only through
+  incidental link/gallery labels. The #39 card projection came after and is
+  checked separately with `scripts/live_probe.py`.
 - Booking is at the token boundary; Trip.com has headroom but no list facts.
 - This is **insufficient data** for H4/H5. The default observation mode does not
   change.
