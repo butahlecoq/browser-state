@@ -58,6 +58,15 @@ pub enum SessionError {
     },
 }
 
+/// What to do when a scope stays dirty after the bounded retries.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DirtyPolicy {
+    /// Return `DirtyAfterRefresh`; the caller has no state.
+    Strict,
+    /// Return the last state with dirty scopes and `checkpoint_required`.
+    BestEffort,
+}
+
 /// Owns one builder and resync coordinator for a live run.
 #[derive(Debug)]
 pub struct CaptureSession {
@@ -98,7 +107,34 @@ impl CaptureSession {
     }
 
     /// Captures one state and resolves events around it.
+    ///
+    /// A scope that stays dirty after the bounded retries is an error. Use
+    /// [`Self::observe_best_effort`] when a live caller prefers an explicitly
+    /// dirty state over no state.
     pub fn observe(&mut self, adapter: &mut dyn BrowserAdapter) -> Result<Observed, SessionError> {
+        self.observe_with(adapter, DirtyPolicy::Strict)
+    }
+
+    /// Captures one state and keeps a dirty result instead of failing.
+    ///
+    /// The returned state always carries the dirty scopes in its scope status,
+    /// and `checkpoint_required` is set. It is never presented as fresh.
+    pub fn observe_best_effort(
+        &mut self,
+        adapter: &mut dyn BrowserAdapter,
+    ) -> Result<Observed, SessionError> {
+        self.observe_with(adapter, DirtyPolicy::BestEffort)
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the retry loop keeps the capture, invalidation, and dirty policy in one place"
+    )]
+    fn observe_with(
+        &mut self,
+        adapter: &mut dyn BrowserAdapter,
+        dirty_policy: DirtyPolicy,
+    ) -> Result<Observed, SessionError> {
         let mut events = Vec::new();
         let mut invalidations = Vec::new();
         let mut checkpoint_required = false;
@@ -187,6 +223,17 @@ impl CaptureSession {
                 });
             }
             if attempts >= self.refresh_attempts.saturating_add(1) {
+                if dirty_policy == DirtyPolicy::BestEffort {
+                    return Ok(Observed {
+                        state: outcome.state.clone(),
+                        outcome,
+                        capture,
+                        events,
+                        invalidations,
+                        attempts,
+                        checkpoint_required: true,
+                    });
+                }
                 return Err(SessionError::DirtyAfterRefresh {
                     scopes: outcome
                         .dirty_scopes
@@ -281,6 +328,27 @@ mod tests {
             invalidation.at == Timestamp::from_millis(2)
                 && invalidation.reason.contains("NodesUpdated")
         }));
+    }
+
+    #[test]
+    fn a_persistently_dirty_scope_fails_strict_and_survives_best_effort() {
+        let mut adapter = adapter();
+        adapter.push_event_on_capture(AdapterEvent {
+            at: Timestamp::from_millis(u64::MAX / 2),
+            target: TargetId::new(1),
+            frame: Some(FrameId::new(1)),
+            kind: AdapterEventKind::NodesUpdated,
+        });
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        let strict = session.observe(&mut adapter).expect_err("strict must fail");
+        assert!(matches!(strict, SessionError::DirtyAfterRefresh { .. }));
+
+        let observed = session
+            .observe_best_effort(&mut adapter)
+            .expect("best effort state");
+        assert!(observed.checkpoint_required);
+        assert_ne!(observed.outcome.dirty_scopes.len(), 0);
+        assert_eq!(observed.attempts, DEFAULT_REFRESH_ATTEMPTS + 1);
     }
 
     #[test]

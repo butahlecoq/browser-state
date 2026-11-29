@@ -143,6 +143,8 @@ pub enum CaptureIssueKind {
     AxDomMismatch,
     /// The AX parent chain contains a cycle.
     AxCycle,
+    /// The AX tree repeated a node id; the first occurrence was kept.
+    DuplicateAxNode,
 }
 
 /// Evidence for the coverage a capture claims for one scope.

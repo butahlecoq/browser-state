@@ -14,6 +14,11 @@ const FIXTURE: &str = r#"<!doctype html><html><head><title>bridge</title></head>
 </form>
 </body></html>"#;
 
+const MUTATING: &str = r"<!doctype html><html><head><title>mutating</title></head><body>
+<button>Search</button>
+<script>setInterval(() => { const node = document.createElement('span'); node.textContent = String(Date.now()); document.body.appendChild(node); }, 50);</script>
+</body></html>";
+
 #[test]
 #[ignore = "launches headless Chromium"]
 fn live_session_navigates_clicks_and_recaptures() {
@@ -44,6 +49,28 @@ fn live_session_navigates_clicks_and_recaptures() {
     assert!(result.capture_error.is_none(), "{result:?}");
     let next = result.next.expect("next state");
     assert_ne!(next.state_id, snapshot.state_id);
+}
+
+#[test]
+#[ignore = "launches headless Chromium"]
+fn live_best_effort_returns_a_state_under_mutation() {
+    if !std::path::Path::new(CHROMIUM).exists() {
+        eprintln!(
+            "skipping live_best_effort_returns_a_state_under_mutation: {CHROMIUM} is missing"
+        );
+        return;
+    }
+    let mut session = BrowserSession::launch().expect("launch Chromium");
+    let snapshot = session
+        .navigate(&data_url(MUTATING))
+        .expect("best-effort navigate");
+    assert_eq!(snapshot.title, "mutating");
+    assert!(
+        snapshot
+            .actions
+            .iter()
+            .any(|action| action.name == "Search")
+    );
 }
 
 fn data_url(html: &str) -> String {

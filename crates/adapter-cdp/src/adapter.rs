@@ -23,7 +23,9 @@ use state_core::coverage::{Consistency, Coverage, DataKind, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
 
 use crate::cdp::{CdpClient, CdpError, CdpEvent, ChromiumProcess};
-use crate::parse::{ParsedDocument, link_ax, missing_ax_parents, parse_ax, parse_snapshot};
+use crate::parse::{
+    ParsedDocument, dedup_ax, link_ax, missing_ax_parents, parse_ax, parse_snapshot,
+};
 
 /// Default deadline for [`BrowserAdapter::wait`].
 const DEFAULT_WAIT: Duration = Duration::from_secs(10);
@@ -986,6 +988,15 @@ impl CdpAdapter {
                             for node in &mut nodes {
                                 node.target = Some(target);
                                 node.frame = frame;
+                            }
+                            let (nodes, dropped) = dedup_ax(nodes);
+                            if dropped > 0 {
+                                captured.issue(
+                                    CaptureIssueKind::DuplicateAxNode,
+                                    format!(
+                                        "target {target} AX tree repeated {dropped} node ids; the first occurrence is kept"
+                                    ),
+                                );
                             }
                             captured.ax_nodes.extend(nodes.iter().cloned());
                             captured.ax_by_target.insert(target, nodes);

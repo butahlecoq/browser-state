@@ -130,6 +130,8 @@ pub struct SnapshotView {
     pub global: Vec<String>,
     /// Explicit capture gaps, when any.
     pub issues: Vec<String>,
+    /// Scopes that were invalidated during capture and are not fresh.
+    pub dirty_scopes: Vec<String>,
 }
 
 /// One entity with its facts and actions.
@@ -312,9 +314,15 @@ impl BrowserSession {
     }
 
     fn observe(&mut self) -> Result<SnapshotView, SessionError> {
-        let observed = self.capture.observe(&mut *self.adapter)?;
+        let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
         let projection = SemanticProjector::flat(&observed.state);
-        let snapshot = snapshot_view(&observed.state, &projection);
+        let dirty = observed
+            .outcome
+            .dirty_scopes
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
+        let snapshot = snapshot_view(&observed.state, &projection, dirty);
         self.state = Some(observed.state);
         self.projection = Some(projection);
         Ok(snapshot)
@@ -336,7 +344,11 @@ impl BrowserSession {
     }
 }
 
-fn snapshot_view(state: &CanonicalState, projection: &Projection) -> SnapshotView {
+fn snapshot_view(
+    state: &CanonicalState,
+    projection: &Projection,
+    dirty_scopes: Vec<String>,
+) -> SnapshotView {
     let (url, title) = state.documents().first().map_or_else(
         || (String::new(), String::new()),
         |document| (document.url().to_owned(), document.title().to_owned()),
@@ -377,6 +389,7 @@ fn snapshot_view(state: &CanonicalState, projection: &Projection) -> SnapshotVie
             .iter()
             .map(|issue| format!("{:?}: {}", issue.kind, issue.reason))
             .collect(),
+        dirty_scopes,
     }
 }
 

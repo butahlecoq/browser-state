@@ -8,7 +8,10 @@ use std::collections::BTreeMap;
 use std::io::Cursor;
 
 use adapter_api::mock::MockAdapter;
-use adapter_api::{TargetInfo, TargetKind, TargetValidation, ValidatedMaterial, WaitOutcome};
+use adapter_api::{
+    AdapterEvent, AdapterEventKind, TargetInfo, TargetKind, TargetValidation, ValidatedMaterial,
+    WaitOutcome,
+};
 use serde_json::{Value, json};
 use state_core::capture::{
     AxNodeCapture, DocumentCapture, DomNodeCapture, NodeType, PageCapture, Rect,
@@ -214,6 +217,32 @@ fn snapshot_returns_opaque_actions() {
     assert!(actions.iter().any(|action| action["name"] == "Search"));
     assert!(actions.iter().any(|action| action["name"] == "Destination"));
     assert!(actions.iter().all(|action| action["id"].is_number()));
+    assert_eq!(snapshot["dirty_scopes"], json!([]));
+}
+
+#[test]
+fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    adapter.push_event_on_capture(AdapterEvent {
+        at: Timestamp::from_millis(u64::MAX / 2),
+        target: TargetId::new(1),
+        frame: Some(FrameId::new(2)),
+        kind: AdapterEventKind::NodesUpdated,
+    });
+    let mut server = ToolServer::new(BrowserSession::new(
+        Box::new(adapter),
+        ConnectionEpoch::new(1),
+    ));
+    let response = call(&mut server, 1, "state_snapshot", &json!({}));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let snapshot = content_json(&response);
+    assert_ne!(
+        snapshot["dirty_scopes"]
+            .as_array()
+            .expect("dirty scopes")
+            .len(),
+        0
+    );
 }
 
 #[test]

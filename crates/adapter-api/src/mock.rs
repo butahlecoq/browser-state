@@ -21,6 +21,7 @@ pub struct MockAdapter {
     capture: Option<PageCapture>,
     capture_calls: u64,
     events: Vec<AdapterEvent>,
+    capture_events: Vec<AdapterEvent>,
     validations: VecDeque<TargetValidation>,
     dispatches: Vec<DispatchRequest>,
     dispatch_error: Option<AdapterError>,
@@ -58,6 +59,7 @@ impl MockAdapter {
             capture: None,
             capture_calls: 0,
             events: Vec::new(),
+            capture_events: Vec::new(),
             validations: VecDeque::new(),
             dispatches: Vec::new(),
             dispatch_error: None,
@@ -97,6 +99,14 @@ impl MockAdapter {
     /// Queues an invalidation signal.
     pub fn push_event(&mut self, event: AdapterEvent) {
         self.events.push(event);
+    }
+
+    /// Queues an invalidation signal before every capture.
+    ///
+    /// This simulates a page that keeps mutating, so a caller can exercise the
+    /// dirty-scope policy instead of only a single race.
+    pub fn push_event_on_capture(&mut self, event: AdapterEvent) {
+        self.capture_events.push(event);
     }
 
     /// Queues a validation result.
@@ -163,6 +173,7 @@ impl BrowserAdapter for MockAdapter {
 
     fn capture(&mut self, request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
         self.capabilities.require(Capability::DomSnapshot)?;
+        self.events.extend(self.capture_events.iter().cloned());
         let mut capture = self.capture.clone().ok_or(AdapterError::InvalidResponse {
             operation: "capture".to_owned(),
             reason: "mock has no capture configured".to_owned(),

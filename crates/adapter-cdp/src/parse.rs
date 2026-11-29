@@ -157,6 +157,26 @@ pub(crate) fn parse_ax(
     Ok(parsed)
 }
 
+/// Drops repeated AX ids, keeping the first occurrence.
+///
+/// Chromium can return the same AX id more than once in one tree, especially
+/// for generated or ignored nodes. The builder requires unique ids per
+/// `(target, frame, ax_id)`, so the adapter records the gap here instead of
+/// handing the builder an invalid forest.
+pub(crate) fn dedup_ax(nodes: Vec<AxNodeCapture>) -> (Vec<AxNodeCapture>, usize) {
+    let mut seen = BTreeSet::new();
+    let mut unique = Vec::with_capacity(nodes.len());
+    let mut dropped = 0_usize;
+    for node in nodes {
+        if seen.insert((node.target, node.frame, node.ax_id.clone())) {
+            unique.push(node);
+        } else {
+            dropped = dropped.saturating_add(1);
+        }
+    }
+    (unique, dropped)
+}
+
 /// Links DOM nodes to AX nodes by backend id, preferring non-ignored AX nodes.
 ///
 /// AX ids and backend ids are scoped to a target, so the mapping is applied per
@@ -485,6 +505,21 @@ mod tests {
         );
         assert_eq!(nodes[1].backend_node_id, None);
         assert_eq!(nodes[1].parent_id.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn drops_repeated_ax_ids_and_keeps_the_first() {
+        let value = json!({
+            "nodes": [
+                {"nodeId": "1", "ignored": false, "name": {"type": "computedString", "value": "First"}},
+                {"nodeId": "1", "ignored": false, "name": {"type": "computedString", "value": "Second"}}
+            ]
+        });
+        let nodes = parse_ax(&value, None).expect("parse");
+        let (nodes, dropped) = dedup_ax(nodes);
+        assert_eq!(dropped, 1);
+        assert_eq!(nodes.len(), 1);
+        assert_eq!(nodes[0].name.as_deref(), Some("First"));
     }
 
     #[test]

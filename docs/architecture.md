@@ -99,8 +99,16 @@ but gets no action. A disabled control keeps its reason and also gets no action.
 Canonical geometry keeps `layout: None` distinct from a zero-area box; a missing
 field is not rendered as "hidden". An `aria-labelledby` name is the text content
 of the referenced element, including descendants, not only a direct text-node
-value. Virtual-list counts carry `exact`, `lower_bound`, or `estimated`
+value. The adapter keeps the first occurrence of a repeated AX id and records a
+`DuplicateAxNode` issue; Chromium can repeat generated or ignored ids in one
+tree. Virtual-list counts carry `exact`, `lower_bound`, or `estimated`
 precision, and an unknown count is never rendered as zero.
+
+A capture that stays dirty after the bounded retries has two explicit outcomes.
+`CaptureSession::observe` returns `DirtyAfterRefresh`. `observe_best_effort`
+returns the last state with the dirty scope statuses and
+`checkpoint_required = true`; it never presents the state as fresh. The MCP
+snapshot exposes the same scopes as `dirty_scopes`.
 
 ## Topology
 
