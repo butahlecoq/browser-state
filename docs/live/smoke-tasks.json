@@ -1,0 +1,18 @@
+[
+  {
+    "id": "trip-tokyo-listing",
+    "site": "trip.com",
+    "family": "listing",
+    "url": "https://us.trip.com/hotels/list?city=228&checkin=2026-11-30&checkout=2026-12-04&adult=2&children=0",
+    "destination": "Tokyo",
+    "goal": "Navigate to the URL and report the names of three hotels visible in the results list."
+  },
+  {
+    "id": "booking-tokyo-listing",
+    "site": "booking.com",
+    "family": "listing",
+    "url": "https://www.booking.com/city/jp/tokyo.en-gb.html",
+    "destination": "Tokyo",
+    "goal": "Navigate to the URL and report the names of three hotels visible on the page."
+  }
+]

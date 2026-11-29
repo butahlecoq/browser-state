@@ -1,10 +1,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "browser-state": {
-      "type": "local",
-      "command": ["cargo", "run", "--quiet", "-p", "state-harness"],
-      "enabled": true
+    "servers": {
+      "browser_state": {
+        "type": "local",
+        "command": ["cargo", "run", "--quiet", "-p", "state-harness"],
+        "cwd": ".",
+        "codemode": false
+      }
     }
   }
 }
