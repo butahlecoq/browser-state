@@ -263,7 +263,7 @@ crates/
   state-core/       canonical state, projection, read envelope, cursors
   adapter-api/      transport-neutral adapter trait, capability report, mock
   adapter-cdp/      direct CDP adapter and blocking transport
-  engine/           action executor, TaskSpec, trace recorder
+  engine/           capture session, action executor, TaskSpec, trace recorder
   eval/             task bundles, scripted baseline runner, reports
 ```
 
