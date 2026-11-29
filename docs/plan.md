@@ -83,7 +83,49 @@ cost second. Unsupported optimizations are documented and not silently kept.
 
 ## Issue map
 
-<!-- issue-map -->
+Landed in the bootstrap commit, before the issue map below: the converted
+specification, architecture and plan, CI, opaque identity/epoch/node-ref types,
+coverage/freshness/count contracts, Kleene logic, and Flat + BP topology
+backends with generated-forest equivalence tests. The issues cover the
+remaining work.
+
+### Stage 1 — Contract and baseline
+
+- [ ] [#1 S1.1 Spike: verify anomalyco/browse adapter contracts](https://github.com/butahlecoq/browser-state/issues/1) — `area/adapter`, `type/spike`
+- [ ] [#2 S1.2 Adapter API boundary and explicit capability report](https://github.com/butahlecoq/browser-state/issues/2) — `area/core`, `area/adapter`, `type/feature`
+- [ ] [#3 S1.3 First browser adapter: targets, frames, DOMSnapshot, AX, layout](https://github.com/butahlecoq/browser-state/issues/3) — `area/adapter`, `type/feature`
+- [ ] [#4 S1.4 CanonicalState and StateBuilder with epochs and capture races](https://github.com/butahlecoq/browser-state/issues/4) — `area/core`, `type/feature`
+- [ ] [#5 S1.5 Node identity and continuity across DOM changes](https://github.com/butahlecoq/browser-state/issues/5) — `area/core`, `type/feature`
+- [ ] [#6 S1.6 ActionDescriptor, validation, and dispatch outcomes](https://github.com/butahlecoq/browser-state/issues/6) — `area/actions`, `type/feature`
+- [ ] [#7 S1.7 TaskSpec, trace recorder, and isolated oracle harness](https://github.com/butahlecoq/browser-state/issues/7) — `area/eval`, `type/feature`
+- [ ] [#8 S1.8 Stage 1 gate: first end-to-end task on full observation](https://github.com/butahlecoq/browser-state/issues/8) — `area/eval`, `type/test`
+
+### Stage 2 — Semantics and lazy reads
+
+- [ ] [#9 S2.1 Deterministic semantic projection: regions, entities, facts, provenance](https://github.com/butahlecoq/browser-state/issues/9) — `area/projection`, `type/feature`
+- [ ] [#10 S2.2 State API envelope, budgets, and opaque cursors](https://github.com/butahlecoq/browser-state/issues/10) — `area/api`, `type/feature`
+- [ ] [#11 S2.3 Tri-state query engine with conclusive negative results](https://github.com/butahlecoq/browser-state/issues/11) — `area/core`, `area/api`, `type/feature`
+- [ ] [#12 S2.4 Lazy observation O0–O2 with full fallback and read_batch](https://github.com/butahlecoq/browser-state/issues/12) — `area/api`, `area/eval`, `type/feature`
+- [ ] [#13 S2.5 Semantics correctness checks: reachability, labels, hidden vs offscreen](https://github.com/butahlecoq/browser-state/issues/13) — `area/projection`, `type/test`
+
+### Stage 3 — Deltas and recovery
+
+- [ ] [#14 S3.1 ObservationStore with delivery sequence and acknowledgements](https://github.com/butahlecoq/browser-state/issues/14) — `area/core`, `area/api`, `type/feature`
+- [ ] [#15 S3.2 Patch engine, checkpoints, and dependency invalidation](https://github.com/butahlecoq/browser-state/issues/15) — `area/core`, `type/feature`
+- [ ] [#16 S3.3 Resync, expiry, and cold-context recovery](https://github.com/butahlecoq/browser-state/issues/16) — `area/core`, `type/feature`
+- [ ] [#17 S3.4 O3–O4 delivery comparison and delta invariant report](https://github.com/butahlecoq/browser-state/issues/17) — `area/eval`, `type/test`
+
+### Stage 4 — Succinct comparison
+
+- [ ] [#18 S4.1 Harden BP backend: multi-word rank/select, memory, equivalence](https://github.com/butahlecoq/browser-state/issues/18) — `area/succinct`, `type/feature`
+- [ ] [#19 S4.2 Bitmap indexes for roles and flags with explicit unknown](https://github.com/butahlecoq/browser-state/issues/19) — `area/succinct`, `type/feature`
+- [ ] [#20 S4.3 Replay comparison: Flat, Flat+bitmap, BP+bitmap](https://github.com/butahlecoq/browser-state/issues/20) — `area/eval`, `area/succinct`, `type/test`
+
+### Stage 5 — Select useful modes
+
+- [ ] [#21 S5.1 Paired live-run protocol, manifest, and reset verification](https://github.com/butahlecoq/browser-state/issues/21) — `area/eval`, `type/feature`
+- [ ] [#22 S5.2 H4–H7 results and default-mode decision](https://github.com/butahlecoq/browser-state/issues/22) — `area/eval`, `type/test`
+- [ ] [#23 S5.3 Post-v0.1 spike: partial capture and base+delta, only if traces justify](https://github.com/butahlecoq/browser-state/issues/23) — `area/core`, `area/adapter`, `type/spike`
 
 ## Experiment protocol
 
