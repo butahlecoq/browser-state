@@ -49,7 +49,7 @@ pub struct Step {
 }
 
 /// The shallow task family a live bundle measures.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskFamily {
     /// Search and report three visible hotels with prices.

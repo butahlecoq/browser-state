@@ -14,7 +14,7 @@ use state_core::ids::ConnectionEpoch;
 use state_engine::action::Executor;
 use state_engine::trace::Versions;
 
-use crate::bundle::Scenario;
+use crate::bundle::{Scenario, TaskFamily};
 use crate::lazy::ObserveMode;
 use crate::runner::{RunConfig, RunReport, run_with_config};
 
@@ -204,6 +204,9 @@ pub fn run_attempt(
         None
     };
     let run_ms = millis(run_started.elapsed());
+    // Reset is a separate observation: a successful task does not imply that
+    // the next attempt starts from the initial state.
+    let reset_after = verify_initial(adapter, scenario).is_ok();
     attempt_from(
         report,
         scenario,
@@ -214,6 +217,7 @@ pub fn run_attempt(
         external_change,
         setup_ms,
         run_ms,
+        reset_after,
     )
 }
 
@@ -228,6 +232,7 @@ fn attempt_from(
     external_change: bool,
     setup_ms: u64,
     run_ms: u64,
+    reset_after: bool,
 ) -> LiveAttempt {
     match report {
         Some(report) => LiveAttempt {
@@ -240,7 +245,7 @@ fn attempt_from(
             tokens: report.delivery.tokens,
             success: report.success,
             reset_before: true,
-            reset_after: report.success,
+            reset_after,
             external_change,
             failure: report.failure.map(|failure| format!("{failure:?}")),
             manifest,
@@ -356,13 +361,384 @@ pub fn summarize(attempts: &[LiveAttempt]) -> LiveReport {
     }
 }
 
+/// A material external change that makes a pair research-only.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Drift {
+    /// A captcha or bot check appeared.
+    Captcha,
+    /// The site forced a login or account wall.
+    ForcedLogin,
+    /// The site was unavailable or returned an error page.
+    Outage,
+    /// Locale or currency changed between attempts.
+    LocaleOrCurrency,
+    /// The results page changed materially between attempts.
+    MaterialChange,
+}
+
+/// One attempt as observed by a driver.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct AttemptRun {
+    /// Delivered tokens.
+    pub tokens: u64,
+    /// Oracle outcome.
+    pub success: bool,
+    /// Initial state verified before the run.
+    pub reset_before: bool,
+    /// Initial state verified again after the run.
+    pub reset_after: bool,
+    /// Setup and reset time.
+    pub setup_ms: u64,
+    /// Task time.
+    pub run_ms: u64,
+    /// Failure category, when any.
+    pub failure: Option<String>,
+    /// External change observed during the attempt.
+    pub drift: Option<Drift>,
+}
+
+/// A paired live series over runnable bundles.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct SeriesConfig {
+    /// Repetitions per runnable task.
+    pub repetitions: usize,
+    /// Baseline mode.
+    pub baseline: ObserveMode,
+    /// Candidate mode.
+    pub candidate: ObserveMode,
+    /// Complete manifest pinned before the first attempt.
+    pub manifest: LiveManifest,
+    /// Stop after this many tasks the baseline completed and the candidate did
+    /// not. The protocol uses two.
+    pub stop_losses: usize,
+}
+
+/// A pair with its site and family.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct SeriesPair {
+    /// Site from the bundle metadata.
+    pub site: String,
+    /// Task family from the bundle metadata.
+    pub family: TaskFamily,
+    /// Paired attempts.
+    pub pair: LivePair,
+}
+
+/// Counts for one site or one site/family group.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct GroupReport {
+    /// Pairs in the group.
+    pub pairs: usize,
+    /// Pairs that are causal.
+    pub comparable: usize,
+    /// Baseline successes.
+    pub baseline_success: usize,
+    /// Candidate successes.
+    pub candidate_success: usize,
+    /// Tasks the baseline completed and the candidate did not.
+    pub candidate_losses: usize,
+    /// Median paired token delta.
+    pub median_token_delta: Option<i64>,
+    /// Smallest and largest paired token delta.
+    pub token_range: Option<(i64, i64)>,
+}
+
+/// A paired series report. Every attempt stays in `pairs`.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct SeriesReport {
+    /// Pairs planned from runnable tasks.
+    pub planned_pairs: usize,
+    /// Pairs actually run.
+    pub completed_pairs: usize,
+    /// The stop rule ended the series early.
+    pub stopped: bool,
+    /// Candidate losses observed.
+    pub candidate_losses: usize,
+    /// Paired attempts in run order.
+    pub pairs: Vec<SeriesPair>,
+    /// Per-site counts.
+    pub by_site: BTreeMap<String, GroupReport>,
+    /// Per-site/family counts keyed as `site/family`.
+    pub by_site_family: BTreeMap<String, GroupReport>,
+    /// Research-only explanations.
+    pub notes: Vec<String>,
+}
+
+impl SeriesReport {
+    /// Whether every planned pair ran and every pair is causal.
+    #[must_use]
+    pub fn is_complete(&self) -> bool {
+        !self.stopped && self.completed_pairs == self.planned_pairs
+    }
+
+    /// Whether every pair is causal.
+    #[must_use]
+    pub fn all_comparable(&self) -> bool {
+        self.pairs.iter().all(|entry| entry.pair.comparable)
+    }
+}
+
+/// The series could not start.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum SeriesError {
+    /// The manifest gate failed.
+    IncompleteManifest(Vec<String>),
+    /// No task was runnable.
+    NoRunnableTasks,
+}
+
+/// Runs a paired series.
+///
+/// The callback must create a fresh browser context and a fresh agent session
+/// for every call; the runner enforces order, pairing, alternation, and the
+/// stop rule, not the driver's reset mechanics. A blocked bundle is skipped
+/// with a note and never counted as a pair.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the series loop keeps order, reset, stop, and grouping in one auditable place"
+)]
+pub fn run_series<F>(
+    tasks: &[Scenario],
+    config: &SeriesConfig,
+    mut attempt: F,
+) -> Result<SeriesReport, SeriesError>
+where
+    F: FnMut(&Scenario, ObserveMode, usize, u8) -> AttemptRun,
+{
+    if !config.manifest.is_complete() {
+        return Err(SeriesError::IncompleteManifest(
+            config
+                .manifest
+                .missing()
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+        ));
+    }
+    let runnable = tasks
+        .iter()
+        .filter(|scenario| scenario.runnable())
+        .collect::<Vec<_>>();
+    if runnable.is_empty() {
+        return Err(SeriesError::NoRunnableTasks);
+    }
+
+    let mut notes = Vec::new();
+    for scenario in tasks.iter().filter(|scenario| !scenario.runnable()) {
+        let reason = scenario
+            .live
+            .as_ref()
+            .and_then(|live| live.status_reason.clone())
+            .unwrap_or_else(|| "no reason recorded".to_owned());
+        notes.push(format!(
+            "{} skipped: not runnable ({reason})",
+            scenario.spec.id
+        ));
+    }
+
+    let planned_pairs = runnable.len().saturating_mul(config.repetitions);
+    let mut pairs = Vec::new();
+    let mut candidate_losses = 0_usize;
+    let mut stopped = false;
+    let mut pair_index = 0_usize;
+    for scenario in &runnable {
+        let Some(live) = scenario.live.as_ref() else {
+            continue;
+        };
+        for _ in 0..config.repetitions {
+            if config.stop_losses > 0 && candidate_losses >= config.stop_losses {
+                stopped = true;
+                break;
+            }
+            let order = if pair_index % 2 == 0 {
+                (config.baseline, config.candidate)
+            } else {
+                (config.candidate, config.baseline)
+            };
+            let mut attempts = Vec::with_capacity(2);
+            for (position, mode) in [(0_u8, order.0), (1_u8, order.1)] {
+                let run = attempt(scenario, mode, pair_index, position);
+                if let Some(drift) = run.drift {
+                    notes.push(format!("pair {pair_index} {mode:?} drift: {drift:?}"));
+                }
+                attempts.push(LiveAttempt {
+                    task_id: scenario.spec.id.clone(),
+                    mode,
+                    pair: pair_index,
+                    position,
+                    setup_ms: run.setup_ms,
+                    run_ms: run.run_ms,
+                    tokens: run.tokens,
+                    success: run.success,
+                    reset_before: run.reset_before,
+                    reset_after: run.reset_after,
+                    external_change: run.drift.is_some(),
+                    failure: run.failure,
+                    manifest: config.manifest.clone(),
+                });
+            }
+            let pair = pair_from(attempts[0].clone(), attempts[1].clone());
+            if !pair.comparable {
+                notes.push(format!("pair {pair_index} is research-only"));
+            }
+            let baseline = if pair.first.mode == config.baseline {
+                &pair.first
+            } else {
+                &pair.second
+            };
+            let candidate = if pair.first.mode == config.candidate {
+                &pair.first
+            } else {
+                &pair.second
+            };
+            if baseline.success && !candidate.success {
+                candidate_losses = candidate_losses.saturating_add(1);
+            }
+            pairs.push(SeriesPair {
+                site: live.site.clone(),
+                family: live.family,
+                pair,
+            });
+            pair_index = pair_index.saturating_add(1);
+        }
+        if stopped {
+            break;
+        }
+    }
+
+    let by_site = group_pairs(&pairs, config, |entry| entry.site.clone());
+    let by_site_family = group_pairs(&pairs, config, |entry| {
+        format!("{}/{:?}", entry.site, entry.family)
+    });
+    Ok(SeriesReport {
+        planned_pairs,
+        completed_pairs: pairs.len(),
+        stopped,
+        candidate_losses,
+        pairs,
+        by_site,
+        by_site_family,
+        notes,
+    })
+}
+
+fn group_pairs<F>(
+    pairs: &[SeriesPair],
+    config: &SeriesConfig,
+    key: F,
+) -> BTreeMap<String, GroupReport>
+where
+    F: Fn(&SeriesPair) -> String,
+{
+    let mut groups: BTreeMap<String, Vec<&SeriesPair>> = BTreeMap::new();
+    for entry in pairs {
+        groups.entry(key(entry)).or_default().push(entry);
+    }
+    groups
+        .into_iter()
+        .map(|(key, entries)| {
+            let comparable = entries
+                .iter()
+                .filter(|entry| entry.pair.comparable)
+                .collect::<Vec<_>>();
+            let deltas = comparable
+                .iter()
+                .map(|entry| entry.pair.token_delta)
+                .collect::<Vec<_>>();
+            let baseline_success = entries
+                .iter()
+                .filter(|entry| {
+                    let attempt = if entry.pair.first.mode == config.baseline {
+                        &entry.pair.first
+                    } else {
+                        &entry.pair.second
+                    };
+                    attempt.success
+                })
+                .count();
+            let candidate_success = entries
+                .iter()
+                .filter(|entry| {
+                    let attempt = if entry.pair.first.mode == config.candidate {
+                        &entry.pair.first
+                    } else {
+                        &entry.pair.second
+                    };
+                    attempt.success
+                })
+                .count();
+            let candidate_losses = entries
+                .iter()
+                .filter(|entry| {
+                    let baseline = if entry.pair.first.mode == config.baseline {
+                        &entry.pair.first
+                    } else {
+                        &entry.pair.second
+                    };
+                    let candidate = if entry.pair.first.mode == config.candidate {
+                        &entry.pair.first
+                    } else {
+                        &entry.pair.second
+                    };
+                    baseline.success && !candidate.success
+                })
+                .count();
+            let mut sorted = deltas.clone();
+            sorted.sort_unstable();
+            (
+                key,
+                GroupReport {
+                    pairs: entries.len(),
+                    comparable: comparable.len(),
+                    baseline_success,
+                    candidate_success,
+                    candidate_losses,
+                    token_range: sorted.first().copied().zip(sorted.last().copied()),
+                    median_token_delta: median(&sorted),
+                },
+            )
+        })
+        .collect()
+}
+
+fn pair_from(first: LiveAttempt, second: LiveAttempt) -> LivePair {
+    let comparable = first.is_causal() && second.is_causal();
+    LivePair {
+        token_delta: i64::try_from(second.tokens).unwrap_or(i64::MAX)
+            - i64::try_from(first.tokens).unwrap_or(i64::MAX),
+        success_delta: i8::from(second.success) - i8::from(first.success),
+        first,
+        second,
+        comparable,
+    }
+}
+
+fn median(sorted: &[i64]) -> Option<i64> {
+    if sorted.is_empty() {
+        return None;
+    }
+    if sorted.len() % 2 == 0 {
+        let left = sorted[sorted.len() / 2 - 1];
+        let right = sorted[sorted.len() / 2];
+        Some((left + right) / 2)
+    } else {
+        Some(sorted[sorted.len() / 2])
+    }
+}
+
 fn millis(duration: std::time::Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
 #[cfg(test)]
 mod tests {
+    use state_engine::task::{
+        Constraints, EvaluationSpec, OracleKind, OracleSpec, ResetSpec, SetupSpec, TaskSpec,
+    };
+
     use super::*;
+    use crate::bundle::{LiveMetadata, LiveStatus};
 
     fn manifest() -> LiveManifest {
         let mut manifest = LiveManifest::default();
@@ -394,6 +770,213 @@ mod tests {
             failure: None,
             manifest: manifest(),
         }
+    }
+
+    fn live_scenario(id: &str, site: &str, family: TaskFamily, status: LiveStatus) -> Scenario {
+        Scenario {
+            spec: TaskSpec {
+                id: id.to_owned(),
+                goal: "On the site, find a hotel and report three with prices.".to_owned(),
+                setup: SetupSpec {
+                    initial_state_ref: "https://example.test/".to_owned(),
+                },
+                reset: ResetSpec {
+                    procedure_ref: "fresh-context".to_owned(),
+                    verification_ref: "reset.js".to_owned(),
+                },
+                success_oracle: OracleSpec {
+                    kind: OracleKind::Assertion,
+                    checks_ref: "oracle.js".to_owned(),
+                },
+                constraints: Constraints {
+                    allowed_actions_ref: "agent".to_owned(),
+                    time_limit_s: 300,
+                    token_budget: 20_000,
+                    action_limit: 12,
+                },
+                evaluation: EvaluationSpec {
+                    required_facts_ref: None,
+                    external_failure_rules_ref: None,
+                },
+            },
+            initial_url: "https://example.test/".to_owned(),
+            steps: Vec::new(),
+            oracle: "answer.properties.length >= 3".to_owned(),
+            reset_check: "location.origin === 'https://example.test'".to_owned(),
+            directory: std::path::PathBuf::from("."),
+            live: Some(LiveMetadata {
+                site: site.to_owned(),
+                family,
+                locale: "en-US".to_owned(),
+                timezone: "Asia/Tokyo".to_owned(),
+                currency: "site-default".to_owned(),
+                status,
+                status_reason: (status != LiveStatus::Measurable)
+                    .then(|| "coverage is blocked".to_owned()),
+            }),
+        }
+    }
+
+    fn six_tasks() -> Vec<Scenario> {
+        let mut tasks = Vec::new();
+        for (site, prefix) in [("booking", "B"), ("trip", "T")] {
+            for (family, suffix) in [
+                (TaskFamily::Search, "1"),
+                (TaskFamily::FreeCancellation, "2"),
+                (TaskFamily::PriceSort, "3"),
+            ] {
+                tasks.push(live_scenario(
+                    &format!("{prefix}{suffix}"),
+                    site,
+                    family,
+                    LiveStatus::Measurable,
+                ));
+            }
+        }
+        tasks
+    }
+
+    fn series_config() -> SeriesConfig {
+        SeriesConfig {
+            repetitions: 3,
+            baseline: ObserveMode::O0Full,
+            candidate: ObserveMode::O1Reduced,
+            manifest: manifest(),
+            stop_losses: 2,
+        }
+    }
+
+    fn run(_seed: usize) -> AttemptRun {
+        AttemptRun {
+            tokens: 100,
+            success: true,
+            reset_before: true,
+            reset_after: true,
+            setup_ms: 10,
+            run_ms: 100,
+            failure: None,
+            drift: None,
+        }
+    }
+
+    #[test]
+    fn an_incomplete_manifest_aborts_before_the_first_attempt() {
+        let mut config = series_config();
+        config.manifest.fields.remove("viewport");
+        let mut called = false;
+        let error = run_series(&six_tasks(), &config, |_, _, _, _| {
+            called = true;
+            run(0)
+        })
+        .expect_err("manifest must gate the series");
+        assert!(!called);
+        assert_eq!(
+            error,
+            SeriesError::IncompleteManifest(vec!["viewport".to_owned()])
+        );
+    }
+
+    #[test]
+    fn eighteen_pairs_run_with_alternating_order_and_per_site_reports() {
+        let mut calls = 0;
+        let report = run_series(&six_tasks(), &series_config(), |_, _, _, _| {
+            calls += 1;
+            run(calls)
+        })
+        .expect("series");
+
+        assert_eq!(calls, 36);
+        assert_eq!(report.planned_pairs, 18);
+        assert_eq!(report.completed_pairs, 18);
+        assert!(report.is_complete());
+        assert!(report.all_comparable());
+        assert!(!report.stopped);
+        assert_eq!(report.pairs[0].pair.first.mode, ObserveMode::O0Full);
+        assert_eq!(report.pairs[1].pair.first.mode, ObserveMode::O1Reduced);
+        assert_eq!(report.by_site.len(), 2);
+        assert_eq!(report.by_site_family.len(), 6);
+        assert!(report.by_site.values().all(|group| group.pairs == 9));
+        assert!(report.by_site_family.values().all(|group| group.pairs == 3));
+        assert_eq!(report.notes, Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_stop_rule_ends_the_series_after_two_candidate_losses() {
+        let tasks = six_tasks().into_iter().take(3).collect::<Vec<_>>();
+        let mut calls = 0;
+        let report = run_series(&tasks, &series_config(), |_, mode, pair, _| {
+            calls += 1;
+            let mut outcome = run(calls);
+            outcome.success = !(mode == ObserveMode::O1Reduced && pair < 2);
+            outcome
+        })
+        .expect("series");
+
+        assert!(report.stopped);
+        assert_eq!(report.candidate_losses, 2);
+        assert_eq!(report.completed_pairs, 2);
+        assert_eq!(report.planned_pairs, 9);
+        assert!(!report.is_complete());
+        assert_eq!(calls, 4);
+    }
+
+    #[test]
+    fn drift_and_a_failed_post_reset_make_a_pair_research_only() {
+        let tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
+        let mut calls = 0;
+        let report = run_series(&tasks, &series_config(), |_, _, pair, _| {
+            calls += 1;
+            let mut outcome = run(calls);
+            if pair == 0 {
+                outcome.drift = Some(Drift::Captcha);
+            }
+            if pair == 1 {
+                outcome.reset_after = false;
+            }
+            outcome
+        })
+        .expect("series");
+
+        assert_eq!(report.completed_pairs, 3);
+        assert!(!report.pairs[0].pair.comparable);
+        assert!(!report.pairs[1].pair.comparable);
+        assert!(report.pairs[2].pair.comparable);
+        assert!(report.notes.iter().any(|note| note.contains("Captcha")));
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|note| note.contains("research-only"))
+        );
+        assert_eq!(report.by_site["booking"].comparable, 1);
+    }
+
+    #[test]
+    fn a_successful_task_with_a_failed_post_reset_is_not_causal() {
+        let tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
+        let report = run_series(&tasks, &series_config(), |_, _, _, _| {
+            let mut outcome = run(0);
+            outcome.reset_after = false;
+            outcome
+        })
+        .expect("series");
+        assert!(report.pairs.iter().all(|entry| !entry.pair.comparable));
+        assert!(!report.all_comparable());
+    }
+
+    #[test]
+    fn a_blocked_task_is_skipped_and_named_in_the_report() {
+        let mut tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
+        tasks.push(live_scenario(
+            "B2",
+            "booking",
+            TaskFamily::FreeCancellation,
+            LiveStatus::Blocked,
+        ));
+        let report = run_series(&tasks, &series_config(), |_, _, _, _| run(0)).expect("series");
+        assert_eq!(report.planned_pairs, 3);
+        assert_eq!(report.completed_pairs, 3);
+        assert!(report.notes.iter().any(|note| note.contains("B2 skipped")));
     }
 
     #[test]

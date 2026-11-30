@@ -269,12 +269,22 @@ and the measured series runs.
 
 ## Live comparisons
 
-A live pair pins a complete manifest, alternates A/B order, verifies the initial
-application state before each attempt, and keeps every attempt including setup,
-reset, timeouts, and failures. A pair with a failed reset, an incomplete
-manifest, or an external site change is research-only, not causal. The report
-keeps paired deltas, median, range, and n, and reports each site and task family
-separately; it makes no p95 or significance claim without enough data.
+A live pair pins a complete manifest, alternates A/B order, and verifies the
+initial application state before and after each attempt. The post-run check is
+an observation, not a copy of task success: a successful task with a failed
+reset is research-only. A pair with a failed reset, an incomplete manifest, or
+an external site change (captcha, forced login, outage, locale/currency switch,
+or a material page change) is research-only, not causal. The report keeps paired
+deltas, median, range, and n, and reports each site and task family separately;
+it makes no p95 or significance claim without enough data.
+
+`run_series` gates on the complete manifest before the first attempt, skips a
+blocked bundle with a note, runs pairs back-to-back in alternating order, and
+stops when the candidate loses two tasks the baseline completed. Every attempt
+stays in the report, including setup, reset, timeouts, and failures. The
+callback that performs an attempt must create a fresh browser context and a
+fresh agent session; the runner owns order, pairing, reset interpretation, and
+the stop rule, not the driver's reset mechanics.
 
 A live task is judged by **time-local truth**: the results visible during that
 attempt, not a property list captured earlier. Reset is verified both before and
