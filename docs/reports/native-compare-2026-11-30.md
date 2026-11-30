@@ -184,6 +184,71 @@ controls (`shortcut: false`). It still does not produce an answer: 11
 with stale ids consumed the time. The native arm spent the attempt fighting the
 Booking date picker and never reached results.
 
+### B1 capability probes at 900 s
+
+The 300 s budget was raised to 900 s, 150 turns, 30 actions, 200k tokens to test
+whether either arm finishes when time is not the constraint.
+
+| Arm | Success | Tokens | Wall | Turns | Actions | Reached |
+|---|---|---|---|---|---|---|
+| Native | 0/1 | 77,120 | 901 s | 121 | 106 | `/district/jp/tokyo/shinjuku.html` |
+| State (free tool loop) | 0/1 | 231,329 | 901 s | 89 | 42 | root page, no answer |
+
+The native arm spent 106 actions and still ended on a district landing page
+without an answer. The free state loop repeated `state_read`/`state_act` and
+paid 231k tokens for the same outcome. Neither failure is a time-limit failure:
+both ran out of turns, not seconds.
+
+### Structured decision driver (operator spike)
+
+`scripts/structured_probe.py` replaces the free tool loop for the spike. The
+model receives one compact observation per turn, answers with one JSON decision,
+and the runner resolves the action id, checks that the action exists in the
+current state, and counts actions/tokens/time in one place.
+
+Seven B1 runs, all on the state surface:
+
+| Run | Actions | Tokens | Wall | Outcome |
+|---|---|---|---|---|
+| 1 | 11 | 11,801 | 94 s | `give_up`: date picker did not register |
+| 2 | 12 | 11,242 | 150 s | action limit |
+| 3 | 12 | 12,172 | 137 s | action limit, root page |
+| 4 | 12 | 10,793 | 87 s | action limit, root page |
+| 5 | 12 | 13,721 | 160 s | action limit, reached Ginza district |
+| 6 | 11 | 11,895 | 119 s | answered on the district page, dates unset |
+| 7 | 12 | 15,012 | 317 s | answer rejected as not a results page, then timeout |
+
+Runs 4–5 exposed a driver defect: it accepted an answer while the URL was still
+`/district/jp/tokyo/ginza.html` and the form still said
+`Check-in date — Check-out date`. The observation now carries a `FORM` line and
+`results_ready` rejects an answer unless the URL is a results page, both dates
+are set, and at least three priced entities are visible. Run 5 shows the gate
+working: the answer was rejected, the model clicked Search again, and the
+attempt then hit the 300 s ceiling.
+
+### What still blocks completion on Booking
+
+- Headless Booking serves the AI-search hero (`Search in your own words`) plus
+  three stacked dialogs: Black Friday, a sign-in promo, and cookie settings.
+  Close/Decline/Dismiss clicks frequently fail with `point is covered by a
+  different node`; the dialogs can reappear after input, and a fill can report
+  `CDP DOM.focus failed: Element is not focusable`.
+- Clicking the Ginza suggestion navigates to
+  `/district/jp/tokyo/ginza.html`. That page renders a fresh, unset date control,
+  so dates chosen before the suggestion are lost and must be re-applied.
+- The district page exposes several same-named `Search` buttons. The last one
+  submits the Activities tab and lands on
+  `/things-to-do/city/jp/tokyo.html`; the stays form is the `Search` in region
+  `Hotels in Ginza, Tokyo`.
+- `state_snapshot` reports
+  `DuplicateAxNode: target 1 AX tree repeated 71 node ids; the first occurrence
+  is kept`. A click can therefore resolve to an offscreen duplicate, which fits
+  the observed `dispatch: acknowledged / effect: inconclusive` with no visible
+  change.
+- A region-correct Search with both dates set has not yet produced
+  `/searchresults` in one clean attempt. Until it does, B1 is **not completed**,
+  not a projection loss.
+
 ## Limits
 
 - n=1 per cell; no variance, no median, no significance claim.
@@ -203,10 +268,15 @@ Booking date picker and never reached results.
   tool calls, token detail, wall time, answer, reached URL.
 - `scripts/live_compare.py` — operator script for both backends; supports
   `--steps`, `--action-limit`, `--max-seconds`, and `--token-budget`.
+- `scripts/structured_probe.py` — one-observation/one-JSON-decision spike with
+  the `FORM` gate and per-turn transcripts.
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
 - B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`
   (operator transcripts; not committed).
+- B1 900 s runs: `/tmp/b1-browse-900.json`, `/tmp/b1-state-900.json`.
+- Structured driver runs: `/tmp/structured-b1.json` through
+  `/tmp/structured-b1g.json`.
 
 [#41]: https://github.com/butahlecoq/browser-state/issues/41
 [#43]: https://github.com/butahlecoq/browser-state/issues/43
@@ -214,17 +284,26 @@ Booking date picker and never reached results.
 
 ## Next
 
-The free-form tool loop is the remaining mistake. It produces stale ids,
-argument-less `state_read` calls, and repeated acts, and it pays for a ~39.5k
-character snapshot on every turn. The structured-decision driver in
-[#41](https://github.com/butahlecoq/browser-state/issues/41) should resolve
-role+name to an action itself, deliver a compact observation, and count the
-three budgets in one place. It must also produce the structured `page` facts the
-bundle oracle expects.
+The structured driver removes the free-loop defects: no stale ids, no
+argument-less `state_read`, and one compact observation per turn. It costs
+11–15k tokens per B1 attempt, so a 20k per-task ceiling is viable on the state
+side. The native arm still needs 37.7–77k, so the manifest must record separate
+ceilings or a per-observation limit.
 
-Before the 18-pair series, decide the budget on evidence. A 20k cumulative
-token budget cannot pay for even one native attempt (23k–59k on T1, 37.7k on
-B1), so either the budget is a per-observation limit or the scenario needs a
-larger per-task ceiling. Record the choice in the manifest; changing it after
-the first measured run starts a new series. The full paired series remains
-[#42](https://github.com/butahlecoq/browser-state/issues/42).
+The remaining B1 blocker is the site, not the decision protocol:
+
+1. Make the driver region-aware: offer the `Search` whose region is the stays
+   form, and add the region name to each offered action.
+2. After a destination suggestion navigates to a district page, re-read the
+   observation and re-apply dates before searching. The district page resets the
+   date control.
+3. Treat `dispatch: acknowledged / effect: inconclusive` with an unchanged URL
+   as a failed action, not a success.
+4. File the `DuplicateAxNode` capture issue for the Booking AX tree and decide
+   whether it is a projection defect or an accepted site limitation.
+5. Retry B1 with that policy; only then record a quality result and start the
+   paired series in [#42](https://github.com/butahlecoq/browser-state/issues/42).
+
+Until a run reaches `/searchresults` with both dates set and three priced cards,
+B1 is incomplete for both arms. The 900 s native attempt is not evidence that
+native browsing can finish the task.
