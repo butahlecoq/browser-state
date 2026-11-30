@@ -58,6 +58,12 @@ pub enum TaskFamily {
     FreeCancellation,
     /// Search sorted by lowest total price.
     PriceSort,
+    /// Open a named section and report visible items with prices.
+    CategoryList,
+    /// Report the lowest-priced item in a section.
+    PriceMin,
+    /// Report up to three items at or below a named price.
+    PriceFilter,
 }
 
 /// Whether a live family can be measured with the current page coverage.

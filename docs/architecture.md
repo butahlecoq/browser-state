@@ -303,14 +303,16 @@ after every attempt. The browser reset is the one the adapter can verify; the
 harness clears agent history by starting a fresh session and a fresh browser
 context.
 
-The six live bundles live in `docs/live/tasks/`. A bundle names the site root,
+The live bundles live in `docs/live/tasks/`. Six cover the travel matrix
+(B1–B3, T1–T3); S1–S3 add a menu-listing extension on shashlikovich.ru and are
+reported separately. A bundle names the site root,
 not a pre-filled search URL; the agent sets destination, dates, guests, filters,
 and sort through the page's own controls. `allowed_actions_ref: "agent"` means
 there is no scripted step list. The goal is agent-facing; `oracle.js`,
 `reset.js`, and `live.json` are operator-only. The oracle receives the reported
 answer and the final page and checks visible names, prices, dates, guests,
-free-cancellation labels, or ascending order without naming an expected
-property.
+free-cancellation labels, category membership, or ascending order without naming
+an expected property.
 
 A bundle declares its coverage status. `measurable` may enter a series;
 `blocked` loads so the report can name the missing fact but is not runnable. The

@@ -1,0 +1,25 @@
+{
+  "id": "S3",
+  "goal": "On shashlikovich.ru, report the salads priced at 260 rubles or less, up to three, with their prices.",
+  "setup": {
+    "initial_state_ref": "https://shashlikovich.ru"
+  },
+  "reset": {
+    "procedure_ref": "fresh-browser-context",
+    "verification_ref": "reset.js"
+  },
+  "success_oracle": {
+    "kind": "assertion",
+    "checks_ref": "oracle.js"
+  },
+  "constraints": {
+    "allowed_actions_ref": "agent",
+    "time_limit_s": 300,
+    "token_budget": 20000,
+    "action_limit": 12
+  },
+  "evaluation": {
+    "required_facts_ref": null,
+    "external_failure_rules_ref": null
+  }
+}

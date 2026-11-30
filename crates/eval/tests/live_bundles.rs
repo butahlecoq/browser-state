@@ -1,4 +1,4 @@
-//! The six live task bundles load and keep operator checks out of the goal.
+//! The live task bundles load and keep operator checks out of the goal.
 
 use std::path::PathBuf;
 
@@ -32,6 +32,37 @@ fn six_live_bundles_load_with_agent_driven_limits() {
         assert_eq!(live.timezone, "Asia/Tokyo", "{id}");
         assert_eq!(live.currency, "site-default", "{id}");
         assert!(scenario.spec.goal.contains("hotel"), "{id}");
+        assert!(
+            !serde_json::to_string(&scenario.spec)
+                .expect("spec")
+                .contains(&scenario.oracle),
+            "{id} exposes its oracle"
+        );
+    }
+}
+
+#[test]
+fn menu_bundles_load_with_their_own_families_and_are_blocked() {
+    let expectations = [
+        ("S1", TaskFamily::CategoryList),
+        ("S2", TaskFamily::PriceMin),
+        ("S3", TaskFamily::PriceFilter),
+    ];
+    for (id, family) in expectations {
+        let scenario = load(id);
+        assert!(scenario.is_live(), "{id}");
+        assert!(scenario.initial_url.starts_with("https://"), "{id}");
+        assert!(scenario.steps.is_empty(), "{id} should be agent-driven");
+        assert_eq!(scenario.spec.constraints.action_limit, 12, "{id}");
+        assert_eq!(scenario.spec.constraints.time_limit_s, 300, "{id}");
+        assert_eq!(scenario.spec.constraints.token_budget, 20_000, "{id}");
+        let live = scenario.live.as_ref().expect("live metadata");
+        assert_eq!(live.family, family, "{id}");
+        assert_eq!(live.locale, "ru-RU", "{id}");
+        assert_eq!(live.timezone, "Europe/Moscow", "{id}");
+        assert_eq!(live.status, LiveStatus::Blocked, "{id}");
+        assert!(live.status_reason.is_some(), "{id}");
+        assert!(!scenario.runnable(), "{id}");
         assert!(
             !serde_json::to_string(&scenario.spec)
                 .expect("spec")

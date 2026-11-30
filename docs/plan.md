@@ -154,6 +154,7 @@ product scope.
 - [x] [#43 S6.14 Name placeholder-only form controls so they are addressable](https://github.com/butahlecoq/browser-state/issues/43) — `area/projection`, `type/feature`
 - [x] [#44 S6.15 Preserve boolean attributes and click readonly text entries](https://github.com/butahlecoq/browser-state/issues/44) — `area/adapter`, `area/projection`, `type/feature`
 - [ ] [#45 S6.16 Explain acknowledged/no-effect clicks and duplicate AX ids on live forms](https://github.com/butahlecoq/browser-state/issues/45) — `area/adapter`, `type/spike`
+- [ ] [#46 S6.17 Add a three-case menu block on shashlikovich.ru](https://github.com/butahlecoq/browser-state/issues/46) — `area/eval`, `type/test`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
@@ -222,10 +223,29 @@ displays the typed text. T1–T3 are `insufficient data` until the site behaves 
 headless Chromium again; this is an external failure, not a projection result.
 See `docs/reports/native-compare-2026-11-30.md`.
 
+**Extended menu block (operator request).** S1–S3 add a non-travel site,
+shashlikovich.ru, to check whether the same surface works on a menu listing.
+They are reported separately and are not pooled into the travel 18-pair claim.
+Each starts at the site root and uses only the site's own navigation; no
+detail-page order, cart, checkout, or personal data.
+
+| Id | Site | Goal | Oracle |
+|---|---|---|---|
+| S1 | shashlikovich.ru | Open the menu, fish section; report three dishes with prices. | On `рыба`; three visible items, prices match. |
+| S2 | shashlikovich.ru | Report the cheapest pizza with its price. | Reported item is the lowest visible price in `пицца`. |
+| S3 | shashlikovich.ru | Report the salads at 260 ₽ or less, up to three. | Up to three visible `салаты` items, each at or below 260 ₽. |
+
+The domain resolves to `37.230.206.151`, but TCP 80/443 times out from the
+runner (route via the Latvia VPN, egress `45.85.105.24`). The menu content is
+readable through a public reader, which is enough to define the tasks but not to
+run them. S1–S3 are `blocked` in `live.json` until the runner can reach the
+origin; do not report them as failures of either arm.
+
 **Sample and stop rule.** Three tasks per site times three repetitions gives 18
 pairs per comparison. Stop the series if the candidate loses two or more tasks
 that the baseline completed. Any change to task text, oracle, prompt, model,
-budget, or engine after the first measured run starts a new series.
+budget, or engine after the first measured run starts a new series. The S block,
+when runnable, uses the same three repetitions but is summarized on its own.
 
 **Default rule.** A tested mode replaces the current default only if it loses no
 completed task on either site and lowers total cost without a new failure

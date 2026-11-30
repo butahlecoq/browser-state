@@ -1,0 +1,9 @@
+{
+  "site": "shashlikovich.ru",
+  "family": "price_filter",
+  "locale": "ru-RU",
+  "timezone": "Europe/Moscow",
+  "currency": "RUB",
+  "status": "blocked",
+  "status_reason": "The site does not answer TCP 80/443 from the runner network (VPN egress 45.85.105.24); content is reachable only through a public reader. The bundle loads for the report but is not runnable until the runner can reach the origin."
+}

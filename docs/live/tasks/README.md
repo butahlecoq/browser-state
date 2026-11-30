@@ -1,7 +1,11 @@
 # Live task bundles
 
-Six operator-owned bundles cover the shallow matrix in `docs/plan.md`: B1–B3
-for Booking.com and T1–T3 for Trip.com. Each directory contains:
+Nine operator-owned bundles cover the shallow matrix in `docs/plan.md`: B1–B3
+for Booking.com, T1–T3 for Trip.com, and S1–S3 for shashlikovich.ru. The S
+block is an extension outside the travel 18-pair claim; it tests whether the
+same surface works on a menu-listing site.
+
+Each directory contains:
 
 | File | Visibility | Content |
 |---|---|---|
@@ -33,11 +37,23 @@ The runner evaluates `oracle.js` with one object:
 the visible result cards in page order; `price` and `cancellation` are only the
 labels the page actually rendered. The oracle never names an expected property.
 
+The S bundles use the same `answer` shape and extend `page` with:
+
+```js
+{ location, section, items: [{ name, price, section }] }
+```
+
+`section` is the menu section the agent ended on; `items` are the visible menu
+entries in page order. Prices are the rendered strings, for example `540 Р`.
+
 | Family | Additional check |
 |---|---|
 | `search` | Three distinct reported names are visible cards; reported prices match when both sides have one. |
 | `free_cancellation` | Each reported card carries an observed `free cancellation` label. |
 | `price_sort` | The page reports ascending price sort and the three reported names are the three lowest visible card prices. |
+| `category_list` | The page is on the named section; three reported names are visible items with matching prices. |
+| `price_min` | The reported item is the lowest-priced visible item in the section. |
+| `price_filter` | Up to three reported items are visible in the section and at or below the named price. |
 
 ## Coverage status
 
@@ -46,6 +62,9 @@ labels the page actually rendered. The oracle never names an expected property.
 | B1 / T1 | search | measurable | Listing names and prices are projected. |
 | B2 / T2 | free_cancellation | blocked | Neither reachable results page renders a per-card cancellation badge; the projection cannot preserve a fact the page never shows. |
 | B3 / T3 | price_sort | measurable | Sort controls and prices are projected. |
+| S1 | category_list | blocked | shashlikovich.ru does not answer TCP 80/443 from the runner network (VPN egress); content is reachable only through a public reader. |
+| S2 | price_min | blocked | Same reachability failure. |
+| S3 | price_filter | blocked | Same reachability failure. |
 
 A blocked bundle still loads so the report can name the family and the missing
 fact, but it is not runnable and must not enter a success comparison.
