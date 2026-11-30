@@ -281,6 +281,7 @@ attempt then hit the 300 s ceiling.
 [#41]: https://github.com/butahlecoq/browser-state/issues/41
 [#43]: https://github.com/butahlecoq/browser-state/issues/43
 [#44]: https://github.com/butahlecoq/browser-state/issues/44
+[#45]: https://github.com/butahlecoq/browser-state/issues/45
 
 ## Next
 
@@ -299,8 +300,9 @@ The remaining B1 blocker is the site, not the decision protocol:
    date control.
 3. Treat `dispatch: acknowledged / effect: inconclusive` with an unchanged URL
    as a failed action, not a success.
-4. File the `DuplicateAxNode` capture issue for the Booking AX tree and decide
-   whether it is a projection defect or an accepted site limitation.
+4. Resolve [#45](https://github.com/butahlecoq/browser-state/issues/45): decide
+   whether the duplicate-AX rule or a remaining overlay explains the
+   acknowledged/no-effect clicks.
 5. Retry B1 with that policy; only then record a quality result and start the
    paired series in [#42](https://github.com/butahlecoq/browser-state/issues/42).
 
