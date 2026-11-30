@@ -215,6 +215,12 @@ locale is `en-US`, currency is the site default and is recorded in the attempt.
 | T2 | Trip.com | Same as B2. | Same as B2. |
 | T3 | Trip.com | Same as B3. | Same as B3. |
 
+As of 2026-11-30 the Trip.com destination field does not render suggestions in
+either headless surface, and Search sends `searchValue=___` even when the input
+displays the typed text. T1–T3 are `insufficient data` until the site behaves in
+headless Chromium again; this is an external failure, not a projection result.
+See `docs/reports/native-compare-2026-11-30.md`.
+
 **Sample and stop rule.** Three tasks per site times three repetitions gives 18
 pairs per comparison. Stop the series if the candidate loses two or more tasks
 that the baseline completed. Any change to task text, oracle, prompt, model,
@@ -303,6 +309,11 @@ timezone, currency, action limit, time limit, code-freeze state.
 Not fixed until the first task: overview budget, retained version count, refresh
 frequency, compaction threshold, cost/quality tradeoff. Their initial values go
 into the run manifest; changing one starts a new variant.
+
+The per-task token ceiling is also open. The 20,000-token value used in the
+first smoke cannot pay for one native attempt (23k–59k on T1, 37.7k on B1), so
+the first measured series must either treat it as a per-observation limit or
+record a larger cumulative ceiling. The choice is part of the manifest.
 
 ## Correctness checks
 

@@ -112,6 +112,78 @@ actions.
   (with `--archived`) fixed it. This is a harness bug, not a result.
 - Stale `state_id`/`action_id` pairs caused repeated acts in the state arm.
 
+## Root causes found after the smoke
+
+The two no-answer runs were not only a budget problem. Live probes on the state
+arm's own Chromium found four projection/capture defects and two protocol
+defects:
+
+1. **Placeholder-only fields had no name.** On `us.trip.com` the destination and
+   both date inputs carry only `placeholder` (`Where to?`, `Select date`) and no
+   `aria-label`, `<label for>`, or ancestor label. The projection delivered
+   `label: null` and a fill action named `""`, so a name-based decision could not
+   address them. Fixed: `computed_name` and the adapter's material-name mirror
+   now fall back to the placeholder of an `input` or `textarea` ([#43]).
+2. **DOMSnapshot empty attribute values were dropped.** Chromium encodes an
+   empty attribute value (every boolean attribute, e.g. `readonly=""`) as string
+   index `-1`; the parser treated that as missing. Fixed: `-1` maps to `""`
+   ([#44]).
+3. **Readonly text entries were offered as fills.** The date inputs are
+   `readonly`; the projected action was `fill`, which cannot change them, and
+   the click that opens the picker was not offered. Fixed: a readonly text entry
+   projects as `click` ([#44]).
+4. **The state arm did not use the decision fact set.** `scripts/live_compare.py`
+   started `state-harness` without `--fact-set decision`. Fixed; the flag now
+   reaches the server.
+5. **`state_snapshot` ignores the fact set.** It still returns 283 entities /
+   ~39.5k characters on the Trip.com root; `--fact-set` only trims `state_read`.
+   So the "reduced" arm delivered a larger surface than the native outline
+   (~3.5k characters) and could not fit a 20k-token budget. Open.
+6. **The oracle is not wired into the smoke.** `capture_page` returns only
+   `title`/`text`; the bundles' `oracle.js` expects `page.cards`, `page.location`,
+   `page.dates`, and `page.guests`, so evaluating it would always fail. The smoke
+   uses a name-in-text check instead. This is [#41] work, not a result.
+
+Evidence for the fixes:
+
+- `https://us.trip.com` live probe: `Where to?` and `Select date` entities are
+  named, `state_act` fill on the destination no longer fails material
+  validation, the date action is a click, and the click exposes 61 day actions
+  (for example `Monday, December 7, 2026, Select the start date you want`).
+- An operator sequence (click check-in, click Dec 7, click Dec 21, fill
+  destination, click Search) reached
+  `https://us.trip.com/hotels/list?...checkIn=2026-12-07&checkOut=2026-12-21&adult=2`.
+
+### Trip.com destination is externally broken in headless Chromium
+
+In both arms the destination field accepts text but never renders a suggestion,
+and clicking Search sends `searchValue=___` (the placeholder token) while the
+input still displays the typed text:
+
+- state arm: `state_read` shows `value: "Ginza, Tokyo"`; the result URL has
+  `searchValue=___`.
+- native arm: `browse type` with real key events and `--submit` produced no
+  suggestion; clicking Search sent the same `searchValue=___`.
+
+A CDP DOM probe of the state arm found no visible `role=option`/`listbox`
+elements and no element containing `Ginza` after typing. This blocks T1/T2/T3 on
+the live site for both surfaces; it is an external failure, not a projection
+result. It must be recorded as `insufficient data` for Trip.com until the site
+behaves in headless Chromium.
+
+### B1 at 300 s after the fixes
+
+| Arm | Limits | Success | Tokens | Wall | Turns | Actions | Reached |
+|---|---|---|---|---|---|---|---|
+| Native | 150 turns, 20 actions, 300 s, 200k | 0/1 | 37,705 | 307 s | 39 | 19 | root, still in the date picker |
+| State | 150 turns, 20 actions, 300 s, 200k | 0/1 | 245,628 | 311 s | 36 | 19 | `/district/jp/tokyo/ginza.html` |
+
+The state arm now reaches the Ginza district page through the page's own
+controls (`shortcut: false`). It still does not produce an answer: 11
+`state_read` calls had no `entity_id`, and repeated destination fills/actions
+with stale ids consumed the time. The native arm spent the attempt fighting the
+Booking date picker and never reached results.
+
 ## Limits
 
 - n=1 per cell; no variance, no median, no significance claim.
@@ -133,10 +205,26 @@ actions.
   `--steps`, `--action-limit`, `--max-seconds`, and `--token-budget`.
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
+- B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`
+  (operator transcripts; not committed).
+
+[#41]: https://github.com/butahlecoq/browser-state/issues/41
+[#43]: https://github.com/butahlecoq/browser-state/issues/43
+[#44]: https://github.com/butahlecoq/browser-state/issues/44
 
 ## Next
 
-The state arm needs the structured-decision driver in
-[#41](https://github.com/butahlecoq/browser-state/issues/41), and a faster
-observation path before a 5-minute attempt can finish. The full paired series is
+The free-form tool loop is the remaining mistake. It produces stale ids,
+argument-less `state_read` calls, and repeated acts, and it pays for a ~39.5k
+character snapshot on every turn. The structured-decision driver in
+[#41](https://github.com/butahlecoq/browser-state/issues/41) should resolve
+role+name to an action itself, deliver a compact observation, and count the
+three budgets in one place. It must also produce the structured `page` facts the
+bundle oracle expects.
+
+Before the 18-pair series, decide the budget on evidence. A 20k cumulative
+token budget cannot pay for even one native attempt (23k–59k on T1, 37.7k on
+B1), so either the budget is a per-observation limit or the scenario needs a
+larger per-task ceiling. Record the choice in the manifest; changing it after
+the first measured run starts a new series. The full paired series remains
 [#42](https://github.com/butahlecoq/browser-state/issues/42).
