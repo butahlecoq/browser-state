@@ -306,9 +306,12 @@ B1 under 12 actions / 300 s / 20k, sequential attempts:
 
 All three state answers named the same three priced Ginza cards (MUJI HOTEL
 GINZA, THE BLOSSOM HIBIYA, Imperial Hotel Tokyo) and passed the driver gate.
-The native attempts ran out of wall clock and budget while still snapshotting
-and navigating; none produced an answer. This is the first completed B1 on
-either arm.
+A fourth state run (6 actions, 12,304 tokens, 121 s) was kept so the bundle
+oracle could be evaluated after the attempt: `docs/live/tasks/B1/oracle.js`
+returns `true` against its answer and page, recorded in
+`docs/reports/b1-oracle-2026-12-01.json`. The native attempts ran out of wall
+clock and budget while still snapshotting and navigating; none produced an
+answer. This is the first completed B1 on either arm.
 
 Two concurrent state runs hit the 20k ceiling at 25,103 and 24,999 tokens and
 are recorded but excluded from the sequential n=3; the model route is
@@ -461,6 +464,8 @@ returning user sees.
 - `docs/live/consent/booking.json` — the recorded consent seed shared by both
   arms. `scripts/structured_probe.py --consent-seed` passes it to the state
   browser; the paired browse profile holds the same two cookies.
+- `docs/reports/b1-oracle-2026-12-01.json` — one B1 answer and final page with
+  the `oracle.js` result. This is operator evidence, not agent context.
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
 - B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`

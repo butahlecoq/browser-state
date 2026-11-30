@@ -246,6 +246,41 @@ def results_ready(client: Client, snapshot: dict[str, Any]) -> str | None:
     return None
 
 
+def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Build the bundle oracle's `page` object from the final observation.
+
+    This mirrors the shapes in docs/live/tasks/README.md. It is used after the
+    attempt, never inside the agent prompt.
+    """
+    cards = []
+    for line in read_cards(client, snapshot):
+        text = line[2:] if line.startswith("- ") else line
+        name, _, price = text.partition(" | price ")
+        name = name.strip()
+        price = price.strip()
+        if name and price:
+            cards.append({"name": name, "price": price})
+    dates = {"check_in": None, "check_out": None}
+    for action in snapshot.get("actions", []):
+        name = str(action.get("name") or "")
+        if "—" not in name and " – " not in name:
+            continue
+        left, right = re.split(r"\s+[—–]\s+", name, maxsplit=1)
+        if re.search(r"\d", left) and "check-in date" not in left.lower():
+            dates["check_in"] = re.sub(
+                r"^select dates\s*", "", left, flags=re.IGNORECASE
+            ).strip()
+            dates["check_out"] = right.strip()
+            break
+    form = form_state(snapshot)
+    return {
+        "location": snapshot.get("url"),
+        "dates": dates,
+        "guests": 2 if form["guests"] else None,
+        "cards": cards,
+    }
+
+
 def observation(client: Client, snapshot: dict[str, Any], destination: str) -> str:
     words = [word.lower() for word in re.split(r"[,\s]+", destination) if len(word) > 2]
     values = field_values(client, snapshot)
@@ -698,6 +733,7 @@ def main() -> int:
             "elapsed_ms": int((time.time() - started) * 1000),
             "reached_url": snapshot.get("url") if snapshot else None,
             "consent_seed": str(args.consent_seed) if args.consent_seed else None,
+            "page": page_view(client, snapshot) if snapshot else None,
             "turns": turns,
         }
         args.out.write_text(json.dumps(result, indent=1))

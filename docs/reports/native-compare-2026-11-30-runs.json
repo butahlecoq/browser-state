@@ -438,6 +438,38 @@
    "over_action_limit": false,
    "over_token_budget": false,
    "note": "browse extension offline; not a surface result and excluded"
+  },
+  {
+   "label": "structured-b1-seed-oracle",
+   "task": "B1",
+   "backend": "state",
+   "success": true,
+   "failure": null,
+   "actions": 6,
+   "steps": 0,
+   "tokens": 12304,
+   "elapsed_ms": 121107,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {
+    "decision": "answer",
+    "properties": [
+     {
+      "name": "MUJI HOTEL GINZA",
+      "total_price": "€356.60"
+     },
+     {
+      "name": "THE BLOSSOM HIBIYA",
+      "total_price": "€267.17"
+     },
+     {
+      "name": "Imperial Hotel Tokyo",
+      "total_price": "€340.09"
+     }
+    ]
+   },
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "consent seed; district result gate; oracle.js evaluated true; answer and page recorded in docs/reports/b1-oracle-2026-12-01.json"
   }
  ]
 }

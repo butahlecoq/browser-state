@@ -1,0 +1,82 @@
+{
+ "generated": "2026-12-01",
+ "bundle": "B1",
+ "run": {
+  "task": "B1",
+  "error": null,
+  "actions": 6,
+  "tokens": 12304,
+  "elapsed_ms": 121107,
+  "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+  "consent_seed": "docs/live/consent/booking.json"
+ },
+ "answer": {
+  "decision": "answer",
+  "properties": [
+   {
+    "name": "MUJI HOTEL GINZA",
+    "total_price": "€356.60"
+   },
+   {
+    "name": "THE BLOSSOM HIBIYA",
+    "total_price": "€267.17"
+   },
+   {
+    "name": "Imperial Hotel Tokyo",
+    "total_price": "€340.09"
+   }
+  ]
+ },
+ "page": {
+  "location": "https://www.booking.com/district/jp/tokyo/ginza.html",
+  "dates": {
+   "check_in": "Select dates Mon, Dec 7",
+   "check_out": "Mon, Dec 21"
+  },
+  "guests": 2,
+  "cards": [
+   {
+    "name": "MUJI HOTEL GINZA",
+    "price": "€356.60"
+   },
+   {
+    "name": "THE BLOSSOM HIBIYA",
+    "price": "€267.17"
+   },
+   {
+    "name": "Imperial Hotel Tokyo",
+    "price": "€340.09"
+   },
+   {
+    "name": "Dai-ichi Hotel Tokyo",
+    "price": "€272.08"
+   },
+   {
+    "name": "karaksa hotel premier Tokyo Ginza",
+    "price": "€257.69"
+   },
+   {
+    "name": "Mitsui Garden Hotel Ginza Tsukiji",
+    "price": "€272.13"
+   },
+   {
+    "name": "WAYPOINT TSUKIJI Tokyo",
+    "price": "€299.54"
+   },
+   {
+    "name": "Section L Tsukiji",
+    "price": "€137.80"
+   },
+   {
+    "name": "The Tokyo EDITION, Ginza",
+    "price": "€1,034.48"
+   },
+   {
+    "name": "The Peninsula Tokyo",
+    "price": "€1,111.23"
+   }
+  ]
+ },
+ "oracle": true,
+ "note": "docs/live/tasks/B1/oracle.js evaluated after the attempt; the answer and page never entered the agent prompt."
+}
