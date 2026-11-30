@@ -428,7 +428,15 @@ def dismiss_overlays(
     client: Client, snapshot: dict[str, Any], remaining: int
 ) -> tuple[dict[str, Any], int]:
     """Close stacked dialogs, skipping any control the surface cannot click."""
-    preferences = ("close sheet", "dismiss sign-in", "decline", "accept")
+    preferences = (
+        "close sheet",
+        "dismiss sign-in",
+        "decline",
+        "reject",
+        "no thanks",
+        "not now",
+        "accept",
+    )
     clicks = 0
     failed: set[int] = set()
     while clicks < min(6, remaining):
@@ -601,7 +609,21 @@ def main() -> int:
             try:
                 result = client.tool("state_act", request)
             except SystemExit as exc:
-                error = f"action {action_id} failed: {exc}"
+                message = str(exc)
+                if "point is covered" in message:
+                    # Nothing was dispatched. Dismiss whatever is on top and
+                    # let the next turn retry the same decision.
+                    actions -= 1
+                    snapshot, dismissed = dismiss_overlays(
+                        client, snapshot, max(0, args.max_actions - actions)
+                    )
+                    actions += dismissed
+                    error = (
+                        f"action {action_id} was covered; dismissed {dismissed} "
+                        "dialog control(s), retry the same decision"
+                    )
+                    continue
+                error = f"action {action_id} failed: {message}"
                 snapshot = client.tool("state_snapshot", {})
                 continue
             name = str(action.get("name") or "").lower()
