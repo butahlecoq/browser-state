@@ -249,6 +249,39 @@ attempt then hit the 300 s ceiling.
   `/searchresults` in one clean attempt. Until it does, B1 is **not completed**,
   not a projection loss.
 
+### Fresh-profile challenge, and what a completable flow looks like
+
+Every fresh profile's first navigation to the root lands on
+`https://www.booking.com/?chal_t=...&force_referer=`. A second navigation in the
+same profile lands on the clean `https://www.booking.com/`. The native arm
+reuses one profile, so it is already past this; the state arm creates a new
+profile per attempt and starts on the challenge page.
+
+A plain CDP session on the clean page completes the flow through the site's own
+controls: fill `Ginza, Tokyo`, pick the `Ginza` suggestion, set 7–21 December,
+click Search. It reaches
+
+```
+/searchresults.html?...dest_id=1685&dest_type=district
+  &checkin=2026-12-07&checkout=2026-12-21&group_adults=2...
+```
+
+with 15 `property-card` nodes and the date control reading
+`Mon, Dec 7 — Mon, Dec 21`. So B1 is completable; the failures are startup
+state and overlay handling, not the task or the projection.
+
+The state surface on the same clean page is still fragile: a destination fill
+can report `CDP DOM.focus failed: Element is not focusable`, and date clicks can
+return acknowledged/inconclusive while the calendar stays closed. When the
+dialogs are closed in the order Close sheet → Decline, the date picker does
+open (31 day cells), so overlay order matters. A region-and-role-resolved
+Search is then required; the model picked the Activities Search otherwise.
+
+The protocol fix is a reload: after the first navigation, if the reached URL
+carries a query string that the requested root did not, navigate once more to
+the same root. That is a reload, not a search-encoded URL, and it matches what a
+returning user sees.
+
 ## Limits
 
 - n=1 per cell; no variance, no median, no significance claim.
@@ -293,17 +326,22 @@ ceilings or a per-observation limit.
 
 The remaining B1 blocker is the site, not the decision protocol:
 
-1. Make the driver region-aware: offer the `Search` whose region is the stays
-   form, and add the region name to each offered action.
-2. After a destination suggestion navigates to a district page, re-read the
+1. After the first navigation, reload once when the reached URL carries a query
+   string the root did not (`chal_t`). Then close the dialogs in a deterministic
+   order (Close sheet → Decline → Dismiss sign-in) and verify the form is
+   actionable before the model's first turn.
+2. Make the driver region-aware: offer the `Search` whose region holds the
+   destination and date controls, and add the region name to each offered
+   action.
+3. After a destination suggestion navigates to a district page, re-read the
    observation and re-apply dates before searching. The district page resets the
    date control.
-3. Treat `dispatch: acknowledged / effect: inconclusive` with an unchanged URL
+4. Treat `dispatch: acknowledged / effect: inconclusive` with an unchanged URL
    as a failed action, not a success.
-4. Resolve [#45](https://github.com/butahlecoq/browser-state/issues/45): decide
+5. Resolve [#45](https://github.com/butahlecoq/browser-state/issues/45): decide
    whether the duplicate-AX rule or a remaining overlay explains the
    acknowledged/no-effect clicks.
-5. Retry B1 with that policy; only then record a quality result and start the
+6. Retry B1 with that policy; only then record a quality result and start the
    paired series in [#42](https://github.com/butahlecoq/browser-state/issues/42).
 
 Until a run reaches `/searchresults` with both dates set and three priced cards,

@@ -432,6 +432,15 @@ def main() -> int:
         snapshot = client.tool("state_navigate", {"url": task["root"]})
         time.sleep(5)
         snapshot = client.tool("state_snapshot", {})
+        root = str(task["root"]).rstrip("/")
+        reached = str(snapshot.get("url") or "")
+        if reached.split("?", 1)[0].rstrip("/") == root and "?" in reached:
+            # A fresh profile can land on a session-challenge URL. The same
+            # root after the challenge cookie is set is the page the task
+            # starts from; this is a reload, not a search URL.
+            snapshot = client.tool("state_navigate", {"url": task["root"]})
+            time.sleep(5)
+            snapshot = client.tool("state_snapshot", {})
         snapshot, dismissed = dismiss_overlays(
             client, snapshot, max(0, args.max_actions - actions)
         )
