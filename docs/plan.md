@@ -144,7 +144,7 @@ product scope.
 - [x] [#27 S5.7 Complete trace evidence and replay with epochs and invalidations](https://github.com/butahlecoq/browser-state/issues/27) — `area/eval`, `area/core`, `type/feature`
 - [x] [#28 S5.8 Wire adapter events to invalidation and resync in the run path](https://github.com/butahlecoq/browser-state/issues/28) — `area/adapter`, `area/core`, `type/feature`
 - [x] [#29 S5.9 Fill replace semantics and bound Press input](https://github.com/butahlecoq/browser-state/issues/29) — `area/actions`, `area/adapter`, `type/test`
-- [ ] [#30 S6.1 Align O0–O4 with the spec's projection-first sequence](https://github.com/butahlecoq/browser-state/issues/30) — `area/core`, `type/feature`
+- [x] [#30 S6.1 Align O0–O4 with the spec's projection-first sequence](https://github.com/butahlecoq/browser-state/issues/30) — `area/core`, `type/feature`
 - [x] [#31 S6.2 OpenCode session harness for live agent runs](https://github.com/butahlecoq/browser-state/issues/31) — `area/eval`, `area/api`, `type/feature`
 - [ ] [#32 S6.3 Live task bundles for Booking.com and Trip.com](https://github.com/butahlecoq/browser-state/issues/32) — `area/eval`, `type/feature`
 - [ ] [#40 S6.11 Homepage-driven live flow: overlays, dialog precedence, and pointer coverage](https://github.com/butahlecoq/browser-state/issues/40) — `area/adapter`, `type/feature`
