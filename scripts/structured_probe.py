@@ -249,12 +249,22 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
         region["id"]: (region.get("name") or region.get("kind") or "")
         for region in snapshot.get("regions", [])
     }
+    form = form_state(snapshot)
+    dates_complete = form["check_in"] and form["check_out"]
     shown = []
     seen_fill = set()
     for action in snapshot.get("actions", []):
         name = str(action.get("name") or "").strip()
         role = str(action.get("role") or "")
         if not name or name.lower().startswith("save "):
+            continue
+        if (
+            dates_complete
+            and role in ("checkbox", "radio")
+            and re.search(r"\b(19|20)\d\d\b", name)
+        ):
+            # Both dates are set; the remaining calendar cells can only undo
+            # them, and they crowd out the Search control.
             continue
         if not wanted(action, words):
             continue
@@ -288,10 +298,12 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
         f"check-out={'set' if form['check_out'] else 'unset'}, "
         f"guests={'2 adults' if form['guests'] else 'not confirmed'}"
     )
-    if any(
+    if dates_complete:
+        lines.append("CALENDAR: both dates are set; do not click day cells, click Search")
+    elif any(
         action["role"] == "checkbox"
         and re.search(r"\b(19|20)\d\d\b", str(action.get("name") or ""))
-        for action in shown
+        for action in snapshot.get("actions", [])
     ):
         lines.append("CALENDAR: open; pick a day cell, do not click the date control again")
     else:
@@ -444,6 +456,7 @@ def dismiss_overlays(
             failed.add(action["id"])
             continue
         clicks += 1
+        time.sleep(0.8)
         updated = result.get("next") or client.tool("state_snapshot", {})
         if updated.get("state_id") == snapshot.get("state_id"):
             failed.add(action["id"])
@@ -458,7 +471,7 @@ def settle(
     nav_expected: bool,
 ) -> dict[str, Any]:
     """Give a navigation or a widget update a chance to reach the next snapshot."""
-    time.sleep(0.8)
+    time.sleep(1.2)
     latest = client.tool("state_snapshot", {})
     if not nav_expected:
         return latest
