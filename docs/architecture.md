@@ -52,7 +52,10 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 5. **Conservative action identity.** Removing and recreating a visually identical
    control does not transfer the old `action_ref`.
 6. **Material-context validation.** Action checks compare role, name, entity,
-   field/value, and declared preconditions — not the whole page version.
+   field/value, and declared preconditions — not the whole page version. Role is
+   derived by `role_from_parts` for both projection and dispatch, and the
+   dispatch name read mirrors `computed_name`, so a live `<button>` cannot be
+   projected as `button` and validated as an accessibility role of `none`.
 7. **Two result axes.** `dispatch_status` (`not_sent`, `sent`, `acknowledged`,
    `unknown`) and `effect_status` (`satisfied`, `unsatisfied`, `timeout`,
    `inconclusive`) are independent.
@@ -212,6 +215,13 @@ routes the next event.
 inserts the replacement, so Fill replaces instead of appending. `Input::Key`
 focuses the descriptor's node before dispatching the key. The adapter capability
 check follows the input kind; a pointer capability is not required for text.
+
+Every page target is attached with a pinned `1440x900` viewport
+(`Emulation.setDeviceMetricsOverride`, scale factor 1). Geometry, hit-testing,
+and token counts therefore do not depend on the window manager, and the live
+protocol records one viewport instead of inheriting a default. Point actions
+still require the target's box to be inside that viewport; an offscreen target
+is reported as needing observation rather than clicked at a stale point.
 
 ## Resync
 

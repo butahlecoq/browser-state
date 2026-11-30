@@ -1824,18 +1824,35 @@ fn visibility_fact(node: &DomNode) -> (FactValue, Provenance) {
 }
 
 fn role_of(node: &DomNode) -> String {
-    node.attributes.get("role").cloned().unwrap_or_else(|| {
-        match node.node_name.to_ascii_lowercase().as_str() {
-            "button" => "button",
-            "a" => "link",
-            "input" | "textarea" => "textbox",
-            "select" => "combobox",
-            "tr" => "row",
-            "li" => "listitem",
-            _ => "generic",
-        }
-        .to_owned()
-    })
+    role_from_parts(
+        node.node_name.as_str(),
+        node.attributes.get("role").map(String::as_str),
+    )
+}
+
+/// The material role used by both projection and dispatch validation.
+///
+/// An explicit `role` attribute wins; otherwise a small tag table maps the
+/// common controls. Keeping this in one place stops a live `<button>` from
+/// being projected as `button` and validated as `none` because its
+/// accessibility role differs.
+#[must_use]
+pub fn role_from_parts(tag: &str, role_attribute: Option<&str>) -> String {
+    role_attribute.map_or_else(
+        || {
+            match tag.to_ascii_lowercase().as_str() {
+                "button" => "button",
+                "a" => "link",
+                "input" | "textarea" => "textbox",
+                "select" => "combobox",
+                "tr" => "row",
+                "li" => "listitem",
+                _ => "generic",
+            }
+            .to_owned()
+        },
+        str::to_owned,
+    )
 }
 
 fn computed_name(
@@ -2704,6 +2721,19 @@ mod tests {
             .find(|action| action.name == "Destination")
             .expect("destination action");
         assert_eq!(fill.kind, ProjectionActionKind::Fill);
+    }
+
+    #[test]
+    fn material_role_uses_one_mapping_for_projection_and_dispatch() {
+        assert_eq!(role_from_parts("BUTTON", None), "button");
+        assert_eq!(role_from_parts("A", None), "link");
+        assert_eq!(role_from_parts("INPUT", None), "textbox");
+        assert_eq!(role_from_parts("SELECT", None), "combobox");
+        assert_eq!(role_from_parts("TR", None), "row");
+        assert_eq!(role_from_parts("LI", None), "listitem");
+        assert_eq!(role_from_parts("DIV", None), "generic");
+        assert_eq!(role_from_parts("SPAN", Some("combobox")), "combobox");
+        assert_eq!(role_from_parts("BUTTON", Some("none")), "none");
     }
 
     #[test]

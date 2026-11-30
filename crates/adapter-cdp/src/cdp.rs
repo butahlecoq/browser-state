@@ -29,6 +29,11 @@ use tungstenite::{Message, WebSocket};
 
 /// How long [`ChromiumProcess::launch`] waits for `DevToolsActivePort`.
 const LAUNCH_DEADLINE: Duration = Duration::from_secs(30);
+/// Pinned window size. The live protocol records this viewport, and pointer
+/// actions can only hit-test inside it.
+pub(crate) const VIEWPORT_WIDTH: u32 = 1440;
+/// Pinned window height.
+pub(crate) const VIEWPORT_HEIGHT: u32 = 900;
 /// Poll interval while waiting for `DevToolsActivePort`.
 const LAUNCH_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// Timeout for the small HTTP request used by [`ChromiumProcess::page_targets`].
@@ -386,6 +391,8 @@ impl ChromiumProcess {
             .arg("--disable-gpu")
             .arg("--disable-dev-shm-usage")
             .arg("--no-first-run")
+            .arg(format!("--window-size={VIEWPORT_WIDTH},{VIEWPORT_HEIGHT}"))
+            .arg("--force-device-scale-factor=1")
             .arg("--remote-debugging-port=0")
             .arg(format!("--user-data-dir={}", profile_dir.display()))
             .arg(url)

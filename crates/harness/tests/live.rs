@@ -19,6 +19,11 @@ const MUTATING: &str = r"<!doctype html><html><head><title>mutating</title></hea
 <script>setInterval(() => { const node = document.createElement('span'); node.textContent = String(Date.now()); document.body.appendChild(node); }, 50);</script>
 </body></html>";
 
+const VIEWPORT: &str = r"<!doctype html><html><head><title>viewport</title></head><body>
+<button>probe</button>
+<script>document.querySelector('button').setAttribute('aria-label', `viewport-${innerWidth}x${innerHeight}`);</script>
+</body></html>";
+
 #[test]
 #[ignore = "launches headless Chromium"]
 fn live_session_navigates_clicks_and_recaptures() {
@@ -70,6 +75,26 @@ fn live_best_effort_returns_a_state_under_mutation() {
             .actions
             .iter()
             .any(|action| action.name == "Search")
+    );
+}
+
+#[test]
+#[ignore = "launches headless Chromium"]
+fn live_viewport_is_pinned() {
+    if !std::path::Path::new(CHROMIUM).exists() {
+        eprintln!("skipping live_viewport_is_pinned: {CHROMIUM} is missing");
+        return;
+    }
+    let mut session = BrowserSession::launch().expect("launch Chromium");
+    let snapshot = session
+        .navigate(&data_url(VIEWPORT))
+        .expect("navigate to viewport probe");
+    assert!(
+        snapshot
+            .actions
+            .iter()
+            .any(|action| action.name == "viewport-1440x900"),
+        "unexpected viewport: {snapshot:?}"
     );
 }
 

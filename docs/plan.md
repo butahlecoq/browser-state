@@ -147,6 +147,7 @@ product scope.
 - [ ] [#30 S6.1 Align O0–O4 with the spec's projection-first sequence](https://github.com/butahlecoq/browser-state/issues/30) — `area/core`, `type/feature`
 - [x] [#31 S6.2 OpenCode session harness for live agent runs](https://github.com/butahlecoq/browser-state/issues/31) — `area/eval`, `area/api`, `type/feature`
 - [ ] [#32 S6.3 Live task bundles for Booking.com and Trip.com](https://github.com/butahlecoq/browser-state/issues/32) — `area/eval`, `type/feature`
+- [ ] [#40 S6.11 Homepage-driven live flow: overlays, dialog precedence, and pointer coverage](https://github.com/butahlecoq/browser-state/issues/40) — `area/adapter`, `type/feature`
 - [ ] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
@@ -177,17 +178,21 @@ secondary.
 `opencode-go/deepseek-v4.1-flash`, with the pinned tool-free agent
 `browser-state-eval`, the same system prompt, and the same parameters in both
 arms. The harness receives the task goal and the projected observation only. The
-oracle, reset check, and hidden annotations never enter the session.
+oracle, reset check, and hidden annotations never enter the session. The browser
+viewport is pinned at `1440x900` with scale factor 1.
 
 **Modes follow the spec.** O0 is the full base projection; O1 is semantic
 reduction (H4); O2 is entity/action form at the same normalized facts (H5); O3
 adds incremental delivery (H6); O4 adds lazy delivery (H7). The current
 delivery-only labels are realigned under #30 before any measured run.
 
-**Task matrix.** Three shallow families per site. Every task stops at the
-results list; no detail page, login, payment, or personal data. `hotel` is used
-on both sites. Relative dates are resolved at run time in `Asia/Tokyo`; locale is
-`en-US`, currency is the site default and is recorded in the attempt.
+**Task matrix.** Three shallow families per site. Every task starts from the
+site's main page and stops at the results list; no detail page, login, payment,
+or personal data. The destination, dates, guests, filters, and sort are set
+through the page's own controls. A URL that already encodes the search is a
+shortcut and voids the attempt; the runner opens only the site root. `hotel` is
+used on both sites. Relative dates are resolved at run time in `Asia/Tokyo`;
+locale is `en-US`, currency is the site default and is recorded in the attempt.
 
 | Id | Site | Goal | Oracle |
 |---|---|---|---|

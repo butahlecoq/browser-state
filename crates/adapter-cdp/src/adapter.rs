@@ -378,6 +378,21 @@ impl CdpAdapter {
             self.forget_session(&session);
             return Err(error);
         }
+        // Pin the viewport so geometry, hit-testing, and token counts are
+        // comparable across attempts and machines.
+        if let Err(error) = self.call(
+            Some(&session),
+            "Emulation.setDeviceMetricsOverride",
+            json!({
+                "width": crate::cdp::VIEWPORT_WIDTH,
+                "height": crate::cdp::VIEWPORT_HEIGHT,
+                "deviceScaleFactor": 1,
+                "mobile": false,
+            }),
+        ) {
+            self.forget_session(&session);
+            return Err(error);
+        }
         Ok(session)
     }
 
@@ -1249,6 +1264,7 @@ impl CdpAdapter {
         backend: u64,
     ) -> Result<ValidatedMaterial, AdapterError> {
         let mut material = ValidatedMaterial::default();
+        let mut ax_role = None;
         if let Ok(value) = self.call(
             Some(session),
             "Accessibility.getPartialAXTree",
@@ -1258,7 +1274,7 @@ impl CdpAdapter {
             .and_then(Value::as_array)
             .and_then(|nodes| nodes.first())
         {
-            material.role = ax_value(node, "role");
+            ax_role = ax_value(node, "role");
             material.name = ax_value(node, "name");
         }
 
@@ -1281,32 +1297,83 @@ impl CdpAdapter {
             return Ok(material);
         };
         let value = match self.call(
-                Some(session),
-                "Runtime.callFunctionOn",
-                json!({
-                    "objectId": object_id,
-                    "functionDeclaration": "function() { const el = this; const tag = (el.tagName || '').toLowerCase(); return { role: el.getAttribute('role') || tag, name: el.getAttribute('aria-label') || el.getAttribute('name') || (el.innerText || '').trim(), field: el.getAttribute('name') || el.id || null, value: el.value != null ? String(el.value) : el.getAttribute('value'), disabled: el.disabled === true || el.getAttribute('aria-disabled') === 'true' }; }",
-                    "returnByValue": true,
-                    "silent": true,
-                }),
-            ) {
-                Ok(value) => value,
-                Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
-                    return Ok(material);
-                }
-                Err(error) => return Err(error),
-            };
+            Some(session),
+            "Runtime.callFunctionOn",
+            json!({
+                "objectId": object_id,
+                "functionDeclaration": MATERIAL_FUNCTION,
+                "returnByValue": true,
+                "silent": true,
+            }),
+        ) {
+            Ok(value) => value,
+            Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
+                return Ok(material);
+            }
+            Err(error) => return Err(error),
+        };
         let Some(current) = value.get("result").and_then(|result| result.get("value")) else {
             return Ok(material);
         };
-        material.role = material.role.or_else(|| string_field(current, "role"));
-        material.name = material.name.or_else(|| string_field(current, "name"));
+        material.role = current
+            .get("tag")
+            .and_then(Value::as_str)
+            .map(|tag| {
+                state_core::projection::role_from_parts(
+                    tag,
+                    current.get("roleAttribute").and_then(Value::as_str),
+                )
+            })
+            .or(ax_role);
+        material.name = string_field(current, "name").or(material.name);
         material.field = string_field(current, "field");
         material.value = string_field(current, "value");
         material.disabled = current.get("disabled").and_then(Value::as_bool);
         Ok(material)
     }
 }
+
+/// The DOM facts read at dispatch time.
+///
+/// The name cascade mirrors the projection's `computed_name` so a node is not
+/// reported as changed only because the accessible name came from a different
+/// source. Whitespace is normalized the same way.
+const MATERIAL_FUNCTION: &str = r#"function() {
+  const textOf = (node) => {
+    if (!node) return "";
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    while (walker.nextNode()) {
+      const value = (walker.currentNode.nodeValue || "").split(/\s+/).filter(Boolean).join(" ");
+      if (value) parts.push(value);
+    }
+    return parts.join(" ");
+  };
+  const el = this;
+  let name = el.getAttribute("aria-label") || "";
+  if (!name && el.getAttribute("aria-labelledby")) {
+    name = el.getAttribute("aria-labelledby").split(/\s+/).map((id) => textOf(document.getElementById(id))).join(" ");
+  }
+  if (!name && el.id) {
+    const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    name = textOf(label);
+  }
+  if (!name) {
+    name = textOf(el.closest("label"));
+  }
+  if (!name) {
+    name = textOf(el);
+  }
+  return {
+    tag: (el.tagName || "").toLowerCase(),
+    roleAttribute: el.getAttribute("role"),
+    name,
+    field: el.getAttribute("name") || el.id || null,
+    value: el.value != null ? String(el.value) : el.getAttribute("value"),
+    disabled: el.disabled === true || el.getAttribute("aria-disabled") === "true"
+  };
+}"#;
+
 fn capture_evidence(
     request: &CaptureRequest,
     scopes: &[ScopeId],
