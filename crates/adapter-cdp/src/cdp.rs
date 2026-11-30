@@ -373,7 +373,8 @@ impl ChromiumProcess {
     ///
     /// Set `BROWSER_STATE_CHROMIUM` to choose a binary. Otherwise
     /// `/usr/bin/chromium` is used when present, falling back to `chromium` on
-    /// `PATH`.
+    /// `PATH`. Set `BROWSER_STATE_USER_AGENT` to override the advertised user
+    /// agent (the live comparison uses this to match the native browser).
     pub fn launch_with_url(url: &str) -> Result<Self, CdpError> {
         let binary = chromium_binary();
         let profile_dir = unique_profile_dir();
@@ -385,6 +386,7 @@ impl ChromiumProcess {
         })?;
 
         let mut command = Command::new(&binary);
+        let user_agent = std::env::var("BROWSER_STATE_USER_AGENT").ok();
         command
             .arg("--headless=new")
             .arg("--no-sandbox")
@@ -399,6 +401,9 @@ impl ChromiumProcess {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
+        if let Some(user_agent) = user_agent.filter(|value| !value.is_empty()) {
+            command.arg(format!("--user-agent={user_agent}"));
+        }
 
         let mut child = match command.spawn() {
             Ok(child) => child,
