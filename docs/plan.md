@@ -183,6 +183,11 @@ arms. The harness receives the task goal and the projected observation only. The
 oracle, reset check, and hidden annotations never enter the session. The browser
 viewport is pinned at `1440x900` with scale factor 1.
 
+The OpenCode agent's `steps` value is a model-turn ceiling, not the browser
+action budget. `TaskSpec.Constraints.action_limit` counts mutating browser
+actions and is enforced separately; a run that exceeds it is over budget even if
+it used fewer model turns.
+
 **Modes follow the spec.** O0 is the full base projection in flat fact rows; O1
 is semantic reduction at the same addressing (H4); O2 presents the same reduced
 facts as entities and action descriptors (H5); O3 adds incremental delivery

@@ -34,6 +34,9 @@ import live_smoke as base  # noqa: E402
 BROWSE = Path("/home/butahlecoq/.local/share/mise/installs/node/26.8.2/bin/browse")
 MODEL = base.MODEL
 MAX_SECONDS = base.MAX_ATTEMPT_SECONDS
+MAX_STEPS = 150
+ACTION_LIMIT = 12
+TOKEN_BUDGET = 20_000
 ROOT = Path("/tmp")
 
 TASKS: list[dict[str, Any]] = [
@@ -120,7 +123,7 @@ def write_workspace(workspace: Path, backend: str) -> None:
         "description: live comparison agent\n"
         "mode: primary\n"
         f"model: {MODEL}\n"
-        "steps: 12\n"
+        f"steps: {MAX_STEPS}\n"
         "permissions:\n"
         "  - action: \"*\"\n"
         "    resource: \"*\"\n"
@@ -197,26 +200,39 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         if server_name in listed.stdout and "connected" in listed.stdout:
             break
         time.sleep(1)
-    completed = subprocess.run(
-        [
-            "opencode",
-            "run",
-            "--archived",
-            "--format",
-            "json",
-            "--model",
-            MODEL,
-            "--agent",
-            "compare",
-            prompt,
-        ],
-        cwd=workspace,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=MAX_SECONDS,
-        check=False,
-    )
+    timed_out = False
+    try:
+        completed = subprocess.run(
+            [
+                "opencode",
+                "run",
+                "--archived",
+                "--format",
+                "json",
+                "--model",
+                MODEL,
+                "--agent",
+                "compare",
+                prompt,
+            ],
+            cwd=workspace,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=MAX_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        stdout = exc.stdout or ""
+        stderr = exc.stderr or ""
+        if isinstance(stdout, bytes):
+            stdout = stdout.decode("utf-8", "replace")
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", "replace")
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=-1, stdout=stdout, stderr=stderr
+        )
     parsed = base.parse_events(completed.stdout)
     elapsed_ms = int((time.time() - started) * 1000)
     answer = parsed["answer"] or {}
@@ -241,6 +257,20 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         + parsed["tokens"]["output"]
         + parsed["tokens"]["reasoning"]
     )
+    action_tools = {
+        "browse_click",
+        "browse_fill",
+        "browse_type",
+        "browse_press",
+        "browse_select",
+        "browse_navigate",
+        "browse_eval",
+        "browser_state_state_act",
+        "browser_state_state_navigate",
+    }
+    actions = sum(
+        1 for tool in parsed["tools"] if tool.get("tool") in action_tools
+    )
     success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
     return {
         "task_id": task["id"],
@@ -252,7 +282,7 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         "failure": None
         if success
         else "timeout"
-        if completed.returncode != 0 and not parsed["tools"]
+        if timed_out
         else "answer_missing"
         if len(names) < 3
         else "ungrounded_name"
@@ -268,6 +298,10 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         "tokens": total_tokens,
         "token_detail": parsed["tokens"],
         "steps": parsed["steps"],
+        "timed_out": timed_out,
+        "actions": actions,
+        "over_action_limit": actions > ACTION_LIMIT,
+        "over_token_budget": total_tokens > TOKEN_BUDGET,
         "tools": parsed["tools"],
         "elapsed_ms": elapsed_ms,
         "exit": completed.returncode,
@@ -283,6 +317,13 @@ def summarize(attempts: list[dict[str, Any]]) -> dict[str, Any]:
             "attempts": len(subset),
             "success": sum(1 for attempt in subset if attempt["success"]),
             "shortcuts": sum(1 for attempt in subset if attempt["shortcut"]),
+            "timeouts": sum(1 for attempt in subset if attempt.get("timed_out")),
+            "over_action_limit": sum(
+                1 for attempt in subset if attempt.get("over_action_limit")
+            ),
+            "over_token_budget": sum(
+                1 for attempt in subset if attempt.get("over_token_budget")
+            ),
             "total_tokens": sum(attempt["tokens"] for attempt in subset),
             "median_tokens": sorted(attempt["tokens"] for attempt in subset)[len(subset) // 2],
             "median_ms": sorted(attempt["elapsed_ms"] for attempt in subset)[len(subset) // 2],
@@ -297,7 +338,16 @@ def main() -> int:
     parser.add_argument("--tasks", nargs="*", default=[task["id"] for task in TASKS])
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--out", type=Path, default=base.REPO / "docs/reports/compare-smoke.json")
+    parser.add_argument("--steps", type=int, default=150)
+    parser.add_argument("--action-limit", type=int, default=12)
+    parser.add_argument("--max-seconds", type=int, default=300)
+    parser.add_argument("--token-budget", type=int, default=20_000)
     args = parser.parse_args()
+    global MAX_STEPS, ACTION_LIMIT, MAX_SECONDS, TOKEN_BUDGET
+    MAX_STEPS = args.steps
+    ACTION_LIMIT = args.action_limit
+    MAX_SECONDS = args.max_seconds
+    TOKEN_BUDGET = args.token_budget
     if not base.HARNESS.exists():
         print(f"missing {base.HARNESS}; run cargo build -p state-harness", file=sys.stderr)
         return 2
@@ -326,6 +376,18 @@ def main() -> int:
                         "elapsed_ms": MAX_SECONDS * 1000,
                     }
                 attempts.append(attempt)
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(
+                    json.dumps(
+                        {
+                            "model": MODEL,
+                            "caveat": "operator smoke; browse reuses a paired profile and clears tabs",
+                            "attempts": attempts,
+                            "summary": summarize(attempts),
+                        },
+                        indent=2,
+                    )
+                )
                 print(
                     json.dumps(
                         {
