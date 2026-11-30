@@ -15,6 +15,20 @@ Those results are **not** matrix evidence and are not compared here.
 | Native | `browse` MCP 0.1.5, plain tools (`navigate`, `snapshot`, `click`, `type`, `eval`, ...) | Headless Chromium 155.0.8059.84 with the browse extension 0.1.5 |
 | State | `state-harness` MCP over direct CDP (`state_navigate`, `state_snapshot`, `state_read`, `state_act`) | Headless Chromium, fresh process per attempt |
 
+**Browser presentation is held constant.** Booking's destination picker ignores
+a suggestion click under the default `HeadlessChrome` user agent. Both arms now
+advertise the same desktop UA, `Chrome/155.0.0.0` on Linux, so the surface is the
+only variable:
+
+- native: the paired Chromium is relaunched with
+  `--user-agent="Mozilla/5.0 (X11; Linux x86_64) ... Chrome/155.0.0.0 Safari/537.36"`
+  and the extension reconnects to the relay;
+- state: the MCP server inherits `BROWSER_STATE_USER_AGENT` and the adapter
+  passes it to Chromium (`0d92cc5`, `0bca1ed`).
+
+The browse relay must keep that Chromium running; a relay-managed relaunch
+without the flag restarts the headline headless UA and voids the pairing.
+
 The browse extension was loaded unpacked from the Web Store CRX with the
 official public key, so the relay accepted its origin. It was paired once with
 `browse pair` and a code entered in the extension settings page. The relay runs
@@ -206,9 +220,7 @@ model receives one compact observation per turn, answers with one JSON decision,
 and the runner resolves the action id, checks that the action exists in the
 current state, and counts actions/tokens/time in one place.
 
-Seven B1 runs, all on the state surface:
-
-Seven structured-driver B1 runs before the reload fix, plus two after it.
+Twelve structured-driver B1 runs on the state surface:
 
 | Run | Actions | Tokens | Wall | Outcome |
 |---|---|---|---|---|
@@ -230,6 +242,36 @@ are set, and at least three priced entities are visible. Run 5 shows the gate
 working: the answer was rejected, the model clicked Search again, and the
 attempt then hit the 300 s ceiling.
 
+### Retries with a desktop UA and a pointer move
+
+Runs 10–12 start from the same fresh-profile flow with the desktop UA. Run 12
+also uses `d86f27b`, which sends `mouseMoved` before `mousePressed`.
+
+| Run | Actions | Tokens | Wall | Outcome |
+|---|---|---|---|---|
+| 10 | 12 | 11,955 | 102 s | district page; Search after both dates still left the search form |
+| 11 | 12 | 11,189 | 129 s | district page; completed dates no longer offered as day cells |
+| 12 | 12 | 12,108 | 170 s | district page; pointer move before press made no difference |
+
+Run 11 fixed the driver's own mistake: once FORM reports both dates, the day
+cells are removed from the observation and the `CALENDAR` line says to click
+Search. The model followed it at turn 7 and clicked the region-correct Search
+with both dates set and `Ginza, Tokyo, Tokyo-to, Japan` in the destination
+field. Booking still returned `/district/jp/tokyo/ginza.html` with an unset
+form, so the destination suggestion was applied as text without a committed
+`dest_id`.
+
+The native arm was retried once under the same desktop UA with the measured
+limits:
+
+| Arm | Success | Tokens | Wall | Turns | Actions | Reached |
+|---|---|---|---|---|---|---|
+| Native | 0/1 | 65,282 | 301 s | 65 | 43 | root page, date picker |
+
+It exceeded the 12-action and 20k-token budgets before reaching results, and its
+last navigations went to bare `searchresults.html` and `index.html`. This row is
+a budget failure, not an oracle pass.
+
 ### What still blocks completion on Booking
 
 - Headless Booking serves the AI-search hero (`Search in your own words`) plus
@@ -241,6 +283,21 @@ attempt then hit the 300 s ceiling.
   `/district/jp/tokyo/ginza.html`, which renders a fresh, unset date control.
   Dates chosen before that Search are lost and must be re-applied; a district
   landing page's own Search then redirects back to itself.
+- The state arm's suggestion click applies the label as text but does not commit
+  the destination. After clicking `Ginza Tokyo, Tokyo-to, Japan`, the input reads
+  `Ginza, Tokyo, Tokyo-to, Japan` and the form carries only
+  `ss`/`map`/`efdco`; it has no `dest_id`. A following Search with both dates set
+  still lands on the district page. The same page reaches
+  `/searchresults.html?...dest_id=1685` in a plain CDP flow, so the site can
+  resolve the selection; the state surface's activation of the option does not.
+  A trusted press at the option's box centre does not reproduce the page's own
+  `li.click()`: in the harness it sets the text without the selection, in a
+  plain browser it leaves the value unchanged.
+- The date control is sometimes a no-op. `state_act` on `Select dates` can
+  return `acknowledged / inconclusive` and leave
+  `document.querySelectorAll('[role=checkbox]').length == 0`, while the same
+  action opens 31 projected day cells in another run. The result does not tell
+  the driver which happened.
 - The district page exposes several same-named `Search` buttons. The last one
   submits the Activities tab and lands on
   `/things-to-do/city/jp/tokyo.html`; the stays form is the `Search` in region
@@ -250,9 +307,9 @@ attempt then hit the 300 s ceiling.
   is kept`. A click can therefore resolve to an offscreen duplicate, which fits
   the observed `dispatch: acknowledged / effect: inconclusive` with no visible
   change.
-- A region-correct Search with both dates set has not yet produced
-  `/searchresults` in one clean attempt. Until it does, B1 is **not completed**,
-  not a projection loss.
+- A region-correct Search with both dates set did not produce
+  `/searchresults` in any of the twelve state attempts or the native retry.
+  Until it does, B1 is **not completed**, not a projection loss.
 
 ### Fresh-profile challenge, and what a completable flow looks like
 
@@ -316,8 +373,9 @@ returning user sees.
 - `scripts/structured_probe.py` — one-observation/one-JSON-decision spike with
   the `FORM` gate and per-turn transcripts.
 - `docs/reports/native-compare-2026-11-30-runs.json` — compact record of the
-  900 s capability runs and every structured-driver run (actions, tokens, wall,
-  reached URL, failure; answers are not oracle-evaluated).
+  900 s capability runs and every structured-driver run, including the
+  desktop-UA retries (actions, tokens, wall, reached URL, failure; answers are
+  not oracle-evaluated).
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
 - B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`
@@ -339,27 +397,28 @@ argument-less `state_read`, and one compact observation per turn. It costs
 side. The native arm still needs 37.7–77k, so the manifest must record separate
 ceilings or a per-observation limit.
 
-The remaining B1 blocker is the site, not the decision protocol:
+The reload, region-aware actions, and the completed-dates observation are in
+place (`7776ebd`, `903eb07`, `ccf8822`). What remains is the site's selection
+state:
 
-1. After the first navigation, reload once when the reached URL carries a query
-   string the root did not (`chal_t`). Then close the dialogs in a deterministic
-   order (Close sheet → Decline → Dismiss sign-in) and verify the form is
-   actionable before the model's first turn.
-2. Make the driver region-aware: offer the `Search` whose region holds the
-   destination and date controls, and add the region name to each offered
-   action.
-3. Verify that the application accepted the suggestion (a plain CDP click also
-   sets `dest_id`), not only that the field label changed. If Search still lands
-   on a district landing page, re-apply the dates there rather than searching
-   from that page's own form.
-4. Treat `dispatch: acknowledged / effect: inconclusive` with an unchanged URL
-   as a failed action, not a success.
-5. Resolve [#45](https://github.com/butahlecoq/browser-state/issues/45): decide
-   whether the duplicate-AX rule or a remaining overlay explains the
-   acknowledged/no-effect clicks.
-6. Retry B1 with that policy; only then record a quality result and start the
-   paired series in [#42](https://github.com/butahlecoq/browser-state/issues/42).
+1. The state surface's suggestion activation sets the field label but not
+   `dest_id`, so Search resolves the text to a district landing page. The page
+   can resolve it (a plain CDP flow reaches `dest_id=1685`), so this is an
+   activation/dispatch defect, not missing page data. It is part of
+   [#45](https://github.com/butahlecoq/browser-state/issues/45).
+2. The date control and the overlay dismissals can return acknowledged/
+   inconclusive with no visible change, and the tool result does not separate
+   "dispatched, no effect" from "dispatched, effect unknown". That is the other
+   half of #45.
+3. Until one arm reaches `/searchresults` with both dates set and three priced
+   cards inside the 12-action / 20k-token / 300 s limits, the travel matrix is
+   **insufficient data**, not a surface loss. The native retry above is a budget
+   failure, not an oracle pass.
+4. The S1–S3 menu block is defined and its oracles are checked, but the origin
+   is unreachable while the runner's Latvia VPN route is active. Once it is
+   reachable, run the three cases on both surfaces and report them separately
+   from the travel claim.
 
-Until a run reaches `/searchresults` with both dates set and three priced cards,
-B1 is incomplete for both arms. The 900 s native attempt is not evidence that
-native browsing can finish the task.
+Do not start the 18-pair series until B1 has a completed attempt on at least one
+arm; a series of 0/18 on both sides measures the site's headless behaviour, not
+the projection.

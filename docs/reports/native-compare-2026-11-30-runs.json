@@ -162,6 +162,62 @@
    "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
    "answer": null,
    "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "b1-browse-ua",
+   "task": "B1",
+   "backend": "browse",
+   "success": false,
+   "failure": "timeout",
+   "actions": 43,
+   "steps": 65,
+   "tokens": 65282,
+   "elapsed_ms": 301488,
+   "reached_url": "https://www.booking.com/",
+   "answer": {},
+   "note": "desktop UA on the paired Chromium; 12-action/20k limits exceeded"
+  },
+  {
+   "label": "structured-b1-ua",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "action_limit",
+   "actions": 12,
+   "steps": 10,
+   "tokens": 11955,
+   "elapsed_ms": 101993,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "desktop UA; both dates set, Search returned the Ginza district page"
+  },
+  {
+   "label": "structured-b1-ua2",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "action_limit",
+   "actions": 12,
+   "steps": 10,
+   "tokens": 11189,
+   "elapsed_ms": 128583,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "desktop UA; completed dates are hidden from the action list"
+  },
+  {
+   "label": "structured-b1-hover",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "action_limit",
+   "actions": 12,
+   "steps": 10,
+   "tokens": 12108,
+   "elapsed_ms": 170376,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "desktop UA; pointer move before press"
   }
  ]
 }
