@@ -495,29 +495,38 @@ impl Builder {
 
         let mut covered = vec![false; document.nodes().len()];
 
-        for index in 0..topology.len() {
-            let index = u32::try_from(index).expect("node index fits u32");
-            if covered[index as usize] {
-                continue;
-            }
-            let Some(node) = document.node(index) else {
-                continue;
-            };
-            let Some((kind, name)) = region_kind(document, topology, node, index) else {
-                continue;
-            };
+        // A blocking dialog takes precedence over any landmark or form that
+        // encloses it. Without the first pass an ancestor region marks the
+        // dialog subtree covered, so an open consent sheet or promo has no
+        // region and its dismiss control is not addressable.
+        for dialogs_only in [true, false] {
+            for index in 0..topology.len() {
+                let index = u32::try_from(index).expect("node index fits u32");
+                if covered[index as usize] {
+                    continue;
+                }
+                let Some(node) = document.node(index) else {
+                    continue;
+                };
+                let Some((kind, name)) = region_kind(document, topology, node, index) else {
+                    continue;
+                };
+                if (kind == RegionKind::Dialog) != dialogs_only {
+                    continue;
+                }
 
-            let range = topology.subtree_range(index);
-            let region_id = self.region(
-                kind,
-                name,
-                node.node_ref,
-                range,
-                &mut covered,
-                document,
-                topology,
-            );
-            let _ = region_id;
+                let range = topology.subtree_range(index);
+                let region_id = self.region(
+                    kind,
+                    name,
+                    node.node_ref,
+                    range,
+                    &mut covered,
+                    document,
+                    topology,
+                );
+                let _ = region_id;
+            }
         }
 
         // Result grids are often wrapped in anonymous containers around
@@ -1929,7 +1938,7 @@ pub fn role_from_parts(tag: &str, role_attribute: Option<&str>) -> String {
     )
 }
 
-fn computed_name(
+pub fn computed_name(
     document: &DocumentState,
     topology: &dyn Topology,
     node: &DomNode,
@@ -2271,6 +2280,104 @@ mod tests {
         };
         assert_eq!(action(&first).as_deref(), Some("Email"));
         assert_eq!(action(&second).as_deref(), Some("Work email"));
+    }
+
+    #[test]
+    fn a_nested_dialog_is_not_swallowed_by_an_enclosing_landmark() {
+        let nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(
+                2,
+                Some(0),
+                NodeType::Element,
+                "SECTION",
+                &[("aria-label", "Site")],
+            ),
+            node(3, Some(1), NodeType::Element, "DIV", &[("class", "trap")]),
+            node(
+                4,
+                Some(2),
+                NodeType::Element,
+                "DIV",
+                &[
+                    ("role", "dialog"),
+                    ("aria-label", "Consent"),
+                    ("aria-modal", "true"),
+                ],
+            ),
+            node(
+                5,
+                Some(3),
+                NodeType::Element,
+                "BUTTON",
+                &[("aria-label", "Accept all")],
+            ),
+            node(
+                6,
+                Some(1),
+                NodeType::Element,
+                "BUTTON",
+                &[("aria-label", "Search")],
+            ),
+        ];
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/".to_owned(),
+                title: "Home".to_owned(),
+                nodes,
+            }],
+            ax_nodes: Vec::new(),
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        };
+        let state = StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state;
+        let projection = SemanticProjector::flat(&state);
+
+        let dialog = projection
+            .regions
+            .iter()
+            .find(|region| region.kind == RegionKind::Dialog)
+            .expect("dialog region");
+        assert_eq!(dialog.name.as_deref(), Some("Consent"));
+        assert!(
+            projection
+                .actions
+                .iter()
+                .any(|action| action.name == "Accept all"),
+            "the dismiss control is addressable inside the dialog"
+        );
+        let landmark = projection
+            .regions
+            .iter()
+            .find(|region| region.kind == RegionKind::Landmark)
+            .expect("landmark region");
+        assert!(
+            !landmark.entities.contains(&projection.entities[0].id),
+            "the dialog entity belongs to the dialog, not the enclosing landmark"
+        );
+        assert!(
+            projection
+                .actions
+                .iter()
+                .any(|action| action.name == "Search"),
+            "the enclosing landmark keeps its own controls"
+        );
     }
 
     #[test]

@@ -218,6 +218,36 @@ fn notifications_do_not_produce_a_response() {
 }
 
 #[test]
+fn failed_navigation_returns_the_reached_state_and_reason() {
+    let mut adapter = adapter(capture("https://example.test/landing"));
+    adapter.push_wait(WaitOutcome {
+        satisfied: false,
+        timed_out: true,
+        last_value: Some("loading".to_owned()),
+    });
+    let mut server = ToolServer::new(BrowserSession::new(
+        Box::new(adapter),
+        ConnectionEpoch::new(1),
+    ));
+    let response = call(
+        &mut server,
+        1,
+        "state_navigate",
+        &json!({ "url": "https://example.test/" }),
+    );
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["url"], "https://example.test/landing");
+    assert_eq!(view["navigation_error"], "navigation did not complete");
+    assert!(
+        view["entities"]
+            .as_array()
+            .is_some_and(|entities| !entities.is_empty()),
+        "the reached page is still described"
+    );
+}
+
+#[test]
 fn snapshot_returns_opaque_actions() {
     let mut server = server(adapter(capture("https://example.test/")));
     let response = call(&mut server, 1, "state_snapshot", &json!({}));

@@ -4,6 +4,7 @@
 //! with Chromium. The fixture is a local `data:` URL, so the test never reaches
 //! the network.
 
+use state_harness::session::{ActionView, EntitySummary, SnapshotView};
 use state_harness::{ActRequest, BrowserSession};
 
 const CHROMIUM: &str = "/usr/bin/chromium";
@@ -112,4 +113,132 @@ fn data_url(html: &str) -> String {
         }
     }
     format!("data:text/html;charset=utf-8,{encoded}")
+}
+
+#[test]
+#[ignore = "launches headless Chromium against a live site; set BROWSER_STATE_LIVE_ROOT"]
+fn live_homepage_flow_reaches_a_date_control() {
+    if !std::path::Path::new(CHROMIUM).exists() {
+        eprintln!("skipping live_homepage_flow_reaches_a_date_control: {CHROMIUM} is missing");
+        return;
+    }
+    let Ok(root) = std::env::var("BROWSER_STATE_LIVE_ROOT") else {
+        eprintln!(
+            "skipping live_homepage_flow_reaches_a_date_control: set BROWSER_STATE_LIVE_ROOT"
+        );
+        return;
+    };
+    let mut session = BrowserSession::launch().expect("launch Chromium");
+    let mut snapshot = session.navigate(&root).expect("navigate to the site root");
+    snapshot = settle(&mut session, snapshot);
+    if snapshot.entities.len() < 20 {
+        eprintln!("skipping live_homepage_flow_reaches_a_date_control: page did not render");
+        return;
+    }
+
+    for _ in 0..8 {
+        let Some(dialog) = snapshot
+            .regions
+            .iter()
+            .find(|region| region.kind == "dialog")
+            .map(|region| region.id)
+        else {
+            break;
+        };
+        let Some(target) = dismiss_action(&snapshot, dialog) else {
+            break;
+        };
+        snapshot = act(&mut session, &snapshot, target);
+    }
+
+    if let Some(fill) = snapshot.actions.iter().find(|action| {
+        action.kind == "fill"
+            && ["destination", "where", "search"]
+                .iter()
+                .any(|word| action.name.to_ascii_lowercase().contains(word))
+    }) {
+        snapshot = act(&mut session, &snapshot, fill.id);
+    }
+
+    let Some(date) = snapshot
+        .actions
+        .iter()
+        .find(|action| action.kind == "click" && action.name.to_ascii_lowercase().contains("date"))
+    else {
+        eprintln!("skipping live_homepage_flow_reaches_a_date_control: no date control");
+        return;
+    };
+    let next = act(&mut session, &snapshot, date.id);
+    assert!(
+        next.actions.iter().any(|action| {
+            action
+                .name
+                .chars()
+                .any(|character| character.is_ascii_digit())
+                || action.name.to_ascii_lowercase().contains("date")
+        }),
+        "opening the date control exposed no selectable day: {:?}",
+        next.actions
+            .iter()
+            .map(|action| &action.name)
+            .collect::<Vec<_>>()
+    );
+}
+
+fn settle(session: &mut BrowserSession, mut snapshot: SnapshotView) -> SnapshotView {
+    for _ in 0..8 {
+        if snapshot.entities.len() >= 20
+            && snapshot
+                .regions
+                .iter()
+                .any(|region| region.kind == "dialog")
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        snapshot = session.snapshot().expect("re-capture");
+    }
+    snapshot
+}
+
+fn dismiss_action(snapshot: &SnapshotView, dialog: u32) -> Option<u32> {
+    let entities = snapshot
+        .regions
+        .iter()
+        .find(|region| region.id == dialog)
+        .map(|region| &region.entities)?;
+    entities.iter().find_map(|id| {
+        let entity: &EntitySummary = snapshot.entities.iter().find(|entity| entity.id == *id)?;
+        let label = entity
+            .label
+            .as_deref()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if !["close", "accept", "dismiss", "reject", "agree", "decline"]
+            .iter()
+            .any(|word| label.contains(word))
+        {
+            return None;
+        }
+        let first = *entity.actions.first()?;
+        let action: &ActionView = snapshot.actions.iter().find(|action| action.id == first)?;
+        Some(action.id)
+    })
+}
+
+fn act(session: &mut BrowserSession, snapshot: &SnapshotView, action: u32) -> SnapshotView {
+    match session.act(&ActRequest {
+        state_id: snapshot.state_id,
+        action_id: action,
+        value: Some("Tokyo".to_owned()),
+        key: None,
+        code: None,
+    }) {
+        Ok(result) => result
+            .next
+            .unwrap_or_else(|| session.snapshot().expect("re-capture")),
+        Err(_) => session
+            .snapshot()
+            .expect("re-capture after a rejected action"),
+    }
 }

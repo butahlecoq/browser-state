@@ -132,6 +132,10 @@ pub struct SnapshotView {
     pub issues: Vec<String>,
     /// Scopes that were invalidated during capture and are not fresh.
     pub dirty_scopes: Vec<String>,
+    /// Navigation did not reach a complete document. The snapshot still
+    /// describes the reached page so the caller can inspect it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub navigation_error: Option<String>,
 }
 
 /// One entity with its facts and actions.
@@ -236,11 +240,12 @@ impl BrowserSession {
         let outcome = self
             .adapter
             .wait(&WaitPredicate::NavigationComplete { target })?;
-        if !outcome.satisfied {
-            return Err(SessionError::NavigationTimeout);
-        }
         self.target = Some(target);
-        self.observe()
+        let mut snapshot = self.observe()?;
+        if !outcome.satisfied {
+            snapshot.navigation_error = Some("navigation did not complete".to_owned());
+        }
+        Ok(snapshot)
     }
 
     /// Captures the current page without navigating.
@@ -401,6 +406,7 @@ fn snapshot_view(
             .map(|issue| format!("{:?}: {}", issue.kind, issue.reason))
             .collect(),
         dirty_scopes,
+        navigation_error: None,
     }
 }
 

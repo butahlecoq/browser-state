@@ -485,9 +485,11 @@ impl Executor {
 
         if hit_point.is_some() {
             let Some(hit) = validation.hit else {
-                return Err(ActionError::NotActionable {
-                    node: descriptor.node_ref,
-                    reason: "hit-test did not return a node".to_owned(),
+                return Err(ActionError::NeedsObservation {
+                    scope: "geometry".to_owned(),
+                    reason: "the target has no hit-testable point in the current viewport; \
+                             capture again after scrolling it into view"
+                        .to_owned(),
                 });
             };
             if !is_same_or_descendant(state, descriptor.node_ref, hit) {
@@ -674,18 +676,20 @@ fn is_same_or_descendant(state: &CanonicalState, target: NodeRef, hit: NodeRef) 
 }
 
 fn current_material(state: &CanonicalState, node: &DomNode) -> MaterialContext {
-    let ax = node.ax_node_id.as_deref().and_then(|id| {
-        state
-            .ax()
-            .by_id_in(node.node_ref.target(), node.node_ref.frame(), id)
-            .filter(|ax| ax.backend_node_id == Some(node.node_ref.backend_node_id()))
-    });
-
-    let role = ax
-        .and_then(|ax| ax.role.clone())
-        .or_else(|| Some(node.node_name.to_ascii_lowercase()));
-    let name = ax
-        .and_then(|ax| ax.name.clone())
+    // The projection derives role and name from the DOM. Reading the AX role
+    // or the raw tag here would reject a live target that the projection had
+    // already named correctly, for example a `<button>` whose AX role is
+    // `none` or a `<span role="combobox">`.
+    let role = Some(state_core::projection::role_from_parts(
+        &node.node_name,
+        node.attributes.get("role").map(String::as_str),
+    ));
+    let name = state
+        .document(node.node_ref.target(), node.node_ref.frame())
+        .and_then(|document| {
+            let topology = document.topology();
+            state_core::projection::computed_name(document, &topology, node).map(|(text, _)| text)
+        })
         .or_else(|| node.attributes.get("aria-label").cloned())
         .or_else(|| node.attributes.get("name").cloned())
         .or_else(|| node.node_value.clone());

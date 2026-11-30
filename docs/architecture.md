@@ -55,7 +55,8 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
    field/value, and declared preconditions — not the whole page version. Role is
    derived by `role_from_parts` for both projection and dispatch, and the
    dispatch name read mirrors `computed_name`, so a live `<button>` cannot be
-   projected as `button` and validated as an accessibility role of `none`.
+   projected as `button` and validated as an accessibility role of `none`. The
+   pre-dispatch check and the adapter's live validation use the same mapping.
 7. **Two result axes.** `dispatch_status` (`not_sent`, `sent`, `acknowledged`,
    `unknown`) and `effect_status` (`satisfied`, `unsatisfied`, `timeout`,
    `inconclusive`) are independent.
@@ -135,6 +136,13 @@ actions are not duplicated.
 `labels` are read with `state_read`. The projection preserves an observed
 cancellation label but does not infer one: if the page never renders it, the
 fact is absent.
+
+A dialog region takes precedence over any landmark, form, or table that encloses
+it. Dialogs are discovered in a first pass, so an open consent sheet or promo
+inside a page section becomes its own region and its close/accept control is an
+action. The enclosing region still covers the rest of its subtree. Without this
+precedence the ancestor marks the dialog covered and the overlay is reachable as
+a node but not dismissible as an entity.
 
 ## Topology
 
@@ -221,7 +229,9 @@ Every page target is attached with a pinned `1440x900` viewport
 and token counts therefore do not depend on the window manager, and the live
 protocol records one viewport instead of inheriting a default. Point actions
 still require the target's box to be inside that viewport; an offscreen target
-is reported as needing observation rather than clicked at a stale point.
+is reported as needing observation rather than clicked at a stale point. A
+point with no hit-testable node is `NEEDS_OBSERVATION` for `geometry`; only a
+different node actually returned by hit-testing is "covered".
 
 ## Resync
 
@@ -369,9 +379,11 @@ opaque action ids. `state_read` reads the stored projection and never touches
 the browser. `state_act` rejects an action from another state, validates the
 material context, executes through the shared executor, and returns the
 dispatch and effect axes separately. A capture failure after dispatch is
-reported next to the outcome, because the action may already have happened. The
-bridge exposes no selector and no raw CDP command. `docs/live/opencode-mcp.json`
-shows the local MCP entry.
+reported next to the outcome, because the action may already have happened. A
+navigation that does not reach a complete document still returns the reached
+URL, the captured state, and `navigation_error`, so a caller can inspect the
+page instead of losing it. The bridge exposes no selector and no raw CDP
+command. `docs/live/opencode-mcp.json` shows the local MCP entry.
 
 `StateBuilder` rejects a capture from another `connection_epoch`, an inverted
 or overlapping capture interval, an older generation, and a regressed document
