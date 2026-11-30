@@ -220,7 +220,7 @@ model receives one compact observation per turn, answers with one JSON decision,
 and the runner resolves the action id, checks that the action exists in the
 current state, and counts actions/tokens/time in one place.
 
-Twelve structured-driver B1 runs on the state surface:
+Fourteen structured-driver B1 runs on the state surface:
 
 | Run | Actions | Tokens | Wall | Outcome |
 |---|---|---|---|---|
@@ -242,16 +242,20 @@ are set, and at least three priced entities are visible. Run 5 shows the gate
 working: the answer was rejected, the model clicked Search again, and the
 attempt then hit the 300 s ceiling.
 
-### Retries with a desktop UA and a pointer move
+### Retries with a desktop UA
 
 Runs 10–12 start from the same fresh-profile flow with the desktop UA. Run 12
-also uses `d86f27b`, which sends `mouseMoved` before `mousePressed`.
+briefly sent `mouseMoved` before `mousePressed`; that was reverted because the
+hover can open a tooltip over the control before the press, and the date
+control stopped opening in that run.
 
 | Run | Actions | Tokens | Wall | Outcome |
 |---|---|---|---|---|
 | 10 | 12 | 11,955 | 102 s | district page; Search after both dates still left the search form |
 | 11 | 12 | 11,189 | 129 s | district page; completed dates no longer offered as day cells |
-| 12 | 12 | 12,108 | 170 s | district page; pointer move before press made no difference |
+| 12 | 12 | 12,108 | 170 s | district page; pointer move before press reverted |
+| 13 | 12 | 13,830 | 133 s | district page; a covered click was retried after dismissal |
+| 14 | 12 | 13,950 | 129 s | district page; no hover, covered click still retried |
 
 Run 11 fixed the driver's own mistake: once FORM reports both dates, the day
 cells are removed from the observation and the `CALENDAR` line says to click

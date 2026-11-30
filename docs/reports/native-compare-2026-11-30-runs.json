@@ -218,6 +218,34 @@
    "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
    "answer": null,
    "note": "desktop UA; pointer move before press"
+  },
+  {
+   "label": "structured-b1-cover",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "action_limit",
+   "actions": 12,
+   "steps": 10,
+   "tokens": 13830,
+   "elapsed_ms": 132713,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "covered click retried after dialog dismissal"
+  },
+  {
+   "label": "structured-b1-nohover",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "action_limit",
+   "actions": 12,
+   "steps": 11,
+   "tokens": 13950,
+   "elapsed_ms": 129327,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "pointer move reverted"
   }
  ]
 }
