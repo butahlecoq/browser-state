@@ -282,7 +282,12 @@ a budget failure, not an oracle pass.
   three stacked dialogs: Black Friday, a sign-in promo, and cookie settings.
   Close/Decline/Dismiss clicks frequently fail with `point is covered by a
   different node`; the dialogs can reappear after input, and a fill can report
-  `CDP DOM.focus failed: Element is not focusable`.
+  `CDP DOM.focus failed: Element is not focusable`. On a fresh profile the
+  OneTrust banner is sometimes inert: even a programmatic click on
+  `#onetrust-reject-all-handler` leaves `#onetrust-banner-sdk` in the DOM, and
+  the banner covers the hero date and Search controls at 1440x757. The native
+  arm reuses a profile where the banner was dismissed earlier, so it does not
+  pay this cost.
 - Searching for a district name redirects to
   `/district/jp/tokyo/ginza.html`, which renders a fresh, unset date control.
   Dates chosen before that Search are lost and must be re-applied; a district
