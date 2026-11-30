@@ -763,6 +763,7 @@ impl Builder {
             "role",
             "type",
             "name",
+            "readonly",
             "aria-busy",
             "aria-selected",
         ] {
@@ -1836,7 +1837,7 @@ fn disabled_reason(
 
 fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
     let tag = node.node_name.to_ascii_lowercase();
-    match tag.as_str() {
+    let kind = match tag.as_str() {
         "button" => Some(ProjectionActionKind::Click),
         "a" if node.attributes.contains_key("href") => Some(ProjectionActionKind::Click),
         "input" => match node.attributes.get("type").map(String::as_str) {
@@ -1864,7 +1865,16 @@ fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
                 "textbox" | "searchbox" => Some(ProjectionActionKind::Fill),
                 _ => None,
             }),
+    };
+    // A readonly text entry cannot take typed input; the only action a user
+    // has is to click it, which is how a date or autocomplete picker opens.
+    if kind == Some(ProjectionActionKind::Fill)
+        && matches!(tag.as_str(), "input" | "textarea")
+        && node.attributes.contains_key("readonly")
+    {
+        return Some(ProjectionActionKind::Click);
     }
+    kind
 }
 
 fn is_form_control(node: &DomNode) -> bool {
@@ -1981,6 +1991,20 @@ pub fn computed_name(
             }
         }
     }
+    // The placeholder is the browser's last-resort accessible name for a text
+    // entry. Without it a search field whose only visible name is
+    // `placeholder="Where to?"` projects as an unnamed control, so no
+    // name-based decision can address it.
+    if matches!(
+        node.node_name.to_ascii_lowercase().as_str(),
+        "input" | "textarea"
+    ) && let Some(placeholder) = node.attributes.get("placeholder")
+    {
+        let placeholder = normalize(placeholder);
+        if !placeholder.is_empty() {
+            return Some((placeholder, Provenance::Attribute("placeholder".to_owned())));
+        }
+    }
     let text = text_content(document, topology, node_index(document, node));
     (!text.is_empty()).then_some((text, Provenance::Text))
 }
@@ -2044,6 +2068,36 @@ mod tests {
         }
     }
 
+    fn state_from(nodes: Vec<DomNodeCapture>, ax_nodes: Vec<AxNodeCapture>) -> CanonicalState {
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/".to_owned(),
+                title: "Projection".to_owned(),
+                nodes,
+            }],
+            ax_nodes,
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        };
+        StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state
+    }
+
     fn fixture() -> CanonicalState {
         let nodes = vec![
             node(1, None, NodeType::Document, "#document", &[]),
@@ -2082,20 +2136,9 @@ mod tests {
             ),
             node(11, Some(9), NodeType::Text, "Loose text", &[]),
         ];
-        let capture = PageCapture {
-            connection_epoch: ConnectionEpoch::new(1),
-            captured_from: Timestamp::from_millis(1),
-            captured_to: Timestamp::from_millis(2),
-            consistency: Consistency::BestEffort,
-            documents: vec![DocumentCapture {
-                target: TargetId::new(1),
-                frame: FrameId::new(1),
-                document_epoch: DocumentEpoch::new(1),
-                url: "https://example.test/".to_owned(),
-                title: "Projection".to_owned(),
-                nodes,
-            }],
-            ax_nodes: vec![AxNodeCapture {
+        state_from(
+            nodes,
+            vec![AxNodeCapture {
                 target: None,
                 frame: None,
                 ax_id: "ax-button".to_owned(),
@@ -2107,19 +2150,7 @@ mod tests {
                 backend_node_id: Some(8),
                 properties: BTreeMap::new(),
             }],
-            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
-                .into_iter()
-                .collect(),
-            evidence: BTreeMap::default(),
-            issues: Vec::new(),
-        };
-        StateBuilder::new(ConnectionEpoch::new(1))
-            .accept(&CaptureEnvelope {
-                generation: 1,
-                capture,
-            })
-            .expect("state")
-            .state
+        )
     }
 
     fn rich_fixture(label: &str) -> CanonicalState {
@@ -2280,6 +2311,248 @@ mod tests {
         };
         assert_eq!(action(&first).as_deref(), Some("Email"));
         assert_eq!(action(&second).as_deref(), Some("Work email"));
+    }
+
+    fn named(projection: &Projection, backend: u64) -> (Option<String>, Option<String>) {
+        let label = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == backend)
+            .and_then(|entity| entity.label.clone());
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.node_ref.backend_node_id() == backend)
+            .map(|action| action.name.clone());
+        (label, action)
+    }
+
+    #[test]
+    fn placeholder_names_a_field_without_another_label() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "INPUT",
+                    &[
+                        ("type", "text"),
+                        ("placeholder", "  Where   to? "),
+                        ("value", ""),
+                    ],
+                ),
+            ],
+            Vec::new(),
+        ));
+        let (label, action) = named(&projection, 2);
+        assert_eq!(label.as_deref(), Some("Where to?"));
+        assert_eq!(action.as_deref(), Some("Where to?"));
+        let entity = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("input entity");
+        let label_fact = entity.facts.get("label").expect("label fact");
+        assert_eq!(
+            label_fact.provenance,
+            Provenance::Attribute("placeholder".to_owned())
+        );
+    }
+
+    #[test]
+    fn aria_label_wins_over_the_placeholder() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "INPUT",
+                    &[("aria-label", "Destination"), ("placeholder", "Where to?")],
+                ),
+            ],
+            Vec::new(),
+        ));
+        let (label, action) = named(&projection, 2);
+        assert_eq!(label.as_deref(), Some("Destination"));
+        assert_eq!(action.as_deref(), Some("Destination"));
+    }
+
+    #[test]
+    fn an_external_label_wins_over_the_placeholder() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "LABEL", &[("for", "dest")]),
+                node(3, Some(1), NodeType::Text, "Destination", &[]),
+                node(
+                    4,
+                    Some(0),
+                    NodeType::Element,
+                    "INPUT",
+                    &[("id", "dest"), ("placeholder", "Where to?")],
+                ),
+            ],
+            Vec::new(),
+        ));
+        let (label, action) = named(&projection, 4);
+        assert_eq!(label.as_deref(), Some("Destination"));
+        assert_eq!(action.as_deref(), Some("Destination"));
+    }
+
+    #[test]
+    fn a_blank_placeholder_names_nothing() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "INPUT",
+                    &[("type", "text"), ("placeholder", "   ")],
+                ),
+            ],
+            Vec::new(),
+        ));
+        let (label, action) = named(&projection, 2);
+        assert_eq!(label, None);
+        assert_eq!(action.as_deref(), Some(""));
+    }
+
+    #[test]
+    fn a_placeholder_on_a_non_field_is_not_a_name() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "SPAN",
+                    &[("placeholder", "Not a field")],
+                ),
+                node(3, Some(1), NodeType::Text, "Visible", &[]),
+            ],
+            Vec::new(),
+        ));
+        let (label, _) = named(&projection, 2);
+        assert_eq!(label.as_deref(), Some("Visible"));
+    }
+
+    #[test]
+    fn a_checkbox_inside_a_table_row_keeps_its_click_action() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "TABLE",
+                    &[("role", "grid"), ("aria-label", "December 2026")],
+                ),
+                node(3, Some(1), NodeType::Element, "TBODY", &[]),
+                node(4, Some(2), NodeType::Element, "TR", &[("role", "row")]),
+                node(
+                    5,
+                    Some(3),
+                    NodeType::Element,
+                    "TD",
+                    &[("role", "gridcell"), ("aria-disabled", "false")],
+                ),
+                node(
+                    6,
+                    Some(4),
+                    NodeType::Element,
+                    "DIV",
+                    &[
+                        ("role", "checkbox"),
+                        ("aria-label", "Monday, December 7, 2026"),
+                    ],
+                ),
+                node(7, Some(5), NodeType::Text, "7", &[]),
+            ],
+            Vec::new(),
+        ));
+        let click = projection
+            .actions
+            .iter()
+            .find(|action| action.node_ref.backend_node_id() == 6);
+        assert!(
+            click.is_some_and(|action| action.kind == ProjectionActionKind::Click),
+            "calendar day must stay clickable: {:?}",
+            projection.actions
+        );
+    }
+
+    #[test]
+    fn a_readonly_text_entry_is_clicked_not_filled() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "INPUT",
+                    &[
+                        ("type", "text"),
+                        ("placeholder", "Select date"),
+                        ("readonly", ""),
+                    ],
+                ),
+                node(
+                    3,
+                    Some(0),
+                    NodeType::Element,
+                    "INPUT",
+                    &[("type", "text"), ("placeholder", "Where to?")],
+                ),
+            ],
+            Vec::new(),
+        ));
+        let kind = |backend: u64| {
+            projection
+                .actions
+                .iter()
+                .find(|action| action.node_ref.backend_node_id() == backend)
+                .map(|action| action.kind)
+        };
+        assert_eq!(kind(2), Some(ProjectionActionKind::Click));
+        assert_eq!(kind(3), Some(ProjectionActionKind::Fill));
+    }
+
+    #[test]
+    fn an_empty_disabled_attribute_still_removes_the_action() {
+        let projection = SemanticProjector::flat(&state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "BUTTON", &[("disabled", "")]),
+                node(3, Some(1), NodeType::Text, "Pay", &[]),
+            ],
+            Vec::new(),
+        ));
+        assert!(
+            projection
+                .actions
+                .iter()
+                .all(|action| action.node_ref.backend_node_id() != 2),
+            "disabled control must not get an action: {:?}",
+            projection.actions
+        );
+        let entity = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("button entity");
+        assert_eq!(
+            entity.facts.get("disabled").map(|fact| &fact.value),
+            Some(&FactValue::Bool(true))
+        );
     }
 
     #[test]

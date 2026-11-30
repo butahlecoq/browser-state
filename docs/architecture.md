@@ -54,7 +54,8 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 6. **Material-context validation.** Action checks compare role, name, entity,
    field/value, and declared preconditions — not the whole page version. Role is
    derived by `role_from_parts` for both projection and dispatch, and the
-   dispatch name read mirrors `computed_name`, so a live `<button>` cannot be
+   dispatch name read mirrors `computed_name` including the placeholder
+   fallback, so a live `<button>` cannot be
    projected as `button` and validated as an accessibility role of `none`. The
    pre-dispatch check and the adapter's live validation use the same mapping.
 7. **Two result axes.** `dispatch_status` (`not_sent`, `sent`, `acknowledged`,
@@ -103,10 +104,18 @@ but gets no action. A disabled control keeps its reason and also gets no action.
 Canonical geometry keeps `layout: None` distinct from a zero-area box; a missing
 field is not rendered as "hidden". An `aria-labelledby` name is the text content
 of the referenced element, including descendants, not only a direct text-node
-value. The adapter keeps the first occurrence of a repeated AX id and records a
-`DuplicateAxNode` issue; Chromium can repeat generated or ignored ids in one
-tree. Virtual-list counts carry `exact`, `lower_bound`, or `estimated`
-precision, and an unknown count is never rendered as zero.
+value. The computed name follows `aria-label`, `aria-labelledby`, `<label for>`,
+an ancestor `<label>`, then the placeholder of an `input` or `textarea`; the
+placeholder is the browser's last-resort name for a text entry, so a search
+field whose only visible name is `placeholder="Where to?"` is addressable by
+that name. A placeholder on any other element is not a name. The adapter keeps
+the first occurrence of a repeated AX id and records a `DuplicateAxNode` issue;
+Chromium can repeat generated or ignored ids in one tree. DOMSnapshot encodes an
+empty attribute value as index `-1`; the parser maps that to the empty string, so
+boolean attributes such as `readonly`, `disabled`, and `hidden` survive capture
+and keep their projection semantics. Virtual-list counts carry `exact`,
+`lower_bound`, or `estimated` precision, and an unknown count is never rendered
+as zero.
 
 A capture that stays dirty after the bounded retries has two explicit outcomes.
 `CaptureSession::observe` returns `DirtyAfterRefresh`. `observe_best_effort`
@@ -223,6 +232,8 @@ routes the next event.
 inserts the replacement, so Fill replaces instead of appending. `Input::Key`
 focuses the descriptor's node before dispatching the key. The adapter capability
 check follows the input kind; a pointer capability is not required for text.
+A readonly text entry projects as a click, not a fill: typed input cannot change
+it, and the click is how a date or autocomplete picker opens.
 
 Every page target is attached with a pinned `1440x900` viewport
 (`Emulation.setDeviceMetricsOverride`, scale factor 1). Geometry, hit-testing,

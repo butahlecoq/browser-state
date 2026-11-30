@@ -1361,6 +1361,9 @@ const MATERIAL_FUNCTION: &str = r#"function() {
   if (!name) {
     name = textOf(el.closest("label"));
   }
+  if (!name && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) {
+    name = (el.getAttribute("placeholder") || "").split(/\s+/).filter(Boolean).join(" ");
+  }
   if (!name) {
     name = textOf(el);
   }

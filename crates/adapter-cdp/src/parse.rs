@@ -295,10 +295,18 @@ fn parse_attributes(indices: Option<&[i64]>, strings: &[String]) -> BTreeMap<Str
     };
     let mut iter = indices.iter();
     while let (Some(name), Some(value)) = (iter.next(), iter.next()) {
-        if let (Some(name), Some(value)) = (
-            string_at(strings, Some(*name)),
-            string_at(strings, Some(*value)),
-        ) {
+        let Some(name) = string_at(strings, Some(*name)) else {
+            continue;
+        };
+        // DOMSnapshot encodes an empty attribute value, which is how every
+        // boolean attribute is serialized (`readonly`, `disabled`, `hidden`),
+        // as index -1 instead of a string index.
+        let value = if *value < 0 {
+            Some(String::new())
+        } else {
+            string_at(strings, Some(*value))
+        };
+        if let Some(value) = value {
             attributes.insert(name, value);
         }
     }
@@ -482,6 +490,31 @@ mod tests {
     fn rejects_snapshot_without_documents() {
         let error = parse_snapshot(&json!({"strings": []}), &[]).expect_err("must fail");
         assert!(error.contains("documents"));
+    }
+
+    #[test]
+    fn parses_empty_attribute_values_encoded_as_minus_one() {
+        let value = json!({
+            "strings": ["", "HTML", "INPUT", "readonly", "disabled", "value", "old"],
+            "documents": [{
+                "frameId": 0,
+                "documentURL": 0,
+                "title": 0,
+                "nodes": {
+                    "parentIndex": [-1, 0],
+                    "nodeType": [9, 1],
+                    "nodeName": [0, 1],
+                    "nodeValue": [-1, -1],
+                    "backendNodeId": [10, 11],
+                    "attributes": [[], [3, -1, 4, -1, 5, 6]]
+                }
+            }]
+        });
+        let documents = parse_snapshot(&value, &[]).expect("parse");
+        let attributes = &documents[0].nodes[1].attributes;
+        assert_eq!(attributes.get("readonly").map(String::as_str), Some(""));
+        assert_eq!(attributes.get("disabled").map(String::as_str), Some(""));
+        assert_eq!(attributes.get("value").map(String::as_str), Some("old"));
     }
 
     #[test]

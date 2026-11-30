@@ -151,6 +151,8 @@ product scope.
 - [x] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
 - [ ] [#41 S6.12 Wire the live series driver and run the first bundle smoke](https://github.com/butahlecoq/browser-state/issues/41) — `area/eval`, `type/feature`
 - [ ] [#42 S6.13 Native-browser vs browser-state comparative baseline on the main-page matrix](https://github.com/butahlecoq/browser-state/issues/42) — `area/eval`, `area/api`, `type/test`
+- [ ] [#43 S6.14 Name placeholder-only form controls so they are addressable](https://github.com/butahlecoq/browser-state/issues/43) — `area/projection`, `type/feature`
+- [ ] [#44 S6.15 Preserve boolean attributes and click readonly text entries](https://github.com/butahlecoq/browser-state/issues/44) — `area/adapter`, `area/projection`, `type/feature`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
