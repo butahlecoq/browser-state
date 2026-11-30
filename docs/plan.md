@@ -150,6 +150,7 @@ product scope.
 - [x] [#40 S6.11 Homepage-driven live flow: overlays, dialog precedence, and pointer coverage](https://github.com/butahlecoq/browser-state/issues/40) — `area/adapter`, `type/feature`
 - [x] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
 - [ ] [#41 S6.12 Wire the live series driver and run the first bundle smoke](https://github.com/butahlecoq/browser-state/issues/41) — `area/eval`, `type/feature`
+- [ ] [#42 S6.13 Native-browser vs browser-state comparative baseline on the main-page matrix](https://github.com/butahlecoq/browser-state/issues/42) — `area/eval`, `area/api`, `type/test`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
@@ -222,6 +223,24 @@ an acceptance criterion.
 series; a generated structural holdout must pass before live results count; and
 results are reported per site and family. Two travel sites alone do not support
 a cross-site transfer claim.
+
+### Native-browser baseline
+
+The H4/H5 series compares projection modes inside `browser_state`. A separate
+baseline compares the state surface itself against a general browser tool, so the
+project can say whether projection helps at all on these tasks.
+
+- Arm A uses only OpenCode's native browser surface; arm B uses only the
+  `browser_state` MCP with the `decision` fact set. Neither arm may use the
+  other's tools.
+- Both arms start at the site root, use the same bundles, model, prompt, and
+  limits, and are scored by the same oracle.
+- A search-encoded URL or address edit voids the attempt and is counted as a
+  shortcut.
+- The native surface must be named and verified before the first pair. If it
+  cannot run in the same scripted harness, the result is `insufficient data`; a
+  different harness is a different experiment.
+- The report is per site and family and is not H4/H5 evidence.
 
 ### Paired live runs
 

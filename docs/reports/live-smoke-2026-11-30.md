@@ -1,5 +1,11 @@
 # Live MCP smoke baseline — 2026-11-30
 
+> **Not matrix evidence.** Every task below navigated to a URL that already
+> encoded the search or landed on a city page. The run measured the pipe, not
+> the main-page flow, and it is not H4/H5 evidence. The no-shortcut comparison
+> against a native browser surface is
+> [#42](https://github.com/butahlecoq/browser-state/issues/42).
+
 This is a **today** baseline, not H4/H5 and not the planned Booking/Trip matrix.
 It answers one narrow question: can the current pipe do a very shallow task on a
 live travel site?
