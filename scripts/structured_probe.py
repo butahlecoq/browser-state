@@ -8,7 +8,13 @@ stale action id or call `state_read` without an argument.
 
 Usage:
     python3 scripts/structured_probe.py [--task B1] [--max-actions 12]
-        [--max-seconds 300] [--token-budget 200000] [--out PATH]
+        [--max-seconds 300] [--token-budget 200000]
+        [--consent-seed docs/live/consent/booking.json] [--out PATH]
+
+The consent seed is applied to the fresh state browser before the first
+navigation. The driver accepts a district or landmark page as the result
+surface when it shows both dates and three priced properties; hotel detail
+pages do not count.
 """
 
 from __future__ import annotations
@@ -86,13 +92,17 @@ How to search:
 - Click Search only after both dates are chosen, and only on the Search in the
   same region as the destination and date controls. The page repeats control
   names in other sections; the region tag (`r2`, `r4`) tells them apart.
+- Booking may route a district or landmark selection to `/district/...` or
+  `/landmark/...` instead of `/searchresults`. That page is the result surface
+  when it shows both dates and three or more priced properties: answer there.
 - Do not change language, currency, filters, or sort unless the task asks.
 - Never repeat an action that changed nothing; use the new observation.
 
 The FORM line is authoritative. You may answer only when FORM reports both
-check-in and check-out set, the URL is a search-results page, and PRICED
-ENTITIES lists at least three properties. Otherwise keep acting: set the
-missing field, then click Search. An answer before that is rejected."""
+check-in and check-out set, the URL is a search-results, district, or landmark
+results page, and PRICED ENTITIES lists at least three properties. Otherwise
+keep acting: set the missing field, then click Search. An answer before that is
+rejected."""
 
 
 def write_workspace(workspace: Path) -> None:
@@ -215,10 +225,18 @@ def form_state(snapshot: dict[str, Any]) -> dict[str, Any]:
     return state
 
 
+# Booking currently routes a district or landmark selection to its own
+# date-filtered result page (`/district/...`, `/landmark/...`) instead of
+# `/searchresults`. The page carries the same dates and priced property cards,
+# so it counts as the result surface for this task. Hotel detail pages do not:
+# they are a single property, not a result set.
+RESULT_PAGE_MARKERS = ("searchresults", "/hotels/list", "/district/", "/landmark/")
+
+
 def results_ready(client: Client, snapshot: dict[str, Any]) -> str | None:
     """Gate for accepting an answer. Returns None when the page is valid."""
     url = str(snapshot.get("url") or "")
-    if "searchresults" not in url and "/hotels/list" not in url:
+    if not any(marker in url for marker in RESULT_PAGE_MARKERS):
         return "answer rejected: this is not a search-results page"
     form = form_state(snapshot)
     if not form["check_in"] or not form["check_out"]:
@@ -299,7 +317,10 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
         f"guests={'2 adults' if form['guests'] else 'not confirmed'}"
     )
     if dates_complete:
-        lines.append("CALENDAR: both dates are set; do not click day cells, click Search")
+        lines.append(
+            "CALENDAR: both dates are set; if priced properties are listed, "
+            "answer, otherwise click Search"
+        )
     elif any(
         action["role"] == "checkbox"
         and re.search(r"\b(19|20)\d\d\b", str(action.get("name") or ""))
@@ -312,6 +333,16 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
     if len(cards) >= 3:
         lines.append("PRICED ENTITIES:")
         lines.extend(cards)
+    url = str(snapshot.get("url") or "")
+    if (
+        len(cards) >= 3
+        and dates_complete
+        and any(marker in url for marker in RESULT_PAGE_MARKERS)
+    ):
+        lines.append(
+            "READY: the answer gate is satisfied; reply with the three "
+            "properties and their prices now."
+        )
     return "\n".join(lines)
 
 
@@ -487,6 +518,12 @@ def settle(
     while time.time() < deadline and latest.get("url") == before_url:
         time.sleep(1.0)
         latest = client.tool("state_snapshot", {})
+    # A result page renders its cards asynchronously. Give the priced entities
+    # a moment before the observation is built, so the model does not read an
+    # empty card list and click Search again.
+    if any(marker in str(latest.get("url") or "") for marker in RESULT_PAGE_MARKERS):
+        time.sleep(2.5)
+        latest = client.tool("state_snapshot", {})
     return latest
 
 
@@ -496,12 +533,23 @@ def main() -> int:
     parser.add_argument("--max-actions", type=int, default=12)
     parser.add_argument("--max-seconds", type=int, default=300)
     parser.add_argument("--token-budget", type=int, default=200_000)
+    parser.add_argument(
+        "--consent-seed",
+        type=Path,
+        help=(
+            "JSON cookie seed applied to the fresh state browser before the "
+            "first navigation. The same file is the record of the consent "
+            "state used by the paired browse profile."
+        ),
+    )
     parser.add_argument("--out", type=Path, default=Path("/tmp/structured-probe.json"))
     args = parser.parse_args()
     task = TASKS[args.task]
     workspace = ROOT / f"bs-structured-{args.task}"
     write_workspace(workspace)
 
+    if args.consent_seed is not None:
+        base.os.environ["BROWSER_STATE_COOKIE_SEED"] = str(args.consent_seed)
     client = Client("decision")
     started = time.time()
     tokens = 0
@@ -649,6 +697,7 @@ def main() -> int:
             "tokens": tokens,
             "elapsed_ms": int((time.time() - started) * 1000),
             "reached_url": snapshot.get("url") if snapshot else None,
+            "consent_seed": str(args.consent_seed) if args.consent_seed else None,
             "turns": turns,
         }
         args.out.write_text(json.dumps(result, indent=1))

@@ -7,6 +7,7 @@
 //! signals.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -39,6 +40,14 @@ const UNROUTED_TARGET: TargetId = TargetId::new(0);
 const INPUT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Why OOPIF routing is only partial in this revision.
 const OOPIF_REASON: &str = "out-of-process iframe targets are enumerated but not attached; their documents are reported as unsupported issues instead of being captured";
+/// Environment variable naming a JSON file of cookies to seed before navigation.
+///
+/// The live comparison uses this to start both arms from the same consent
+/// state: a fresh profile would otherwise show a cookie banner that covers the
+/// page controls the task requires. Seeding is explicit and limited to the
+/// recorded cookies; it does not reuse a browsing session, and the seed file
+/// names the origin it applies to.
+pub const COOKIE_SEED_ENV: &str = "BROWSER_STATE_COOKIE_SEED";
 
 /// A direct CDP browser adapter.
 pub struct CdpAdapter {
@@ -111,10 +120,45 @@ impl CdpAdapter {
     }
 
     /// Launches headless Chromium on `url` and connects to it.
+    ///
+    /// Set [`COOKIE_SEED_ENV`] to apply a JSON cookie seed before the first
+    /// navigation. An unset or empty value leaves the profile untouched.
     pub fn launch_with_url(url: &str) -> Result<Self, CdpError> {
         let process = ChromiumProcess::launch_with_url(url)?;
         let client = CdpClient::connect(process.browser_ws_url())?;
-        Ok(Self::new(Some(process), client))
+        let mut adapter = Self::new(Some(process), client);
+        adapter
+            .apply_cookie_seed()
+            .map_err(|error| CdpError::Launch(format!("cookie seed failed: {error}")))?;
+        Ok(adapter)
+    }
+
+    /// Applies the configured cookie seed to the first page target.
+    fn apply_cookie_seed(&mut self) -> Result<usize, AdapterError> {
+        let Some(path) = std::env::var_os(COOKIE_SEED_ENV).filter(|value| !value.is_empty()) else {
+            return Ok(0);
+        };
+        let path = Path::new(&path);
+        let cookies = read_cookie_seed(path).map_err(|reason| AdapterError::InvalidResponse {
+            operation: format!("cookie seed {}", path.display()),
+            reason,
+        })?;
+        if cookies.is_empty() {
+            return Ok(0);
+        }
+        let target = self
+            .targets()?
+            .into_iter()
+            .find(|target| target.kind == TargetKind::Page)
+            .ok_or_else(|| AdapterError::Protocol {
+                method: "cookie seed".to_owned(),
+                message: "no page target to seed".to_owned(),
+            })?;
+        let session = self.ensure_session(target.target)?;
+        for cookie in &cookies {
+            self.call(Some(&session), "Network.setCookie", cookie.clone())?;
+        }
+        Ok(cookies.len())
     }
 
     /// Connects to an existing browser WebSocket endpoint.
@@ -1992,4 +2036,91 @@ fn string_field(value: &Value, field: &str) -> Option<String> {
         .get(field)
         .and_then(Value::as_str)
         .map(ToOwned::to_owned)
+}
+
+/// Reads a cookie seed file: a JSON array of `{name, value, url}` objects.
+///
+/// Only the fields `Network.setCookie` needs are forwarded, so a recorded seed
+/// cannot smuggle unrelated launch state into the profile.
+fn read_cookie_seed(path: &Path) -> Result<Vec<Value>, String> {
+    let text = std::fs::read_to_string(path).map_err(|error| format!("read failed: {error}"))?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|error| format!("invalid JSON: {error}"))?;
+    let rows = value
+        .as_array()
+        .ok_or_else(|| "expected a JSON array of cookies".to_owned())?;
+    let mut cookies = Vec::with_capacity(rows.len());
+    for (index, row) in rows.iter().enumerate() {
+        let object = row
+            .as_object()
+            .ok_or_else(|| format!("cookie {index} is not an object"))?;
+        let name = object
+            .get("name")
+            .and_then(Value::as_str)
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| format!("cookie {index} has no name"))?;
+        let value = object
+            .get("value")
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("cookie {index} has no value"))?;
+        let url = object
+            .get("url")
+            .and_then(Value::as_str)
+            .filter(|url| !url.is_empty())
+            .ok_or_else(|| format!("cookie {index} has no url"))?;
+        cookies.push(json!({ "name": name, "value": value, "url": url }));
+    }
+    Ok(cookies)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    fn seed_file(body: &str) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "browser-state-cookie-seed-{}-{}.json",
+            std::process::id(),
+            body.len()
+        ));
+        let mut file = std::fs::File::create(&path).expect("create seed file");
+        file.write_all(body.as_bytes()).expect("write seed file");
+        path
+    }
+
+    #[test]
+    fn reads_a_cookie_seed() {
+        let path =
+            seed_file(r#"[{"name":"consent","value":"2026-11-30","url":"https://example.com/"}]"#);
+        let cookies = read_cookie_seed(&path).expect("seed");
+        assert_eq!(cookies.len(), 1);
+        assert_eq!(cookies[0]["name"], "consent");
+        assert_eq!(cookies[0]["url"], "https://example.com/");
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_a_non_array_seed() {
+        let path = seed_file("{}");
+        let error = read_cookie_seed(&path).expect_err("object is not a seed");
+        assert!(error.contains("array"));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_a_cookie_without_a_url() {
+        let path = seed_file(r#"[{"name":"a","value":"b"}]"#);
+        let error = read_cookie_seed(&path).expect_err("missing url");
+        assert!(error.contains("url"));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn reports_a_missing_seed_file() {
+        let path = std::env::temp_dir().join("browser-state-cookie-seed-missing.json");
+        let _ = std::fs::remove_file(&path);
+        let error = read_cookie_seed(&path).expect_err("missing file");
+        assert!(error.contains("read failed"));
+    }
 }

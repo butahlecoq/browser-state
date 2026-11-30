@@ -223,6 +223,15 @@ displays the typed text. T1–T3 are `insufficient data` until the site behaves 
 headless Chromium again; this is an external failure, not a projection result.
 See `docs/reports/native-compare-2026-11-30.md`.
 
+As of 2026-12-01 B1 has a consent-seeded pair set: 3/3 state attempts completed
+inside 12 actions / 20k tokens / 300 s, and 0/3 native attempts did. The state
+browser receives `docs/live/consent/booking.json` through
+`BROWSER_STATE_COOKIE_SEED`; the paired browse profile holds the same two
+cookies. Booking routes a district selection to `/district/...`, so the result
+gate accepts a district or landmark page only when both dates are set and three
+priced cards are visible. This is one cell, not the 18-pair series; B2/T2 remain
+blocked and B3/T1/T3 are unmeasured.
+
 **Extended menu block (operator request).** S1–S3 add a non-travel site,
 shashlikovich.ru, to check whether the same surface works on a menu listing.
 They are reported separately and are not pooled into the travel 18-pair claim.

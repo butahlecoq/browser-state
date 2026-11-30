@@ -276,7 +276,51 @@ It exceeded the 12-action and 20k-token budgets before reaching results, and its
 last navigations went to bare `searchresults.html` and `index.html`. This row is
 a budget failure, not an oracle pass.
 
+### 2026-12-01: consent-seeded reset and B1 completion
+
+The reset asymmetry is now fixed for consent. `docs/live/consent/booking.json`
+records the two OneTrust cookies from the paired browse profile
+(`OptanonAlertBoxClosed`, `OptanonConsent`). When
+`BROWSER_STATE_COOKIE_SEED` names that file, the state adapter applies it to the
+first page target before the first navigation; the browse profile already holds
+the same values. The rest of the profile and the agent session stay fresh.
+After seeding, the state page exposes the hero `Select dates` and `Search`
+controls and reports no consent actions; the unseeded page covered them with
+`#onetrust-banner-sdk` at 1440x757.
+
+The driver also accepts the site's current result surfaces. Booking routes a
+district selection to `/district/<country>/<city>/<district>.html` and a
+landmark selection to `/landmark/...`; those pages render the same date-filtered
+card list as `/searchresults`. The answer gate accepts them only when FORM
+reports both dates and at least three priced cards; hotel detail pages do not
+count. This is a site-behavior correction applied to both arms, not a lower
+quality bar: the names, dates, and prices still have to come from the page the
+attempt reached.
+
+B1 under 12 actions / 300 s / 20k, sequential attempts:
+
+| Arm | Success | Actions | Tokens | Wall | Reached |
+|---|---|---|---|---|---|
+| State | 3/3 | 8, 7, 6 | 12,834 / 11,822 / 12,071 | 102 / 96 / 158 s | district result page |
+| Native | 0/3 | 35, 33, 42 | 44,760 / 43,798 / 52,151 | 300 s (timeout) | root or district |
+
+All three state answers named the same three priced Ginza cards (MUJI HOTEL
+GINZA, THE BLOSSOM HIBIYA, Imperial Hotel Tokyo) and passed the driver gate.
+The native attempts ran out of wall clock and budget while still snapshotting
+and navigating; none produced an answer. This is the first completed B1 on
+either arm.
+
+Two concurrent state runs hit the 20k ceiling at 25,103 and 24,999 tokens and
+are recorded but excluded from the sequential n=3; the model route is
+stochastic and concurrency is not part of the protocol. One native attempt hit
+an offline browse extension and is recorded as invalid, not as a surface
+result.
+
 ### What still blocks completion on Booking
+
+The consent cover and the district URL gate above are no longer blockers for a
+seeded, current-site run. The remaining defects still apply to an unseeded
+profile and to other pages.
 
 - Headless Booking serves the AI-search hero (`Search in your own words`) plus
   three stacked dialogs: Black Friday, a sign-in promo, and cookie settings.
@@ -362,10 +406,21 @@ returning user sees.
 
 ## Limits
 
-- n=1 per cell; no variance, no median, no significance claim.
-- The browse arm reuses one paired profile and closes tabs between attempts; the
-  state arm starts a fresh browser. This reset asymmetry must be removed for a
-  measured series.
+- The consent-seeded cells are n=3 per arm on B1 only; the other travel cells
+  are not measured. No variance or significance claim is made.
+- The consent seed removes the cookie-banner reset asymmetry, but the browse arm
+  still reuses one paired profile while the state arm starts a fresh browser.
+  Promo sheets (Black Friday, sign-in) and the `?chal_t=` first-navigation
+  challenge are still per-attempt events on the state side and are dismissed by
+  the driver.
+- The state arm runs the structured one-decision driver, whose system prompt
+  carries task strategy (destination, dates, result surface). The native arm
+  runs its free tool loop with the shorter shared prompt. That difference is part
+  of the surface being compared, but it is not a controlled prompt.
+- Prices on the district result page are the labels the page renders. The
+  report does not establish that they are 14-night totals rather than displayed
+  nightly or promotional prices; the page's own date control says
+  `Mon, Dec 7 — Mon, Dec 21`.
 - The model is small and the same in both arms. A different model may change the
   outcome.
 - The 150-turn state run changed the action, time, and token budgets. It is a
@@ -383,8 +438,11 @@ returning user sees.
   the `FORM` gate and per-turn transcripts.
 - `docs/reports/native-compare-2026-11-30-runs.json` — compact record of the
   900 s capability runs and every structured-driver run, including the
-  desktop-UA retries (actions, tokens, wall, reached URL, failure; answers are
-  not oracle-evaluated).
+  desktop-UA retries and the consent-seeded B1 batch (actions, tokens, wall,
+  reached URL, failure; answers are not oracle-evaluated).
+- `docs/live/consent/booking.json` — the recorded consent seed shared by both
+  arms. `scripts/structured_probe.py --consent-seed` passes it to the state
+  browser; the paired browse profile holds the same two cookies.
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
 - B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`
@@ -406,28 +464,37 @@ argument-less `state_read`, and one compact observation per turn. It costs
 side. The native arm still needs 37.7–77k, so the manifest must record separate
 ceilings or a per-observation limit.
 
-The reload, region-aware actions, and the completed-dates observation are in
-place (`7776ebd`, `903eb07`, `ccf8822`). What remains is the site's selection
-state:
+The reload, region-aware actions, the completed-dates observation, the consent
+seed, and the district/landmark result gate are in place (`7776ebd`, `903eb07`,
+`ccf8822`, and this change). What remains:
 
-1. The state surface's suggestion activation sets the field label but not
-   `dest_id`, so Search resolves the text to a district landing page. The page
-   can resolve it (a plain CDP flow reaches `dest_id=1685`), so this is an
-   activation/dispatch defect, not missing page data. It is part of
+1. Suggestion activation is **not** a lost `dest_id` in the current site. A
+   plain Playwright run that types the district, clicks the suggestion, and
+   clicks Search also lands on `/district/...`; a hotel suggestion lands on
+   `/searchresults.html?dest_type=hotel`. The district page is the site's result
+   surface for a district, which is why the gate accepts it. The earlier
+   `dest_id=1685` observation described a different page variant. The activation
+   result is still `acknowledged / inconclusive`, so the tool does not say what
+   changed; that remains part of
    [#45](https://github.com/butahlecoq/browser-state/issues/45).
 2. The date control and the overlay dismissals can return acknowledged/
    inconclusive with no visible change, and the tool result does not separate
    "dispatched, no effect" from "dispatched, effect unknown". That is the other
-   half of #45.
-3. Until one arm reaches `/searchresults` with both dates set and three priced
-   cards inside the 12-action / 20k-token / 300 s limits, the travel matrix is
-   **insufficient data**, not a surface loss. The native retry above is a budget
-   failure, not an oracle pass.
+   half of #45. The promo `Close sheet` click works in the seeded runs, but a
+   sign-in sheet without a matching close control still leaves the page inert
+   and the destination fill fails with `DOM.focus: Element is not focusable`.
+3. B1 now has 3/3 completed state attempts inside 12 actions / 20k tokens /
+   300 s, and 0/3 native attempts inside the same limits. The next travel cells
+   are B3 (price sort) and T1/T3; B2/T2 remain blocked on a per-card
+   cancellation fact the page does not render. A first B1 pair set can be
+   reported, but it is a surface result, not H4: the native arm still has no
+   completed attempt, so a 3-pair series would mostly measure its budget
+   failure.
 4. The S1–S3 menu block was withdrawn by the operator on 2026-11-30 after the
    origin stayed unreachable behind the Latvia VPN. The bundles and checked
    oracles remain in `docs/live/tasks/`, but no S run was made and the block is
    not part of any result.
 
-Do not start the 18-pair series until B1 has a completed attempt on at least one
-arm; a series of 0/18 on both sides measures the site's headless behaviour, not
-the projection.
+Do not report the travel matrix as a full 18-pair comparison. Report it per
+site and family: B1 has a measured, consent-seeded state/native pair set; B3 and
+the T cells are unmeasured; B2/T2 are blocked; S is withdrawn.

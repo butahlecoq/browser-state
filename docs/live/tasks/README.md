@@ -69,6 +69,24 @@ entries in page order. Prices are the rendered strings, for example `540 Р`.
 A blocked bundle still loads so the report can name the family and the missing
 fact, but it is not runnable and must not enter a success comparison.
 
+## Consent seed
+
+Both arms start each Booking attempt from the same recorded consent state.
+`docs/live/consent/booking.json` holds the two OneTrust cookies copied from the
+paired browse profile. The state browser receives the file through
+`BROWSER_STATE_COOKIE_SEED`; the paired browse profile already contains the same
+values. Only those cookies are seeded: the rest of the profile and a fresh agent
+session stay unshared. The seed is part of the attempt record, not agent
+context.
+
+## Result surfaces
+
+Booking currently routes a district selection to `/district/<country>/<city>/<
+district>.html` and a landmark selection to `/landmark/...`. Those pages count
+as the result surface only when both dates are set and at least three priced
+cards are visible; a hotel detail page never counts. The same rule applies to
+both arms. Names and prices still have to be visible on the reached page.
+
 ## Reset
 
 `reset.js` checks that the fresh context reached the site origin and the

@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30",
+ "generated": "2026-11-30; consent-seeded B1 batch added 2026-12-01",
  "note": "Operator transcripts for docs/reports/native-compare-2026-11-30.md; no oracle evaluation. success=null means not evaluated.",
  "runs": [
   {
@@ -110,15 +110,15 @@
     "properties": [
      {
       "name": "MUJI HOTEL GINZA",
-      "total_price": "\u20ac356.60"
+      "total_price": "€356.60"
      },
      {
       "name": "THE BLOSSOM HIBIYA",
-      "total_price": "\u20ac267.17"
+      "total_price": "€267.17"
      },
      {
       "name": "Imperial Hotel Tokyo",
-      "total_price": "\u20ac340.09"
+      "total_price": "€340.09"
      }
     ]
    },
@@ -246,6 +246,198 @@
    "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
    "answer": null,
    "note": "pointer move reverted"
+  },
+  {
+   "label": "structured-b1-seed",
+   "task": "B1",
+   "backend": "state",
+   "success": true,
+   "failure": null,
+   "actions": 8,
+   "steps": 0,
+   "tokens": 12834,
+   "elapsed_ms": 102195,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {
+    "properties": [
+     {
+      "name": "MUJI HOTEL GINZA",
+      "total_price": "€356.60"
+     },
+     {
+      "name": "THE BLOSSOM HIBIYA",
+      "total_price": "€267.17"
+     },
+     {
+      "name": "Imperial Hotel Tokyo",
+      "total_price": "€340.09"
+     }
+    ]
+   },
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "consent seed docs/live/consent/booking.json; district result gate; sequential rep 1; driver gate passed"
+  },
+  {
+   "label": "structured-b1-seed-b",
+   "task": "B1",
+   "backend": "state",
+   "success": true,
+   "failure": null,
+   "actions": 7,
+   "steps": 0,
+   "tokens": 11822,
+   "elapsed_ms": 95760,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {
+    "properties": [
+     {
+      "name": "MUJI HOTEL GINZA",
+      "total_price": "€356.60"
+     },
+     {
+      "name": "THE BLOSSOM HIBIYA",
+      "total_price": "€267.17"
+     },
+     {
+      "name": "Imperial Hotel Tokyo",
+      "total_price": "€340.09"
+     }
+    ]
+   },
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "consent seed; district result gate; sequential rep 2; driver gate passed"
+  },
+  {
+   "label": "structured-b1-seed-c",
+   "task": "B1",
+   "backend": "state",
+   "success": true,
+   "failure": null,
+   "actions": 6,
+   "steps": 0,
+   "tokens": 12071,
+   "elapsed_ms": 157833,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {
+    "properties": [
+     {
+      "name": "MUJI HOTEL GINZA",
+      "total_price": "€356.60"
+     },
+     {
+      "name": "THE BLOSSOM HIBIYA",
+      "total_price": "€267.17"
+     },
+     {
+      "name": "Imperial Hotel Tokyo",
+      "total_price": "€340.09"
+     }
+    ]
+   },
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "consent seed; district result gate; sequential rep 3; driver gate passed"
+  },
+  {
+   "label": "structured-b1-seed-concurrent-a",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "token_budget",
+   "actions": 7,
+   "steps": 0,
+   "tokens": 25103,
+   "elapsed_ms": 175898,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {},
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "two structured runs launched concurrently; excluded from the sequential n=3"
+  },
+  {
+   "label": "structured-b1-seed-concurrent-b",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "token_budget",
+   "actions": 7,
+   "steps": 0,
+   "tokens": 24999,
+   "elapsed_ms": 176494,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {},
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "two structured runs launched concurrently; excluded from the sequential n=3"
+  },
+  {
+   "label": "b1-native-seed-1",
+   "task": "B1",
+   "backend": "browse",
+   "success": false,
+   "failure": "timeout",
+   "actions": 35,
+   "steps": 62,
+   "tokens": 44760,
+   "elapsed_ms": 300722,
+   "reached_url": "https://www.booking.com/",
+   "answer": {},
+   "over_action_limit": true,
+   "over_token_budget": true,
+   "note": "12 actions / 300 s / 20k; consent-seeded profile; over action and token budget"
+  },
+  {
+   "label": "b1-native-seed-2",
+   "task": "B1",
+   "backend": "browse",
+   "success": false,
+   "failure": "timeout",
+   "actions": 33,
+   "steps": 49,
+   "tokens": 43798,
+   "elapsed_ms": 304766,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {},
+   "over_action_limit": true,
+   "over_token_budget": true,
+   "note": "12 actions / 300 s / 20k; consent-seeded profile; over action and token budget"
+  },
+  {
+   "label": "b1-native-seed-3",
+   "task": "B1",
+   "backend": "browse",
+   "success": false,
+   "failure": "timeout",
+   "actions": 42,
+   "steps": 61,
+   "tokens": 52151,
+   "elapsed_ms": 300453,
+   "reached_url": "https://www.booking.com/",
+   "answer": {},
+   "over_action_limit": true,
+   "over_token_budget": true,
+   "note": "12 actions / 300 s / 20k; consent-seeded profile; over action and token budget"
+  },
+  {
+   "label": "b1-native-seed-offline",
+   "task": "B1",
+   "backend": "browse",
+   "success": false,
+   "failure": "invalid",
+   "actions": 3,
+   "steps": 10,
+   "tokens": 17074,
+   "elapsed_ms": 32226,
+   "reached_url": null,
+   "answer": {
+    "properties": [],
+    "error": "No browser is connected: the browse extension is offline (paired-offline)"
+   },
+   "over_action_limit": false,
+   "over_token_budget": false,
+   "note": "browse extension offline; not a surface result and excluded"
   }
  ]
 }
