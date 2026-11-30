@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""Compare the native browse surface with the browser_state MCP bridge.
+
+This is an operator smoke, not the paired series. It starts every task at the
+site root, lets the agent drive the page, and checks the reported names against
+the page the agent actually reached. It never feeds an oracle or a hidden
+annotation to the agent.
+
+Two backends:
+
+- ``browse``: the ``browse`` MCP server and the paired headless Chromium.
+- ``state``: the ``state-harness`` MCP server and its own fresh Chromium.
+
+Both use the same model, the same goal, the same 12-step budget, and a fresh
+OpenCode workspace. The state backend gets a fresh browser per attempt; the
+browse backend reuses the paired browser and closes its tabs, which is recorded
+as a reset limitation.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import live_smoke as base  # noqa: E402
+
+BROWSE = Path("/home/butahlecoq/.local/share/mise/installs/node/26.8.2/bin/browse")
+MODEL = base.MODEL
+MAX_SECONDS = base.MAX_ATTEMPT_SECONDS
+ROOT = Path("/tmp")
+
+TASKS: list[dict[str, Any]] = [
+    {
+        "id": "B1",
+        "site": "booking.com",
+        "family": "search",
+        "root": "https://www.booking.com",
+        "goal": (
+            "Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. "
+            "Report three hotel names with their total prices."
+        ),
+        "checkin": "2026-12-07",
+        "checkout": "2026-12-21",
+        "destination": "ginza",
+    },
+    {
+        "id": "T1",
+        "site": "trip.com",
+        "family": "search",
+        "root": "https://us.trip.com",
+        "goal": (
+            "Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. "
+            "Report three hotel names with their total prices."
+        ),
+        "checkin": "2026-12-07",
+        "checkout": "2026-12-21",
+        "destination": "ginza",
+    },
+]
+
+SYSTEM = """You are a browser agent completing a shallow travel-search task.
+Start from the site's main page. Set the destination, dates, guests, filters, and
+sorting through the page's own controls. Never navigate to a URL that already
+contains the search; an address that encodes the search voids the attempt.
+Do not open a hotel detail page, log in, book, pay, or enter personal data.
+Report only facts visible in the page you reached. Never invent a property,
+price, date, or filter state. Reply with exactly one JSON object and no markdown.
+"""
+
+PROMPT = """Task: {goal}
+Start at: {root}
+The check-in date is {checkin} and the check-out date is {checkout}; use the
+page's own date control. Two adults.
+Reply with exactly one JSON object:
+{{"properties":[{{"name":"...","total_price":"..."}}]}}
+"""
+
+
+def write_workspace(workspace: Path, backend: str) -> None:
+    agent_dir = workspace / ".opencode" / "agents"
+    agent_dir.mkdir(parents=True, exist_ok=True)
+    server_name = "browse" if backend == "browse" else "browser_state"
+    if backend == "browse":
+        server = {
+            "type": "local",
+            "command": [str(BROWSE), "mcp"],
+            "codemode": False,
+            "timeout": {"startup": 60000, "catalog": 60000, "execution": 180000},
+        }
+        allow = "browse_*"
+        tool_line = "Use only the browse_* tools."
+    else:
+        server = {
+            "type": "local",
+            "command": [str(base.HARNESS)],
+            "cwd": str(base.REPO),
+            "codemode": False,
+            "timeout": {"startup": 60000, "catalog": 60000, "execution": 180000},
+        }
+        allow = "browser_state_*"
+        tool_line = (
+            "Use only the browser_state_* tools: state_navigate, state_snapshot, "
+            "state_read, and state_act."
+        )
+    config = {
+        "$schema": "https://opencode.ai/config.json",
+        "mcp": {"servers": {server_name: server}},
+    }
+    (workspace / ".opencode" / "opencode.json").write_text(json.dumps(config, indent=2))
+    body = SYSTEM + tool_line + "\n"
+    (agent_dir / "compare.md").write_text(
+        "---\n"
+        "description: live comparison agent\n"
+        "mode: primary\n"
+        f"model: {MODEL}\n"
+        "steps: 12\n"
+        "permissions:\n"
+        "  - action: \"*\"\n"
+        "    resource: \"*\"\n"
+        "    effect: deny\n"
+        f"  - action: \"{allow}\"\n"
+        "    resource: \"*\"\n"
+        "    effect: allow\n"
+        "---\n\n"
+        + body
+    )
+
+
+def urls_in(text: str) -> list[str]:
+    found = base.re.findall(r"https?://[^\s\"'<>\\]+", text)
+    clean = []
+    for url in found:
+        url = url.rstrip(").,;")
+        if url not in clean:
+            clean.append(url)
+    return clean
+
+
+def final_url(outputs: list[str], root: str) -> str | None:
+    candidates: list[str] = []
+    for output in outputs:
+        for url in urls_in(output):
+            if url.startswith(root.rstrip("/")):
+                candidates.append(url)
+    return candidates[-1] if candidates else None
+
+
+def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str, Any]:
+    workspace = ROOT / f"bs-compare-{backend}-{task['id']}-{repetition}"
+    shutil.rmtree(workspace, ignore_errors=True)
+    workspace.mkdir(parents=True)
+    write_workspace(workspace, backend)
+    if backend == "browse":
+        listed = subprocess.run(
+            [str(BROWSE), "tabs"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        try:
+            tabs = json.loads(listed.stdout).get("tabs", [])
+        except json.JSONDecodeError:
+            tabs = []
+        for tab in tabs:
+            tab_id = tab.get("tab")
+            if tab_id is not None:
+                subprocess.run(
+                    [str(BROWSE), "tabs", "close", "--tab", str(tab_id)],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                )
+    env = base.os.environ.copy()
+    env["PWD"] = str(workspace)
+    prompt = PROMPT.format(**task)
+    started = time.time()
+    server_name = "browse" if backend == "browse" else "browser_state"
+    for _ in range(60):
+        listed = subprocess.run(
+            ["opencode", "mcp", "list"],
+            cwd=workspace,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if server_name in listed.stdout and "connected" in listed.stdout:
+            break
+        time.sleep(1)
+    completed = subprocess.run(
+        [
+            "opencode",
+            "run",
+            "--archived",
+            "--format",
+            "json",
+            "--model",
+            MODEL,
+            "--agent",
+            "compare",
+            prompt,
+        ],
+        cwd=workspace,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=MAX_SECONDS,
+        check=False,
+    )
+    parsed = base.parse_events(completed.stdout)
+    elapsed_ms = int((time.time() - started) * 1000)
+    answer = parsed["answer"] or {}
+    properties = answer.get("properties") if isinstance(answer.get("properties"), list) else []
+    names = [
+        str(item.get("name", "")).strip()
+        for item in properties
+        if isinstance(item, dict) and str(item.get("name", "")).strip()
+    ]
+    delivered = base.normalize("\n".join(parsed["outputs"]))
+    reached = final_url(parsed["outputs"], task["root"])
+    page = base.capture_page(reached) if reached else {"ok": False, "text": "", "title": ""}
+    grounded = [name for name in names if base.normalize(name) in delivered]
+    matched = [name for name in names if base.normalize(name) in page["text"]]
+    shortcut = any(
+        "?" in url and any(key in url.lower() for key in ("checkin", "dest", "ss=", "city"))
+        for tool in parsed["tools"]
+        for url in urls_in(json.dumps(tool.get("input") or {}))
+    )
+    total_tokens = (
+        parsed["tokens"]["input"]
+        + parsed["tokens"]["output"]
+        + parsed["tokens"]["reasoning"]
+    )
+    success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
+    return {
+        "task_id": task["id"],
+        "site": task["site"],
+        "family": task["family"],
+        "backend": backend,
+        "repetition": repetition,
+        "success": success,
+        "failure": None
+        if success
+        else "timeout"
+        if completed.returncode != 0 and not parsed["tools"]
+        else "answer_missing"
+        if len(names) < 3
+        else "ungrounded_name"
+        if len(grounded) < 3
+        else "page_missing_name",
+        "shortcut": shortcut,
+        "reached_url": reached,
+        "page_title": page.get("title", ""),
+        "answer": answer,
+        "names": names,
+        "grounded": len(grounded),
+        "matched": len(matched),
+        "tokens": total_tokens,
+        "token_detail": parsed["tokens"],
+        "steps": parsed["steps"],
+        "tools": parsed["tools"],
+        "elapsed_ms": elapsed_ms,
+        "exit": completed.returncode,
+        "stderr_tail": completed.stderr[-400:],
+    }
+
+
+def summarize(attempts: list[dict[str, Any]]) -> dict[str, Any]:
+    rows: dict[str, dict[str, Any]] = {}
+    for backend in sorted({attempt["backend"] for attempt in attempts}):
+        subset = [attempt for attempt in attempts if attempt["backend"] == backend]
+        rows[backend] = {
+            "attempts": len(subset),
+            "success": sum(1 for attempt in subset if attempt["success"]),
+            "shortcuts": sum(1 for attempt in subset if attempt["shortcut"]),
+            "total_tokens": sum(attempt["tokens"] for attempt in subset),
+            "median_tokens": sorted(attempt["tokens"] for attempt in subset)[len(subset) // 2],
+            "median_ms": sorted(attempt["elapsed_ms"] for attempt in subset)[len(subset) // 2],
+            "failures": sorted({attempt["failure"] for attempt in subset if attempt["failure"]}),
+        }
+    return {"attempts": len(attempts), "by_backend": rows}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--backend", choices=["browse", "state", "both"], default="both")
+    parser.add_argument("--tasks", nargs="*", default=[task["id"] for task in TASKS])
+    parser.add_argument("--repetitions", type=int, default=1)
+    parser.add_argument("--out", type=Path, default=base.REPO / "docs/reports/compare-smoke.json")
+    args = parser.parse_args()
+    if not base.HARNESS.exists():
+        print(f"missing {base.HARNESS}; run cargo build -p state-harness", file=sys.stderr)
+        return 2
+    selected = [task for task in TASKS if task["id"] in args.tasks]
+    backends = ["browse", "state"] if args.backend == "both" else [args.backend]
+    attempts: list[dict[str, Any]] = []
+    for repetition in range(args.repetitions):
+        for backend in backends:
+            for task in selected:
+                print(f"{backend} {task['id']} rep {repetition}", file=sys.stderr)
+                try:
+                    attempt = run_attempt(task, backend, repetition)
+                except subprocess.TimeoutExpired:
+                    attempt = {
+                        "task_id": task["id"],
+                        "site": task["site"],
+                        "family": task["family"],
+                        "backend": backend,
+                        "repetition": repetition,
+                        "success": False,
+                        "failure": "timeout",
+                        "shortcut": False,
+                        "tokens": 0,
+                        "steps": 0,
+                        "tools": [],
+                        "elapsed_ms": MAX_SECONDS * 1000,
+                    }
+                attempts.append(attempt)
+                print(
+                    json.dumps(
+                        {
+                            key: attempt.get(key)
+                            for key in (
+                                "backend",
+                                "task_id",
+                                "success",
+                                "failure",
+                                "shortcut",
+                                "tokens",
+                                "steps",
+                                "elapsed_ms",
+                            )
+                        }
+                    ),
+                    file=sys.stderr,
+                )
+    report = {
+        "model": MODEL,
+        "caveat": "operator smoke; browse reuses a paired profile and clears tabs",
+        "attempts": attempts,
+        "summary": summarize(attempts),
+    }
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, indent=2))
+    print(json.dumps(report["summary"], indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

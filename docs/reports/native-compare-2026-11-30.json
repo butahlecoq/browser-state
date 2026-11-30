@@ -1,0 +1,547 @@
+{
+  "date": "2026-11-30",
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "steps": 12,
+  "caveat": "operator smoke; browse reuses one paired headless profile and clears tabs, state starts a fresh browser per attempt",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "browse",
+      "repetition": 0,
+      "success": false,
+      "failure": "answer_missing",
+      "shortcut": false,
+      "reached_url": "https://www.booking.com/",
+      "page_title": "Booking.com | Official site | The best hotels, flights, car rentals & accommodations",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 31610,
+      "token_detail": {
+        "input": 29915,
+        "output": 1004,
+        "reasoning": 691,
+        "cache_read": 160128
+      },
+      "steps": 12,
+      "tools": [
+        {
+          "id": "call_080fb9ee771b4cc99e0e44d3",
+          "tool": "browse_status",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_50747d01b64540e280dbee15",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "group": "booking-ginza",
+            "keepOpen": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2b646cef1e1746e2b5a31362",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1144765770,
+            "compact": true,
+            "maxItems": 160
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2194cb883d8343fbb9d9533c",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1144765770,
+            "find": "Where are you going|Search|Check-in|Check-out|Destination|Ginza",
+            "context": 3,
+            "maxItems": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_74abea1305fb4966a8103ed5",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1144765770,
+            "ref": "e29"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6264f1761d7446e85222900",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1144765770,
+            "maxItems": 100,
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_328b165b26b64d49ad428322",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1144765770,
+            "within": "body",
+            "interactive": true,
+            "maxItems": 140
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ef78610f36a349e9bb0b2ada",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": 1144765770,
+            "format": "jpeg",
+            "quality": 70
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ebe70975099445de8f559344",
+          "tool": "browse_scroll",
+          "input": {
+            "tab": 1144765770,
+            "deltaY": 700
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_82dc004291b643c9a0fd916c",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": 1144765770,
+            "format": "jpeg",
+            "quality": 70
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c63808ee1d6d4a1f90eb71db",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1144765770,
+            "expression": "() => ({scrollY, h: innerHeight, inputs:[...document.querySelectorAll('input')].map((e,i)=>({i,type:e.type,name:e.name,placeholder:e.placeholder,aria:e.getAttribute('aria-label'),value:e.value,rect:e.getBoundingClientRect().toJSON()})), buttons:[...document.querySelectorAll('button')].slice(0,30).map((e,i)=>({i,text:e.innerText.trim().slice(0,80),aria:e.getAttribute('aria-label'),rect:e.getBoundingClientRect().toJSON()}))})"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 55119,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "state",
+      "repetition": 0,
+      "success": false,
+      "failure": "answer_missing",
+      "shortcut": false,
+      "reached_url": null,
+      "page_title": "",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 131227,
+      "token_detail": {
+        "input": 128749,
+        "output": 1195,
+        "reasoning": 1283,
+        "cache_read": 290560
+      },
+      "steps": 12,
+      "tools": [
+        {
+          "id": "call_ceafdb2fb43a4473a44f2b11",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_738f5334e3244f12bbbbad92",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 0,
+            "action_id": 17,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_fd2e70e65860497090519818",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_f59798f48fcc4c4db9a82a7f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "state_id": 1,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0b186c479e5a4a1bae2eb87e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "state_id": 3,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a8d2a8a275b44826b643a1a1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "state_id": 2,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_90c683797c884e548abfcc95",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 17
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5d68fe67bbbc477a82b485eb",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "state_id": 4294967310,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a1d1889afff54858a85a317a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f8ee719c01fa4b8da80da86a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "state_id": 4294967311
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cba032da0dde408a91ee4f8d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 15,
+            "state_id": 4294967312,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 82443,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "T1",
+      "site": "trip.com",
+      "family": "search",
+      "backend": "browse",
+      "repetition": 0,
+      "success": false,
+      "failure": "answer_missing",
+      "shortcut": false,
+      "reached_url": "https://us.trip.com/",
+      "page_title": "Trip.com Official Site\u200e\u200e | Travel Deals and Promotions",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 23118,
+      "token_detail": {
+        "input": 21681,
+        "output": 974,
+        "reasoning": 463,
+        "cache_read": 147072
+      },
+      "steps": 12,
+      "tools": [
+        {
+          "id": "call_396b05f23aac46f793b60714",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "new",
+            "url": "https://us.trip.com",
+            "group": "trip"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1d332910fbb94e2a90843840",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1144765772"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4e47bf7aebf64b2eaa7d480b",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "list"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_884e8d82909d4f88bdadf928",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1144765772
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0185a6e1155b4d60b0db5fb1",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1144765772,
+            "ref": "e34"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d7202795a1f4444d96223520",
+          "tool": "browse_type",
+          "input": {
+            "tab": 1144765772,
+            "ref": "e34",
+            "text": "Ginza, Tokyo",
+            "delay": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d3eae3809915447dafa0eaab",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1144765772
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ff42d90f7234a588b64d17e",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1144765772,
+            "expression": "() => { const el = document.querySelector('input[placeholder*=\"Where\"]'); return el ? el.value : 'none'; }"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_33aa4aeb637147d7919fef2b",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": 1144765772
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b7fab5f896094b4691141d51",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1144765772,
+            "x": 711,
+            "y": 33
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3599b051846c49f58bfc6d94",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1144765772,
+            "ref": "e34"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 74610,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "T1",
+      "site": "trip.com",
+      "family": "search",
+      "backend": "state",
+      "repetition": 0,
+      "success": false,
+      "failure": "answer_missing",
+      "shortcut": false,
+      "reached_url": "https://us.trip.com/",
+      "page_title": "Trip.com Official Site\u200e\u200e | Travel Deals and Promotions",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 54680,
+      "token_detail": {
+        "input": 52181,
+        "output": 1277,
+        "reasoning": 1222,
+        "cache_read": 170240
+      },
+      "steps": 12,
+      "tools": [
+        {
+          "id": "call_e3435b033f1844b89a7d29cc",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://us.trip.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_57f50db4afbb452a8833aa50",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 238
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_beba32e99996451abff73574",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 246
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2fdab0f6202d450bad851e08",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 247
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_97b355de5e5a44bc875cdaa3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 248
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e186b314c79e4ebba3a6f61b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 69,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_bc21d1ba01d2454fb287497f",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_04a5bf7c5ded45c49264df1c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967299,
+            "action_id": 78,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_cb8e666d312946848a58513e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967299,
+            "action_id": 78,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_8b3d264977f34941af805540",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 248
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d45be1300f8742bdbd2762d0",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 240
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_594ab053ebeb415f9bf6cc90",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4bcbe9ed792f45b4b2bcb82c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 78,
+            "state_id": 4294967299,
+            "value": "Ginza, Tokyo",
+            "key": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d46b3b815e7a41fdae919657",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 71,
+            "state_id": 4294967299,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 68694,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ]
+}
