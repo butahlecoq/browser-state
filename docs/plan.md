@@ -148,7 +148,8 @@ product scope.
 - [x] [#31 S6.2 OpenCode session harness for live agent runs](https://github.com/butahlecoq/browser-state/issues/31) — `area/eval`, `area/api`, `type/feature`
 - [x] [#32 S6.3 Live task bundles for Booking.com and Trip.com](https://github.com/butahlecoq/browser-state/issues/32) — `area/eval`, `type/feature`
 - [x] [#40 S6.11 Homepage-driven live flow: overlays, dialog precedence, and pointer coverage](https://github.com/butahlecoq/browser-state/issues/40) — `area/adapter`, `type/feature`
-- [ ] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
+- [x] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
+- [ ] [#41 S6.12 Wire the live series driver and run the first bundle smoke](https://github.com/butahlecoq/browser-state/issues/41) — `area/eval`, `type/feature`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
