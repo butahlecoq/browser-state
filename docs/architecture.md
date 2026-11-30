@@ -285,12 +285,33 @@ the prompt.
 
 ## Mode contract
 
-The spec defines the live sequence projection-first: O0 full base, O1 semantic
-reduction (H4), O2 entity/action form at the same facts (H5), O3 incremental
-delivery (H6), O4 lazy delivery (H7). The current implementation labels O1 as
-overview+expand and O2 as entity/query; #30 realigns the contract before a
-measured series. Delivery features remain selectable independently where the
-runner needs them.
+The live sequence is projection-first. `ObserveMode` in `state-eval` maps the
+modes to three independent axes:
+
+| Mode | Fact set | Form | Delivery |
+|---|---|---|---|
+| O0 | full | flat fact rows | full |
+| O1 | decision | flat fact rows | full |
+| O2 | decision | entities and action ids | full |
+| O3 | decision | entities and action ids | patches after the base |
+| O4 | decision | entities and action ids | overview plus on-request expansion, with patches |
+
+Adjacent modes change one axis: O0→O1 the fact set, O1→O2 the form, O2→O3
+delta delivery, O3→O4 lazy delivery. Addressing and action arguments are
+identical across the fact-set and form changes, so a live comparison isolates
+the projection change rather than measuring a different executor path.
+
+The decision fact set removes capture-health facts (`ax`, `attached`,
+`detached`, `viewport`) and the normalized subtree `text` when a non-empty
+`label` already names the entity. Cards keep `price`, `prices`, and `labels`.
+An entity without a label keeps `text`, because it is the only identifier. The
+H4 gate (`check_reduction`) rejects a reduction that drops a fact the task
+declared needed; a missing fact is a loss, not `unknown`.
+
+The MCP bridge accepts `--fact-set full|decision`; the default is `full`. The
+flag changes delivered facts only. Entity ids, action ids, and validation
+material stay the same, so one arm can be launched with `decision` without
+changing how actions are addressed.
 
 ## Trace evidence
 

@@ -12,8 +12,8 @@ use state_core::ids::{
     ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, TargetId,
 };
 use state_core::projection::{
-    ActionId, EntityId, FactValue, ProjectedAction, Projection, ProjectionActionKind, RegionKind,
-    SemanticProjector,
+    ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
+    RegionKind, SemanticProjector,
 };
 use state_core::state::CanonicalState;
 use state_engine::action::{
@@ -195,6 +195,7 @@ pub struct BrowserSession {
     target: Option<TargetId>,
     state: Option<CanonicalState>,
     projection: Option<Projection>,
+    fact_set: FactSet,
 }
 
 impl BrowserSession {
@@ -208,7 +209,17 @@ impl BrowserSession {
             target: None,
             state: None,
             projection: None,
+            fact_set: FactSet::Full,
         }
+    }
+
+    /// Selects which facts every later observation delivers.
+    ///
+    /// This changes delivery only: entity ids, action ids, and validation
+    /// material stay the same, so a caller can compare fact sets without
+    /// changing addressing.
+    pub fn set_fact_set(&mut self, fact_set: FactSet) {
+        self.fact_set = fact_set;
     }
 
     /// Launches headless Chromium and connects the bridge to it.
@@ -315,7 +326,7 @@ impl BrowserSession {
 
     fn observe(&mut self) -> Result<SnapshotView, SessionError> {
         let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
-        let projection = SemanticProjector::flat(&observed.state);
+        let projection = SemanticProjector::flat(&observed.state).with_fact_set(self.fact_set);
         let dirty = observed
             .outcome
             .dirty_scopes

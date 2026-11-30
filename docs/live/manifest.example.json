@@ -6,7 +6,7 @@
   "model_parameters": "provider-default; no per-arm overrides",
   "base_instructions": "docs/live/agent-system.md",
   "api_transport": "opencode-session/v2.4.2",
-  "viewport": "1280x800",
+  "viewport": "1440x900",
   "locale": "en-US",
   "input": "cdp-default",
   "capture_profile": "dom+ax+layout",

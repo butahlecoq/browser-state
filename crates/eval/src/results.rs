@@ -200,10 +200,10 @@ pub fn summarize(outcomes: &[TaskOutcome]) -> Vec<ModeSummary> {
     let mut modes = Vec::new();
     for mode in [
         ObserveMode::O0Full,
-        ObserveMode::O1OverviewExpand,
-        ObserveMode::O2EntityQuery,
+        ObserveMode::O1Reduced,
+        ObserveMode::O2Entities,
         ObserveMode::O3Delta,
-        ObserveMode::O4DeltaLazy,
+        ObserveMode::O4Lazy,
     ] {
         let selected = outcomes
             .iter()
@@ -350,8 +350,8 @@ mod tests {
         let modes = summarize(&[
             outcome(ObserveMode::O0Full, true, 100),
             outcome(ObserveMode::O0Full, true, 100),
-            outcome(ObserveMode::O2EntityQuery, false, 10),
-            outcome(ObserveMode::O2EntityQuery, false, 10),
+            outcome(ObserveMode::O2Entities, false, 10),
+            outcome(ObserveMode::O2Entities, false, 10),
         ]);
         let (mode, justified, note) = decide_default(&modes, ObserveMode::O0Full, 2);
         assert_eq!(mode, ObserveMode::O0Full);
@@ -361,7 +361,7 @@ mod tests {
 
     #[test]
     fn insufficient_runs_keep_the_current_default() {
-        let modes = summarize(&[outcome(ObserveMode::O2EntityQuery, true, 10)]);
+        let modes = summarize(&[outcome(ObserveMode::O2Entities, true, 10)]);
         let (mode, justified, _) = decide_default(&modes, ObserveMode::O0Full, 3);
         assert_eq!(mode, ObserveMode::O0Full);
         assert!(!justified);

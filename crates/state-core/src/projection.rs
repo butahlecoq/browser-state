@@ -150,6 +150,55 @@ pub enum Provenance {
     Rule(String),
 }
 
+/// How much of the observed fact set an observation carries.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FactSet {
+    /// Every captured fact, including capture-health diagnostics.
+    #[default]
+    Full,
+    /// Only facts a decision can use; `ax`, `attached`, `detached`, and
+    /// `viewport` are provenance, not inputs.
+    Decision,
+}
+
+impl FactSet {
+    /// Whether this set keeps a named fact without looking at its value.
+    #[must_use]
+    pub fn keeps(self, name: &str) -> bool {
+        match self {
+            Self::Full => true,
+            Self::Decision => !matches!(name, "ax" | "attached" | "detached" | "viewport"),
+        }
+    }
+
+    /// Whether this set keeps one entity fact.
+    ///
+    /// `text` is the normalized subtree text. When the entity already has a
+    /// non-empty `label`, the label is the decision-bearing name and `text`
+    /// only duplicates it; a card keeps its structured `price`, `prices`, and
+    /// `labels` facts as well. Without a label the text is the only way to
+    /// identify the entity, so it stays.
+    #[must_use]
+    pub fn keeps_entity_fact(self, name: &str, has_label: bool) -> bool {
+        if !self.keeps(name) {
+            return false;
+        }
+        !(self == Self::Decision && name == "text" && has_label)
+    }
+}
+
+/// How an observation presents the same facts.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ObservationForm {
+    /// Regions, entities, and opaque action ids.
+    #[default]
+    Entities,
+    /// Flat node rows: no region grouping and no entity identity.
+    Facts,
+}
+
 /// A fact and its provenance.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Fact {
@@ -279,6 +328,31 @@ impl Projection {
     #[must_use]
     pub fn region(&self, id: RegionId) -> Option<&Region> {
         self.regions.iter().find(|region| region.id == id)
+    }
+
+    /// Drops facts that the selected set does not keep.
+    ///
+    /// Reduction changes the delivered facts only: regions, entities, actions,
+    /// reachability, and ids stay identical, so a decision can be compared on
+    /// one axis.
+    #[must_use]
+    pub fn with_fact_set(mut self, fact_set: FactSet) -> Self {
+        if fact_set == FactSet::Full {
+            return self;
+        }
+        for region in &mut self.regions {
+            region.facts.retain(|name, _| fact_set.keeps(name));
+        }
+        for entity in &mut self.entities {
+            let has_label = entity
+                .facts
+                .get("label")
+                .is_some_and(|fact| fact.value != FactValue::Unknown);
+            entity
+                .facts
+                .retain(|name, _| fact_set.keeps_entity_fact(name, has_label));
+        }
+        self
     }
 
     /// An entity by id.

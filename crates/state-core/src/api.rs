@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::coverage::{Coverage, Freshness, ScopeId};
 use crate::ids::{ObservationId, StateId};
-use crate::projection::{Entity, EntityId, Projection, RegionId};
+use crate::projection::{Entity, EntityId, ObservationForm, Projection, RegionId};
 use crate::query::{Predicate, QueryResult, query};
 
 /// Estimated cost of the mandatory envelope, in approximate tokens.
@@ -558,6 +558,16 @@ pub fn overview_records(projection: &Projection) -> Vec<Record> {
 /// One region expanded to its entities and their actions.
 #[must_use]
 pub fn expand_region_records(projection: &Projection, region: RegionId) -> Vec<Record> {
+    expand_region_records_form(projection, region, ObservationForm::Facts)
+}
+
+/// One region expanded in the requested observation form.
+#[must_use]
+pub fn expand_region_records_form(
+    projection: &Projection,
+    region: RegionId,
+    form: ObservationForm,
+) -> Vec<Record> {
     let Some(region) = projection.region(region) else {
         return Vec::new();
     };
@@ -565,30 +575,107 @@ pub fn expand_region_records(projection: &Projection, region: RegionId) -> Vec<R
         .entities
         .iter()
         .filter_map(|id| projection.entity(*id))
-        .map(|entity| entity_record(projection, entity))
+        .flat_map(|entity| entity_records(projection, entity, form))
         .collect()
 }
 
 /// One entity expanded to its facts and actions.
 #[must_use]
 pub fn expand_entity_records(projection: &Projection, entity: EntityId) -> Vec<Record> {
+    expand_entity_records_form(projection, entity, ObservationForm::Facts)
+}
+
+/// One entity expanded in the requested observation form.
+#[must_use]
+pub fn expand_entity_records_form(
+    projection: &Projection,
+    entity: EntityId,
+    form: ObservationForm,
+) -> Vec<Record> {
     projection
         .entity(entity)
-        .map(|entity| vec![entity_record(projection, entity)])
+        .map(|entity| entity_records(projection, entity, form))
         .unwrap_or_default()
 }
 
 /// Full available view: the catalog followed by every entity in business order.
 #[must_use]
 pub fn full_view_records(projection: &Projection) -> Vec<Record> {
+    full_view_records_form(projection, ObservationForm::Facts)
+}
+
+/// Full available view in the requested observation form.
+///
+/// `Facts` presents one flat row per entity with facts and action names.
+/// `Entities` adds explicit entity ids and separate action records, so a
+/// caller can address one action without parsing a display string.
+#[must_use]
+pub fn full_view_records_form(projection: &Projection, form: ObservationForm) -> Vec<Record> {
     let mut records = overview_records(projection);
     records.extend(
         projection
             .entities
             .iter()
-            .map(|entity| entity_record(projection, entity)),
+            .flat_map(|entity| entity_records(projection, entity, form)),
     );
     records
+}
+
+fn entity_records(projection: &Projection, entity: &Entity, form: ObservationForm) -> Vec<Record> {
+    match form {
+        ObservationForm::Facts => vec![entity_record(projection, entity)],
+        ObservationForm::Entities => {
+            let mut records = vec![entity_link_record(entity)];
+            records.extend(entity.actions.iter().filter_map(|id| {
+                projection
+                    .action(*id)
+                    .map(|action| action_record(action.id.get(), entity, action))
+            }));
+            records
+        }
+    }
+}
+
+fn entity_link_record(entity: &Entity) -> Record {
+    let mut fields = BTreeMap::new();
+    fields.insert("entity".to_owned(), entity.id.to_string());
+    fields.insert("region".to_owned(), entity.region.to_string());
+    fields.insert("role".to_owned(), entity.role.clone());
+    if let Some(label) = &entity.label {
+        fields.insert("label".to_owned(), label.clone());
+    }
+    let facts = facts_field(entity);
+    if !facts.is_empty() {
+        fields.insert("facts".to_owned(), facts);
+    }
+    let actions = entity
+        .actions
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(" ");
+    if !actions.is_empty() {
+        fields.insert("actions".to_owned(), actions);
+    }
+    record(
+        format!("entity:{}", entity.id),
+        fields,
+        format!("state.expand?entity={}", entity.id),
+    )
+}
+
+fn action_record(id: u32, entity: &Entity, action: &crate::projection::ProjectedAction) -> Record {
+    let mut fields = BTreeMap::new();
+    fields.insert("entity".to_owned(), entity.id.to_string());
+    fields.insert("kind".to_owned(), format!("{:?}", action.kind));
+    fields.insert("role".to_owned(), action.role.clone());
+    fields.insert("name".to_owned(), action.name.clone());
+    fields.insert("node".to_owned(), action.node_ref.to_string());
+    record(
+        format!("action:{id}"),
+        fields,
+        format!("state.expand?action={id}"),
+    )
 }
 
 fn entity_record(projection: &Projection, entity: &Entity) -> Record {
@@ -597,12 +684,7 @@ fn entity_record(projection: &Projection, entity: &Entity) -> Record {
         fields.insert("label".to_owned(), label.clone());
     }
     fields.insert("region".to_owned(), entity.region.to_string());
-    let facts = entity
-        .facts
-        .iter()
-        .map(|(name, fact)| format!("{name}={:?}", fact.value))
-        .collect::<Vec<_>>()
-        .join("; ");
+    let facts = facts_field(entity);
     if !facts.is_empty() {
         fields.insert("facts".to_owned(), facts);
     }
@@ -621,6 +703,15 @@ fn entity_record(projection: &Projection, entity: &Entity) -> Record {
         fields,
         format!("state.expand?entity={}", entity.id),
     )
+}
+
+fn facts_field(entity: &Entity) -> String {
+    entity
+        .facts
+        .iter()
+        .map(|(name, fact)| format!("{name}={:?}", fact.value))
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 fn record(id: String, fields: BTreeMap<String, String>, fetch: String) -> Record {

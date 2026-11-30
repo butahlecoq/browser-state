@@ -30,10 +30,10 @@ fn scripted_stage1_runs_across_all_modes() {
     let mut outcomes = Vec::new();
     for mode in [
         ObserveMode::O0Full,
-        ObserveMode::O1OverviewExpand,
-        ObserveMode::O2EntityQuery,
+        ObserveMode::O1Reduced,
+        ObserveMode::O2Entities,
         ObserveMode::O3Delta,
-        ObserveMode::O4DeltaLazy,
+        ObserveMode::O4Lazy,
     ] {
         let mut adapter = CdpAdapter::launch().expect("launch Chromium");
         let mut executor = Executor::new();

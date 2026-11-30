@@ -398,14 +398,14 @@ mod tests {
 
     #[test]
     fn order_alternates_between_pairs() {
-        let order = alternating_order(4, ObserveMode::O0Full, ObserveMode::O2EntityQuery);
+        let order = alternating_order(4, ObserveMode::O0Full, ObserveMode::O2Entities);
         assert_eq!(
             order,
             vec![
-                (ObserveMode::O0Full, ObserveMode::O2EntityQuery),
-                (ObserveMode::O2EntityQuery, ObserveMode::O0Full),
-                (ObserveMode::O0Full, ObserveMode::O2EntityQuery),
-                (ObserveMode::O2EntityQuery, ObserveMode::O0Full),
+                (ObserveMode::O0Full, ObserveMode::O2Entities),
+                (ObserveMode::O2Entities, ObserveMode::O0Full),
+                (ObserveMode::O0Full, ObserveMode::O2Entities),
+                (ObserveMode::O2Entities, ObserveMode::O0Full),
             ]
         );
     }
@@ -426,7 +426,7 @@ mod tests {
     fn a_failed_reset_marks_the_pair_research_only() {
         let attempts = vec![
             attempt(0, 0, ObserveMode::O0Full, 100, true),
-            attempt(0, 1, ObserveMode::O2EntityQuery, 40, false),
+            attempt(0, 1, ObserveMode::O2Entities, 40, false),
         ];
         let report = summarize(&attempts);
         assert!(report.research_only);
@@ -441,8 +441,8 @@ mod tests {
     fn paired_deltas_keep_median_and_range() {
         let attempts = vec![
             attempt(0, 0, ObserveMode::O0Full, 100, true),
-            attempt(0, 1, ObserveMode::O2EntityQuery, 40, true),
-            attempt(1, 0, ObserveMode::O2EntityQuery, 30, true),
+            attempt(0, 1, ObserveMode::O2Entities, 40, true),
+            attempt(1, 0, ObserveMode::O2Entities, 30, true),
             attempt(1, 1, ObserveMode::O0Full, 90, true),
         ];
         let report = summarize(&attempts);

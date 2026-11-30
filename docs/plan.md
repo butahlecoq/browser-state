@@ -181,10 +181,13 @@ arms. The harness receives the task goal and the projected observation only. The
 oracle, reset check, and hidden annotations never enter the session. The browser
 viewport is pinned at `1440x900` with scale factor 1.
 
-**Modes follow the spec.** O0 is the full base projection; O1 is semantic
-reduction (H4); O2 is entity/action form at the same normalized facts (H5); O3
-adds incremental delivery (H6); O4 adds lazy delivery (H7). The current
-delivery-only labels are realigned under #30 before any measured run.
+**Modes follow the spec.** O0 is the full base projection in flat fact rows; O1
+is semantic reduction at the same addressing (H4); O2 presents the same reduced
+facts as entities and action descriptors (H5); O3 adds incremental delivery
+(H6); O4 adds overview and on-request expansion (H7). Adjacent modes differ on
+one axis, and the H4 gate rejects a reduction that drops a fact the task
+declared needed. The MCP bridge selects the fact set with
+`--fact-set full|decision`; addressing and action arguments do not change.
 
 **Task matrix.** Three shallow families per site. Every task starts from the
 site's main page and stops at the results list; no detail page, login, payment,

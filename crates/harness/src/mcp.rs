@@ -9,6 +9,8 @@ use std::io::{BufRead, Write};
 use serde_json::{Value, json};
 use thiserror::Error;
 
+use state_core::projection::FactSet;
+
 use crate::session::{ActRequest, BrowserSession, SessionError};
 
 /// The stdio server could not start or read its input.
@@ -34,9 +36,16 @@ impl ToolServer {
         Self { session }
     }
 
-    /// Launches headless Chromium and wraps it.
+    /// Launches headless Chromium and wraps it with the full fact set.
     pub fn launch() -> Result<Self, SessionError> {
-        Ok(Self::new(BrowserSession::launch()?))
+        Self::launch_with_fact_set(FactSet::Full)
+    }
+
+    /// Launches headless Chromium and delivers the selected fact set.
+    pub fn launch_with_fact_set(fact_set: FactSet) -> Result<Self, SessionError> {
+        let mut session = BrowserSession::launch()?;
+        session.set_fact_set(fact_set);
+        Ok(Self::new(session))
     }
 
     /// Runs the newline-delimited JSON loop until standard input closes.

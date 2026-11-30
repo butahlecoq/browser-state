@@ -9,40 +9,66 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use state_core::api::{
     BatchRead, Cursor, Envelope, ReadBinding, ReadContext, ReadError, ReadPage, ReadRegistry,
-    Record, estimate_tokens, expand_entity_records, expand_region_records, full_view_records,
-    overview_records, read, read_batch, read_query,
+    Record, estimate_tokens, expand_entity_records_form, expand_region_records_form,
+    full_view_records_form, overview_records, read, read_batch, read_query,
 };
-use state_core::projection::{EntityId, Projection, RegionId};
+use state_core::projection::{
+    ActionId, EntityId, FactSet, ObservationForm, ProjectedAction, Projection,
+    ProjectionActionKind, RegionId,
+};
 use state_core::query::{Predicate, QueryResult};
 
-/// Observation modes used for the Stage 2 comparison.
+/// Observation modes from the specification.
+///
+/// The axes are independent: [`FactSet`] changes which facts are delivered,
+/// [`ObservationForm`] changes how the same facts are presented, and the
+/// delivery flags add delta or lazy pages. Adjacent modes change one axis.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ObserveMode {
-    /// Full projection every time.
+    /// O0: full base projection, full delivery, flat fact rows.
     O0Full,
-    /// Overview then selected region expansions.
-    O1OverviewExpand,
-    /// Overview then entity/query reads.
-    O2EntityQuery,
-    /// O2 delivery plus incremental patches between observations.
+    /// O1: semantic reduction at the same addressing and action form (H4).
+    O1Reduced,
+    /// O2: entity/action form at the same reduced facts (H5).
+    O2Entities,
+    /// O3: O2 plus incremental delivery (H6).
     O3Delta,
-    /// Overview/expand delivery plus incremental patches.
-    O4DeltaLazy,
+    /// O4: O3 plus overview and on-request expansion (H7).
+    O4Lazy,
 }
 
 impl ObserveMode {
+    /// The fact set this mode delivers.
+    #[must_use]
+    pub const fn fact_set(self) -> FactSet {
+        match self {
+            Self::O0Full => FactSet::Full,
+            Self::O1Reduced | Self::O2Entities | Self::O3Delta | Self::O4Lazy => FactSet::Decision,
+        }
+    }
+
+    /// The presentation form this mode uses.
+    #[must_use]
+    pub const fn form(self) -> ObservationForm {
+        match self {
+            Self::O0Full | Self::O1Reduced => ObservationForm::Facts,
+            Self::O2Entities | Self::O3Delta | Self::O4Lazy => ObservationForm::Entities,
+        }
+    }
+
     /// Whether this mode delivers patches instead of full pages after the
     /// first observation.
     #[must_use]
     pub const fn uses_delta(self) -> bool {
-        matches!(self, Self::O3Delta | Self::O4DeltaLazy)
+        matches!(self, Self::O3Delta | Self::O4Lazy)
     }
 
-    /// Whether this mode expands regions rather than querying entities.
+    /// Whether this mode starts with an overview and expands regions on
+    /// request instead of delivering the full view.
     #[must_use]
-    pub const fn uses_expansion(self) -> bool {
-        matches!(self, Self::O1OverviewExpand | Self::O4DeltaLazy)
+    pub const fn uses_lazy(self) -> bool {
+        matches!(self, Self::O4Lazy)
     }
 }
 
@@ -129,7 +155,7 @@ impl LazySession {
         mode: ObserveMode,
     ) -> Self {
         Self {
-            projection,
+            projection: projection.with_fact_set(mode.fact_set()),
             context,
             binding,
             registry: ReadRegistry::new(64),
@@ -199,7 +225,7 @@ impl LazySession {
     ) -> Result<LazyPage, ReadError> {
         self.metrics.expansions = self.metrics.expansions.saturating_add(1);
         self.metrics.expanded_regions.insert(region);
-        let records = expand_region_records(&self.projection, region);
+        let records = expand_region_records_form(&self.projection, region, self.mode.form());
         let page = self.read(&records, budget)?;
         self.remember_entities(region);
         let catalog = self
@@ -224,7 +250,7 @@ impl LazySession {
         budget: Option<u64>,
     ) -> Result<LazyPage, ReadError> {
         self.metrics.expansions = self.metrics.expansions.saturating_add(1);
-        let records = expand_entity_records(&self.projection, entity);
+        let records = expand_entity_records_form(&self.projection, entity, self.mode.form());
         let page = self.read(&records, budget)?;
         self.metrics.seen_entities.insert(entity);
         let catalog = self
@@ -282,7 +308,7 @@ impl LazySession {
     /// The unfiltered full view. This is the fallback, not a filtered subset.
     pub fn full(&mut self, budget: Option<u64>) -> Result<LazyPage, ReadError> {
         self.metrics.full_fallbacks = self.metrics.full_fallbacks.saturating_add(1);
-        let records = full_view_records(&self.projection);
+        let records = full_view_records_form(&self.projection, self.mode.form());
         let page = self.read(&records, budget)?;
         for entity in &self.projection.entities {
             self.metrics.seen_entities.insert(entity.id);
@@ -380,12 +406,12 @@ pub struct ModeObservation {
 /// O0/O1/O2 results for the same projection and executor facts.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct ModeComparison {
-    /// Full projection.
+    /// O0: full facts, flat rows.
     pub full: ModeObservation,
-    /// Overview plus region expansion.
-    pub overview: ModeObservation,
-    /// Overview plus queries by discovered role.
-    pub entity: ModeObservation,
+    /// O1: reduced facts, flat rows.
+    pub reduced: ModeObservation,
+    /// O2: reduced facts, entity/action form.
+    pub entities: ModeObservation,
 }
 
 /// Compares O0/O1/O2 over one recorded state.
@@ -398,70 +424,162 @@ pub fn compare_modes(
     binding: ReadBinding,
     budget: Option<u64>,
 ) -> Result<ModeComparison, ReadError> {
-    let full = observe_full(projection, context.clone(), binding.clone(), budget)?;
-    let overview = observe_overview(projection, context.clone(), binding.clone(), budget)?;
-    let entity = observe_entity(projection, context, binding, budget)?;
+    let full = observe_mode(
+        projection,
+        context.clone(),
+        binding.clone(),
+        budget,
+        ObserveMode::O0Full,
+    )?;
+    let reduced = observe_mode(
+        projection,
+        context.clone(),
+        binding.clone(),
+        budget,
+        ObserveMode::O1Reduced,
+    )?;
+    let entities = observe_mode(
+        projection,
+        context,
+        binding,
+        budget,
+        ObserveMode::O2Entities,
+    )?;
     Ok(ModeComparison {
         full,
-        overview,
-        entity,
+        reduced,
+        entities,
     })
 }
 
-fn observe_full(
+/// Delivers one full view in the mode's projection form.
+///
+/// O0, O1, and O2 deliberately share delivery: only the fact set or the form
+/// changes between them. Delta and lazy delivery are separate axes and are
+/// exercised by [`ObserveMode::uses_delta`] and [`ObserveMode::uses_lazy`].
+fn observe_mode(
     projection: &Projection,
     context: ReadContext,
     binding: ReadBinding,
     budget: Option<u64>,
+    mode: ObserveMode,
 ) -> Result<ModeObservation, ReadError> {
-    let mut session = LazySession::new(projection.clone(), context, binding, ObserveMode::O0Full);
+    let mut session = LazySession::new(projection.clone(), context, binding, mode);
     session.full(budget)?;
-    Ok(observation(ObserveMode::O0Full, session))
+    Ok(observation(mode, session))
 }
 
-fn observe_overview(
-    projection: &Projection,
-    context: ReadContext,
-    binding: ReadBinding,
-    budget: Option<u64>,
-) -> Result<ModeObservation, ReadError> {
-    let mut session = LazySession::new(
-        projection.clone(),
-        context,
-        binding,
-        ObserveMode::O1OverviewExpand,
-    );
-    session.overview(budget)?;
-    for region in projection.regions.iter().map(|region| region.id) {
-        session.expand_region(region, budget)?;
+/// One fact a task declares that it needs from a specific entity.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct NeededFact {
+    /// Entity the fact belongs to, in the full projection.
+    pub entity: EntityId,
+    /// Stable fact name, such as `label` or `price`.
+    pub fact: String,
+}
+
+/// A declared-needed fact that the reduced projection no longer carries.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct MissingFact {
+    /// Entity that lost the fact.
+    pub entity: EntityId,
+    /// Fact name.
+    pub fact: String,
+}
+
+/// The H4 gate: a reduced projection is accepted only when it keeps every
+/// fact the task declared as needed.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct ReductionCheck {
+    /// Facts present in the full projection and absent from the reduced one.
+    pub missing: Vec<MissingFact>,
+}
+
+impl ReductionCheck {
+    /// Whether the reduction may be measured as complete for the declared
+    /// needs. A missing fact is a loss, not "unknown" and not "complete".
+    #[must_use]
+    pub fn accepted(&self) -> bool {
+        self.missing.is_empty()
     }
-    Ok(observation(ObserveMode::O1OverviewExpand, session))
 }
 
-fn observe_entity(
-    projection: &Projection,
-    context: ReadContext,
-    binding: ReadBinding,
-    budget: Option<u64>,
-) -> Result<ModeObservation, ReadError> {
-    let mut session = LazySession::new(
-        projection.clone(),
-        context,
-        binding,
-        ObserveMode::O2EntityQuery,
-    );
-    session.overview(budget)?;
-    let roles = projection
-        .entities
-        .iter()
-        .map(|entity| entity.role.clone())
-        .collect::<BTreeSet<_>>();
-    let predicates = roles
-        .into_iter()
-        .map(|role| Predicate::Role { value: role })
-        .collect::<Vec<_>>();
-    session.query(&Predicate::Or { predicates }, budget, None)?;
-    Ok(observation(ObserveMode::O2EntityQuery, session))
+/// Checks a reduced projection against the facts a task declared needed.
+///
+/// Entity ids are stable across [`Projection::with_fact_set`], so the check
+/// compares the same entity rather than matching by label. A fact that the
+/// full projection also lacked is a capture gap, not a reduction loss, and is
+/// not reported here.
+#[must_use]
+pub fn check_reduction(
+    full: &Projection,
+    reduced: &Projection,
+    needed: &[NeededFact],
+) -> ReductionCheck {
+    let mut missing = Vec::new();
+    for need in needed {
+        let present_in_full = full
+            .entity(need.entity)
+            .is_some_and(|entity| entity.facts.contains_key(&need.fact));
+        let present_in_reduced = reduced
+            .entity(need.entity)
+            .is_some_and(|entity| entity.facts.contains_key(&need.fact));
+        if present_in_full && !present_in_reduced {
+            missing.push(MissingFact {
+                entity: need.entity,
+                fact: need.fact.clone(),
+            });
+        }
+    }
+    ReductionCheck { missing }
+}
+
+/// Whether two projections offer the same action arguments to the same
+/// entities: id, entity, kind, role, name, and target node.
+#[must_use]
+pub fn same_action_arguments(a: &Projection, b: &Projection) -> bool {
+    a.actions.len() == b.actions.len()
+        && a.actions.iter().zip(&b.actions).all(|(left, right)| {
+            left.id == right.id
+                && left.entity == right.entity
+                && left.kind == right.kind
+                && left.role == right.role
+                && left.name == right.name
+                && left.node_ref == right.node_ref
+        })
+}
+
+/// The action a projection offers for one id.
+#[must_use]
+pub fn action_arguments(projection: &Projection, id: ActionId) -> Option<ActionArguments> {
+    projection.action(id).map(ActionArguments::from)
+}
+
+/// The argument-bearing fields of one projected action.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct ActionArguments {
+    /// Action id.
+    pub id: ActionId,
+    /// Owning entity.
+    pub entity: EntityId,
+    /// Kind.
+    pub kind: ProjectionActionKind,
+    /// Role.
+    pub role: String,
+    /// Name.
+    pub name: String,
+}
+
+impl From<&ProjectedAction> for ActionArguments {
+    fn from(action: &ProjectedAction) -> Self {
+        Self {
+            id: action.id,
+            entity: action.entity,
+            kind: action.kind,
+            role: action.role.clone(),
+            name: action.name.clone(),
+        }
+    }
 }
 
 fn observation(mode: ObserveMode, session: LazySession) -> ModeObservation {
@@ -491,7 +609,9 @@ mod tests {
     use state_core::ids::{
         ConnectionEpoch, DocumentEpoch, FrameId, ObservationId, StateId, TargetId,
     };
-    use state_core::projection::SemanticProjector;
+    use state_core::projection::{
+        Fact, FactValue, ObservationForm, Projection, Provenance, SemanticProjector,
+    };
 
     use super::*;
 
@@ -580,12 +700,7 @@ mod tests {
     #[test]
     fn overview_lists_every_region_and_expansion_keeps_the_rest_of_the_catalog() {
         let projection = projection();
-        let mut session = LazySession::new(
-            projection,
-            context(),
-            binding(),
-            ObserveMode::O1OverviewExpand,
-        );
+        let mut session = LazySession::new(projection, context(), binding(), ObserveMode::O4Lazy);
         let overview = session.overview(None).expect("overview");
         assert_eq!(overview.catalog.len(), 1);
         assert!(overview.page.envelope.next_cursor.is_none());
@@ -609,21 +724,192 @@ mod tests {
     }
 
     #[test]
+    fn adjacent_modes_change_one_axis() {
+        let modes = [
+            ObserveMode::O0Full,
+            ObserveMode::O1Reduced,
+            ObserveMode::O2Entities,
+            ObserveMode::O3Delta,
+            ObserveMode::O4Lazy,
+        ];
+        assert_eq!(modes[0].fact_set(), FactSet::Full);
+        assert_eq!(modes[0].form(), ObservationForm::Facts);
+        assert_eq!(modes[1].fact_set(), FactSet::Decision);
+        assert_eq!(modes[1].form(), ObservationForm::Facts);
+        assert_eq!(modes[2].fact_set(), FactSet::Decision);
+        assert_eq!(modes[2].form(), ObservationForm::Entities);
+        assert!(modes[3].uses_delta());
+        assert!(!modes[3].uses_lazy());
+        assert!(modes[4].uses_delta());
+        assert!(modes[4].uses_lazy());
+
+        for pair in modes.windows(2) {
+            let changed = [
+                pair[0].fact_set() != pair[1].fact_set(),
+                pair[0].form() != pair[1].form(),
+                pair[0].uses_delta() != pair[1].uses_delta(),
+                pair[0].uses_lazy() != pair[1].uses_lazy(),
+            ]
+            .into_iter()
+            .filter(|changed| *changed)
+            .count();
+            assert_eq!(
+                changed, 1,
+                "adjacent modes differ on {changed} axes: {pair:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn reduction_preserves_addressing_and_action_arguments() {
+        let full = projection();
+        let reduced = full.clone().with_fact_set(FactSet::Decision);
+        assert_eq!(full.regions.len(), reduced.regions.len());
+        assert_eq!(full.entities.len(), reduced.entities.len());
+        assert!(same_action_arguments(&full, &reduced));
+
+        for (before, after) in full.entities.iter().zip(&reduced.entities) {
+            assert_eq!(before.id, after.id);
+            assert_eq!(before.region, after.region);
+            assert_eq!(before.node_ref, after.node_ref);
+            assert_eq!(before.actions, after.actions);
+            assert!(
+                after
+                    .facts
+                    .keys()
+                    .all(|name| before.facts.contains_key(name))
+            );
+            assert!(
+                after.facts.contains_key("label"),
+                "the label is a decision fact"
+            );
+        }
+    }
+
+    #[test]
+    fn o1_and_o2_deliver_the_same_normalized_facts() {
+        let projection = projection();
+        let mut facts_form = LazySession::new(
+            projection.clone(),
+            context(),
+            binding(),
+            ObserveMode::O1Reduced,
+        );
+        let mut entities_form =
+            LazySession::new(projection, context(), binding(), ObserveMode::O2Entities);
+        let facts_page = facts_form.full(None).expect("facts");
+        let entities_page = entities_form.full(None).expect("entities");
+
+        assert_eq!(facts_form.projection, entities_form.projection);
+        assert!(same_action_arguments(
+            &facts_form.projection,
+            &entities_form.projection
+        ));
+        let entity_facts = |page: &ReadPage| {
+            page.records
+                .iter()
+                .filter(|record| record.id.starts_with("entity:"))
+                .map(|record| (record.id.clone(), record.fields.get("facts").cloned()))
+                .collect::<BTreeMap<_, _>>()
+        };
+        assert_eq!(
+            entity_facts(&facts_page.page),
+            entity_facts(&entities_page.page)
+        );
+        assert!(
+            entities_page
+                .page
+                .records
+                .iter()
+                .any(|record| record.id.starts_with("action:")),
+            "the entity/action form exposes addressable actions"
+        );
+    }
+
+    #[test]
+    fn decision_set_drops_diagnostics_and_duplicate_text() {
+        let mut full = projection();
+        full.entities[0].facts.insert(
+            "ax".to_owned(),
+            Fact {
+                value: FactValue::Text("included".to_owned()),
+                provenance: Provenance::Rule("accessibility".to_owned()),
+            },
+        );
+        full.entities[0].facts.insert(
+            "viewport".to_owned(),
+            Fact {
+                value: FactValue::Unknown,
+                provenance: Provenance::Rule("viewport-not-captured".to_owned()),
+            },
+        );
+        full.entities[0].facts.insert(
+            "text".to_owned(),
+            Fact {
+                value: FactValue::Text("Approve Orders".to_owned()),
+                provenance: Provenance::Text,
+            },
+        );
+        full.entities[1].facts.remove("label");
+        full.entities[1].facts.insert(
+            "text".to_owned(),
+            Fact {
+                value: FactValue::Text("Delete".to_owned()),
+                provenance: Provenance::Text,
+            },
+        );
+
+        let reduced = full.clone().with_fact_set(FactSet::Decision);
+        let labelled = &reduced.entities[0];
+        assert!(!labelled.facts.contains_key("ax"));
+        assert!(!labelled.facts.contains_key("viewport"));
+        assert!(
+            !labelled.facts.contains_key("text"),
+            "text duplicating a label is not delivered"
+        );
+        assert!(labelled.facts.contains_key("label"));
+        assert!(
+            reduced.entities[1].facts.contains_key("text"),
+            "text is the only identifier when no label exists"
+        );
+    }
+
+    #[test]
+    fn gate_rejects_a_reduction_that_drops_a_needed_fact() {
+        let full = projection();
+        let entity = full.entities[0].id;
+        assert!(full.entities[0].facts.contains_key("label"));
+        let needed = [NeededFact {
+            entity,
+            fact: "label".to_owned(),
+        }];
+
+        let honest = full.clone().with_fact_set(FactSet::Decision);
+        assert!(check_reduction(&full, &honest, &needed).accepted());
+
+        let mut lossy = full.clone();
+        lossy.entities[0].facts.remove("label");
+        let check = check_reduction(&full, &lossy, &needed);
+        assert!(!check.accepted());
+        assert_eq!(check.missing.len(), 1);
+        assert_eq!(check.missing[0].fact, "label");
+    }
+
+    #[test]
     fn modes_deliver_the_same_entities() {
         let projection = projection();
         let comparison =
             compare_modes(&projection, context(), binding(), None).expect("comparison");
         assert!(comparison.full.all_entities_delivered);
-        assert!(comparison.overview.all_entities_delivered);
-        assert!(comparison.entity.all_entities_delivered);
+        assert!(comparison.reduced.all_entities_delivered);
+        assert!(comparison.entities.all_entities_delivered);
         assert_eq!(
             comparison.full.delivered_entities,
-            comparison.overview.delivered_entities
+            comparison.reduced.delivered_entities
         );
         assert_eq!(
             comparison.full.delivered_entities,
-            comparison.entity.delivered_entities
+            comparison.entities.delivered_entities
         );
-        assert!(comparison.overview.metrics.tokens <= comparison.full.metrics.tokens * 4);
     }
 }

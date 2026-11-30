@@ -259,7 +259,7 @@ pub fn run_with_config(
     };
     generation = session.generation();
     let mut state = observed.state.clone();
-    let mut projection = SemanticProjector::flat(&state);
+    let mut projection = SemanticProjector::flat(&state).with_fact_set(config.mode.fact_set());
     actions_offered += projection.actions.len();
     let mut delta_store = if config.mode.uses_delta() {
         Some(initial_delta_store(&projection, generation, &mut delivery))
@@ -376,7 +376,7 @@ pub fn run_with_config(
             Ok(observed) => {
                 generation = session.generation();
                 state = observed.state.clone();
-                projection = SemanticProjector::flat(&state);
+                projection = SemanticProjector::flat(&state).with_fact_set(config.mode.fact_set());
                 actions_offered += projection.actions.len();
                 if observed.checkpoint_required && delta_store.is_some() {
                     delivery.resyncs = delivery.resyncs.saturating_add(1);
@@ -634,64 +634,61 @@ fn select_action_ids(
         .into_iter()
         .map(|action| action.id)
         .collect::<Vec<_>>();
-    if mode == ObserveMode::O0Full {
-        return Ok((direct, LazyMetrics::default(), Vec::new()));
-    }
-
     let mut session = LazySession::new(
         projection.clone(),
         context.clone(),
         read_binding(projection),
         mode,
     );
-    let overview = session.overview(budget)?;
-    let mut reads = vec![recorded_read(
-        context,
-        "overview",
-        "{}".to_owned(),
-        &overview.page,
-    )];
+    let mut reads = Vec::new();
     let mut delivered = std::collections::BTreeSet::new();
-    match mode {
-        ObserveMode::O0Full => unreachable!("handled above"),
-        ObserveMode::O1OverviewExpand | ObserveMode::O4DeltaLazy => {
-            for region in overview.catalog {
-                let page = session.expand_region(region, budget)?;
-                reads.push(recorded_read(
-                    context,
-                    "expand_region",
-                    format!("{region:?}"),
-                    &page.page,
-                ));
-                collect_entities(&page.page, &mut delivered);
-            }
-        }
-        ObserveMode::O2EntityQuery | ObserveMode::O3Delta => {
-            let predicate = Predicate::And {
-                predicates: vec![
-                    Predicate::Role {
-                        value: step.role.clone(),
-                    },
-                    Predicate::NameContains {
-                        value: step.name.clone(),
-                    },
-                ],
-            };
-            let (result, page) = session.query(&predicate, budget, None)?;
+    if mode.uses_lazy() {
+        let overview = session.overview(budget)?;
+        reads.push(recorded_read(
+            context,
+            "overview",
+            "{}".to_owned(),
+            &overview.page,
+        ));
+        for region in overview.catalog {
+            let page = session.expand_region(region, budget)?;
             reads.push(recorded_read(
                 context,
-                "query",
-                predicate.describe(),
+                "expand_region",
+                format!("{region:?}"),
                 &page.page,
             ));
-            delivered.extend(result.definite_matches.iter().copied());
             collect_entities(&page.page, &mut delivered);
-            if result.definite_matches.is_empty() {
-                let page = session.full(budget)?;
-                reads.push(recorded_read(context, "full", "{}".to_owned(), &page.page));
-                collect_entities(&page.page, &mut delivered);
-            }
         }
+    } else if mode.uses_delta() {
+        let predicate = Predicate::And {
+            predicates: vec![
+                Predicate::Role {
+                    value: step.role.clone(),
+                },
+                Predicate::NameContains {
+                    value: step.name.clone(),
+                },
+            ],
+        };
+        let (result, page) = session.query(&predicate, budget, None)?;
+        reads.push(recorded_read(
+            context,
+            "query",
+            predicate.describe(),
+            &page.page,
+        ));
+        delivered.extend(result.definite_matches.iter().copied());
+        collect_entities(&page.page, &mut delivered);
+        if result.definite_matches.is_empty() {
+            let page = session.full(budget)?;
+            reads.push(recorded_read(context, "full", "{}".to_owned(), &page.page));
+            collect_entities(&page.page, &mut delivered);
+        }
+    } else {
+        let page = session.full(budget)?;
+        reads.push(recorded_read(context, "full", "{}".to_owned(), &page.page));
+        collect_entities(&page.page, &mut delivered);
     }
     let selected = direct
         .into_iter()
@@ -1129,10 +1126,10 @@ mod tests {
     fn observation_modes_deliver_the_same_task() {
         for mode in [
             ObserveMode::O0Full,
-            ObserveMode::O1OverviewExpand,
-            ObserveMode::O2EntityQuery,
+            ObserveMode::O1Reduced,
+            ObserveMode::O2Entities,
             ObserveMode::O3Delta,
-            ObserveMode::O4DeltaLazy,
+            ObserveMode::O4Lazy,
         ] {
             let scenario = scenario();
             let mut adapter = adapter();
@@ -1150,24 +1147,21 @@ mod tests {
             assert_eq!(report.mode, mode);
             assert_eq!(report.actions_sent, 1);
             match mode {
-                ObserveMode::O0Full => {
-                    assert_eq!(report.delivery.reads, 0);
-                    assert_eq!(report.delivery.tokens, 0);
-                }
-                ObserveMode::O1OverviewExpand | ObserveMode::O4DeltaLazy => {
-                    assert!(report.delivery.reads >= 1);
-                    assert!(report.delivery.expansions >= 1);
-                    assert!(report.delivery.tokens > 0);
-                }
-                ObserveMode::O2EntityQuery => {
-                    assert!(report.delivery.queries >= 1);
-                    assert!(report.delivery.tokens > 0);
+                ObserveMode::O0Full | ObserveMode::O1Reduced | ObserveMode::O2Entities => {
+                    assert!(report.delivery.reads >= 1, "{mode:?}");
+                    assert!(report.delivery.full_fallbacks >= 1, "{mode:?}");
+                    assert!(report.delivery.tokens > 0, "{mode:?}");
                 }
                 ObserveMode::O3Delta => {
                     assert!(report.delivery.queries >= 1);
                     assert!(report.delivery.patches >= 1);
                     assert_eq!(report.delivery.desyncs, 0);
                     assert_eq!(report.delivery.checkpoints, 0);
+                    assert!(report.delivery.tokens > 0);
+                }
+                ObserveMode::O4Lazy => {
+                    assert!(report.delivery.expansions >= 1);
+                    assert!(report.delivery.patches >= 1);
                     assert!(report.delivery.tokens > 0);
                 }
             }
@@ -1189,7 +1183,7 @@ mod tests {
             )
             .expect("run")
         };
-        let baseline = run_mode(ObserveMode::O2EntityQuery);
+        let baseline = run_mode(ObserveMode::O2Entities);
         let delta = run_mode(ObserveMode::O3Delta);
         assert!(baseline.success && delta.success);
         assert_eq!(delta.delivery.desyncs, 0);

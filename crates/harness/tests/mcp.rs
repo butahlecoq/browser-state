@@ -18,6 +18,7 @@ use state_core::capture::{
 };
 use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
+use state_core::projection::FactSet;
 use state_harness::ToolServer;
 use state_harness::session::BrowserSession;
 
@@ -129,6 +130,17 @@ fn server(mut adapter: MockAdapter) -> ToolServer {
         Box::new(adapter),
         ConnectionEpoch::new(1),
     ))
+}
+
+fn server_with_fact_set(mut adapter: MockAdapter, fact_set: FactSet) -> ToolServer {
+    adapter.push_wait(WaitOutcome {
+        satisfied: true,
+        timed_out: false,
+        last_value: Some("complete".to_owned()),
+    });
+    let mut session = BrowserSession::new(Box::new(adapter), ConnectionEpoch::new(1));
+    session.set_fact_set(fact_set);
+    ToolServer::new(session)
 }
 
 fn call(server: &mut ToolServer, id: u64, name: &str, arguments: &Value) -> Value {
@@ -271,6 +283,53 @@ fn read_uses_the_stored_projection_and_keeps_unknown_explicit() {
             .as_array()
             .is_some_and(|actions| !actions.is_empty())
     );
+}
+
+#[test]
+fn decision_fact_set_changes_facts_but_not_addressing() {
+    let full_server = server(adapter(capture("https://example.test/")));
+    let mut full_server = full_server;
+    let full = content_json(&call(&mut full_server, 1, "state_snapshot", &json!({})));
+    let full_entity = full["entities"]
+        .as_array()
+        .expect("entities")
+        .iter()
+        .find(|entity| entity["label"] == "Destination")
+        .expect("destination entity")
+        .clone();
+    let full_view = content_json(&call(
+        &mut full_server,
+        2,
+        "state_read",
+        &json!({ "entity_id": full_entity["id"] }),
+    ));
+    assert!(full_view["facts"]["ax"].is_object());
+    assert!(full_view["facts"]["viewport"].is_object());
+
+    let mut reduced_server =
+        server_with_fact_set(adapter(capture("https://example.test/")), FactSet::Decision);
+    let reduced = content_json(&call(&mut reduced_server, 1, "state_snapshot", &json!({})));
+    let reduced_entity = reduced["entities"]
+        .as_array()
+        .expect("entities")
+        .iter()
+        .find(|entity| entity["label"] == "Destination")
+        .expect("destination entity")
+        .clone();
+    assert_eq!(reduced["state_id"], full["state_id"]);
+    assert_eq!(reduced_entity["id"], full_entity["id"]);
+    assert_eq!(reduced_entity["actions"], full_entity["actions"]);
+    assert_eq!(reduced["actions"], full["actions"]);
+
+    let reduced_view = content_json(&call(
+        &mut reduced_server,
+        2,
+        "state_read",
+        &json!({ "entity_id": reduced_entity["id"] }),
+    ));
+    assert!(reduced_view["facts"]["ax"].is_null());
+    assert!(reduced_view["facts"]["viewport"].is_null());
+    assert_eq!(reduced_view["facts"]["label"], full_view["facts"]["label"]);
 }
 
 #[test]

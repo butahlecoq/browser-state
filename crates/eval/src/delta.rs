@@ -112,7 +112,7 @@ pub struct DeltaReport {
 pub fn compare(baseline: &[RunCost], delta: &[RunCost]) -> DeltaReport {
     let baseline_mode = baseline
         .first()
-        .map_or(ObserveMode::O2EntityQuery, |run| run.mode);
+        .map_or(ObserveMode::O2Entities, |run| run.mode);
     let delta_mode = delta.first().map_or(ObserveMode::O3Delta, |run| run.mode);
     if baseline.len() != delta.len() || baseline.is_empty() {
         return DeltaReport {
@@ -202,7 +202,7 @@ mod tests {
 
     #[test]
     fn a_token_saving_pair_supports_h6() {
-        let baseline = vec![cost(ObserveMode::O2EntityQuery, true, 100)];
+        let baseline = vec![cost(ObserveMode::O2Entities, true, 100)];
         let delta = vec![cost(ObserveMode::O3Delta, true, 40)];
         let report = compare(&baseline, &delta);
         assert_eq!(report.outcome, HypothesisOutcome::Supported);
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn a_lost_task_is_a_regression_not_an_average() {
-        let baseline = vec![cost(ObserveMode::O2EntityQuery, true, 100)];
+        let baseline = vec![cost(ObserveMode::O2Entities, true, 100)];
         let delta = vec![cost(ObserveMode::O3Delta, false, 10)];
         let report = compare(&baseline, &delta);
         assert_eq!(report.outcome, HypothesisOutcome::Regression);
@@ -222,7 +222,7 @@ mod tests {
 
     #[test]
     fn a_desync_blocks_a_claim() {
-        let baseline = vec![cost(ObserveMode::O2EntityQuery, true, 100)];
+        let baseline = vec![cost(ObserveMode::O2Entities, true, 100)];
         let mut delta = cost(ObserveMode::O3Delta, true, 40);
         delta.desyncs = 1;
         let report = compare(&baseline, &[delta]);
@@ -233,7 +233,7 @@ mod tests {
     fn mismatched_or_empty_series_are_insufficient() {
         let report = compare(&[], &[]);
         assert_eq!(report.outcome, HypothesisOutcome::InsufficientData);
-        let baseline = vec![cost(ObserveMode::O2EntityQuery, true, 100)];
+        let baseline = vec![cost(ObserveMode::O2Entities, true, 100)];
         let report = compare(&baseline, &[]);
         assert_eq!(report.outcome, HypothesisOutcome::InsufficientData);
     }
