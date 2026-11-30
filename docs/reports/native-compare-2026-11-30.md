@@ -316,6 +316,24 @@ stochastic and concurrency is not part of the protocol. One native attempt hit
 an offline browse extension and is recorded as invalid, not as a surface
 result.
 
+### Duplicate AX probe (#45)
+
+A debug capture on the seeded root page printed 21 duplicate `ax_id` pairs. Every
+pair was an `InlineTextBox` with `backend=None` on both the kept and the dropped
+side; no actionable node was duplicated. The fill failure seen in the same run
+was not a duplicate either: the Black Friday promo left the page content under
+an `[inert]` ancestor, so `DOM.focus` rejected an otherwise visible
+`input[name=ss]`. Clicking `Close sheet` removed the dialog and the same fill
+succeeded.
+
+Decision: keep the first occurrence for backend-less text duplicates. Actions
+resolve through backend ids, so a dropped text copy cannot move the target. The
+no-effect receipts stay `effect: inconclusive`; the driver verifies the next
+state through FORM and URL instead of treating the receipt as success. If a
+future capture duplicates an actionable node, the rule must be revisited. The
+unit test now documents that the kept backend id is the one an action resolves
+to.
+
 ### What still blocks completion on Booking
 
 The consent cover and the district URL gate above are no longer blockers for a

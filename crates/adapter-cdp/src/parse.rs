@@ -163,6 +163,13 @@ pub(crate) fn parse_ax(
 /// for generated or ignored nodes. The builder requires unique ids per
 /// `(target, frame, ax_id)`, so the adapter records the gap here instead of
 /// handing the builder an invalid forest.
+/// Drops repeated accessibility node ids, keeping the first occurrence.
+///
+/// The live sample that prompted this rule duplicated backend-less text nodes
+/// only: actions resolve through backend ids, so dropping the later copy cannot
+/// move an action to a different element. If a future capture duplicates an
+/// actionable node, this rule must be revisited (prefer a visible or
+/// hit-testable copy) rather than assumed correct.
 pub(crate) fn dedup_ax(nodes: Vec<AxNodeCapture>) -> (Vec<AxNodeCapture>, usize) {
     let mut seen = BTreeSet::new();
     let mut unique = Vec::with_capacity(nodes.len());
@@ -541,11 +548,15 @@ mod tests {
     }
 
     #[test]
-    fn drops_repeated_ax_ids_and_keeps_the_first() {
+    fn drops_repeated_ax_ids_and_keeps_the_first_backend_node() {
         let value = json!({
             "nodes": [
-                {"nodeId": "1", "ignored": false, "name": {"type": "computedString", "value": "First"}},
-                {"nodeId": "1", "ignored": false, "name": {"type": "computedString", "value": "Second"}}
+                {"nodeId": "1", "ignored": false,
+                 "name": {"type": "computedString", "value": "First"},
+                 "backendDOMNodeId": 13},
+                {"nodeId": "1", "ignored": false,
+                 "name": {"type": "computedString", "value": "Second"},
+                 "backendDOMNodeId": 14}
             ]
         });
         let nodes = parse_ax(&value, None).expect("parse");
@@ -553,6 +564,9 @@ mod tests {
         assert_eq!(dropped, 1);
         assert_eq!(nodes.len(), 1);
         assert_eq!(nodes[0].name.as_deref(), Some("First"));
+        // The action layer addresses the kept backend node (13), not the
+        // dropped duplicate (14). This is the documented first-occurrence rule.
+        assert_eq!(nodes[0].backend_node_id, Some(13));
     }
 
     #[test]
