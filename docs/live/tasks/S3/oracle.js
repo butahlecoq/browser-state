@@ -11,8 +11,11 @@
   return reported.slice(0, 3).every((property) => {
     const name = String(property?.name ?? "").trim().toLowerCase();
     if (!name) return false;
-    const item = items.find((candidate) =>
-      String(candidate?.name ?? "").toLowerCase().includes(name));
+    const item = items.find(
+      (candidate) =>
+        candidate?.section === "салаты" &&
+        String(candidate?.name ?? "").toLowerCase().includes(name),
+    );
     if (!item) return false;
     const price = number(item?.price);
     if (price === null || price > 260) return false;

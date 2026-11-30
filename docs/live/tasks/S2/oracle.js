@@ -8,15 +8,17 @@
     const digits = String(value ?? "").replace(/[^0-9]/g, "");
     return digits ? Number(digits) : null;
   };
-  const prices = items
+  const pizzas = items.filter((item) => item?.section === "пицца");
+  const prices = pizzas
     .map((item) => number(item?.price))
     .filter((price) => price !== null);
   if (prices.length === 0) return false;
   const cheapest = Math.min(...prices);
   const name = String(reported[0]?.name ?? "").trim().toLowerCase();
   if (!name) return false;
-  const item = items.find((candidate) =>
+  const item = pizzas.find((candidate) =>
     String(candidate?.name ?? "").toLowerCase().includes(name));
   if (!item) return false;
-  return number(item?.price) === cheapest;
+  if (number(item?.price) !== cheapest) return false;
+  return !reported[0]?.total_price || reported[0].total_price === item.price;
 })
