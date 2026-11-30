@@ -1048,6 +1048,7 @@ mod tests {
                     allowed_actions_ref: "steps.json".to_owned(),
                     time_limit_s: 120,
                     token_budget: 20_000,
+                    action_limit: 12,
                 },
                 evaluation: state_engine::task::EvaluationSpec {
                     required_facts_ref: None,
@@ -1063,6 +1064,7 @@ mod tests {
             oracle: "document.body.dataset.done === '1'".to_owned(),
             reset_check: "document.body.dataset.done !== '1'".to_owned(),
             directory: std::path::PathBuf::from("."),
+            live: None,
         }
     }
 

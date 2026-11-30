@@ -1,0 +1,9 @@
+{
+  "site": "booking.com",
+  "family": "search",
+  "locale": "en-US",
+  "timezone": "Asia/Tokyo",
+  "currency": "site-default",
+  "status": "measurable",
+  "status_reason": null
+}

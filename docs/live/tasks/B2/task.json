@@ -1,0 +1,25 @@
+{
+  "id": "B2",
+  "goal": "On booking.com, find a hotel in Shinjuku, Tokyo for 7 nights starting next Friday, for 2 adults, with free cancellation. Stop at the results list and report three hotels with their total price.",
+  "setup": {
+    "initial_state_ref": "https://www.booking.com"
+  },
+  "reset": {
+    "procedure_ref": "fresh-browser-context",
+    "verification_ref": "reset.js"
+  },
+  "success_oracle": {
+    "kind": "assertion",
+    "checks_ref": "oracle.js"
+  },
+  "constraints": {
+    "allowed_actions_ref": "agent",
+    "time_limit_s": 300,
+    "token_budget": 20000,
+    "action_limit": 12
+  },
+  "evaluation": {
+    "required_facts_ref": null,
+    "external_failure_rules_ref": null
+  }
+}

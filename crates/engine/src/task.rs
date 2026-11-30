@@ -63,12 +63,20 @@ pub enum OracleKind {
 /// Task boundaries.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Constraints {
-    /// Reference to allowed actions.
+    /// Reference to allowed actions, or `agent` for an agent-driven task.
     pub allowed_actions_ref: String,
     /// Wall-clock limit.
     pub time_limit_s: u64,
     /// Token budget for the run.
     pub token_budget: u64,
+    /// Maximum dispatched actions.
+    #[serde(default = "default_action_limit")]
+    pub action_limit: u64,
+}
+
+/// Default action limit for tasks whose bundle predates the field.
+fn default_action_limit() -> u64 {
+    12
 }
 
 /// Optional hidden annotations and external-failure rules.
@@ -142,6 +150,11 @@ impl TaskSpec {
                 field: "constraints.token_budget",
             });
         }
+        if self.constraints.action_limit == 0 {
+            return Err(TaskSpecError::ZeroBudget {
+                field: "constraints.action_limit",
+            });
+        }
         Ok(())
     }
 }
@@ -169,6 +182,7 @@ mod tests {
                 allowed_actions_ref: "tasks/orders-allowed".to_owned(),
                 time_limit_s: 120,
                 token_budget: 20_000,
+                action_limit: 12,
             },
             evaluation: EvaluationSpec {
                 required_facts_ref: None,

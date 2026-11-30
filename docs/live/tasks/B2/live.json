@@ -1,0 +1,9 @@
+{
+  "site": "booking.com",
+  "family": "free_cancellation",
+  "locale": "en-US",
+  "timezone": "Asia/Tokyo",
+  "currency": "site-default",
+  "status": "blocked",
+  "status_reason": "the reachable results pages do not render a per-card free-cancellation label; the projection cannot preserve a fact the page never shows"
+}
