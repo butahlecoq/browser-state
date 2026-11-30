@@ -1097,6 +1097,19 @@ impl CdpAdapter {
         let y = y - page_y;
         let (name, mask) = mouse_button(button);
         let click_count = i64::from(count);
+        // Move the pointer onto the target first. A press without a preceding
+        // move skips hover handlers, and menus that track an active option stay
+        // unselected even though the press reaches the row.
+        self.call_input(
+            session,
+            "Input.dispatchMouseEvent",
+            json!({
+                "type": "mouseMoved",
+                "x": x,
+                "y": y,
+                "buttons": 0,
+            }),
+        )?;
         self.call_input(
             session,
             "Input.dispatchMouseEvent",

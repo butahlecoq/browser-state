@@ -19,7 +19,7 @@ use state_core::ids::{ConnectionEpoch, DocumentEpoch, NodeRef, TargetId};
 const CHROMIUM: &str = "/usr/bin/chromium";
 const FIXTURE: &str = r#"data:text/html,<title>fixture</title><style>dialog{position:static;margin:0}</style><button aria-label="Confirm" style="width:160px;height:40px">OK</button><form aria-label="Profile"><label for="name">Name</label><input id="name" name="name"></form><div id="host"></div><script>document.getElementById('host').attachShadow({mode:'open'}).innerHTML='<button>Shadow</button>'</script><iframe srcdoc="<title>child</title><button>Child</button>"></iframe><dialog open><p>Dialog</p><button>Close</button></dialog>"#;
 const SECOND: &str = "data:text/html,<title>second</title><button>Next</button>";
-const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-label="Go" style="width:160px;height:40px" onclick="window.__clicked='yes';this.remove()">Go</button><input aria-label="Name" value="old" onkeydown="window.__input_key=event.key" style="width:200px;height:30px"><div style="height:3000px"></div><script>window.__key=null;window.__input_key=null;addEventListener('keydown',event=>window.__key=event.key)</script>"#;
+const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-label="Go" style="width:160px;height:40px" onmouseenter="window.__hovered='yes'" onclick="window.__clicked='yes';this.remove()">Go</button><input aria-label="Name" value="old" onkeydown="window.__input_key=event.key" style="width:200px;height:30px"><div style="height:3000px"></div><script>window.__key=null;window.__input_key=null;window.__hovered=null;addEventListener('keydown',event=>window.__key=event.key)</script>"#;
 const TARGET_DEADLINE: Duration = Duration::from_secs(10);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
 
@@ -107,6 +107,13 @@ fn assert_click(adapter: &mut CdpAdapter, target: TargetId, node_ref: NodeRef, (
             request_id: "test-click".to_owned(),
         })
         .expect("click dispatch");
+    assert_wait(
+        adapter,
+        target,
+        "window.__hovered",
+        Some("yes"),
+        "pointer move before the press",
+    );
     assert_wait(
         adapter,
         target,
