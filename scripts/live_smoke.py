@@ -29,7 +29,7 @@ AGENT = "browser-state-mcp"
 MAX_ATTEMPT_SECONDS = 300
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    "(KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
 )
 
 AGENT_BODY = """You are a browser agent completing a shallow travel-search task.

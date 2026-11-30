@@ -184,6 +184,10 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
                 )
     env = base.os.environ.copy()
     env["PWD"] = str(workspace)
+    if backend == "state":
+        # Keep browser presentation constant across the arms. The paired
+        # browse Chromium is launched by the operator with this same UA.
+        env["BROWSER_STATE_USER_AGENT"] = base.USER_AGENT
     prompt = PROMPT.format(**task)
     started = time.time()
     server_name = "browse" if backend == "browse" else "browser_state"
