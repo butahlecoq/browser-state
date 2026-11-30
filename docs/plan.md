@@ -154,7 +154,7 @@ product scope.
 - [x] [#43 S6.14 Name placeholder-only form controls so they are addressable](https://github.com/butahlecoq/browser-state/issues/43) — `area/projection`, `type/feature`
 - [x] [#44 S6.15 Preserve boolean attributes and click readonly text entries](https://github.com/butahlecoq/browser-state/issues/44) — `area/adapter`, `area/projection`, `type/feature`
 - [ ] [#45 S6.16 Explain acknowledged/no-effect clicks and duplicate AX ids on live forms](https://github.com/butahlecoq/browser-state/issues/45) — `area/adapter`, `type/spike`
-- [ ] [#46 S6.17 Add a three-case menu block on shashlikovich.ru](https://github.com/butahlecoq/browser-state/issues/46) — `area/eval`, `type/test`
+- [x] [#46 S6.17 Add a three-case menu block on shashlikovich.ru](https://github.com/butahlecoq/browser-state/issues/46) — `area/eval`, `type/test`; bundles and oracles landed, live probe withdrawn by the operator (origin unreachable)
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
