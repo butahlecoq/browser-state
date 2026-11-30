@@ -238,8 +238,10 @@ detail-page order, cart, checkout, or personal data.
 The domain resolves to `37.230.206.151`, but TCP 80/443 times out from the
 runner (route via the Latvia VPN, egress `45.85.105.24`). The menu content is
 readable through a public reader, which is enough to define the tasks but not to
-run them. S1–S3 are `blocked` in `live.json` until the runner can reach the
-origin; do not report them as failures of either arm.
+run them. On 2026-11-30 the operator withdrew the block because the origin
+stayed unreachable behind the VPN. The bundles and oracles remain in
+`docs/live/tasks/` for reference, but S1–S3 are not measured and are not part of
+any result.
 
 **Sample and stop rule.** Three tasks per site times three repetitions gives 18
 pairs per comparison. Stop the series if the candidate loses two or more tasks

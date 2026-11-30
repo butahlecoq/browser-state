@@ -423,10 +423,10 @@ state:
    cards inside the 12-action / 20k-token / 300 s limits, the travel matrix is
    **insufficient data**, not a surface loss. The native retry above is a budget
    failure, not an oracle pass.
-4. The S1–S3 menu block is defined and its oracles are checked, but the origin
-   is unreachable while the runner's Latvia VPN route is active. Once it is
-   reachable, run the three cases on both surfaces and report them separately
-   from the travel claim.
+4. The S1–S3 menu block was withdrawn by the operator on 2026-11-30 after the
+   origin stayed unreachable behind the Latvia VPN. The bundles and checked
+   oracles remain in `docs/live/tasks/`, but no S run was made and the block is
+   not part of any result.
 
 Do not start the 18-pair series until B1 has a completed attempt on at least one
 arm; a series of 0/18 on both sides measures the site's headless behaviour, not
