@@ -80,7 +80,9 @@ How to search:
   check-out once, then click the day cells named with the full date. When the
   day cells are already listed, the calendar is open: do not click the date
   control again.
-- Click Search only after both dates are chosen.
+- Click Search only after both dates are chosen, and only on the Search in the
+  same region as the destination and date controls. The page repeats control
+  names in other sections; the region tag (`r2`, `r4`) tells them apart.
 - Do not change language, currency, filters, or sort unless the task asks.
 - Never repeat an action that changed nothing; use the new observation.
 
@@ -237,6 +239,13 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
     ]
     if regions:
         lines.append("REGIONS: " + "; ".join(regions[:12]))
+    entity_region = {
+        entity["id"]: entity.get("region") for entity in snapshot.get("entities", [])
+    }
+    region_names = {
+        region["id"]: (region.get("name") or region.get("kind") or "")
+        for region in snapshot.get("regions", [])
+    }
     shown = []
     seen_fill = set()
     for action in snapshot.get("actions", []):
@@ -259,8 +268,11 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
     for action in shown[:120]:
         value = values.get(action["id"])
         suffix = f" value={value!r}" if value else ""
+        region = entity_region.get(action.get("entity"))
+        section = (region_names.get(region) or "")[:40]
         lines.append(
-            f"#{action['id']} {action['kind']} {action['role']} {action['name']!r}{suffix}"
+            f"#{action['id']} r{region} {action['kind']} {action['role']} "
+            f"{action['name']!r}{suffix}" + (f" [{section}]" if section else "")
         )
     if len(shown) > 120:
         lines.append(f"... {len(shown) - 120} more actions")
@@ -355,38 +367,39 @@ def fingerprint(snapshot: dict[str, Any]) -> tuple[Any, ...]:
 def dismiss_overlays(
     client: Client, snapshot: dict[str, Any], remaining: int
 ) -> tuple[dict[str, Any], int]:
-    preferences = ("decline", "close", "dismiss", "accept")
+    """Close stacked dialogs, skipping any control the surface cannot click."""
+    preferences = ("close sheet", "dismiss sign-in", "decline", "accept")
     clicks = 0
-    while clicks < min(4, remaining):
-        targets = [
-            action
-            for action in snapshot.get("actions", [])
-            if action["kind"] == "click"
-            and any(word in str(action.get("name") or "").lower() for word in preferences)
-            and not str(action.get("name") or "").lower().startswith("accept all")
-        ]
-        targets.sort(
-            key=lambda action: next(
-                (
-                    index
-                    for index, word in enumerate(preferences)
-                    if word in str(action.get("name") or "").lower()
-                ),
-                len(preferences),
-            )
-        )
-        if not targets:
+    failed: set[int] = set()
+    while clicks < min(6, remaining):
+        candidates: list[tuple[int, dict[str, Any]]] = []
+        for action in snapshot.get("actions", []):
+            name = str(action.get("name") or "").lower()
+            if action["kind"] != "click" or action["id"] in failed:
+                continue
+            if "accept all" in name:
+                continue
+            for index, word in enumerate(preferences):
+                if word in name:
+                    candidates.append((index, action))
+                    break
+        if not candidates:
             break
-        action = targets[0]
+        candidates.sort(key=lambda item: item[0])
+        action = candidates[0][1]
         try:
             result = client.tool(
                 "state_act",
                 {"state_id": snapshot["state_id"], "action_id": action["id"]},
             )
         except SystemExit:
-            break
+            failed.add(action["id"])
+            continue
         clicks += 1
-        snapshot = result.get("next") or client.tool("state_snapshot", {})
+        updated = result.get("next") or client.tool("state_snapshot", {})
+        if updated.get("state_id") == snapshot.get("state_id"):
+            failed.add(action["id"])
+        snapshot = updated
     return snapshot, clicks
 
 
