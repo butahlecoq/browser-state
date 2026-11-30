@@ -64,11 +64,14 @@ in the observation. Never invent a property, price, date, or filter state.
 
 Decisions:
 {"decision":"act","action":12,"value":"Ginza, Tokyo"}
+{"decision":"act","role":"option","name":"Ginza Tokyo, Tokyo-to, Japan"}
 {"decision":"answer","properties":[{"name":"...","total_price":"..."}]}
 {"decision":"give_up","reason":"..."}
 
-Use "value" only when the chosen action kind is fill. Prefer the smallest action
-that makes progress. When three priced properties are visible, answer.
+Use "value" only when the chosen action kind is fill. Ids can expire when the
+page re-renders; when that happens, name the role and the exact action name
+instead of the id. Prefer the smallest action that makes progress. When three
+priced properties are visible, answer.
 
 How to search:
 - If a consent or sign-in sheet is open, close or decline it first.
@@ -300,6 +303,51 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
     return "\n".join(lines)
 
 
+def resolve_action(
+    snapshot: dict[str, Any], decision: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Resolve a decision against the current observation.
+
+    Ids expire when the page re-renders between the observation and the action.
+    A role+name decision is resolved against the current snapshot instead.
+    """
+    action_id = decision.get("action")
+    if action_id is not None:
+        for action in snapshot.get("actions", []):
+            if action["id"] == action_id:
+                return action
+    name = str(decision.get("name") or "").strip().lower()
+    if not name:
+        return None
+    role = str(decision.get("role") or "").strip().lower()
+    kind = str(decision.get("kind") or "").strip().lower()
+
+    def filter_actions(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if role:
+            candidates = [a for a in candidates if str(a.get("role") or "").lower() == role]
+        if kind:
+            candidates = [a for a in candidates if str(a.get("kind") or "").lower() == kind]
+        return candidates
+
+    exact = filter_actions(
+        [
+            a
+            for a in snapshot.get("actions", [])
+            if str(a.get("name") or "").strip().lower() == name
+        ]
+    )
+    if len(exact) == 1:
+        return exact[0]
+    partial = filter_actions(
+        [
+            a
+            for a in snapshot.get("actions", [])
+            if name in str(a.get("name") or "").strip().lower()
+        ]
+    )
+    return partial[0] if len(partial) == 1 else None
+
+
 def extract_json(text: str) -> dict[str, Any] | None:
     depth = 0
     start = None
@@ -519,14 +567,12 @@ def main() -> int:
             if kind != "act":
                 error = "unknown_decision"
                 continue
-            action_id = decision.get("action")
-            action = next(
-                (item for item in snapshot.get("actions", []) if item["id"] == action_id),
-                None,
-            )
+            action = resolve_action(snapshot, decision)
             if action is None:
-                error = f"action {action_id} is not in the current observation"
+                label = decision.get("name") or decision.get("action")
+                error = f"action {label!r} is not in the current observation"
                 continue
+            action_id = action["id"]
             if action["kind"] == "fill" and decision.get("value") is None:
                 error = f"action {action_id} is fill and needs a value"
                 continue

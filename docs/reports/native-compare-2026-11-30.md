@@ -208,6 +208,8 @@ current state, and counts actions/tokens/time in one place.
 
 Seven B1 runs, all on the state surface:
 
+Seven structured-driver B1 runs before the reload fix, plus two after it.
+
 | Run | Actions | Tokens | Wall | Outcome |
 |---|---|---|---|---|
 | 1 | 11 | 11,801 | 94 s | `give_up`: date picker did not register |
@@ -217,6 +219,8 @@ Seven B1 runs, all on the state surface:
 | 5 | 12 | 13,721 | 160 s | action limit, reached Ginza district |
 | 6 | 11 | 11,895 | 119 s | answered on the district page, dates unset |
 | 7 | 12 | 15,012 | 317 s | answer rejected as not a results page, then timeout |
+| 8 | 8 | 9,828 | 104 s | gave up after Search opened the things-to-do page |
+| 9 | 12 | 17,863 | 259 s | district page, both dates set, Search looped back |
 
 Runs 4–5 exposed a driver defect: it accepted an answer while the URL was still
 `/district/jp/tokyo/ginza.html` and the form still said
@@ -233,9 +237,10 @@ attempt then hit the 300 s ceiling.
   Close/Decline/Dismiss clicks frequently fail with `point is covered by a
   different node`; the dialogs can reappear after input, and a fill can report
   `CDP DOM.focus failed: Element is not focusable`.
-- Clicking the Ginza suggestion navigates to
-  `/district/jp/tokyo/ginza.html`. That page renders a fresh, unset date control,
-  so dates chosen before the suggestion are lost and must be re-applied.
+- Searching for a district name redirects to
+  `/district/jp/tokyo/ginza.html`, which renders a fresh, unset date control.
+  Dates chosen before that Search are lost and must be re-applied; a district
+  landing page's own Search then redirects back to itself.
 - The district page exposes several same-named `Search` buttons. The last one
   submits the Activities tab and lands on
   `/things-to-do/city/jp/tokyo.html`; the stays form is the `Search` in region
@@ -277,6 +282,13 @@ dialogs are closed in the order Close sheet → Decline, the date picker does
 open (31 day cells), so overlay order matters. A region-and-role-resolved
 Search is then required; the model picked the Activities Search otherwise.
 
+The suggestion click updates the field text to `Ginza, Tokyo, Tokyo-to, Japan`,
+and the FORM line shows both dates set, but the following Search still redirects
+to the district page. A plain CDP click on the same option produces a search URL
+with `dest_id=1685&dest_type=district` and 15 cards. The application's selection
+state, not the visible label, decides where the submit goes, so the driver must
+verify the selection took effect and not only that the field text changed.
+
 The protocol fix is a reload: after the first navigation, if the reached URL
 carries a query string that the requested root did not, navigate once more to
 the same root. That is a reload, not a search-encoded URL, and it matches what a
@@ -303,13 +315,16 @@ returning user sees.
   `--steps`, `--action-limit`, `--max-seconds`, and `--token-budget`.
 - `scripts/structured_probe.py` — one-observation/one-JSON-decision spike with
   the `FORM` gate and per-turn transcripts.
+- `docs/reports/native-compare-2026-11-30-runs.json` — compact record of the
+  900 s capability runs and every structured-driver run (actions, tokens, wall,
+  reached URL, failure; answers are not oracle-evaluated).
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
 - B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`
   (operator transcripts; not committed).
 - B1 900 s runs: `/tmp/b1-browse-900.json`, `/tmp/b1-state-900.json`.
 - Structured driver runs: `/tmp/structured-b1.json` through
-  `/tmp/structured-b1g.json`.
+  `/tmp/structured-b1h.json`.
 
 [#41]: https://github.com/butahlecoq/browser-state/issues/41
 [#43]: https://github.com/butahlecoq/browser-state/issues/43
@@ -333,9 +348,10 @@ The remaining B1 blocker is the site, not the decision protocol:
 2. Make the driver region-aware: offer the `Search` whose region holds the
    destination and date controls, and add the region name to each offered
    action.
-3. After a destination suggestion navigates to a district page, re-read the
-   observation and re-apply dates before searching. The district page resets the
-   date control.
+3. Verify that the application accepted the suggestion (a plain CDP click also
+   sets `dest_id`), not only that the field label changed. If Search still lands
+   on a district landing page, re-apply the dates there rather than searching
+   from that page's own form.
 4. Treat `dispatch: acknowledged / effect: inconclusive` with an unchanged URL
    as a failed action, not a success.
 5. Resolve [#45](https://github.com/butahlecoq/browser-state/issues/45): decide

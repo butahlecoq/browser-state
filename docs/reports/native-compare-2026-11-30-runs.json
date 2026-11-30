@@ -1,0 +1,167 @@
+{
+ "generated": "2026-11-30",
+ "note": "Operator transcripts for docs/reports/native-compare-2026-11-30.md; no oracle evaluation. success=null means not evaluated.",
+ "runs": [
+  {
+   "label": "b1-browse-900",
+   "task": "B1",
+   "backend": "browse",
+   "success": false,
+   "failure": "timeout",
+   "actions": 106,
+   "steps": 121,
+   "tokens": 77120,
+   "elapsed_ms": 900676,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/shinjuku.html",
+   "answer": {},
+   "note": "capability probe; 900 s / 150 turns / 30 actions"
+  },
+  {
+   "label": "b1-state-900",
+   "task": "B1",
+   "backend": "state",
+   "success": false,
+   "failure": "timeout",
+   "actions": 42,
+   "steps": 89,
+   "tokens": 231329,
+   "elapsed_ms": 900845,
+   "reached_url": "https://www.booking.com/index.html",
+   "answer": {},
+   "note": "capability probe; 900 s / 150 turns / 30 actions"
+  },
+  {
+   "label": "structured-b1",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "give_up: Could not set Ginza, Tokyo as destination with dates 2026-12-07 to 2026-12-21 and reach a results page; the date picker repeatedly failed to register selections due to overlapping elements, so no priced Ginza properties are visible in the observation. Last action budget exhausted (12/12).",
+   "actions": 11,
+   "tokens": 11801,
+   "elapsed_ms": 94472,
+   "reached_url": "https://www.booking.com/?chal_t=1796051944687&force_referer=",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1b",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "action_limit",
+   "actions": 12,
+   "tokens": 11242,
+   "elapsed_ms": 150383,
+   "reached_url": "https://www.booking.com/?chal_t=1796052148238&force_referer=",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1c",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "action_limit",
+   "actions": 12,
+   "tokens": 12172,
+   "elapsed_ms": 136651,
+   "reached_url": "https://www.booking.com/",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1d",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "action_limit",
+   "actions": 12,
+   "tokens": 10793,
+   "elapsed_ms": 86804,
+   "reached_url": "https://www.booking.com/?chal_t=1796052716460&force_referer=",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1e",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "action_limit",
+   "actions": 12,
+   "tokens": 13721,
+   "elapsed_ms": 160163,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1f",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": null,
+   "actions": 11,
+   "tokens": 11895,
+   "elapsed_ms": 118910,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": {
+    "decision": "answer",
+    "properties": [
+     {
+      "name": "MUJI HOTEL GINZA",
+      "total_price": "\u20ac356.60"
+     },
+     {
+      "name": "THE BLOSSOM HIBIYA",
+      "total_price": "\u20ac267.17"
+     },
+     {
+      "name": "Imperial Hotel Tokyo",
+      "total_price": "\u20ac340.09"
+     }
+    ]
+   },
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1g",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "timeout",
+   "actions": 12,
+   "tokens": 15012,
+   "elapsed_ms": 316938,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1h",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "give_up: The Booking.com search redirected to a Tokyo things-to-do page with no hotel search form, controls, or priced properties available, so the requested hotel results could not be retrieved within the remaining actions.",
+   "actions": 8,
+   "tokens": 9828,
+   "elapsed_ms": 104285,
+   "reached_url": "https://www.booking.com/things-to-do/city/jp/tokyo.html",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  },
+  {
+   "label": "structured-b1i",
+   "task": "B1",
+   "backend": "state",
+   "success": null,
+   "failure": "action_limit",
+   "actions": 12,
+   "tokens": 17863,
+   "elapsed_ms": 259189,
+   "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+   "answer": null,
+   "note": "structured spike; answer not oracle-evaluated"
+  }
+ ]
+}
