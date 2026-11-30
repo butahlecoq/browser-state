@@ -102,7 +102,7 @@ def write_workspace(workspace: Path, backend: str) -> None:
     else:
         server = {
             "type": "local",
-            "command": [str(base.HARNESS)],
+            "command": [str(base.HARNESS), "--fact-set", "decision"],
             "cwd": str(base.REPO),
             "codemode": False,
             "timeout": {"startup": 60000, "catalog": 60000, "execution": 180000},

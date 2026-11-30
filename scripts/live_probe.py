@@ -27,9 +27,12 @@ HARNESS = REPO / "target" / "debug" / "state-harness"
 
 
 class Client:
-    def __init__(self) -> None:
+    def __init__(self, fact_set: str | None = None) -> None:
+        command = [str(HARNESS)]
+        if fact_set is not None:
+            command += ["--fact-set", fact_set]
         self.process = subprocess.Popen(
-            [str(HARNESS)],
+            command,
             cwd=REPO,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -76,13 +79,19 @@ def main() -> int:
     parser.add_argument("--wait", type=float, default=6.0)
     parser.add_argument("--read", help="entity label to read after the snapshot")
     parser.add_argument("--out", type=Path, help="write the snapshot JSON here")
+    parser.add_argument(
+        "--fact-set",
+        choices=["full", "decision"],
+        default="full",
+        help="projection fact set for the bridge",
+    )
     args = parser.parse_args()
 
     if not HARNESS.exists():
         print(f"missing {HARNESS}; run cargo build -p state-harness", file=sys.stderr)
         return 2
 
-    client = Client()
+    client = Client(args.fact_set)
     started = time.time()
     client.tool("state_navigate", {"url": args.url})
     navigated = time.time()
