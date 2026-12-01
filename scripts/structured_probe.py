@@ -689,8 +689,18 @@ def main() -> int:
             actions += 1
             before = fingerprint(snapshot)
             before_url = snapshot.get("url")
+            turns[-1]["action"] = {
+                key: action.get(key)
+                for key in ("id", "kind", "role", "name", "region", "entity")
+            }
             try:
                 result = client.tool("state_act", request)
+                turns[-1]["result"] = {
+                    "dispatch": result.get("dispatch"),
+                    "effect": result.get("effect"),
+                    "detail": result.get("detail"),
+                    "url": (result.get("next") or {}).get("url"),
+                }
             except SystemExit as exc:
                 message = str(exc)
                 if "point is covered" in message:

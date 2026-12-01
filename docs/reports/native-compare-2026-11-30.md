@@ -309,9 +309,13 @@ GINZA, THE BLOSSOM HIBIYA, Imperial Hotel Tokyo) and passed the driver gate.
 A fourth state run (6 actions, 12,304 tokens, 121 s) was kept so the bundle
 oracle could be evaluated after the attempt: `docs/live/tasks/B1/oracle.js`
 returns `true` against its answer and page, recorded in
-`docs/reports/b1-oracle-2026-12-01.json`. The native attempts ran out of wall
-clock and budget while still snapshotting and navigating; none produced an
-answer. This is the first completed B1 on either arm.
+`docs/reports/b1-oracle-2026-12-01.json`. A separate 6-action run (11,963
+tokens, 105 s) records the full action chain in
+`docs/reports/b1-trace-2026-12-01.json`: fill the destination, click the Ginza
+suggestion, click 7 December, click Search, then re-select 7–21 December on the
+district page and answer. The native attempts ran out of wall clock and budget
+while still snapshotting and navigating; none produced an answer. This is the
+first completed B1 on either arm.
 
 Two concurrent state runs hit the 20k ceiling at 25,103 and 24,999 tokens and
 are recorded but excluded from the sequential n=3; the model route is
@@ -466,6 +470,9 @@ returning user sees.
   browser; the paired browse profile holds the same two cookies.
 - `docs/reports/b1-oracle-2026-12-01.json` — one B1 answer and final page with
   the `oracle.js` result. This is operator evidence, not agent context.
+- `docs/reports/b1-trace-2026-12-01.json` — the full action chain of one
+  successful 6-action B1 run: decisions, resolved actions, receipts, and the
+  observation after each action.
 - Previous URL-shortcut smoke: `docs/reports/live-smoke-2026-11-30.md` (not
   matrix evidence).
 - B1 post-fix runs: `/tmp/b1-state-fix.json`, `/tmp/b1-browse-fix.json`

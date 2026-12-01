@@ -1,0 +1,276 @@
+{
+ "generated": "2026-12-01",
+ "bundle": "B1",
+ "run": {
+  "task": "B1",
+  "error": null,
+  "actions": 6,
+  "tokens": 11963,
+  "elapsed_ms": 104854,
+  "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+  "consent_seed": "docs/live/consent/booking.json"
+ },
+ "startup": {
+  "navigate": "https://www.booking.com",
+  "note": "fresh Chromium with BROWSER_STATE_COOKIE_SEED=docs/live/consent/booking.json; first navigation landed on ?chal_t=... and was reloaded to the clean root; no consent or promo control was clicked in this run"
+ },
+ "turns": [
+  {
+   "turn": 1,
+   "actions_so_far": 0,
+   "decision": {
+    "decision": "act",
+    "action": 15,
+    "value": "Ginza, Tokyo"
+   },
+   "action": {
+    "id": 15,
+    "kind": "fill",
+    "role": "combobox",
+    "name": "Search in your own words",
+    "region": null,
+    "entity": 15
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   },
+   "observation": {
+    "url": "https://www.booking.com/",
+    "form": "check-in=unset, check-out=set, guests=2 adults",
+    "calendar": "closed"
+   }
+  },
+  {
+   "turn": 2,
+   "actions_so_far": 1,
+   "decision": {
+    "decision": "act",
+    "action": 17
+   },
+   "action": {
+    "id": 17,
+    "kind": "click",
+    "role": "option",
+    "name": "Ginza Tokyo, Tokyo-to, Japan",
+    "region": null,
+    "entity": 15
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   },
+   "observation": {
+    "url": "https://www.booking.com/",
+    "form": "check-in=unset, check-out=set, guests=2 adults",
+    "calendar": "closed"
+   }
+  },
+  {
+   "turn": 3,
+   "actions_so_far": 2,
+   "decision": {
+    "decision": "act",
+    "action": 28
+   },
+   "action": {
+    "id": 28,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 24
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   },
+   "observation": {
+    "form": "check-in=unset, check-out=set, guests=2 adults",
+    "calendar": "open; pick a day cell, do not click the date control again"
+   }
+  },
+  {
+   "turn": 4,
+   "actions_so_far": 3,
+   "decision": {
+    "decision": "act",
+    "action": 90
+   },
+   "action": {
+    "id": 90,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 43
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   },
+   "observation": {
+    "url": "https://www.booking.com/",
+    "form": "check-in=set, check-out=set, guests=2 adults",
+    "calendar": "both dates are set; if priced properties are listed, answer, otherwise click Search"
+   }
+  },
+  {
+   "turn": 5,
+   "actions_so_far": 4,
+   "decision": {
+    "decision": "act",
+    "action": 27
+   },
+   "action": {
+    "id": 27,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 23
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   },
+   "observation": {
+    "form": "check-in=unset, check-out=unset, guests=2 adults",
+    "calendar": "open; pick a day cell, do not click the date control again"
+   }
+  },
+  {
+   "turn": 6,
+   "actions_so_far": 5,
+   "decision": {
+    "decision": "act",
+    "action": 41
+   },
+   "action": {
+    "id": 41,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 21, 2026",
+    "region": null,
+    "entity": 25
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   },
+   "observation": {
+    "form": "check-in=set, check-out=unset, guests=2 adults",
+    "calendar": "open; pick a day cell, do not click the date control again"
+   }
+  },
+  {
+   "turn": 7,
+   "actions_so_far": 6,
+   "decision": {
+    "decision": "answer",
+    "properties": [
+     {
+      "name": "MUJI HOTEL GINZA",
+      "total_price": "€358.17"
+     },
+     {
+      "name": "THE BLOSSOM HIBIYA",
+      "total_price": "€268.35"
+     },
+     {
+      "name": "Imperial Hotel Tokyo",
+      "total_price": "€341.58"
+     }
+    ]
+   },
+   "action": null,
+   "result": null,
+   "observation": {
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+    "form": "check-in=set, check-out=set, guests=2 adults",
+    "calendar": "both dates are set; if priced properties are listed, answer, otherwise click Search",
+    "ready": "the answer gate is satisfied; reply with the three properties and their prices now."
+   }
+  }
+ ],
+ "answer": {
+  "decision": "answer",
+  "properties": [
+   {
+    "name": "MUJI HOTEL GINZA",
+    "total_price": "€358.17"
+   },
+   {
+    "name": "THE BLOSSOM HIBIYA",
+    "total_price": "€268.35"
+   },
+   {
+    "name": "Imperial Hotel Tokyo",
+    "total_price": "€341.58"
+   }
+  ]
+ },
+ "page": {
+  "location": "https://www.booking.com/district/jp/tokyo/ginza.html",
+  "dates": {
+   "check_in": "Mon, Dec 7",
+   "check_out": "Mon, Dec 21"
+  },
+  "guests": 2,
+  "cards": [
+   {
+    "name": "MUJI HOTEL GINZA",
+    "price": "€358.17"
+   },
+   {
+    "name": "THE BLOSSOM HIBIYA",
+    "price": "€268.35"
+   },
+   {
+    "name": "Imperial Hotel Tokyo",
+    "price": "€341.58"
+   },
+   {
+    "name": "Dai-ichi Hotel Tokyo",
+    "price": "€273.28"
+   },
+   {
+    "name": "karaksa hotel premier Tokyo Ginza",
+    "price": "€258.83"
+   },
+   {
+    "name": "Mitsui Garden Hotel Ginza Tsukiji",
+    "price": "€273.33"
+   },
+   {
+    "name": "WAYPOINT TSUKIJI Tokyo",
+    "price": "€300.86"
+   },
+   {
+    "name": "Section L Tsukiji",
+    "price": "€138.41"
+   },
+   {
+    "name": "The Tokyo EDITION, Ginza",
+    "price": "€1,039.03"
+   },
+   {
+    "name": "The Peninsula Tokyo",
+    "price": "€1,049.75"
+   }
+  ]
+ },
+ "note": "One full successful run. Action names and receipts are recorded; the next observation is the authority because click receipts are acknowledged/inconclusive."
+}
