@@ -63,6 +63,10 @@ pub struct ObserveView {
     pub issues: Vec<String>,
     /// Scopes that were not fresh at capture time.
     pub dirty_scopes: Vec<String>,
+    /// Navigation did not reach a complete document, if that is why this state
+    /// exists.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub navigation_error: Option<String>,
     /// How to see more.
     pub hint: String,
 }
@@ -111,6 +115,7 @@ pub fn observe(snapshot: &SnapshotView, projection: &Projection, cap: usize) -> 
         surface,
         issues: snapshot.issues.clone(),
         dirty_scopes: snapshot.dirty_scopes.clone(),
+        navigation_error: snapshot.navigation_error.clone(),
         hint,
     }
 }
