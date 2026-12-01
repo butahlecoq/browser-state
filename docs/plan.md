@@ -155,11 +155,11 @@ product scope.
 - [x] [#44 S6.15 Preserve boolean attributes and click readonly text entries](https://github.com/butahlecoq/browser-state/issues/44) — `area/adapter`, `area/projection`, `type/feature`
 - [ ] [#45 S6.16 Explain acknowledged/no-effect clicks and duplicate AX ids on live forms](https://github.com/butahlecoq/browser-state/issues/45) — `area/adapter`, `type/spike`
 - [x] [#46 S6.17 Add a three-case menu block on shashlikovich.ru](https://github.com/butahlecoq/browser-state/issues/46) — `area/eval`, `type/test`; bundles and oracles landed, live probe withdrawn by the operator (origin unreachable)
-- [ ] [#52 S6.18 Add compact state observation and expansion to the MCP bridge](https://github.com/butahlecoq/browser-state/issues/52) — `area/api`, `type/feature`
-- [ ] [#48 S6.19 Run the state arm as a normal OpenCode session with workspace tools](https://github.com/butahlecoq/browser-state/issues/48) — `area/eval`, `type/feature`
-- [ ] [#50 S6.20 Use jev-1.14 as a bounded decision picker](https://github.com/butahlecoq/browser-state/issues/50) — `area/eval`, `type/spike`
-- [ ] [#51 S6.21 Audit the standalone browse native arm](https://github.com/butahlecoq/browser-state/issues/51) — `area/eval`, `type/test`
-- [ ] [#49 S6.22 Run /improve-codebase-architecture and triage proposals](https://github.com/butahlecoq/browser-state/issues/49) — `area/core`, `type/spike`
+- [x] [#52 S6.18 Add compact state observation and expansion to the MCP bridge](https://github.com/butahlecoq/browser-state/issues/52) — `area/api`, `type/feature`
+- [x] [#48 S6.19 Run the state arm as a normal OpenCode session with workspace tools](https://github.com/butahlecoq/browser-state/issues/48) — `area/eval`, `type/feature`
+- [x] [#50 S6.20 Use jev-1.14 as a bounded decision picker](https://github.com/butahlecoq/browser-state/issues/50) — `area/eval`, `type/spike`
+- [x] [#51 S6.21 Audit the standalone browse native arm](https://github.com/butahlecoq/browser-state/issues/51) — `area/eval`, `type/test`
+- [x] [#49 S6.22 Run /improve-codebase-architecture and triage proposals](https://github.com/butahlecoq/browser-state/issues/49) — `area/core`, `type/spike`
 - [ ] [#53 S6.23 Declare a bounded-observation envelope](https://github.com/butahlecoq/browser-state/issues/53) — `area/core`, `type/feature`
 - [ ] [#54 S6.24 Add one action-preparation seam in the engine](https://github.com/butahlecoq/browser-state/issues/54) — `area/actions`, `type/feature`
 - [ ] [#55 S6.25 Make the live-series driver the only task and order implementation](https://github.com/butahlecoq/browser-state/issues/55) — `area/eval`, `type/feature`
