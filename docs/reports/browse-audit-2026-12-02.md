@@ -88,4 +88,5 @@ usability defect; it does not affect the MCP JSON surface.
 
 `scripts/live_compare.py` now describes the `execute` surface, counts
 `browse_execute` separately from page actions, and records the estimate caveat.
-The state arm is unchanged.
+This audit does not change the `browser_state` contract; the state-arm changes
+in the same push come from #48.
