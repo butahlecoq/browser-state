@@ -144,12 +144,15 @@ def write_workspace(workspace: Path, backend: str) -> None:
             "timeout": {"startup": 60000, "catalog": 60000, "execution": 180000},
         }
         # A normal session: workspace tools stay available, but a direct HTTP
-        # shortcut or the native browser may not replace the browser-state arm.
+        # shortcut, a native browser, or a subagent that could fetch may not
+        # replace the browser-state arm. OpenCode uses the last matching rule,
+        # so the denies must come after the broad allow.
         permissions = [
+            {"action": "*", "resource": "*", "effect": "allow"},
             {"action": "webfetch", "resource": "*", "effect": "deny"},
             {"action": "websearch", "resource": "*", "effect": "deny"},
             {"action": "browse_*", "resource": "*", "effect": "deny"},
-            {"action": "*", "resource": "*", "effect": "allow"},
+            {"action": "subagent", "resource": "*", "effect": "deny"},
         ]
         tool_line = (
             "Use the browser_state_* tools to drive the page. Start with "
@@ -308,8 +311,15 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         {
             str(tool.get("tool"))
             for tool in parsed["tools"]
-            if tool.get("tool") in ("webfetch", "websearch")
+            if tool.get("tool") in ("webfetch", "websearch", "subagent")
             or str(tool.get("tool", "")).startswith("browse_")
+            or (
+                tool.get("tool") == "bash"
+                and any(
+                    token in json.dumps(tool.get("input") or {})
+                    for token in ("curl ", "wget ", "http://", "https://")
+                )
+            )
         }
     )
     shortcut = bool(direct_surface) or any(
