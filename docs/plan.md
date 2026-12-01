@@ -232,6 +232,14 @@ gate accepts a district or landmark page only when both dates are set and three
 priced cards are visible. This is one cell, not the 18-pair series; B2/T2 remain
 blocked and B3/T1/T3 are unmeasured.
 
+The measured driver is task-shaped: its `wanted()` whitelist hides controls
+(for example `Lowest Price First`), and its prompt, route markers, READY nudge,
+and consent seed all assume this task. The B1 row is a baseline for a smart
+model with a hand-shaped observation, not evidence for the general state
+surface. The next comparison must use a structural, on-demand observation with
+no task keywords or site knowledge in delivery, and let the model decide what
+to expand and when to answer.
+
 **Extended menu block (operator request).** S1–S3 add a non-travel site,
 shashlikovich.ru, to check whether the same surface works on a menu listing.
 They are reported separately and are not pooled into the travel 18-pair claim.

@@ -304,6 +304,13 @@ B1 under 12 actions / 300 s / 20k, sequential attempts:
 | State | 3/3 | 8, 7, 6 | 12,834 / 11,822 / 12,071 | 102 / 96 / 158 s | district result page |
 | Native | 0/3 | 35, 33, 42 | 44,760 / 43,798 / 52,151 | 300 s (timeout) | root or district |
 
+**This row is a task-shaped driver result, not evidence for the general
+surface.** The driver's action whitelist, result-route knowledge, "how to
+search" prompt, and READY gate are all built around this task; see the
+generality check below. The row shows what the model can do when the driver
+hands it the right controls, not what the state surface does on an arbitrary
+page.
+
 All three state answers named the same three priced Ginza cards (MUJI HOTEL
 GINZA, THE BLOSSOM HIBIYA, Imperial Hotel Tokyo) and passed the driver gate.
 A fourth state run (6 actions, 12,304 tokens, 121 s) was kept so the bundle
@@ -340,6 +347,36 @@ state through FORM and URL instead of treating the receipt as success. If a
 future capture duplicates an actionable node, the rule must be revisited. The
 unit test now documents that the kept backend id is the one an action resolves
 to.
+
+### Generality check: the engine is general, the driver is not
+
+The adapter and projection do not name a site; `crates/eval/tests/no_site_specific.rs`
+guards that. The measured driver does not share that property:
+
+- `scripts/structured_probe.py::wanted()` keeps a hand-written keyword list
+  (`destination`, `dates`, `guests`, `Search`, `close`, ...). On the district
+  page it sees **258 actions, passes 72, and delivers 9**. Among the hidden
+  controls are `#106 'Lowest Price First'`, `#107 'Star rating and price'`, and
+  the currency selectors. A B3 price-sort run would therefore fail because the
+  driver never shows the sort control, not because the model cannot use it.
+- `RESULT_PAGE_MARKERS` knows `/district/` and `/landmark/`; `READY` tells the
+  model when to answer; the system prompt tells it to use the destination, the
+  date control, the district Search, and when a page counts as results.
+- `docs/live/consent/booking.json` is a site-specific reset. It is legitimate as
+  a recorded measurement seed, but it is not part of a general browser
+  solution.
+- The answer gate checks only that the dates are non-empty, not that they are
+  the requested 7–21 December range; the oracle has the same looseness.
+
+So the B1 row above is a **task-shaped driver result**. It is useful as a
+baseline for "smart model + hand-shaped observation", but it is not evidence
+that the state surface is general or that it beats native browsing on an
+arbitrary page. The general contract must deliver a structural, on-demand view
+(regions, counts, obstructing dialogs, a bounded slice, and an explicit
+expansion request the model chooses) with no task keywords, no site routes, no
+READY nudge, and no automatic overlay handling. The model must be allowed to
+notice a closed calendar or a covered control from the observation and act on
+it; the harness records what happened afterwards.
 
 ### What still blocks completion on Booking
 
@@ -439,9 +476,11 @@ returning user sees.
   challenge are still per-attempt events on the state side and are dismissed by
   the driver.
 - The state arm runs the structured one-decision driver, whose system prompt
-  carries task strategy (destination, dates, result surface). The native arm
-  runs its free tool loop with the shorter shared prompt. That difference is part
-  of the surface being compared, but it is not a controlled prompt.
+  carries task strategy (destination, dates, result surface) and whose
+  `wanted()` whitelist hides controls the task does not mention (for example
+  `Lowest Price First`). The native arm runs its free tool loop with the shorter
+  shared prompt. That difference is part of the surface being compared, but it
+  is not a controlled prompt, and the state row is not a general-surface result.
 - Prices on the district result page are the labels the page renders. The
   report does not establish that they are 14-night totals rather than displayed
   nightly or promotional prices; the page's own date control says
@@ -514,8 +553,13 @@ seed, and the district/landmark result gate are in place (`7776ebd`, `903eb07`,
    sign-in sheet without a matching close control still leaves the page inert
    and the destination fill fails with `DOM.focus: Element is not focusable`.
 3. B1 now has 3/3 completed state attempts inside 12 actions / 20k tokens /
-   300 s, and 0/3 native attempts inside the same limits. The next travel cells
-   are B3 (price sort) and T1/T3; B2/T2 remain blocked on a per-card
+   300 s, and 0/3 native attempts inside the same limits. Those state attempts
+   used a task-shaped driver (see the generality check), so the next step is a
+   general-mode observation: structural regions and counts, a bounded slice, and
+   an explicit expansion request, with no keyword whitelist, route markers,
+   READY nudge, or automatic overlay handling. Re-run B1 and B3 under that mode
+   before calling the result a property of the state surface. The next travel
+   cells are B3 (price sort) and T1/T3; B2/T2 remain blocked on a per-card
    cancellation fact the page does not render. A first B1 pair set can be
    reported, but it is a surface result, not H4: the native arm still has no
    completed attempt, so a 3-pair series would mostly measure its budget
