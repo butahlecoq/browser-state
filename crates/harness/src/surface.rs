@@ -91,7 +91,7 @@ pub struct ExpandView {
 pub fn observe(snapshot: &SnapshotView, projection: &Projection, cap: usize) -> ObserveView {
     let cap = cap.max(1);
     let entities = entity_map(projection);
-    let regions = region_summaries(projection);
+    let regions = region_summaries(projection, &entities);
     let (surface, shown) = surface_lines(projection, &entities, cap);
     let total_actions = projection.actions.len();
     let hint = if shown < total_actions {
@@ -242,14 +242,13 @@ fn region_map(projection: &Projection) -> BTreeMap<u32, u32> {
         .collect()
 }
 
-fn region_summaries(projection: &Projection) -> Vec<RegionSummary> {
+fn region_summaries(
+    projection: &Projection,
+    entities: &BTreeMap<u32, &Entity>,
+) -> Vec<RegionSummary> {
     let mut counts = BTreeMap::<u32, usize>::new();
     for action in &projection.actions {
-        if let Some(entity) = projection
-            .entities
-            .iter()
-            .find(|entity| entity.id == action.entity)
-        {
+        if let Some(entity) = entities.get(&action.entity.get()) {
             *counts.entry(entity.region.get()).or_default() += 1;
         }
     }
@@ -390,7 +389,7 @@ fn label_text(action: &ProjectedAction, entity: &Entity) -> Option<String> {
     }
     let label = entity.label.as_deref()?.trim();
     if label.is_empty()
-        || !label.chars().any(|ch| ch.is_ascii_alphabetic())
+        || !label.chars().any(char::is_alphabetic)
         || action.name.to_lowercase().contains(&label.to_lowercase())
     {
         return None;
