@@ -56,6 +56,13 @@ Do not expose backend details (Flat/BP) through semantic APIs.
 
 ## GitHub tracking
 
+**Every unit of work goes through the board.** This is not only for code:
+investigations, spikes, comparison runs, harness changes, and agent-initiated
+exploration start as an issue, move to `In Progress` before work begins, and
+close with evidence. Chat is never the work item. If an existing issue covers
+the work, update that issue; otherwise create one and add it to
+`docs/plan.md` in the same change.
+
 Work is tracked as GitHub issues on the public board, not in chat, TODOs, or
 commit messages alone.
 
