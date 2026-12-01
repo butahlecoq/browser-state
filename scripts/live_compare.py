@@ -12,9 +12,15 @@ Two backends:
 - ``state``: the ``state-harness`` MCP server and its own fresh Chromium.
 
 Both use the same model, the same goal, the same 12-step budget, and a fresh
-OpenCode workspace. The state backend gets a fresh browser per attempt; the
-browse backend reuses the paired browser and closes its tabs, which is recorded
-as a reset limitation.
+OpenCode workspace. The state backend is a normal session with workspace tools
+plus the compact browser_state surface; it must not fetch the web directly or
+use the native browser. The browse backend sees only browse_*.
+
+Success here is a grounded-name smoke check, not `oracle.js`: a B3 row still
+needs the structured page fields from the evaluation harness before it can be
+reported as a B3 oracle pass. The state backend gets a fresh browser per
+attempt; the browse backend reuses the paired browser and closes its tabs,
+which is recorded as a reset limitation.
 """
 
 from __future__ import annotations
@@ -38,6 +44,11 @@ MAX_STEPS = 150
 ACTION_LIMIT = 12
 TOKEN_BUDGET = 20_000
 ROOT = Path("/tmp")
+CAVEAT = (
+    "operator smoke; grounded-name check, not oracle.js; "
+    "browse is a code-execution surface, so its action count is an estimate; "
+    "browse reuses a paired profile and clears tabs"
+)
 
 TASKS: list[dict[str, Any]] = [
     {
@@ -52,6 +63,20 @@ TASKS: list[dict[str, Any]] = [
         "checkin": "2026-12-07",
         "checkout": "2026-12-21",
         "destination": "ginza",
+    },
+    {
+        "id": "B3",
+        "site": "booking.com",
+        "family": "filter",
+        "root": "https://www.booking.com",
+        "goal": (
+            "Hotel in Kyoto, next Monday, 3 nights, 2 adults, sorted by "
+            "lowest total price. Report three hotel names with their total prices."
+        ),
+        "checkin": "2026-12-07",
+        "checkout": "2026-12-10",
+        "destination": "kyoto",
+        "sort": "price_asc",
     },
     {
         "id": "T1",
@@ -80,7 +105,7 @@ price, date, or filter state. Reply with exactly one JSON object and no markdown
 PROMPT = """Task: {goal}
 Start at: {root}
 The check-in date is {checkin} and the check-out date is {checkout}; use the
-page's own date control. Two adults.
+page's own date control. Two adults.{sort_line}
 Reply with exactly one JSON object:
 {{"properties":[{{"name":"...","total_price":"..."}}]}}
 """
@@ -97,8 +122,19 @@ def write_workspace(workspace: Path, backend: str) -> None:
             "codemode": False,
             "timeout": {"startup": 60000, "catalog": 60000, "execution": 180000},
         }
-        allow = "browse_*"
-        tool_line = "Use only the browse_* tools."
+        permissions = [
+            {"action": "*", "resource": "*", "effect": "deny"},
+            {"action": "browse_*", "resource": "*", "effect": "allow"},
+        ]
+        tool_line = (
+            "Use only the browse_* tools. The browse MCP server exposes "
+            "browse_execute (JavaScript), browse_tabs, and browse_status; "
+            "there are no per-action browse_click or browse_snapshot tools. "
+            "In browse_execute, open with page.goto(url), then use "
+            "await snapshot({interactive:true,maxItems:200}) and "
+            "page.getByRole(...) or ref('e12') to act. The default snapshot is "
+            "a truncated page outline and may omit the search form."
+        )
     else:
         server = {
             "type": "local",
@@ -107,10 +143,21 @@ def write_workspace(workspace: Path, backend: str) -> None:
             "codemode": False,
             "timeout": {"startup": 60000, "catalog": 60000, "execution": 180000},
         }
-        allow = "browser_state_*"
+        # A normal session: workspace tools stay available, but a direct HTTP
+        # shortcut or the native browser may not replace the browser-state arm.
+        permissions = [
+            {"action": "webfetch", "resource": "*", "effect": "deny"},
+            {"action": "websearch", "resource": "*", "effect": "deny"},
+            {"action": "browse_*", "resource": "*", "effect": "deny"},
+            {"action": "*", "resource": "*", "effect": "allow"},
+        ]
         tool_line = (
-            "Use only the browser_state_* tools: state_navigate, state_snapshot, "
-            "state_read, and state_act."
+            "Use the browser_state_* tools to drive the page. Start with "
+            "state_navigate with compact=true, then state_observe; use "
+            "state_expand for a region or a visible name, state_read for one "
+            "entity, and state_act with compact=true to act. You may also read, "
+            "write, or run local files to keep notes. Do not fetch the web "
+            "directly or use a native browsing tool."
         )
     config = {
         "$schema": "https://opencode.ai/config.json",
@@ -118,6 +165,12 @@ def write_workspace(workspace: Path, backend: str) -> None:
     }
     (workspace / ".opencode" / "opencode.json").write_text(json.dumps(config, indent=2))
     body = SYSTEM + tool_line + "\n"
+    permission_lines = "".join(
+        "  - action: \"{action}\"\n"
+        "    resource: \"{resource}\"\n"
+        "    effect: {effect}\n".format(**rule)
+        for rule in permissions
+    )
     (agent_dir / "compare.md").write_text(
         "---\n"
         "description: live comparison agent\n"
@@ -125,12 +178,7 @@ def write_workspace(workspace: Path, backend: str) -> None:
         f"model: {MODEL}\n"
         f"steps: {MAX_STEPS}\n"
         "permissions:\n"
-        "  - action: \"*\"\n"
-        "    resource: \"*\"\n"
-        "    effect: deny\n"
-        f"  - action: \"{allow}\"\n"
-        "    resource: \"*\"\n"
-        "    effect: allow\n"
+        f"{permission_lines}"
         "---\n\n"
         + body
     )
@@ -188,7 +236,12 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         # Keep browser presentation constant across the arms. The paired
         # browse Chromium is launched by the operator with this same UA.
         env["BROWSER_STATE_USER_AGENT"] = base.USER_AGENT
-    prompt = PROMPT.format(**task)
+    sort_line = (
+        "\nSort the results by lowest total price."
+        if task.get("sort") == "price_asc"
+        else ""
+    )
+    prompt = PROMPT.format(sort_line=sort_line, **task)
     started = time.time()
     server_name = "browse" if backend == "browse" else "browser_state"
     for _ in range(60):
@@ -251,7 +304,15 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
     page = base.capture_page(reached) if reached else {"ok": False, "text": "", "title": ""}
     grounded = [name for name in names if base.normalize(name) in delivered]
     matched = [name for name in names if base.normalize(name) in page["text"]]
-    shortcut = any(
+    direct_surface = sorted(
+        {
+            str(tool.get("tool"))
+            for tool in parsed["tools"]
+            if tool.get("tool") in ("webfetch", "websearch")
+            or str(tool.get("tool", "")).startswith("browse_")
+        }
+    )
+    shortcut = bool(direct_surface) or any(
         "?" in url and any(key in url.lower() for key in ("checkin", "dest", "ss=", "city"))
         for tool in parsed["tools"]
         for url in urls_in(json.dumps(tool.get("input") or {}))
@@ -261,20 +322,28 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         + parsed["tokens"]["output"]
         + parsed["tokens"]["reasoning"]
     )
-    action_tools = {
-        "browse_click",
-        "browse_fill",
-        "browse_type",
-        "browse_press",
-        "browse_select",
-        "browse_navigate",
-        "browse_eval",
-        "browser_state_state_act",
-        "browser_state_state_navigate",
-    }
-    actions = sum(
-        1 for tool in parsed["tools"] if tool.get("tool") in action_tools
+    # The browse MCP surface is code execution, so one browse_execute can
+    # contain several page actions. Count execute calls that mutate the page,
+    # and record the raw execute count separately; this is an estimate, not a
+    # per-action protocol.
+    mutating = ("click", "fill", "type(", "press(", "selectOption", "check(", "uncheck(")
+    browse_executes = [
+        tool
+        for tool in parsed["tools"]
+        if tool.get("tool") in ("browse_execute", "browse_browse_execute")
+    ]
+    execute_actions = sum(
+        1
+        for tool in browse_executes
+        if any(token in str(tool.get("input") or "") for token in mutating)
     )
+    state_actions = sum(
+        1
+        for tool in parsed["tools"]
+        if tool.get("tool")
+        in ("browser_state_state_act", "browser_state_state_navigate")
+    )
+    actions = execute_actions + state_actions
     success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
     return {
         "task_id": task["id"],
@@ -293,6 +362,7 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         if len(grounded) < 3
         else "page_missing_name",
         "shortcut": shortcut,
+        "direct_surface": direct_surface,
         "reached_url": reached,
         "page_title": page.get("title", ""),
         "answer": answer,
@@ -304,6 +374,7 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         "steps": parsed["steps"],
         "timed_out": timed_out,
         "actions": actions,
+        "browse_executes": len(browse_executes),
         "over_action_limit": actions > ACTION_LIMIT,
         "over_token_budget": total_tokens > TOKEN_BUDGET,
         "tools": parsed["tools"],
@@ -385,7 +456,7 @@ def main() -> int:
                     json.dumps(
                         {
                             "model": MODEL,
-                            "caveat": "operator smoke; browse reuses a paired profile and clears tabs",
+                            "caveat": CAVEAT,
                             "attempts": attempts,
                             "summary": summarize(attempts),
                         },
@@ -412,7 +483,7 @@ def main() -> int:
                 )
     report = {
         "model": MODEL,
-        "caveat": "operator smoke; browse reuses a paired profile and clears tabs",
+        "caveat": CAVEAT,
         "attempts": attempts,
         "summary": summarize(attempts),
     }
