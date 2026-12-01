@@ -23,6 +23,8 @@ use state_engine::action::{
 use state_engine::session::CaptureSession;
 use thiserror::Error;
 
+use crate::surface::{self, ExpandView, ObserveView};
+
 /// The bridge could not complete a tool call.
 #[derive(Debug, Error)]
 pub enum SessionError {
@@ -66,6 +68,9 @@ pub enum SessionError {
     /// The executor rejected the action before dispatch.
     #[error(transparent)]
     Action(#[from] ActionError),
+    /// An expansion request was invalid.
+    #[error("{0}")]
+    Expand(String),
 }
 
 /// A compact region in a snapshot.
@@ -176,6 +181,25 @@ pub struct ActResult {
     pub capture_error: Option<String>,
 }
 
+/// The result of one validated action with a compact next state.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct CompactActResult {
+    /// Action that was attempted.
+    pub action_id: u32,
+    /// State the action was validated against.
+    pub state_id: u64,
+    /// Dispatch axis.
+    pub dispatch: String,
+    /// Effect axis.
+    pub effect: String,
+    /// Extra detail, such as a lost response.
+    pub detail: Option<String>,
+    /// Compact state after the action, when capture succeeded.
+    pub next: Option<ObserveView>,
+    /// Capture failure after a dispatched action. The action may have happened.
+    pub capture_error: Option<String>,
+}
+
 /// Arguments for one action.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ActRequest {
@@ -254,6 +278,33 @@ impl BrowserSession {
         self.observe()
     }
 
+    /// Navigates and returns the compact observation of the new state.
+    pub fn navigate_compact(&mut self, url: &str, cap: usize) -> Result<ObserveView, SessionError> {
+        let snapshot = self.navigate(url)?;
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        Ok(surface::observe(&snapshot, projection, cap))
+    }
+
+    /// Captures the current page and returns the compact observation.
+    pub fn observe_compact(&mut self, cap: usize) -> Result<ObserveView, SessionError> {
+        let snapshot = self.snapshot()?;
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        Ok(surface::observe(&snapshot, projection, cap))
+    }
+
+    /// Expands one region or searches the stored projection by text.
+    ///
+    /// This never observes or mutates the browser.
+    pub fn expand(
+        &self,
+        region: Option<u32>,
+        query: Option<&str>,
+        cap: usize,
+    ) -> Result<ExpandView, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        surface::expand(projection, region, query, cap).map_err(SessionError::Expand)
+    }
+
     /// Reads one entity from the stored projection. It never touches the browser.
     pub fn read(&self, entity_id: u32) -> Result<EntityView, SessionError> {
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
@@ -326,6 +377,31 @@ impl BrowserSession {
             detail: outcome.detail,
             next,
             capture_error,
+        })
+    }
+
+    /// Validates and executes one action, then returns the compact next state.
+    pub fn act_compact(
+        &mut self,
+        request: &ActRequest,
+        cap: usize,
+    ) -> Result<CompactActResult, SessionError> {
+        let result = self.act(request)?;
+        let next = match result.next.as_ref() {
+            Some(snapshot) => self
+                .projection
+                .as_ref()
+                .map(|projection| surface::observe(snapshot, projection, cap)),
+            None => None,
+        };
+        Ok(CompactActResult {
+            action_id: result.action_id,
+            state_id: result.state_id,
+            dispatch: result.dispatch,
+            effect: result.effect,
+            detail: result.detail,
+            next,
+            capture_error: result.capture_error,
         })
     }
 

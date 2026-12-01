@@ -201,6 +201,8 @@ fn initialize_ping_and_tools_list() {
         [
             "state_navigate",
             "state_snapshot",
+            "state_observe",
+            "state_expand",
             "state_read",
             "state_act"
         ]
@@ -260,6 +262,117 @@ fn snapshot_returns_opaque_actions() {
     assert!(actions.iter().any(|action| action["name"] == "Destination"));
     assert!(actions.iter().all(|action| action["id"].is_number()));
     assert_eq!(snapshot["dirty_scopes"], json!([]));
+}
+
+#[test]
+fn observe_returns_a_bounded_structural_view() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(&mut server, 1, "state_observe", &json!({}));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["state_id"], STATE_ONE);
+    assert_eq!(view["url"], "https://example.test/");
+    assert!(view["total_actions"].as_u64().expect("total") >= 1);
+    assert!(view["shown"].as_u64().expect("shown") >= 1);
+    assert!(
+        view["regions"]
+            .as_array()
+            .is_some_and(|regions| !regions.is_empty()),
+        "the outline lists regions"
+    );
+    let surface = view["surface"].as_str().expect("surface");
+    assert!(surface.contains("Search"), "{surface}");
+    assert!(surface.contains("Destination"), "{surface}");
+    assert!(
+        !view["entities"].is_array(),
+        "the compact view does not dump entities"
+    );
+    assert!(view["hint"].is_string());
+}
+
+#[test]
+fn observe_respects_the_cap() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(&mut server, 1, "state_observe", &json!({ "cap": 1 }));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["shown"], 1);
+    let total = view["total_actions"].as_u64().expect("total");
+    assert!(total > 1, "the fixture has more than one action");
+}
+
+#[test]
+fn expand_by_region_returns_only_that_region() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let observed = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    let region = observed["regions"]
+        .as_array()
+        .expect("regions")
+        .iter()
+        .find(|region| region["actions"].as_u64().unwrap_or(0) > 0)
+        .expect("region with actions")["id"]
+        .clone();
+    let response = call(&mut server, 2, "state_expand", &json!({ "region": region }));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["region"], region);
+    assert!(view["matched"].as_u64().expect("matched") >= 1);
+    assert!(view["query"].is_null());
+    assert_ne!(view["surface"].as_str().expect("surface"), "");
+}
+
+#[test]
+fn expand_by_query_matches_facts_and_labels() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    call(&mut server, 1, "state_observe", &json!({}));
+    let response = call(&mut server, 2, "state_expand", &json!({ "query": "dest" }));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["query"], "dest");
+    assert!(view["matched"].as_u64().expect("matched") >= 1);
+    assert!(view["region"].is_null());
+    let surface = view["surface"].as_str().expect("surface");
+    assert_ne!(surface, "");
+}
+
+#[test]
+fn expand_rejects_invalid_requests() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    call(&mut server, 1, "state_observe", &json!({}));
+
+    let both = call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "region": 0, "query": "search" }),
+    );
+    assert_eq!(both["result"]["isError"], true);
+    assert!(content_text(&both).contains("exactly one"));
+
+    let neither = call(&mut server, 3, "state_expand", &json!({}));
+    assert_eq!(neither["result"]["isError"], true);
+    assert!(content_text(&neither).contains("exactly one"));
+
+    let empty = call(&mut server, 4, "state_expand", &json!({ "query": "  " }));
+    assert_eq!(empty["result"]["isError"], true);
+    assert!(content_text(&empty).contains("must not be empty"));
+
+    let unknown = call(&mut server, 5, "state_expand", &json!({ "region": 9999 }));
+    assert_eq!(unknown["result"]["isError"], true);
+    assert!(content_text(&unknown).contains("is not in the current state"));
+}
+
+#[test]
+fn expand_before_any_capture_is_rejected() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(
+        &mut server,
+        1,
+        "state_expand",
+        &json!({ "query": "search" }),
+    );
+    assert_eq!(response["result"]["isError"], true);
+    assert!(content_text(&response).contains("no state is available"));
 }
 
 #[test]
@@ -493,6 +606,82 @@ fn navigate_records_the_url_and_captures() {
     let snapshot = content_json(&response);
     assert_eq!(snapshot["url"], "https://example.test/next");
     assert_eq!(snapshot["state_id"], STATE_ONE);
+}
+
+#[test]
+fn compact_act_returns_a_compact_next_state() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    adapter.push_wait(WaitOutcome {
+        satisfied: true,
+        timed_out: false,
+        last_value: Some("complete".to_owned()),
+    });
+    adapter.push_validation(TargetValidation {
+        exists: true,
+        route_matches: true,
+        attached: true,
+        hit: Some(NodeRef::new(
+            TargetId::new(1),
+            FrameId::new(2),
+            DocumentEpoch::new(3),
+            4,
+        )),
+        material: ValidatedMaterial {
+            role: Some("button".to_owned()),
+            name: Some("Search".to_owned()),
+            field: None,
+            value: None,
+            disabled: Some(false),
+        },
+        checked_at: Timestamp::from_millis(3),
+    });
+    let mut server = ToolServer::new(BrowserSession::new(
+        Box::new(adapter),
+        ConnectionEpoch::new(1),
+    ));
+    let observed = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    let action = observed["surface"]
+        .as_str()
+        .expect("surface")
+        .lines()
+        .find(|line| line.contains("Search"))
+        .and_then(|line| line.strip_prefix('#'))
+        .and_then(|rest| rest.split_whitespace().next())
+        .and_then(|id| id.parse::<u32>().ok())
+        .expect("search action id in the surface");
+
+    let response = call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({ "state_id": STATE_ONE, "action_id": action, "compact": true }),
+    );
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let result = content_json(&response);
+    assert_eq!(result["dispatch"], "acknowledged");
+    assert_eq!(result["next"]["state_id"], STATE_ONE + 1);
+    assert!(result["next"]["surface"].is_string());
+    assert!(
+        result["next"]["entities"].is_null(),
+        "compact act does not dump entities"
+    );
+}
+
+#[test]
+fn compact_navigate_returns_a_compact_view() {
+    let mut server = server(adapter(capture("https://example.test/next")));
+    let response = call(
+        &mut server,
+        1,
+        "state_navigate",
+        &json!({ "url": "https://example.test/next", "compact": true }),
+    );
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["url"], "https://example.test/next");
+    assert!(view["surface"].is_string());
+    assert!(view["regions"].is_array());
+    assert!(view["entities"].is_null());
 }
 
 #[test]

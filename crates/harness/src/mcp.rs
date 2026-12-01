@@ -12,6 +12,7 @@ use thiserror::Error;
 use state_core::projection::FactSet;
 
 use crate::session::{ActRequest, BrowserSession, SessionError};
+use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP};
 
 /// The stdio server could not start or read its input.
 #[derive(Debug, Error)]
@@ -124,16 +125,43 @@ impl ToolServer {
         match name {
             "state_navigate" => {
                 let url = required_string(arguments, "url")?;
-                let view = self
-                    .session
-                    .navigate(&url)
-                    .map_err(|error| session_error(&error))?;
-                to_value(&view)
+                let cap = cap_argument(arguments, DEFAULT_CAP)?;
+                if optional_bool(arguments, "compact")?.unwrap_or(false) {
+                    let view = self
+                        .session
+                        .navigate_compact(&url, cap)
+                        .map_err(|error| session_error(&error))?;
+                    to_value(&view)
+                } else {
+                    let view = self
+                        .session
+                        .navigate(&url)
+                        .map_err(|error| session_error(&error))?;
+                    to_value(&view)
+                }
             }
             "state_snapshot" => {
                 let view = self
                     .session
                     .snapshot()
+                    .map_err(|error| session_error(&error))?;
+                to_value(&view)
+            }
+            "state_observe" => {
+                let cap = cap_argument(arguments, DEFAULT_CAP)?;
+                let view = self
+                    .session
+                    .observe_compact(cap)
+                    .map_err(|error| session_error(&error))?;
+                to_value(&view)
+            }
+            "state_expand" => {
+                let region = optional_u32(arguments, "region")?;
+                let query = optional_string(arguments, "query")?;
+                let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
+                let view = self
+                    .session
+                    .expand(region, query.as_deref(), cap)
                     .map_err(|error| session_error(&error))?;
                 to_value(&view)
             }
@@ -148,17 +176,27 @@ impl ToolServer {
             "state_act" => {
                 let state_id = required_u64(arguments, "state_id")?;
                 let action_id = required_u32(arguments, "action_id")?;
-                let result = self
-                    .session
-                    .act(&ActRequest {
-                        state_id,
-                        action_id,
-                        value: optional_string(arguments, "value")?,
-                        key: optional_string(arguments, "key")?,
-                        code: optional_string(arguments, "code")?,
-                    })
-                    .map_err(|error| session_error(&error))?;
-                to_value(&result)
+                let request = ActRequest {
+                    state_id,
+                    action_id,
+                    value: optional_string(arguments, "value")?,
+                    key: optional_string(arguments, "key")?,
+                    code: optional_string(arguments, "code")?,
+                };
+                let cap = cap_argument(arguments, DEFAULT_CAP)?;
+                if optional_bool(arguments, "compact")?.unwrap_or(false) {
+                    let result = self
+                        .session
+                        .act_compact(&request, cap)
+                        .map_err(|error| session_error(&error))?;
+                    to_value(&result)
+                } else {
+                    let result = self
+                        .session
+                        .act(&request)
+                        .map_err(|error| session_error(&error))?;
+                    to_value(&result)
+                }
             }
             _ => Err(format!("unknown tool {name}")),
         }
@@ -171,20 +209,48 @@ pub fn tool_definitions() -> Vec<Value> {
     vec![
         json!({
             "name": "state_navigate",
-            "description": "Navigate the page target, wait for the document, and return the captured state.",
+            "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view.",
             "inputSchema": {
                 "type": "object",
-                "properties": { "url": { "type": "string" } },
+                "properties": {
+                    "url": { "type": "string" },
+                    "compact": { "type": "boolean" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
                 "required": ["url"],
                 "additionalProperties": false
             }
         }),
         json!({
             "name": "state_snapshot",
-            "description": "Capture the current page and return regions, entities, and opaque action ids.",
+            "description": "Capture the current page and return the full regions, entities, and opaque action ids.",
             "inputSchema": {
                 "type": "object",
                 "properties": {},
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_observe",
+            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions. Use state_expand for more.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_expand",
+            "description": "Expand one region or search the stored state by a case-insensitive substring. This does not touch the browser. Pass exactly one of region or query.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "region": { "type": "integer", "minimum": 0 },
+                    "query": { "type": "string" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
                 "additionalProperties": false
             }
         }),
@@ -200,7 +266,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_act",
-            "description": "Validate and execute one opaque action id from the current state, then return the new state.",
+            "description": "Validate and execute one opaque action id from the current state, then return the new state. Set compact=true for the bounded structural view.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -208,7 +274,9 @@ pub fn tool_definitions() -> Vec<Value> {
                     "action_id": { "type": "integer", "minimum": 0 },
                     "value": { "type": "string" },
                     "key": { "type": "string" },
-                    "code": { "type": "string" }
+                    "code": { "type": "string" },
+                    "compact": { "type": "boolean" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                 },
                 "required": ["state_id", "action_id"],
                 "additionalProperties": false
@@ -279,4 +347,32 @@ fn required_u64(arguments: &Value, key: &str) -> Result<u64, String> {
 fn required_u32(arguments: &Value, key: &str) -> Result<u32, String> {
     let value = required_u64(arguments, key)?;
     u32::try_from(value).map_err(|_| format!("argument {key} is too large"))
+}
+
+fn optional_u32(arguments: &Value, key: &str) -> Result<Option<u32>, String> {
+    match arguments.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => {
+            let value = value
+                .as_u64()
+                .ok_or_else(|| format!("argument {key} must be an integer"))?;
+            u32::try_from(value)
+                .map(Some)
+                .map_err(|_| format!("argument {key} is too large"))
+        }
+    }
+}
+
+fn optional_bool(arguments: &Value, key: &str) -> Result<Option<bool>, String> {
+    match arguments.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(value)) => Ok(Some(*value)),
+        Some(_) => Err(format!("argument {key} must be a boolean")),
+    }
+}
+
+fn cap_argument(arguments: &Value, default: usize) -> Result<usize, String> {
+    let fallback = u32::try_from(default).unwrap_or(u32::MAX);
+    let cap = optional_u32(arguments, "cap")?.unwrap_or(fallback);
+    Ok(usize::try_from(cap).unwrap_or(default).clamp(1, 300))
 }

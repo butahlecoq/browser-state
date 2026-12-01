@@ -6,6 +6,10 @@
 
 pub mod mcp;
 pub mod session;
+pub mod surface;
 
 pub use mcp::ToolServer;
-pub use session::{ActRequest, ActResult, BrowserSession, EntityView, SessionError, SnapshotView};
+pub use session::{
+    ActRequest, ActResult, BrowserSession, CompactActResult, EntityView, SessionError, SnapshotView,
+};
+pub use surface::{ExpandView, ObserveView, RegionSummary};

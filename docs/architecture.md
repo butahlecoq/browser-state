@@ -410,12 +410,19 @@ event stream required by Stage 1 without modifying browse itself. `eval` is the
 local harness for the Stage 1 gate.
 
 `harness` is the MCP surface. It owns one adapter, one capture session, and one
-executor, and advertises four tools: `state_navigate`, `state_snapshot`,
-`state_read`, and `state_act`. A snapshot carries an opaque `state_id` and
-opaque action ids. `state_read` reads the stored projection and never touches
-the browser. `state_act` rejects an action from another state, validates the
-material context, executes through the shared executor, and returns the
-dispatch and effect axes separately. A capture failure after dispatch is
+executor, and advertises six tools: `state_navigate`, `state_snapshot`,
+`state_observe`, `state_expand`, `state_read`, and `state_act`. A snapshot
+carries an opaque `state_id` and opaque action ids. `state_observe` captures and
+returns a bounded structural surface: region counts plus a page-order sample of
+actions, with long runs collapsed and an explicit expansion hint. `state_expand`
+reads the stored projection and returns one region or a case-insensitive query
+match; it never observes or mutates the browser. `state_navigate` and
+`state_act` accept `compact: true` and `cap`, so a multi-turn session does not
+pay for the full 35–42 KB snapshot on every turn. The full `state_snapshot`
+remains the compatibility and addressing contract. `state_read` reads the
+stored projection and never touches the browser. `state_act` rejects an action
+from another state, validates the material context, executes through the shared
+executor, and returns the dispatch and effect axes separately. A capture failure after dispatch is
 reported next to the outcome, because the action may already have happened. A
 navigation that does not reach a complete document still returns the reached
 URL, the captured state, and `navigation_error`, so a caller can inspect the
