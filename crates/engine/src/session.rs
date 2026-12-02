@@ -419,6 +419,33 @@ mod tests {
     }
 
     #[test]
+    fn best_effort_dirty_scope_stays_non_current() {
+        let mut adapter = adapter();
+        adapter.push_event_on_capture(AdapterEvent {
+            at: Timestamp::from_millis(u64::MAX / 2),
+            target: TargetId::new(1),
+            frame: Some(FrameId::new(1)),
+            document_epoch: Some(DocumentEpoch::new(1)),
+            kind: AdapterEventKind::NodesUpdated,
+        });
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        let observed = session
+            .observe_best_effort(&mut adapter)
+            .expect("best effort");
+        assert!(observed.checkpoint_required);
+        assert!(
+            matches!(
+                session.coordinator().scope_health(&ScopeId::from("page")),
+                Some(crate::resync::ScopeHealth::Dirty {
+                    trigger: crate::resync::ResyncTrigger::CaptureDirty,
+                    ..
+                })
+            ),
+            "a dirty best-effort scope must stay dirty"
+        );
+    }
+
+    #[test]
     fn queue_overflow_requires_a_checkpoint() {
         let mut adapter = adapter();
         let mut session = CaptureSession::new(ConnectionEpoch::new(1));

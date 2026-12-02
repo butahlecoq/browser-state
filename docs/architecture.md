@@ -261,12 +261,15 @@ different node actually returned by hit-testing is "covered".
 ## Resync
 
 `ResyncCoordinator` maps adapter loss, document/node events, epochs, unknown
-references, invariant violations, and expiry into a request naming affected
-routes and scopes. A queue overflow or connection loss marks every scope
-unknown and requires a checkpoint; a single-route change dirties only the
-scope assigned to that route. Re-capturing one scope leaves untouched scopes in
-their previous health. An expired current scope is dirty, never fresh; a scope
-that cannot be recovered is `unknown`. A cold context requires a checkpoint,
+references, invariant violations, expiry, and a capture's own dirty or unknown
+scopes into a request naming affected routes and scopes. A dirty or unobserved
+scope is never marked current just because its capture was accepted. A queue
+overflow or connection loss marks every scope unknown and requires a
+checkpoint; a single-route change dirties only the scope assigned to that
+route. Re-capturing one scope leaves scopes absent from the new state in their
+previous health; a builder-known scope that the capture omits is explicitly
+unobserved/unknown and is not kept current. An expired current scope is dirty,
+never fresh; a scope that cannot be recovered is `unknown`. A cold context requires a checkpoint,
 and a patch older than the last checkpoint is replaced by it.
 
 ## Bitmap indexes

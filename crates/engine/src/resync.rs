@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use adapter_api::{AdapterEvent, AdapterEventKind};
 use serde::{Deserialize, Serialize};
-use state_core::coverage::{ScopeId, Timestamp};
+use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
 use state_core::ids::{
     ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, ObservationId, StateId, TargetId,
 };
@@ -63,6 +63,10 @@ pub enum ResyncTrigger {
         /// Affected frame.
         frame: Option<FrameId>,
     },
+    /// The accepted capture reported this scope as dirty.
+    CaptureDirty,
+    /// The accepted capture did not observe or could not use this scope.
+    CaptureUnknown,
     /// The version or read lease expired.
     Expired,
     /// Model history was compacted or the session was restored cold.
@@ -185,13 +189,36 @@ impl ResyncCoordinator {
         self.assignments.entry(scope).or_default().extend(routes);
     }
 
-    /// Records an accepted canonical state. Captured scopes and routes become
-    /// current; untouched scopes keep their previous health.
+    /// Records an accepted canonical state. A scope is current only when the
+    /// capture observed it with complete or partial coverage; a dirty or
+    /// unobserved scope becomes `Dirty` or `Unknown`. Scopes absent from the
+    /// state keep their previous health.
     pub fn observe(&mut self, state: &CanonicalState) {
         for (scope, status) in state.scopes() {
-            let health = ScopeHealth::Current {
-                state_id: state.id(),
-                checked_at: status.captured_to(),
+            let health = match status.freshness() {
+                Freshness::Observed { checked_at }
+                    if matches!(
+                        status.coverage(),
+                        Coverage::CompleteInScope | Coverage::Partial
+                    ) =>
+                {
+                    ScopeHealth::Current {
+                        state_id: state.id(),
+                        checked_at,
+                    }
+                }
+                Freshness::Observed { checked_at } => ScopeHealth::Unknown {
+                    trigger: ResyncTrigger::CaptureUnknown,
+                    checked_at,
+                },
+                Freshness::Dirty { checked_at } => ScopeHealth::Dirty {
+                    trigger: ResyncTrigger::CaptureDirty,
+                    checked_at,
+                },
+                Freshness::Unknown => ScopeHealth::Unknown {
+                    trigger: ResyncTrigger::CaptureUnknown,
+                    checked_at: status.captured_to(),
+                },
             };
             self.scopes.insert(scope.clone(), health);
         }
@@ -453,6 +480,15 @@ mod tests {
     use super::*;
 
     fn state(scope: &str, frame: u64, epoch: u64) -> CanonicalState {
+        state_with_coverage(scope, frame, epoch, Coverage::CompleteInScope)
+    }
+
+    fn state_with_coverage(
+        scope: &str,
+        frame: u64,
+        epoch: u64,
+        coverage: Coverage,
+    ) -> CanonicalState {
         let capture = PageCapture {
             connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
@@ -482,9 +518,7 @@ mod tests {
                 }],
             }],
             ax_nodes: Vec::new(),
-            scopes: [(ScopeId::from(scope), Coverage::CompleteInScope)]
-                .into_iter()
-                .collect(),
+            scopes: [(ScopeId::from(scope), coverage)].into_iter().collect(),
             evidence: BTreeMap::default(),
             issues: Vec::new(),
         };
@@ -526,6 +560,20 @@ mod tests {
                 .scope_health(&ScopeId::from("page"))
                 .is_some_and(ScopeHealth::is_unknown)
         );
+    }
+
+    #[test]
+    fn an_unsupported_scope_is_not_current() {
+        let mut coordinator =
+            ResyncCoordinator::new(ConnectionEpoch::new(1), ResyncPolicy::default());
+        coordinator.observe(&state_with_coverage("page", 1, 1, Coverage::Unsupported));
+        assert!(matches!(
+            coordinator.scope_health(&ScopeId::from("page")),
+            Some(ScopeHealth::Unknown {
+                trigger: ResyncTrigger::CaptureUnknown,
+                ..
+            })
+        ));
     }
 
     #[test]
