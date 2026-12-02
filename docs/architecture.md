@@ -445,8 +445,14 @@ The full `state_snapshot` remains the compatibility and addressing contract.
 `state_read` reads the
 stored projection and never touches the browser; facts removed by the selected
 fact set come back with their omission reasons. `state_act` rejects an action
-from another state, validates the material context, executes through the shared
-executor, and returns the dispatch and effect axes separately. A capture failure after dispatch is
+from another state, prepares it through `state_engine::action::prepare_action`,
+validates the material context, executes through the shared executor, and
+returns the dispatch and effect axes separately. One internal encoder turns a
+projected action id into `ActionRef`, `ActionRevision`, `BindingRevision`, and
+`EntityRef`; `prepare_action` is the caller-facing preparation, and the harness
+and the eval runner share it. A prepared action is pinned to its projection's
+`state_id`, so it cannot execute against a later capture. A capture failure
+after dispatch is
 reported next to the outcome, because the action may already have happened. A
 navigation that does not reach a complete document still returns the reached
 URL, the captured state, and `navigation_error`, so a caller can inspect the

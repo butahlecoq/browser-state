@@ -11,17 +11,14 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::{ReadBinding, ReadContext, ReadRegistry};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
-use state_core::ids::{
-    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, ObservationId, TargetId,
-};
+use state_core::ids::{ConnectionEpoch, ObservationId, TargetId};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
     SemanticProjector,
 };
 use state_core::state::CanonicalState;
 use state_engine::action::{
-    ActionCatalog, ActionDescriptor, ActionError, ActionKind, DispatchStatus, EffectStatus,
-    Executor, MaterialContext, Precondition,
+    ActionError, ActionInput, DispatchStatus, EffectStatus, Executor, prepare_action,
 };
 use state_engine::session::CaptureSession;
 use thiserror::Error;
@@ -58,9 +55,6 @@ pub enum SessionError {
     /// The action id is not in the current projection.
     #[error("action {0} is not in the current state")]
     UnknownAction(u32),
-    /// The entity id is not in the current projection.
-    #[error("entity {0} is not in the current state")]
-    UnknownEntity(u32),
     /// The action kind needs an argument.
     #[error("action {action_id} of kind {kind} needs {argument}")]
     MissingArgument {
@@ -71,6 +65,9 @@ pub enum SessionError {
         /// Argument name.
         argument: &'static str,
     },
+    /// The entity id is not in the current projection.
+    #[error("entity {0} is not in the current state")]
+    UnknownEntity(u32),
     /// The executor rejected the action before dispatch.
     #[error(transparent)]
     Action(#[from] ActionError),
@@ -423,32 +420,45 @@ impl BrowserSession {
 
     /// Validates and executes one action, then captures the resulting state.
     pub fn act(&mut self, request: &ActRequest) -> Result<ActResult, SessionError> {
-        let (descriptor, catalog) = {
+        let prepared = {
             let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
             if projection.state_id.get() != request.state_id {
                 return Err(SessionError::UnknownState(request.state_id));
             }
-            let action = projection
+            projection
                 .action(ActionId::new(request.action_id))
                 .ok_or(SessionError::UnknownAction(request.action_id))?;
-            (
-                descriptor_for(action, request)?,
-                ActionCatalog::from_projection(projection),
+            prepare_action(
+                projection,
+                request.action_id,
+                ActionInput {
+                    value: request.value.clone(),
+                    key: request.key.clone(),
+                    code: request.code.clone(),
+                },
             )
+            .map_err(|error| match error {
+                ActionError::MissingInput {
+                    action_id,
+                    kind,
+                    argument,
+                } => SessionError::MissingArgument {
+                    action_id,
+                    kind: kind.as_str(),
+                    argument,
+                },
+                other => SessionError::Action(other),
+            })?
         };
 
         // A retry of the same action against the same state reaches the
         // executor journal, not the browser. After a lost response the state
         // is still pinned to `request.state_id`, so the retry is idempotent.
-        let request_id = format!("tool:{}:{}", request.state_id, request.action_id);
+        let request_id = request_id(request);
         let state = self.state.as_ref().ok_or(SessionError::NoState)?;
-        let outcome = self.executor.execute(
-            &mut *self.adapter,
-            state,
-            &catalog,
-            &descriptor,
-            &request_id,
-        )?;
+        let outcome =
+            self.executor
+                .execute_prepared(&mut *self.adapter, state, &prepared, &request_id)?;
 
         if let Some(target) = self.target {
             // A non-navigating action returns at once because the document is
@@ -644,84 +654,28 @@ fn action_view(action: &ProjectedAction) -> ActionView {
     }
 }
 
-fn descriptor_for(
-    action: &ProjectedAction,
-    request: &ActRequest,
-) -> Result<ActionDescriptor, SessionError> {
-    let (kind, preconditions) = match action.kind {
-        ProjectionActionKind::Click => (
-            ActionKind::Click { count: 1 },
-            vec![Precondition::NodeExists, Precondition::HasLayout],
-        ),
-        ProjectionActionKind::Fill => (
-            ActionKind::Fill {
-                text: required(request.value.clone(), action.id.get(), "fill", "value")?,
-            },
-            vec![Precondition::NodeExists],
-        ),
-        ProjectionActionKind::Select => (
-            ActionKind::Select {
-                value: required(request.value.clone(), action.id.get(), "select", "value")?,
-            },
-            vec![Precondition::NodeExists],
-        ),
-        ProjectionActionKind::Press => {
-            let key = request
-                .key
-                .clone()
-                .or_else(|| request.value.clone())
-                .ok_or(SessionError::MissingArgument {
-                    action_id: action.id.get(),
-                    kind: "press",
-                    argument: "key",
-                })?;
-            (
-                ActionKind::Press {
-                    code: request.code.clone().unwrap_or_else(|| key.clone()),
-                    key,
-                    modifiers: 0,
-                },
-                vec![Precondition::NodeExists],
-            )
-        }
-    };
-
-    Ok(ActionDescriptor {
-        action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
-        action_revision: ActionRevision::new(u64::from(action.id.get())),
-        node_ref: action.node_ref,
-        entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
-        binding_revision: BindingRevision::new(u64::from(action.entity.get())),
-        kind,
-        material: MaterialContext {
-            role: Some(action.role.clone()),
-            name: Some(action.name.clone()),
-            ..MaterialContext::default()
-        },
-        preconditions,
-        postcondition: None,
-    })
-}
-
-fn required(
-    value: Option<String>,
-    action_id: u32,
-    kind: &'static str,
-    argument: &'static str,
-) -> Result<String, SessionError> {
-    value.ok_or(SessionError::MissingArgument {
-        action_id,
-        kind,
-        argument,
-    })
-}
-
 fn fact_json(value: &FactValue) -> Value {
     serde_json::to_value(value).unwrap_or(Value::Null)
 }
 
 fn action_kind(kind: ProjectionActionKind) -> String {
     kind.as_str().to_owned()
+}
+
+fn request_id(request: &ActRequest) -> String {
+    let mut id = format!("tool:{}:{}", request.state_id, request.action_id);
+    for argument in [&request.value, &request.key, &request.code] {
+        match argument {
+            Some(value) => {
+                id.push(':');
+                id.push_str(&value.len().to_string());
+                id.push(':');
+                id.push_str(value);
+            }
+            None => id.push_str(":-"),
+        }
+    }
+    id
 }
 
 fn capture_scope(state: &CanonicalState) -> ScopeId {
@@ -840,6 +794,27 @@ mod tests {
     fn rejects_an_empty_target_list() {
         let error = select_page_target(&[], None).expect_err("no target");
         assert!(matches!(error, SessionError::NoPageTarget));
+    }
+
+    #[test]
+    fn request_id_changes_when_the_input_changes() {
+        let base = ActRequest {
+            state_id: 1,
+            action_id: 2,
+            value: Some("Tokyo".to_owned()),
+            key: None,
+            code: None,
+        };
+        let same = ActRequest {
+            value: Some("Tokyo".to_owned()),
+            ..base.clone()
+        };
+        let different = ActRequest {
+            value: Some("Osaka".to_owned()),
+            ..base.clone()
+        };
+        assert_eq!(request_id(&base), request_id(&same));
+        assert_ne!(request_id(&base), request_id(&different));
     }
 
     #[test]

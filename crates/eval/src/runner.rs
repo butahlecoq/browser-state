@@ -14,9 +14,7 @@ use state_core::api::{
 };
 use state_core::builder::BuildError;
 use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
-use state_core::ids::{
-    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, ObservationId, TargetId,
-};
+use state_core::ids::{ConnectionEpoch, ObservationId, TargetId};
 use state_core::observation::{LeaseConfig, ObservationStore, StoreError};
 use state_core::patch::diff;
 use state_core::projection::{
@@ -24,10 +22,7 @@ use state_core::projection::{
 };
 use state_core::query::Predicate;
 use state_core::state::CanonicalState;
-use state_engine::action::{
-    ActionCatalog, ActionDescriptor, ActionKind, DispatchStatus, Executor, MaterialContext,
-    Precondition,
-};
+use state_engine::action::{ActionInput, DispatchStatus, Executor, prepare_action};
 use state_engine::session::{CaptureSession, Observed, SessionError};
 use state_engine::trace::{
     AgentEvent, OracleEvent, RecordedObservation, RecordedRead, Trace, TraceRecorder, Versions,
@@ -328,9 +323,38 @@ pub fn run_with_config(
         }
         let action = matches[0];
         let request_id = format!("{}:step{}", scenario.spec.id, index);
-        let descriptor = descriptor_for(action, step);
-        let catalog = ActionCatalog::from_projection(&projection);
-        match executor.execute(adapter, &state, &catalog, &descriptor, &request_id) {
+        let input = match &step.action {
+            StepAction::Click => ActionInput::default(),
+            StepAction::Fill { text } => ActionInput {
+                value: Some(text.clone()),
+                ..ActionInput::default()
+            },
+            StepAction::Press { key, code } => ActionInput {
+                key: Some(key.clone()),
+                code: Some(code.clone()),
+                ..ActionInput::default()
+            },
+            StepAction::Select { value } => ActionInput {
+                value: Some(value.clone()),
+                ..ActionInput::default()
+            },
+        };
+        let prepared = match prepare_action(&projection, action.id.get(), input) {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                return Ok(failed_report(
+                    scenario,
+                    config,
+                    Failure::ActionRejected {
+                        step: index,
+                        detail: error.to_string(),
+                    },
+                    "action could not be prepared",
+                    recorder.finish(),
+                ));
+            }
+        };
+        match executor.execute_prepared(adapter, &state, &prepared, &request_id) {
             Ok(outcome) => {
                 if outcome.dispatch == DispatchStatus::Acknowledged {
                     actions_sent += 1;
@@ -845,53 +869,6 @@ fn action_matches(kind: ProjectionActionKind, step: &StepAction) -> bool {
         StepAction::Click => kind == ProjectionActionKind::Click,
         StepAction::Fill { .. } | StepAction::Press { .. } => kind == ProjectionActionKind::Fill,
         StepAction::Select { .. } => kind == ProjectionActionKind::Select,
-    }
-}
-
-fn descriptor_for(action: &ProjectedAction, step: &Step) -> ActionDescriptor {
-    let (kind, preconditions, postcondition) = match &step.action {
-        StepAction::Click => (
-            ActionKind::Click { count: 1 },
-            vec![Precondition::NodeExists, Precondition::HasLayout],
-            None,
-        ),
-        StepAction::Fill { text } => (
-            ActionKind::Fill { text: text.clone() },
-            vec![Precondition::NodeExists],
-            None,
-        ),
-        StepAction::Press { key, code } => (
-            ActionKind::Press {
-                key: key.clone(),
-                code: code.clone(),
-                modifiers: 0,
-            },
-            vec![Precondition::NodeExists],
-            None,
-        ),
-        StepAction::Select { value } => (
-            ActionKind::Select {
-                value: value.clone(),
-            },
-            vec![Precondition::NodeExists],
-            None,
-        ),
-    };
-
-    ActionDescriptor {
-        action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
-        action_revision: ActionRevision::new(u64::from(action.id.get())),
-        node_ref: action.node_ref,
-        entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
-        binding_revision: BindingRevision::new(u64::from(action.entity.get())),
-        kind,
-        material: MaterialContext {
-            role: Some(action.role.clone()),
-            name: Some(action.name.clone()),
-            ..MaterialContext::default()
-        },
-        preconditions,
-        postcondition,
     }
 }
 

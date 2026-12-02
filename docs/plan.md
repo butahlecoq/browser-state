@@ -161,7 +161,7 @@ product scope.
 - [x] [#51 S6.21 Audit the standalone browse native arm](https://github.com/butahlecoq/browser-state/issues/51) — `area/eval`, `type/test`
 - [x] [#49 S6.22 Run /improve-codebase-architecture and triage proposals](https://github.com/butahlecoq/browser-state/issues/49) — `area/core`, `type/spike`
 - [x] [#53 S6.23 Declare a bounded-observation envelope](https://github.com/butahlecoq/browser-state/issues/53) — `area/core`, `type/feature`
-- [ ] [#54 S6.24 Add one action-preparation seam in the engine](https://github.com/butahlecoq/browser-state/issues/54) — `area/actions`, `type/feature`
+- [x] [#54 S6.24 Add one action-preparation seam in the engine](https://github.com/butahlecoq/browser-state/issues/54) — `area/actions`, `type/feature`
 - [ ] [#55 S6.25 Make the live-series driver the only task and order implementation](https://github.com/butahlecoq/browser-state/issues/55) — `area/eval`, `type/feature`
 - [ ] [#56 S6.26 Unify the fact-omission policy across delivery surfaces](https://github.com/butahlecoq/browser-state/issues/56) — `area/projection`, `type/feature`
 - [ ] [#57 S6.27 Explore verified delta application in ObservationStore](https://github.com/butahlecoq/browser-state/issues/57) — `area/api`, `type/spike`

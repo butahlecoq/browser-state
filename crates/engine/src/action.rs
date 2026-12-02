@@ -10,7 +10,7 @@ use adapter_api::{
     AdapterError, BrowserAdapter, Capability, DispatchRequest, Input, MouseButton, WaitPredicate,
 };
 use state_core::ids::{ActionRef, ActionRevision, BindingRevision, EntityRef, NodeRef, StateId};
-use state_core::projection::Projection;
+use state_core::projection::{ActionId, ProjectedAction, Projection, ProjectionActionKind};
 use state_core::state::{CanonicalState, DomNode};
 use thiserror::Error;
 
@@ -261,6 +261,30 @@ pub enum ActionError {
         /// Why.
         reason: String,
     },
+    /// The action needs an input argument before it can be prepared.
+    #[error("action {action_id} of kind {kind} needs {argument}")]
+    MissingInput {
+        /// Projected action id.
+        action_id: u32,
+        /// Action kind.
+        kind: ProjectionActionKind,
+        /// Missing argument.
+        argument: &'static str,
+    },
+    /// The projected action id is not in the current projection.
+    #[error("projected action {action_id} is not in the current state")]
+    UnknownProjectedAction {
+        /// Projected action id.
+        action_id: u32,
+    },
+    /// A prepared action was executed against a different captured state.
+    #[error("prepared action belongs to state {expected:?}, not {actual:?}")]
+    WrongState {
+        /// State the action was prepared against.
+        expected: StateId,
+        /// State the caller tried to execute against.
+        actual: StateId,
+    },
     /// The action reference is not in the current catalog.
     #[error("unknown action {action_ref}")]
     UnknownAction {
@@ -290,9 +314,158 @@ pub enum ActionError {
     Adapter(#[from] AdapterError),
 }
 
+/// Caller-supplied arguments for one projected action.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct ActionInput {
+    /// Value for a fill or select.
+    pub value: Option<String>,
+    /// Key for a press.
+    pub key: Option<String>,
+    /// Physical key code for a press; defaults to the key.
+    pub code: Option<String>,
+}
+
+/// A descriptor prepared from one projection and bound to its state.
+#[derive(Clone, PartialEq, Debug)]
+pub struct PreparedAction {
+    state_id: StateId,
+    descriptor: ActionDescriptor,
+}
+
+impl PreparedAction {
+    /// Action reference this preparation is bound to.
+    #[must_use]
+    pub fn action_ref(&self) -> ActionRef {
+        self.descriptor.action_ref
+    }
+
+    /// The prepared descriptor.
+    #[must_use]
+    pub fn descriptor(&self) -> &ActionDescriptor {
+        &self.descriptor
+    }
+}
+
+/// Builds the descriptor for one projected action.
+///
+/// This is the only caller-facing way to turn an opaque projected action id
+/// into `ActionRef`, `ActionRevision`, `BindingRevision`, and `EntityRef`. The
+/// prepared descriptor is pinned to `projection.state_id`, so it cannot run
+/// against a later capture.
+pub fn prepare_action(
+    projection: &Projection,
+    action_id: u32,
+    input: ActionInput,
+) -> Result<PreparedAction, ActionError> {
+    let action = projection
+        .action(ActionId::new(action_id))
+        .ok_or(ActionError::UnknownProjectedAction { action_id })?;
+    let (kind, preconditions) = match action.kind {
+        ProjectionActionKind::Click => (
+            ActionKind::Click { count: 1 },
+            vec![Precondition::NodeExists, Precondition::HasLayout],
+        ),
+        ProjectionActionKind::Select => (
+            ActionKind::Select {
+                value: input.value.ok_or_else(|| missing_input(action, "value"))?,
+            },
+            vec![Precondition::NodeExists],
+        ),
+        ProjectionActionKind::Press => {
+            let key = input
+                .key
+                .or(input.value)
+                .ok_or_else(|| missing_input(action, "key"))?;
+            (press_kind(key, input.code), vec![Precondition::NodeExists])
+        }
+        ProjectionActionKind::Fill => {
+            let Some(value) = input.value else {
+                let key = input.key.ok_or_else(|| missing_input(action, "value"))?;
+                return Ok(prepared_press(projection, action, key, input.code));
+            };
+            (
+                ActionKind::Fill { text: value },
+                vec![Precondition::NodeExists],
+            )
+        }
+    };
+    let current = current_action(action);
+    let descriptor = ActionDescriptor {
+        action_ref: current.action_ref,
+        action_revision: current.action_revision,
+        node_ref: action.node_ref,
+        entity_ref: current.entity_ref,
+        binding_revision: current.binding_revision,
+        kind,
+        material: MaterialContext {
+            role: Some(action.role.clone()),
+            name: Some(action.name.clone()),
+            ..MaterialContext::default()
+        },
+        preconditions,
+        postcondition: None,
+    };
+    Ok(PreparedAction {
+        state_id: projection.state_id,
+        descriptor,
+    })
+}
+
+fn prepared_press(
+    projection: &Projection,
+    action: &ProjectedAction,
+    key: String,
+    code: Option<String>,
+) -> PreparedAction {
+    let current = current_action(action);
+    PreparedAction {
+        state_id: projection.state_id,
+        descriptor: ActionDescriptor {
+            action_ref: current.action_ref,
+            action_revision: current.action_revision,
+            node_ref: action.node_ref,
+            entity_ref: current.entity_ref,
+            binding_revision: current.binding_revision,
+            kind: press_kind(key, code),
+            material: MaterialContext {
+                role: Some(action.role.clone()),
+                name: Some(action.name.clone()),
+                ..MaterialContext::default()
+            },
+            preconditions: vec![Precondition::NodeExists],
+            postcondition: None,
+        },
+    }
+}
+
+fn press_kind(key: String, code: Option<String>) -> ActionKind {
+    ActionKind::Press {
+        code: code.unwrap_or_else(|| key.clone()),
+        key,
+        modifiers: 0,
+    }
+}
+
+fn current_action(action: &ProjectedAction) -> CurrentAction {
+    CurrentAction {
+        action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
+        action_revision: ActionRevision::new(u64::from(action.id.get())),
+        binding_revision: BindingRevision::new(u64::from(action.entity.get())),
+        entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
+    }
+}
+
+fn missing_input(action: &ProjectedAction, argument: &'static str) -> ActionError {
+    ActionError::MissingInput {
+        action_id: action.id.get(),
+        kind: action.kind,
+        argument,
+    }
+}
+
 /// One action currently offered by the projection.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub struct CurrentAction {
+pub(crate) struct CurrentAction {
     /// Action reference.
     pub action_ref: ActionRef,
     /// Material revision.
@@ -304,11 +477,13 @@ pub struct CurrentAction {
 }
 
 /// The current action versions a descriptor must match.
+#[cfg(test)]
 #[derive(Clone, Debug, Default)]
-pub struct ActionCatalog {
+pub(crate) struct ActionCatalog {
     actions: BTreeMap<ActionRef, CurrentAction>,
 }
 
+#[cfg(test)]
 impl ActionCatalog {
     /// An empty catalog.
     #[must_use]
@@ -325,25 +500,6 @@ impl ActionCatalog {
     #[must_use]
     pub fn get(&self, action_ref: ActionRef) -> Option<&CurrentAction> {
         self.actions.get(&action_ref)
-    }
-
-    /// Builds the catalog from a deterministic projection.
-    ///
-    /// Projection action ids and entity ids are stable for one projection
-    /// version; the executor only compares them with the descriptor that the
-    /// agent received.
-    #[must_use]
-    pub fn from_projection(projection: &Projection) -> Self {
-        let mut catalog = Self::new();
-        for action in &projection.actions {
-            catalog.insert(CurrentAction {
-                action_ref: ActionRef::new(u64::from(action.id.get()) + 1),
-                action_revision: ActionRevision::new(u64::from(action.id.get())),
-                binding_revision: BindingRevision::new(u64::from(action.entity.get())),
-                entity_ref: Some(EntityRef::new(u64::from(action.entity.get()))),
-            });
-        }
-        catalog
     }
 }
 
@@ -370,8 +526,8 @@ impl Executor {
     ///
     /// A repeated `request_id` returns the previous outcome without sending
     /// again. A lost response is reported as `Unknown`, never retried.
-    #[allow(clippy::too_many_lines)]
-    pub fn execute(
+    #[cfg(test)]
+    pub(crate) fn execute(
         &mut self,
         adapter: &mut dyn BrowserAdapter,
         state: &CanonicalState,
@@ -379,48 +535,67 @@ impl Executor {
         descriptor: &ActionDescriptor,
         request_id: &str,
     ) -> Result<ExecutionOutcome, ActionError> {
-        if let Some(previous) = self.journal.get(request_id) {
-            if previous.action_ref != descriptor.action_ref {
-                return Err(ActionError::RequestIdReused {
-                    request_id: request_id.to_owned(),
-                    existing: previous.action_ref,
-                });
-            }
-            return Ok(previous.outcome.clone());
+        if let Some(outcome) = self.journaled(descriptor.action_ref, request_id)? {
+            return Ok(outcome);
         }
-
         let current_action =
             catalog
                 .get(descriptor.action_ref)
                 .ok_or(ActionError::UnknownAction {
                     action_ref: descriptor.action_ref,
                 })?;
-        if current_action.action_revision != descriptor.action_revision {
-            return Err(ActionError::ActionRevisionChanged {
-                action_ref: descriptor.action_ref,
-                expected: descriptor.action_revision,
-                current: current_action.action_revision,
-            });
-        }
-        if current_action.binding_revision != descriptor.binding_revision {
-            return Err(ActionError::BindingChanged {
-                node: descriptor.node_ref,
-                field: "binding_revision".to_owned(),
-                expected: descriptor.binding_revision.to_string(),
-                actual: Some(current_action.binding_revision.to_string()),
-            });
-        }
-        if current_action.entity_ref != descriptor.entity_ref {
-            return Err(ActionError::BindingChanged {
-                node: descriptor.node_ref,
-                field: "entity_ref".to_owned(),
-                expected: format!("{:?}", descriptor.entity_ref),
-                actual: current_action
-                    .entity_ref
-                    .map(|entity| format!("{entity:?}")),
-            });
-        }
+        check_current(current_action, descriptor)?;
+        self.execute_checked(adapter, state, descriptor, request_id)
+    }
 
+    /// Executes a prepared action against a pinned state.
+    ///
+    /// This is the only path new callers need: preparation already encoded the
+    /// projection id, and the journal still deduplicates an identical retry.
+    pub fn execute_prepared(
+        &mut self,
+        adapter: &mut dyn BrowserAdapter,
+        state: &CanonicalState,
+        prepared: &PreparedAction,
+        request_id: &str,
+    ) -> Result<ExecutionOutcome, ActionError> {
+        if let Some(outcome) = self.journaled(prepared.action_ref(), request_id)? {
+            return Ok(outcome);
+        }
+        if prepared.state_id != state.id() {
+            return Err(ActionError::WrongState {
+                expected: prepared.state_id,
+                actual: state.id(),
+            });
+        }
+        self.execute_checked(adapter, state, &prepared.descriptor, request_id)
+    }
+
+    fn journaled(
+        &self,
+        action_ref: ActionRef,
+        request_id: &str,
+    ) -> Result<Option<ExecutionOutcome>, ActionError> {
+        let Some(previous) = self.journal.get(request_id) else {
+            return Ok(None);
+        };
+        if previous.action_ref != action_ref {
+            return Err(ActionError::RequestIdReused {
+                request_id: request_id.to_owned(),
+                existing: previous.action_ref,
+            });
+        }
+        Ok(Some(previous.outcome.clone()))
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn execute_checked(
+        &mut self,
+        adapter: &mut dyn BrowserAdapter,
+        state: &CanonicalState,
+        descriptor: &ActionDescriptor,
+        request_id: &str,
+    ) -> Result<ExecutionOutcome, ActionError> {
         let node = state
             .node(descriptor.node_ref)
             .ok_or_else(|| ActionError::StaleTarget {
@@ -580,6 +755,39 @@ impl Executor {
     pub fn outcome(&self, request_id: &str) -> Option<&ExecutionOutcome> {
         self.journal.get(request_id).map(|entry| &entry.outcome)
     }
+}
+
+#[cfg(test)]
+fn check_current(
+    current_action: &CurrentAction,
+    descriptor: &ActionDescriptor,
+) -> Result<(), ActionError> {
+    if current_action.action_revision != descriptor.action_revision {
+        return Err(ActionError::ActionRevisionChanged {
+            action_ref: descriptor.action_ref,
+            expected: descriptor.action_revision,
+            current: current_action.action_revision,
+        });
+    }
+    if current_action.binding_revision != descriptor.binding_revision {
+        return Err(ActionError::BindingChanged {
+            node: descriptor.node_ref,
+            field: "binding_revision".to_owned(),
+            expected: descriptor.binding_revision.to_string(),
+            actual: Some(current_action.binding_revision.to_string()),
+        });
+    }
+    if current_action.entity_ref != descriptor.entity_ref {
+        return Err(ActionError::BindingChanged {
+            node: descriptor.node_ref,
+            field: "entity_ref".to_owned(),
+            expected: format!("{:?}", descriptor.entity_ref),
+            actual: current_action
+                .entity_ref
+                .map(|entity| format!("{entity:?}")),
+        });
+    }
+    Ok(())
 }
 
 fn compare_material(
@@ -811,6 +1019,7 @@ mod tests {
         ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, DocumentEpoch, FrameId,
         NodeRef, TargetId,
     };
+    use state_core::projection::{ProjectionActionKind, SemanticProjector};
 
     use super::*;
 
@@ -860,6 +1069,28 @@ mod tests {
                         computed_style: BTreeMap::new(),
                     },
                     button,
+                    DomNodeCapture {
+                        backend_node_id: 4,
+                        parent: Some(0),
+                        node_type: NodeType::Element,
+                        node_name: "INPUT".to_owned(),
+                        node_value: None,
+                        attributes: [
+                            ("aria-label".to_owned(), "Destination".to_owned()),
+                            ("name".to_owned(), "destination".to_owned()),
+                            ("value".to_owned(), "old".to_owned()),
+                        ]
+                        .into_iter()
+                        .collect(),
+                        ax_node_id: None,
+                        layout: Some(Rect {
+                            x: 10.0,
+                            y: 70.0,
+                            width: 100.0,
+                            height: 20.0,
+                        }),
+                        computed_style: BTreeMap::new(),
+                    },
                 ],
             }],
             ax_nodes: vec![AxNodeCapture {
@@ -933,6 +1164,166 @@ mod tests {
     }
 
     use adapter_api::ValidatedMaterial;
+
+    #[test]
+    fn prepare_action_rejects_an_unknown_id() {
+        let (state, _) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let error =
+            prepare_action(&projection, 9_999, ActionInput::default()).expect_err("unknown action");
+        assert!(matches!(
+            error,
+            ActionError::UnknownProjectedAction { action_id: 9_999 }
+        ));
+    }
+
+    #[test]
+    fn prepare_action_requires_a_fill_value() {
+        let (state, _) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let fill = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Fill)
+            .expect("fill action");
+        let error = prepare_action(&projection, fill.id.get(), ActionInput::default())
+            .expect_err("missing value");
+        assert!(
+            matches!(
+                error,
+                ActionError::MissingInput {
+                    argument: "value",
+                    ..
+                }
+            ),
+            "{error:?}"
+        );
+
+        let press = prepare_action(
+            &projection,
+            fill.id.get(),
+            ActionInput {
+                key: Some("Enter".to_owned()),
+                ..ActionInput::default()
+            },
+        )
+        .expect("press from fill");
+        assert!(matches!(press.descriptor().kind, ActionKind::Press { .. }));
+
+        let fill = prepare_action(
+            &projection,
+            fill.id.get(),
+            ActionInput {
+                value: Some("Tokyo".to_owned()),
+                key: Some("Enter".to_owned()),
+                ..ActionInput::default()
+            },
+        )
+        .expect("value wins over key");
+        assert!(matches!(
+            fill.descriptor().kind,
+            ActionKind::Fill { ref text } if text == "Tokyo"
+        ));
+    }
+
+    #[test]
+    fn prepared_action_rejects_a_different_capture() {
+        let (state, node) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Click)
+            .expect("click action");
+        let mut prepared =
+            prepare_action(&projection, action.id.get(), ActionInput::default()).expect("prepare");
+        prepared.state_id = state_core::ids::StateId::new(9_999);
+        let mut adapter = adapter(node);
+        let error = Executor::new()
+            .execute_prepared(&mut adapter, &state, &prepared, "run-other-state")
+            .expect_err("different state");
+        assert!(matches!(error, ActionError::WrongState { .. }), "{error:?}");
+        assert_eq!(adapter.dispatches().len(), 0);
+    }
+
+    #[test]
+    fn prepared_action_executes_and_deduplicates_a_retry() {
+        let (state, node) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Click)
+            .expect("click action");
+        let prepared =
+            prepare_action(&projection, action.id.get(), ActionInput::default()).expect("prepare");
+        let mut adapter = adapter(node);
+        let mut executor = Executor::new();
+        let first = executor
+            .execute_prepared(&mut adapter, &state, &prepared, "run-prepared")
+            .expect("first");
+        let second = executor
+            .execute_prepared(&mut adapter, &state, &prepared, "run-prepared")
+            .expect("retry");
+        assert_eq!(first, second);
+        assert_eq!(adapter.dispatches().len(), 1);
+    }
+
+    #[test]
+    fn prepared_action_still_rejects_a_lookalike_name() {
+        let (state, node) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Click)
+            .expect("click action");
+        let mut prepared =
+            prepare_action(&projection, action.id.get(), ActionInput::default()).expect("prepare");
+        prepared.descriptor.material.name = Some("Delete".to_owned());
+        let mut adapter = adapter(node);
+        let error = Executor::new()
+            .execute_prepared(&mut adapter, &state, &prepared, "run-lookalike")
+            .expect_err("binding changed");
+        assert!(matches!(error, ActionError::BindingChanged { .. }));
+    }
+
+    #[test]
+    fn a_request_id_from_another_action_is_rejected() {
+        let (state, node) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let click = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Click)
+            .expect("click action");
+        let fill = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Fill)
+            .expect("fill action");
+        let click = prepare_action(&projection, click.id.get(), ActionInput::default())
+            .expect("click prepared");
+        let fill = prepare_action(
+            &projection,
+            fill.id.get(),
+            ActionInput {
+                value: Some("Tokyo".to_owned()),
+                ..ActionInput::default()
+            },
+        )
+        .expect("fill prepared");
+        let mut adapter = adapter(node);
+        let mut executor = Executor::new();
+        executor
+            .execute_prepared(&mut adapter, &state, &click, "run-reused")
+            .expect("click");
+        let error = executor
+            .execute_prepared(&mut adapter, &state, &fill, "run-reused")
+            .expect_err("request id reused");
+        assert!(matches!(error, ActionError::RequestIdReused { .. }));
+        assert_eq!(adapter.dispatches().len(), 1);
+    }
 
     #[test]
     fn validates_and_dispatches_a_click_without_claiming_effect() {
