@@ -23,6 +23,7 @@ pub struct MockAdapter {
     capture_errors: VecDeque<Option<AdapterError>>,
     events: Vec<AdapterEvent>,
     capture_events: Vec<AdapterEvent>,
+    capture_events_once: Vec<AdapterEvent>,
     validations: VecDeque<TargetValidation>,
     dispatches: Vec<DispatchRequest>,
     dispatch_error: Option<AdapterError>,
@@ -62,6 +63,7 @@ impl MockAdapter {
             capture_errors: VecDeque::new(),
             events: Vec::new(),
             capture_events: Vec::new(),
+            capture_events_once: Vec::new(),
             validations: VecDeque::new(),
             dispatches: Vec::new(),
             dispatch_error: None,
@@ -109,6 +111,11 @@ impl MockAdapter {
     /// dirty-scope policy instead of only a single race.
     pub fn push_event_on_capture(&mut self, event: AdapterEvent) {
         self.capture_events.push(event);
+    }
+
+    /// Queues an invalidation signal before the next capture only.
+    pub fn push_event_on_capture_once(&mut self, event: AdapterEvent) {
+        self.capture_events_once.push(event);
     }
 
     /// Queues a validation result.
@@ -188,6 +195,8 @@ impl BrowserAdapter for MockAdapter {
             return Err(error);
         }
         self.capabilities.require(Capability::DomSnapshot)?;
+        self.events
+            .extend(std::mem::take(&mut self.capture_events_once));
         self.events.extend(self.capture_events.iter().cloned());
         let mut capture = self.capture.clone().ok_or(AdapterError::InvalidResponse {
             operation: "capture".to_owned(),
@@ -329,6 +338,7 @@ mod tests {
             at: Timestamp::from_millis(3),
             target: TargetId::new(1),
             frame: Some(FrameId::new(2)),
+            document_epoch: None,
             kind: crate::AdapterEventKind::DocumentUpdated,
         });
         let events = adapter.drain_events();

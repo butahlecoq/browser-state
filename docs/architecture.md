@@ -232,8 +232,10 @@ The run path does not call `capture` in isolation. A `CaptureSession` owns the
 builder and the `ResyncCoordinator`; it drains adapter events before and after
 each capture, records them as invalidations, and accepts the resulting state.
 An event that races a capture makes the affected scope dirty and triggers one
-bounded refresh. A queue overflow or disconnect marks all scopes unknown and
-returns `checkpoint_required`, so delta delivery restarts from a checkpoint.
+bounded refresh. An event that carries an optional document epoch older than
+the route already assigned is recorded but not applied. A queue overflow or
+disconnect marks all scopes unknown and returns `checkpoint_required`, so delta
+delivery restarts from a checkpoint.
 The session assigns captured routes to the page scope before the coordinator
 routes the next event.
 

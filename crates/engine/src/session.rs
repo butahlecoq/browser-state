@@ -136,6 +136,58 @@ impl CaptureSession {
         self.observe_with(adapter, DirtyPolicy::BestEffort)
     }
 
+    /// Drains pending events, assigns them to scopes, and notes invalidations.
+    ///
+    /// Returns whether a checkpoint is required. A full invalidation stays
+    /// full: it is never reduced to a per-scope dirty flag.
+    fn drain(
+        &mut self,
+        adapter: &mut dyn BrowserAdapter,
+        events: &mut Vec<AdapterEvent>,
+        invalidations: &mut Vec<Invalidation>,
+    ) -> bool {
+        let mut checkpoint_required = false;
+        for event in adapter.drain_events() {
+            if self.is_stale(&event) {
+                events.push(event);
+                continue;
+            }
+            let request = self.coordinator.on_event(&event);
+            checkpoint_required |= request.checkpoint_required;
+            let scopes = if request.full || request.scopes.is_empty() {
+                vec![None]
+            } else {
+                request.scopes.iter().cloned().map(Some).collect()
+            };
+            for scope in scopes {
+                let invalidation = Invalidation {
+                    scope,
+                    at: event.at,
+                    reason: format!("{:?}", event.kind),
+                };
+                self.builder.note_invalidation(
+                    invalidation.scope.clone(),
+                    invalidation.at,
+                    invalidation.reason.clone(),
+                );
+                invalidations.push(invalidation);
+            }
+            events.push(event);
+        }
+        checkpoint_required
+    }
+
+    /// Whether an event predates the document epoch already assigned to its route.
+    fn is_stale(&self, event: &AdapterEvent) -> bool {
+        let (Some(frame), Some(epoch)) = (event.frame, event.document_epoch) else {
+            return false;
+        };
+        self.coordinator
+            .routes()
+            .get(&(event.target, frame))
+            .is_some_and(|known| epoch < *known)
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "the retry loop keeps the capture, invalidation, and dirty policy in one place"
@@ -152,29 +204,7 @@ impl CaptureSession {
 
         loop {
             attempts = attempts.saturating_add(1);
-            for event in adapter.drain_events() {
-                let request = self.coordinator.on_event(&event);
-                checkpoint_required |= request.checkpoint_required;
-                let scopes = if request.full || request.scopes.is_empty() {
-                    vec![None]
-                } else {
-                    request.scopes.iter().cloned().map(Some).collect()
-                };
-                for scope in scopes {
-                    let invalidation = Invalidation {
-                        scope,
-                        at: event.at,
-                        reason: format!("{:?}", event.kind),
-                    };
-                    self.builder.note_invalidation(
-                        invalidation.scope.clone(),
-                        invalidation.at,
-                        invalidation.reason.clone(),
-                    );
-                    invalidations.push(invalidation);
-                }
-                events.push(event);
-            }
+            checkpoint_required |= self.drain(adapter, &mut events, &mut invalidations);
 
             self.generation = self.generation.saturating_add(1);
             let mut request = adapter_api::CaptureRequest::initial();
@@ -183,29 +213,7 @@ impl CaptureSession {
 
             // Events that arrived during the capture are part of the race
             // check, not the next observation.
-            for event in adapter.drain_events() {
-                let request = self.coordinator.on_event(&event);
-                checkpoint_required |= request.checkpoint_required;
-                let scopes = if request.full || request.scopes.is_empty() {
-                    vec![None]
-                } else {
-                    request.scopes.iter().cloned().map(Some).collect()
-                };
-                for scope in scopes {
-                    let invalidation = Invalidation {
-                        scope,
-                        at: event.at,
-                        reason: format!("{:?}", event.kind),
-                    };
-                    self.builder.note_invalidation(
-                        invalidation.scope.clone(),
-                        invalidation.at,
-                        invalidation.reason.clone(),
-                    );
-                    invalidations.push(invalidation);
-                }
-                events.push(event);
-            }
+            checkpoint_required |= self.drain(adapter, &mut events, &mut invalidations);
 
             let outcome = self.builder.accept(&CaptureEnvelope {
                 generation: self.generation,
@@ -330,6 +338,7 @@ mod tests {
             at: Timestamp::from_millis(2),
             target: TargetId::new(1),
             frame: Some(FrameId::new(1)),
+            document_epoch: None,
             kind: AdapterEventKind::NodesUpdated,
         });
         let mut session = CaptureSession::new(ConnectionEpoch::new(1));
@@ -343,12 +352,58 @@ mod tests {
     }
 
     #[test]
+    fn a_stale_document_event_is_ignored() {
+        let mut adapter = adapter();
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        session.observe(&mut adapter).expect("assign page");
+        adapter.push_event(AdapterEvent {
+            at: Timestamp::from_millis(3),
+            target: TargetId::new(1),
+            frame: Some(FrameId::new(1)),
+            document_epoch: Some(DocumentEpoch::new(0)),
+            kind: AdapterEventKind::NodesUpdated,
+        });
+        let observed = session.observe(&mut adapter).expect("capture");
+        assert_eq!(observed.attempts, 1);
+        assert!(
+            observed.invalidations.is_empty(),
+            "a stale event is not applied: {:?}",
+            observed.invalidations
+        );
+    }
+
+    #[test]
+    fn an_event_during_capture_dirties_the_assigned_scope_once() {
+        let mut adapter = adapter();
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        session.observe(&mut adapter).expect("assign page");
+        adapter.push_event_on_capture_once(AdapterEvent {
+            at: Timestamp::from_millis(12),
+            target: TargetId::new(1),
+            frame: Some(FrameId::new(1)),
+            document_epoch: Some(DocumentEpoch::new(1)),
+            kind: AdapterEventKind::NodesUpdated,
+        });
+        let observed = session.observe(&mut adapter).expect("recovered");
+        assert_eq!(observed.attempts, 2);
+        assert!(!observed.outcome.requires_retry());
+        assert_eq!(
+            observed.invalidations.len(),
+            1,
+            "{:?}",
+            observed.invalidations
+        );
+        assert_eq!(observed.invalidations[0].scope, Some(ScopeId::from("page")));
+    }
+
+    #[test]
     fn a_persistently_dirty_scope_fails_strict_and_survives_best_effort() {
         let mut adapter = adapter();
         adapter.push_event_on_capture(AdapterEvent {
             at: Timestamp::from_millis(u64::MAX / 2),
             target: TargetId::new(1),
             frame: Some(FrameId::new(1)),
+            document_epoch: None,
             kind: AdapterEventKind::NodesUpdated,
         });
         let mut session = CaptureSession::new(ConnectionEpoch::new(1));
@@ -366,16 +421,26 @@ mod tests {
     #[test]
     fn queue_overflow_requires_a_checkpoint() {
         let mut adapter = adapter();
+        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
+        session.observe(&mut adapter).expect("assign page");
         adapter.push_event(AdapterEvent {
             at: Timestamp::from_millis(1),
             target: TargetId::new(0),
             frame: None,
+            document_epoch: None,
             kind: AdapterEventKind::QueueOverflow,
         });
-        let mut session = CaptureSession::new(ConnectionEpoch::new(1));
         let observed = session
             .observe(&mut adapter)
             .expect("capture after overflow");
         assert!(observed.checkpoint_required);
+        assert!(
+            observed
+                .invalidations
+                .iter()
+                .all(|invalidation| invalidation.scope.is_none()),
+            "a full invalidation is not downgraded: {:?}",
+            observed.invalidations
+        );
     }
 }

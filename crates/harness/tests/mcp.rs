@@ -579,6 +579,7 @@ fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
         at: Timestamp::from_millis(u64::MAX / 2),
         target: TargetId::new(1),
         frame: Some(FrameId::new(2)),
+        document_epoch: None,
         kind: AdapterEventKind::NodesUpdated,
     });
     let mut server = ToolServer::new(BrowserSession::new(

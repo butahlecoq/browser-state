@@ -502,6 +502,7 @@ mod tests {
             at: Timestamp::from_millis(5),
             target: TargetId::new(target),
             frame: frame.map(FrameId::new),
+            document_epoch: None,
             kind,
         }
     }

@@ -231,6 +231,8 @@ pub struct AdapterEvent {
     pub target: TargetId,
     /// Frame route, when scoped.
     pub frame: Option<FrameId>,
+    /// Document epoch the event belongs to, when the adapter knows it.
+    pub document_epoch: Option<DocumentEpoch>,
     /// Signal kind.
     pub kind: AdapterEventKind,
 }

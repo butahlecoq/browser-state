@@ -580,6 +580,7 @@ impl CdpAdapter {
             at,
             target,
             frame: None,
+            document_epoch: None,
             kind: AdapterEventKind::Detached,
         });
     }
@@ -616,6 +617,7 @@ impl CdpAdapter {
                         at,
                         target,
                         frame: None,
+                        document_epoch: None,
                         kind: AdapterEventKind::Disconnected,
                     });
                 } else {
@@ -637,6 +639,7 @@ impl CdpAdapter {
                         at,
                         target,
                         frame: None,
+                        document_epoch: None,
                         kind: AdapterEventKind::NodesUpdated,
                     });
                 } else {
@@ -728,11 +731,13 @@ impl CdpAdapter {
         } else {
             return;
         };
+        let document_epoch = Some(state.epoch);
         let at = self.now();
         self.push_event(AdapterEvent {
             at,
             target,
             frame: Some(frame_id),
+            document_epoch,
             kind,
         });
     }
@@ -753,11 +758,13 @@ impl CdpAdapter {
                 state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
             }
         }
+        let document_epoch = self.frames.get(&frame).map(|state| state.epoch);
         let at = self.now();
         self.push_event(AdapterEvent {
             at,
             target,
             frame: Some(frame),
+            document_epoch,
             kind: AdapterEventKind::Detached,
         });
     }
@@ -781,11 +788,13 @@ impl CdpAdapter {
         if let Some(state) = self.frames.get_mut(&frame) {
             state.url = url;
         }
+        let document_epoch = self.frames.get(&frame).map(|state| state.epoch);
         let at = self.now();
         self.push_event(AdapterEvent {
             at,
             target,
             frame: Some(frame),
+            document_epoch,
             kind: AdapterEventKind::NodesUpdated,
         });
     }
@@ -801,11 +810,14 @@ impl CdpAdapter {
                 state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
             }
         }
+        let document_epoch =
+            main.and_then(|frame| self.frames.get(&frame).map(|state| state.epoch));
         let at = self.now();
         self.push_event(AdapterEvent {
             at,
             target,
             frame: main,
+            document_epoch,
             kind: AdapterEventKind::DocumentUpdated,
         });
     }
@@ -826,11 +838,14 @@ impl CdpAdapter {
                     .get(&(target, cdp_id.to_owned()))
                     .copied()
             });
+        let document_epoch =
+            frame.and_then(|frame| self.frames.get(&frame).map(|state| state.epoch));
         let at = self.now();
         self.push_event(AdapterEvent {
             at,
             target,
             frame,
+            document_epoch,
             kind: AdapterEventKind::NodesUpdated,
         });
     }
@@ -843,6 +858,7 @@ impl CdpAdapter {
                 at,
                 target: UNROUTED_TARGET,
                 frame: None,
+                document_epoch: None,
                 kind: AdapterEventKind::QueueOverflow,
             });
         }
@@ -862,6 +878,7 @@ impl CdpAdapter {
             at,
             target: UNROUTED_TARGET,
             frame: None,
+            document_epoch: None,
             kind,
         });
     }
@@ -1704,6 +1721,7 @@ impl BrowserAdapter for CdpAdapter {
                 at,
                 target: UNROUTED_TARGET,
                 frame: None,
+                document_epoch: None,
                 kind: AdapterEventKind::Disconnected,
             });
         }
