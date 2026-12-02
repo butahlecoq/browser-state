@@ -165,7 +165,7 @@ product scope.
 - [ ] [#55 S6.25 Make the live-series driver the only task and order implementation](https://github.com/butahlecoq/browser-state/issues/55) — `area/eval`, `type/feature`
 - [x] [#56 S6.26 Unify the fact-omission policy across delivery surfaces](https://github.com/butahlecoq/browser-state/issues/56) — `area/projection`, `type/feature`
 - [x] [#57 S6.27 Explore verified delta application in ObservationStore](https://github.com/butahlecoq/browser-state/issues/57) — `area/api`, `type/spike`
-- [ ] [#58 S6.28 Collapse BrowserSession delivery-shaped methods](https://github.com/butahlecoq/browser-state/issues/58) — `area/api`, `type/feature`
+- [x] [#58 S6.28 Collapse BrowserSession delivery-shaped methods](https://github.com/butahlecoq/browser-state/issues/58) — `area/api`, `type/feature`
 - [ ] [#59 S6.29 Extract CaptureSession's event drain](https://github.com/butahlecoq/browser-state/issues/59) — `area/core`, `type/feature`
 - [x] [#60 S6.30 Single MCP tool-descriptor table](https://github.com/butahlecoq/browser-state/issues/60) — `area/api`, `type/spike`; rejected in the 2026-12-02 review (speculative, no observed drift)
 - [x] [#61 S6.31 Run the state arm in a real browser profile](https://github.com/butahlecoq/browser-state/issues/61) — `area/adapter`, `area/eval`, `type/feature`; see `docs/reports/real-browser-arm-2026-12-02.md`

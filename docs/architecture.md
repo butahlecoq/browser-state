@@ -463,6 +463,11 @@ observes or mutates the browser. A cursor is bound to the observation's state,
 scope, projection, query, and order, so a new capture cannot resume it.
 `state_navigate` and `state_act` accept `compact: true` and `cap`, so a
 multi-turn session does not pay for the full 35–42 KB snapshot on every turn.
+A capture returns one pinned `ObservedState`; `full_view` and `compact_view`
+render the same handle, so a compact act never materializes the full snapshot
+and the MCP layer chooses a rendering form rather than a different method. A
+newer capture invalidates the old handle; rendering it is an error, not a mix
+of the old ids with the new page.
 The full `state_snapshot` remains the compatibility and addressing contract.
 `state_read` reads the
 stored projection and never touches the browser; facts hidden by the selected

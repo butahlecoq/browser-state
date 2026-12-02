@@ -11,7 +11,7 @@ use thiserror::Error;
 
 use state_core::projection::FactSet;
 
-use crate::session::{ActRequest, BrowserSession, SessionError};
+use crate::session::{ActRequest, BrowserSession, ObservedState, SessionError};
 use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP};
 
 /// The stdio server could not start or read its input.
@@ -121,41 +121,59 @@ impl ToolServer {
         }
     }
 
+    fn render(
+        &mut self,
+        observed: &ObservedState,
+        compact: bool,
+        cap: usize,
+    ) -> Result<Value, String> {
+        if compact {
+            let view = self
+                .session
+                .compact_view(observed, cap)
+                .map_err(|error| session_error(&error))?;
+            to_value(&view)
+        } else {
+            let view = self
+                .session
+                .full_view(observed)
+                .map_err(|error| session_error(&error))?;
+            to_value(&view)
+        }
+    }
+
     fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
         match name {
             "state_navigate" => {
                 let url = required_string(arguments, "url")?;
                 let cap = cap_argument(arguments, DEFAULT_CAP)?;
-                if optional_bool(arguments, "compact")?.unwrap_or(false) {
-                    let view = self
-                        .session
-                        .navigate_compact(&url, cap)
-                        .map_err(|error| session_error(&error))?;
-                    to_value(&view)
-                } else {
-                    let view = self
-                        .session
-                        .navigate(&url)
-                        .map_err(|error| session_error(&error))?;
-                    to_value(&view)
-                }
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let observed = self
+                    .session
+                    .navigate_state(&url)
+                    .map_err(|error| session_error(&error))?;
+                self.render(&observed, compact, cap)
             }
             "state_snapshot" => {
-                let view = self
+                let observed = self
                     .session
-                    .snapshot()
+                    .observe_state()
                     .map_err(|error| session_error(&error))?;
-                to_value(&view)
+                self.render(&observed, false, DEFAULT_CAP)
             }
             "state_observe" => {
                 let cap = cap_argument(arguments, DEFAULT_CAP)?;
                 let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
-                let view = if refresh {
-                    self.session.observe_compact(cap)
+                let observed = if refresh {
+                    self.session.observe_state()
                 } else {
-                    self.session.observe_stored(cap)
+                    self.session.stored_state()
                 }
                 .map_err(|error| session_error(&error))?;
+                let view = self
+                    .session
+                    .compact_view(&observed, cap)
+                    .map_err(|error| session_error(&error))?;
                 to_value(&view)
             }
             "state_expand" => {
@@ -188,19 +206,20 @@ impl ToolServer {
                     code: optional_string(arguments, "code")?,
                 };
                 let cap = cap_argument(arguments, DEFAULT_CAP)?;
-                if optional_bool(arguments, "compact")?.unwrap_or(false) {
-                    let result = self
-                        .session
-                        .act_compact(&request, cap)
-                        .map_err(|error| session_error(&error))?;
-                    to_value(&result)
-                } else {
-                    let result = self
-                        .session
-                        .act(&request)
-                        .map_err(|error| session_error(&error))?;
-                    to_value(&result)
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let result = self
+                    .session
+                    .act(&request)
+                    .map_err(|error| session_error(&error))?;
+                let next = match result.next.as_ref() {
+                    Some(observed) => Some(self.render(observed, compact, cap)?),
+                    None => None,
+                };
+                let mut value = to_value(&result)?;
+                if let Value::Object(fields) = &mut value {
+                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
                 }
+                Ok(value)
             }
             _ => Err(format!("unknown tool {name}")),
         }

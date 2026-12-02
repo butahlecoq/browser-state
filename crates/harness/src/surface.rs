@@ -19,7 +19,7 @@ use state_core::bounded::{
 use state_core::delivery::FactPolicy;
 use state_core::projection::Projection;
 
-use crate::session::SnapshotView;
+use crate::session::{EntitySummary, ObservedState, RegionView, SnapshotView, action_view};
 
 /// Default number of actions on the first observation.
 pub const DEFAULT_CAP: usize = state_core::bounded::DEFAULT_CAP;
@@ -105,9 +105,52 @@ pub struct ExpandView {
     pub hint: String,
 }
 
+/// Render the full compatibility snapshot for a pinned handle.
+///
+/// This is the full form; [`observe`] is the compact form. Both render the
+/// same captured state and never re-capture.
+pub(crate) fn full(observed: &ObservedState, projection: &Projection) -> SnapshotView {
+    SnapshotView {
+        state_id: observed.state_id,
+        observation_id: observed.observation_id,
+        url: observed.url.clone(),
+        title: observed.title.clone(),
+        regions: projection
+            .regions
+            .iter()
+            .map(|region| RegionView {
+                id: region.id.get(),
+                kind: region.kind.as_str().to_owned(),
+                name: region.name.clone(),
+                entities: region.entities.iter().map(|id| id.get()).collect(),
+            })
+            .collect(),
+        entities: projection
+            .entities
+            .iter()
+            .map(|entity| EntitySummary {
+                id: entity.id.get(),
+                region: entity.region.get(),
+                role: entity.role.clone(),
+                label: entity.label.clone(),
+                actions: entity.actions.iter().map(|id| id.get()).collect(),
+            })
+            .collect(),
+        actions: projection.actions.iter().map(action_view).collect(),
+        global: projection
+            .global
+            .iter()
+            .map(|change| format!("{:?}: {}", change.kind, change.detail))
+            .collect(),
+        issues: observed.issues.clone(),
+        dirty_scopes: observed.dirty_scopes.clone(),
+        navigation_error: observed.navigation_error.clone(),
+    }
+}
+
 /// Build a compact observation without touching the browser.
 pub fn observe(
-    snapshot: &SnapshotView,
+    observed: &ObservedState,
     projection: &Projection,
     context: &ReadContext,
     binding: &ReadBinding,
@@ -134,15 +177,15 @@ pub fn observe(
         state_id: envelope.state_id.get(),
         observation_id: envelope.observation_id.get(),
         envelope,
-        url: snapshot.url.clone(),
-        title: snapshot.title.clone(),
+        url: observed.url.clone(),
+        title: observed.title.clone(),
         shown,
         total_actions: bounded.total_actions,
         regions: bounded.regions,
         surface,
-        issues: snapshot.issues.clone(),
-        dirty_scopes: snapshot.dirty_scopes.clone(),
-        navigation_error: snapshot.navigation_error.clone(),
+        issues: observed.issues.clone(),
+        dirty_scopes: observed.dirty_scopes.clone(),
+        navigation_error: observed.navigation_error.clone(),
         omissions,
         hint,
     })

@@ -20,6 +20,7 @@ pub struct MockAdapter {
     frames: BTreeMap<TargetId, Vec<FrameInfo>>,
     capture: Option<PageCapture>,
     capture_calls: u64,
+    capture_errors: VecDeque<Option<AdapterError>>,
     events: Vec<AdapterEvent>,
     capture_events: Vec<AdapterEvent>,
     validations: VecDeque<TargetValidation>,
@@ -58,6 +59,7 @@ impl MockAdapter {
             frames: BTreeMap::new(),
             capture: None,
             capture_calls: 0,
+            capture_errors: VecDeque::new(),
             events: Vec::new(),
             capture_events: Vec::new(),
             validations: VecDeque::new(),
@@ -112,6 +114,16 @@ impl MockAdapter {
     /// Queues a validation result.
     pub fn push_validation(&mut self, validation: TargetValidation) {
         self.validations.push_back(validation);
+    }
+
+    /// Makes the next capture fail with this adapter error.
+    pub fn push_capture_error(&mut self, error: AdapterError) {
+        self.capture_errors.push_back(Some(error));
+    }
+
+    /// Leaves the next capture successful, so an error can be queued after it.
+    pub fn push_capture_success(&mut self) {
+        self.capture_errors.push_back(None);
     }
 
     /// Queues a wait outcome.
@@ -172,6 +184,9 @@ impl BrowserAdapter for MockAdapter {
     }
 
     fn capture(&mut self, request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
+        if let Some(Some(error)) = self.capture_errors.pop_front() {
+            return Err(error);
+        }
         self.capabilities.require(Capability::DomSnapshot)?;
         self.events.extend(self.capture_events.iter().cloned());
         let mut capture = self.capture.clone().ok_or(AdapterError::InvalidResponse {

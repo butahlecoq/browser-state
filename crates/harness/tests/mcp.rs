@@ -9,8 +9,8 @@ use std::io::Cursor;
 
 use adapter_api::mock::MockAdapter;
 use adapter_api::{
-    AdapterEvent, AdapterEventKind, TargetInfo, TargetKind, TargetValidation, ValidatedMaterial,
-    WaitOutcome,
+    AdapterError, AdapterEvent, AdapterEventKind, TargetInfo, TargetKind, TargetValidation,
+    ValidatedMaterial, WaitOutcome,
 };
 use serde_json::{Value, json};
 use state_core::capture::{
@@ -19,8 +19,8 @@ use state_core::capture::{
 use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
 use state_core::projection::FactSet;
-use state_harness::ToolServer;
 use state_harness::session::BrowserSession;
+use state_harness::{ActRequest, ToolServer};
 
 const STATE_ONE: u64 = (1 << 32) | 1;
 
@@ -983,6 +983,140 @@ fn compact_act_returns_a_compact_next_state() {
     assert!(
         result["next"]["entities"].is_null(),
         "compact act does not dump entities"
+    );
+}
+
+#[test]
+fn capture_failure_after_dispatch_is_reported_for_both_forms() {
+    for compact in [false, true] {
+        let mut adapter = adapter(capture("https://example.test/"));
+        adapter.push_wait(WaitOutcome {
+            satisfied: true,
+            timed_out: false,
+            last_value: Some("complete".to_owned()),
+        });
+        adapter.push_validation(TargetValidation {
+            exists: true,
+            route_matches: true,
+            attached: true,
+            hit: Some(NodeRef::new(
+                TargetId::new(1),
+                FrameId::new(2),
+                DocumentEpoch::new(3),
+                4,
+            )),
+            material: ValidatedMaterial {
+                role: Some("button".to_owned()),
+                name: Some("Search".to_owned()),
+                field: None,
+                value: None,
+                disabled: Some(false),
+            },
+            checked_at: Timestamp::from_millis(3),
+        });
+        adapter.push_capture_success();
+        adapter.push_capture_error(AdapterError::Timeout {
+            operation: "capture".to_owned(),
+        });
+        let mut server = ToolServer::new(BrowserSession::new(
+            Box::new(adapter),
+            ConnectionEpoch::new(1),
+        ));
+        let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let action = snapshot["actions"]
+            .as_array()
+            .expect("actions")
+            .iter()
+            .find(|action| action["name"] == "Search")
+            .expect("search action")
+            .clone();
+        let response = call(
+            &mut server,
+            2,
+            "state_act",
+            &json!({
+                "state_id": STATE_ONE,
+                "action_id": action["id"],
+                "compact": compact,
+            }),
+        );
+        let result = content_json(&response);
+        assert_eq!(result["dispatch"], "acknowledged", "{result}");
+        assert_eq!(result["effect"], "inconclusive", "{result}");
+        assert!(
+            result["capture_error"]
+                .as_str()
+                .is_some_and(|error| error.contains("capture")),
+            "{result}"
+        );
+        assert!(result["next"].is_null(), "{result}");
+    }
+}
+
+#[test]
+fn one_action_outcome_renders_both_forms() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    adapter.push_wait(WaitOutcome {
+        satisfied: true,
+        timed_out: false,
+        last_value: Some("complete".to_owned()),
+    });
+    adapter.push_validation(TargetValidation {
+        exists: true,
+        route_matches: true,
+        attached: true,
+        hit: Some(NodeRef::new(
+            TargetId::new(1),
+            FrameId::new(2),
+            DocumentEpoch::new(3),
+            4,
+        )),
+        material: ValidatedMaterial {
+            role: Some("button".to_owned()),
+            name: Some("Search".to_owned()),
+            field: None,
+            value: None,
+            disabled: Some(false),
+        },
+        checked_at: Timestamp::from_millis(3),
+    });
+    let mut session = BrowserSession::new(Box::new(adapter), ConnectionEpoch::new(1));
+    let snapshot = session.snapshot().expect("snapshot");
+    let action = snapshot
+        .actions
+        .iter()
+        .find(|action| action.name == "Search")
+        .expect("search action");
+    let result = session
+        .act(&ActRequest {
+            state_id: snapshot.state_id,
+            action_id: action.id,
+            value: None,
+            key: None,
+            code: None,
+        })
+        .expect("act");
+    assert!(result.capture_error.is_none(), "{result:?}");
+    let observed = result.next.expect("next handle");
+    let full = session.full_view(&observed).expect("full view");
+    let compact = session.compact_view(&observed, 64).expect("compact view");
+    assert_eq!(full.state_id, compact.state_id);
+    assert_eq!(full.observation_id, compact.observation_id);
+    assert_ne!(full.entities.len(), 0);
+    assert!(compact.surface.contains("Search"), "{}", compact.surface);
+    assert!(compact.total_actions >= compact.shown);
+
+    let stale = observed.clone();
+    session.observe_state().expect("second capture");
+    let full_error = session.full_view(&stale).expect_err("stale full");
+    let compact_error = session.compact_view(&stale, 64).expect_err("stale compact");
+    assert!(
+        full_error.to_string().contains("not the current state"),
+        "{full_error}"
+    );
+    assert!(
+        compact_error.to_string().contains("not the current state"),
+        "{compact_error}"
     );
 }
 

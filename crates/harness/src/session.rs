@@ -53,6 +53,9 @@ pub enum SessionError {
     /// The caller used an action id from another state.
     #[error("state {0} is not the current state")]
     UnknownState(u64),
+    /// The handle belongs to an older delivered observation.
+    #[error("observation {0} is not the current observation")]
+    StaleObservation(u64),
     /// The action id is not in the current projection.
     #[error("action {0} is not in the current state")]
     UnknownAction(u32),
@@ -152,6 +155,28 @@ pub struct SnapshotView {
     pub navigation_error: Option<String>,
 }
 
+/// A pinned observation handle.
+///
+/// Rendering is separate: the same handle can produce the full snapshot or the
+/// compact surface without capturing again or materializing the other form.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ObservedState {
+    /// Opaque state id.
+    pub state_id: u64,
+    /// Delivery version, distinct from `state_id`.
+    pub observation_id: u64,
+    /// Current page URL.
+    pub url: String,
+    /// Current page title.
+    pub title: String,
+    /// Explicit capture gaps, when any.
+    pub issues: Vec<String>,
+    /// Scopes invalidated during capture and not fresh.
+    pub dirty_scopes: Vec<String>,
+    /// Navigation did not reach a complete document.
+    pub navigation_error: Option<String>,
+}
+
 /// One entity with its facts and actions.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct EntityView {
@@ -188,27 +213,9 @@ pub struct ActResult {
     pub effect: String,
     /// Extra detail, such as a lost response.
     pub detail: Option<String>,
-    /// State after the action, when capture succeeded.
-    pub next: Option<SnapshotView>,
-    /// Capture failure after a dispatched action. The action may have happened.
-    pub capture_error: Option<String>,
-}
-
-/// The result of one validated action with a compact next state.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct CompactActResult {
-    /// Action that was attempted.
-    pub action_id: u32,
-    /// State the action was validated against.
-    pub state_id: u64,
-    /// Dispatch axis.
-    pub dispatch: String,
-    /// Effect axis.
-    pub effect: String,
-    /// Extra detail, such as a lost response.
-    pub detail: Option<String>,
-    /// Compact state after the action, when capture succeeded.
-    pub next: Option<ObserveView>,
+    /// Pinned next state, when capture succeeded. Rendered by the caller.
+    #[serde(skip)]
+    pub next: Option<ObservedState>,
     /// Capture failure after a dispatched action. The action may have happened.
     pub capture_error: Option<String>,
 }
@@ -280,50 +287,48 @@ impl BrowserSession {
         Ok(Self::new(Box::new(adapter), ConnectionEpoch::new(1)))
     }
 
-    /// Navigates to a URL, waits for the document, and captures the new state.
-    pub fn navigate(&mut self, url: &str) -> Result<SnapshotView, SessionError> {
+    /// Navigates to a URL, waits for the document, and returns a pinned handle.
+    pub fn navigate_state(&mut self, url: &str) -> Result<ObservedState, SessionError> {
         let target = self.page_target()?;
         self.adapter.navigate(target, url)?;
         let outcome = self
             .adapter
             .wait(&WaitPredicate::NavigationComplete { target })?;
         self.target = Some(target);
-        let mut snapshot = self.observe()?;
+        let mut observed = self.observe_state()?;
         if !outcome.satisfied {
-            snapshot.navigation_error = Some("navigation did not complete".to_owned());
+            observed.navigation_error = Some("navigation did not complete".to_owned());
         }
-        Ok(snapshot)
+        Ok(observed)
     }
 
-    /// Captures the current page without navigating.
-    pub fn snapshot(&mut self) -> Result<SnapshotView, SessionError> {
+    /// Captures the current page and returns a pinned handle.
+    pub fn observe_state(&mut self) -> Result<ObservedState, SessionError> {
         self.page_target()?;
-        self.observe()
+        let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
+        let projection = SemanticProjector::flat(&observed.state);
+        let dirty = observed
+            .outcome
+            .dirty_scopes
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
+        let observation_id = ObservationId::new(self.next_observation);
+        self.next_observation = self.next_observation.saturating_add(1);
+        let scope = capture_scope(&observed.state);
+        let context = read_context(&observed.state, &projection, observation_id, scope.clone());
+        let binding = read_binding(&projection, scope);
+        let handle = handle_for(&observed.state, &projection, observation_id, dirty.clone());
+        self.state = Some(observed.state);
+        self.projection = Some(projection);
+        self.last_context = Some(context);
+        self.last_binding = Some(binding);
+        self.last_dirty = dirty;
+        Ok(handle)
     }
 
-    /// Navigates and returns the compact observation of the new state.
-    pub fn navigate_compact(&mut self, url: &str, cap: usize) -> Result<ObserveView, SessionError> {
-        let snapshot = self.navigate(url)?;
-        self.compact_view(&snapshot, cap)
-    }
-
-    /// Captures the current page and returns the compact observation.
-    pub fn observe_compact(&mut self, cap: usize) -> Result<ObserveView, SessionError> {
-        let snapshot = self.snapshot()?;
-        self.compact_view(&snapshot, cap)
-    }
-
-    /// Returns the compact observation of the stored state without capturing.
-    ///
-    /// The probe uses this after `state_snapshot` so the full snapshot and the
-    /// compact surface describe the same observation. This never touches the
-    /// browser.
-    pub fn observe_stored(&mut self, cap: usize) -> Result<ObserveView, SessionError> {
-        let snapshot = self.stored_view()?;
-        self.compact_view(&snapshot, cap)
-    }
-
-    fn stored_view(&self) -> Result<SnapshotView, SessionError> {
+    /// Returns the pinned handle of the stored state without capturing.
+    pub fn stored_state(&self) -> Result<ObservedState, SessionError> {
         let state = self.state.as_ref().ok_or(SessionError::NoState)?;
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
         let observation_id = self
@@ -331,12 +336,43 @@ impl BrowserSession {
             .as_ref()
             .ok_or(SessionError::NoState)?
             .observation_id;
-        Ok(snapshot_view(
+        Ok(handle_for(
             state,
             projection,
+            observation_id,
             self.last_dirty.clone(),
-            observation_id.get(),
         ))
+    }
+
+    /// Renders the full compatibility snapshot for a pinned handle.
+    pub fn full_view(&self, observed: &ObservedState) -> Result<SnapshotView, SessionError> {
+        self.check_observed(observed)?;
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        Ok(surface::full(observed, projection))
+    }
+
+    fn check_observed(&self, observed: &ObservedState) -> Result<(), SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
+        if observed.state_id != projection.state_id.get() {
+            return Err(SessionError::UnknownState(observed.state_id));
+        }
+        if observed.observation_id != context.observation_id.get() {
+            return Err(SessionError::StaleObservation(observed.observation_id));
+        }
+        Ok(())
+    }
+
+    /// Navigates and returns the full compatibility snapshot.
+    pub fn navigate(&mut self, url: &str) -> Result<SnapshotView, SessionError> {
+        let observed = self.navigate_state(url)?;
+        self.full_view(&observed)
+    }
+
+    /// Captures the current page and returns the full compatibility snapshot.
+    pub fn snapshot(&mut self) -> Result<SnapshotView, SessionError> {
+        let observed = self.observe_state()?;
+        self.full_view(&observed)
     }
 
     /// Expands one region or searches the stored projection by text.
@@ -368,16 +404,18 @@ impl BrowserSession {
         .map_err(|error| SessionError::Delivery(error.message()))
     }
 
-    fn compact_view(
+    /// Renders the compact surface for a pinned handle.
+    pub fn compact_view(
         &mut self,
-        snapshot: &SnapshotView,
+        observed: &ObservedState,
         cap: usize,
     ) -> Result<ObserveView, SessionError> {
+        self.check_observed(observed)?;
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
         let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
         let binding = self.last_binding.as_ref().ok_or(SessionError::NoState)?;
         surface::observe(
-            snapshot,
+            observed,
             projection,
             context,
             binding,
@@ -470,8 +508,8 @@ impl BrowserSession {
                 .wait(&WaitPredicate::NavigationComplete { target });
         }
 
-        let (next, capture_error) = match self.observe() {
-            Ok(snapshot) => (Some(snapshot), None),
+        let (next, capture_error) = match self.observe_state() {
+            Ok(observed) => (Some(observed), None),
             Err(error) => (None, Some(error.to_string())),
         };
 
@@ -484,56 +522,6 @@ impl BrowserSession {
             next,
             capture_error,
         })
-    }
-
-    /// Validates and executes one action, then returns the compact next state.
-    pub fn act_compact(
-        &mut self,
-        request: &ActRequest,
-        cap: usize,
-    ) -> Result<CompactActResult, SessionError> {
-        let result = self.act(request)?;
-        let next = match result.next.as_ref() {
-            Some(snapshot) => Some(self.compact_view(snapshot, cap)?),
-            None => None,
-        };
-        Ok(CompactActResult {
-            action_id: result.action_id,
-            state_id: result.state_id,
-            dispatch: result.dispatch,
-            effect: result.effect,
-            detail: result.detail,
-            next,
-            capture_error: result.capture_error,
-        })
-    }
-
-    fn observe(&mut self) -> Result<SnapshotView, SessionError> {
-        let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
-        let projection = SemanticProjector::flat(&observed.state);
-        let dirty = observed
-            .outcome
-            .dirty_scopes
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>();
-        let observation_id = ObservationId::new(self.next_observation);
-        self.next_observation = self.next_observation.saturating_add(1);
-        let scope = capture_scope(&observed.state);
-        let context = read_context(&observed.state, &projection, observation_id, scope.clone());
-        let binding = read_binding(&projection, scope);
-        let snapshot = snapshot_view(
-            &observed.state,
-            &projection,
-            dirty.clone(),
-            observation_id.get(),
-        );
-        self.state = Some(observed.state);
-        self.projection = Some(projection);
-        self.last_context = Some(context);
-        self.last_binding = Some(binding);
-        self.last_dirty = dirty;
-        Ok(snapshot)
     }
 
     fn page_target(&mut self) -> Result<TargetId, SessionError> {
@@ -585,48 +573,21 @@ fn select_page_target(
         .ok_or(SessionError::NoPageTarget)
 }
 
-fn snapshot_view(
+fn handle_for(
     state: &CanonicalState,
     projection: &Projection,
+    observation_id: ObservationId,
     dirty_scopes: Vec<String>,
-    observation_id: u64,
-) -> SnapshotView {
+) -> ObservedState {
     let (url, title) = state.documents().first().map_or_else(
         || (String::new(), String::new()),
         |document| (document.url().to_owned(), document.title().to_owned()),
     );
-    SnapshotView {
+    ObservedState {
         state_id: projection.state_id.get(),
-        observation_id,
+        observation_id: observation_id.get(),
         url,
         title,
-        regions: projection
-            .regions
-            .iter()
-            .map(|region| RegionView {
-                id: region.id.get(),
-                kind: region.kind.as_str().to_owned(),
-                name: region.name.clone(),
-                entities: region.entities.iter().map(|id| id.get()).collect(),
-            })
-            .collect(),
-        entities: projection
-            .entities
-            .iter()
-            .map(|entity| EntitySummary {
-                id: entity.id.get(),
-                region: entity.region.get(),
-                role: entity.role.clone(),
-                label: entity.label.clone(),
-                actions: entity.actions.iter().map(|id| id.get()).collect(),
-            })
-            .collect(),
-        actions: projection.actions.iter().map(action_view).collect(),
-        global: projection
-            .global
-            .iter()
-            .map(|change| format!("{:?}: {}", change.kind, change.detail))
-            .collect(),
         issues: state
             .issues()
             .iter()
@@ -646,7 +607,7 @@ fn actions_for(projection: &Projection, entity: EntityId) -> Vec<ActionView> {
         .collect()
 }
 
-fn action_view(action: &ProjectedAction) -> ActionView {
+pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {
     ActionView {
         id: action.id.get(),
         entity: action.entity.get(),
