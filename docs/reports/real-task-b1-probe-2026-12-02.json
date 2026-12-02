@@ -1,0 +1,154 @@
+{
+ "task": "B1",
+ "answer": null,
+ "error": "token_budget",
+ "actions": 3,
+ "tokens": 26957,
+ "elapsed_ms": 62064,
+ "reached_url": "https://www.booking.com/",
+ "consent_seed": null,
+ "page": {
+  "location": "https://www.booking.com/",
+  "dates": {
+   "check_in": null,
+   "check_out": null
+  },
+  "guests": 2,
+  "cards": [
+   {
+    "name": "N\u0112RO Boutique Hotel",
+    "price": "\u20ac268"
+   },
+   {
+    "name": "Casa Portuguesa Prata",
+    "price": "\u20ac197"
+   },
+   {
+    "name": "Oriente Palace Madrid",
+    "price": "\u20ac66"
+   },
+   {
+    "name": "Flora Chiado Apartments",
+    "price": "\u20ac297"
+   },
+   {
+    "name": "The Apartments by The Sloane Club",
+    "price": "\u20ac721"
+   },
+   {
+    "name": "Luxury Apartments Villa Klara",
+    "price": "\u20ac115"
+   },
+   {
+    "name": "7Seasons Apartments Budapest",
+    "price": "\u20ac126"
+   },
+   {
+    "name": "Numa Florence Vita",
+    "price": "\u20ac108"
+   },
+   {
+    "name": "Repubblica Firenze Luxury Apartments | UNA Esperienze",
+    "price": "\u20ac263"
+   },
+   {
+    "name": "3 Epoques Apartments by Adrez",
+    "price": "\u20ac95"
+   },
+   {
+    "name": "Citybox Tallinn City Center",
+    "price": "\u20ac238 | \u20ac214"
+   },
+   {
+    "name": "Art Hotel Roma",
+    "price": "\u20ac213 | \u20ac191"
+   },
+   {
+    "name": "Radisson Blu Hotel Lietuva",
+    "price": "\u20ac299 | \u20ac269"
+   },
+   {
+    "name": "Palace Hotel Tallinn, a member of Radisson Individuals",
+    "price": "\u20ac279 | \u20ac251"
+   },
+   {
+    "name": "Promenade Hotel Liepaja",
+    "price": "\u20ac357 | \u20ac321"
+   },
+   {
+    "name": "Radisson Collection Astorija Hotel, Vilnius",
+    "price": "\u20ac520 | \u20ac468"
+   },
+   {
+    "name": "Merchants House Hotel",
+    "price": "\u20ac327 | \u20ac295"
+   },
+   {
+    "name": "Downtown Apartment",
+    "price": "\u20ac114 | \u20ac103"
+   },
+   {
+    "name": "CALVARY Hotel & Restaurant Vilnius",
+    "price": "\u20ac238 | \u20ac214"
+   },
+   {
+    "name": "Hestia Hotel Barons Old Town",
+    "price": "\u20ac561 | \u20ac337"
+   }
+  ]
+ },
+ "turns": [
+  {
+   "turn": 1,
+   "prompt": "orida\" disabled=\"unknown\" label=\"Daytona Beach hotels Florida\"\n#212 e190 r2 click link \"St. Augustine hotels\" label=\"St. Augustine hotels Florida\" disabled=\"unknown\" label=\"St. Augustine hotels Florida\"\n#213 e191 r2 click link \"Phoenix hotels\" label=\"Phoenix hotels Arizona\" disabled=\"unknown\" label=\"Phoenix hotels Arizona\"\n#214 e192 r2 click link \"Savannah hotels\" label=\"Savannah hotels Georgia\" disabled=\"unknown\" label=\"Savannah hotels Georgia\"\n#215 e193 r2 click link \"Boston hotels\" label=\"Boston hotels Massachusetts\" disabled=\"unknown\" label=\"Boston hotels Massachusetts\"\n#216 e194 r2 click link \"Charlotte hotels\" label=\"Charlotte hotels North Carolina\" disabled=\"unknown\" label=\"Charlotte hotels North Carolina\"\n#217 e195 r2 click link \"Pigeon Forge hotels\" label=\"Pigeon Forge hotels Tennessee\" disabled=\"unknown\" label=\"Pigeon Forge hotels Tennessee\"\n#218 e196 r2 click link \"Nashville hotels\" label=\"Nashville hotels Tennessee\" disabled=\"unknown\" label=\"Nashville hotels Tennessee\"\n#219 e197 r2 click link \"San Antonio hotels\" label=\"San Antonio hotels Texas\" disabled=\"unknown\" label=\"San Antonio hotels Texas\"\n#220 e198 r2 click link \"Austin hotels\" label=\"Austin hotels Texas\" disabled=\"unknown\" label=\"Austin hotels Texas\"\n#221 e199 r2 click link \"Panama City Beach hotels\" label=\"Panama City Beach hotels Florida\" disabled=\"unknown\" label=\"Panama City Beach hotels Florida\"\n#222 e200 r2 click link \"Santa Cruz hotels\" label=\"Santa Cruz hotels California\" disabled=\"unknown\" label=\"Santa Cruz hotels California\"\n#223 e201 r2 click link \"Bakersfield hotels\" label=\"Bakersfield hotels California\" disabled=\"unknown\" label=\"Bakersfield hotels California\"\n#224 e202 r2 click link \"Reno hotels\" label=\"Reno hotels Nevada\" disabled=\"unknown\" label=\"Reno hotels Nevada\"\n#225 e203 r2 click link \"Brooklyn hotels\" label=\"Brooklyn hotels New York\" disabled=\"unknown\" label=\"Brooklyn hotels New York\"\n#226 e204 r2 click link \"Oklahoma City hotels\" label=\"Oklahoma City hotels Oklahoma\" disabled=\"unknown\" label=\"Oklahoma City hotels Oklahoma\"\n#227 e205 r2 click link \"Portland hotels\" label=\"Portland hotels Oregon\" disabled=\"unknown\" label=\"Portland hotels Oregon\"\n#228 e206 r2 click link \"Fort Worth hotels\" label=\"Fort Worth hotels Texas\" disabled=\"unknown\" label=\"Fort Worth hotels Texas\"\n#229 e207 r2 click link \"Tucson hotels\" label=\"Tucson hotels Arizona\" disabled=\"unknown\" label=\"Tucson hotels Arizona\"\n#230 e208 r2 click link \"Miami Beach hotels\" label=\"Miami Beach hotels Florida\" disabled=\"unknown\" label=\"Miami Beach hotels Florida\"\n#231 e209 r2 click link \"Springfield hotels\" label=\"Springfield hotels Missouri\" disabled=\"unknown\" label=\"Springfield hotels Missouri\"\n#232 e210 r2 click link \"Gatlinburg hotels\" label=\"Gatlinburg hotels Tennessee\" disabled=\"unknown\" label=\"Gatlinburg hotels Tennessee\"\n#233 e211 r2 click link \"Amarillo hotels\" label=\"Amarillo hotels Texas\" disabled=\"unknown\" label=\"Amarillo hotels Texas\"\nFIELDS: 'business'\nFORM: check-in=unset, check-out=set, guests=2 adults\nCALENDAR: closed\nPRICED ENTITIES:\n- N\u0112RO Boutique Hotel | price \u20ac268\n- Casa Portuguesa Prata | price \u20ac197\n- Oriente Palace Madrid | price \u20ac66\n- Flora Chiado Apartments | price \u20ac297\n- The Apartments by The Sloane Club | price \u20ac721\n- Luxury Apartments Villa Klara | price \u20ac115\n- 7Seasons Apartments Budapest | price \u20ac126\n- Numa Florence Vita | price \u20ac108\n- Repubblica Firenze Luxury Apartments | UNA Esperienze | price \u20ac263\n- 3 Epoques Apartments by Adrez | price \u20ac95\n- Citybox Tallinn City Center | price \u20ac238 | \u20ac214\n- Art Hotel Roma | price \u20ac213 | \u20ac191\n- Radisson Blu Hotel Lietuva | price \u20ac299 | \u20ac269\n- Palace Hotel Tallinn, a member of Radisson Individuals | price \u20ac279 | \u20ac251\n- Promenade Hotel Liepaja | price \u20ac357 | \u20ac321\n- Radisson Collection Astorija Hotel, Vilnius | price \u20ac520 | \u20ac468\n- Merchants House Hotel | price \u20ac327 | \u20ac295\n- Downtown Apartment | price \u20ac114 | \u20ac103\n- CALVARY Hotel & Restaurant Vilnius | price \u20ac238 | \u20ac214\n- Hestia Hotel Barons Old Town | price \u20ac561 | \u20ac337",
+   "decision": {
+    "decision": "act",
+    "action": 14,
+    "value": "Ginza, Tokyo"
+   },
+   "text": "{\"decision\":\"act\",\"action\":14,\"value\":\"Ginza, Tokyo\"}",
+   "tokens": 13960,
+   "actions": 1,
+   "action": {
+    "id": 14,
+    "kind": "fill",
+    "role": "combobox",
+    "name": "Search in your own words",
+    "region": null,
+    "entity": 18
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 2,
+   "prompt": "k link \"New Orleans hotels\" label=\"New Orleans hotels Louisiana\" disabled=\"unknown\" label=\"New Orleans hotels Louisiana\"\n#213 e184 r2 click link \"Chicago hotels\" label=\"Chicago hotels Illinois\" disabled=\"unknown\" label=\"Chicago hotels Illinois\"\n#214 e185 r2 click link \"Washington, D.C. hotels\" label=\"Washington, D.C. hotels District Of Columbia\" disabled=\"unknown\" label=\"Washington, D.C. hotels District Of Columbia\"\n#215 e186 r2 click link \"Columbus hotels\" label=\"Columbus hotels Ohio\" disabled=\"unknown\" label=\"Columbus hotels Ohio\"\n#216 e187 r2 click link \"Seattle hotels\" label=\"Seattle hotels Washington\" disabled=\"unknown\" label=\"Seattle hotels Washington\"\n#217 e188 r2 click link \"Myrtle Beach hotels\" label=\"Myrtle Beach hotels South Carolina\" disabled=\"unknown\" label=\"Myrtle Beach hotels South Carolina\"\n#218 e189 r2 click link \"Daytona Beach hotels\" label=\"Daytona Beach hotels Florida\" disabled=\"unknown\" label=\"Daytona Beach hotels Florida\"\n#219 e190 r2 click link \"St. Augustine hotels\" label=\"St. Augustine hotels Florida\" disabled=\"unknown\" label=\"St. Augustine hotels Florida\"\n#220 e191 r2 click link \"Phoenix hotels\" label=\"Phoenix hotels Arizona\" disabled=\"unknown\" label=\"Phoenix hotels Arizona\"\n#221 e192 r2 click link \"Savannah hotels\" label=\"Savannah hotels Georgia\" disabled=\"unknown\" label=\"Savannah hotels Georgia\"\n#222 e193 r2 click link \"Boston hotels\" label=\"Boston hotels Massachusetts\" disabled=\"unknown\" label=\"Boston hotels Massachusetts\"\n#223 e194 r2 click link \"Charlotte hotels\" label=\"Charlotte hotels North Carolina\" disabled=\"unknown\" label=\"Charlotte hotels North Carolina\"\n#224 e195 r2 click link \"Pigeon Forge hotels\" label=\"Pigeon Forge hotels Tennessee\" disabled=\"unknown\" label=\"Pigeon Forge hotels Tennessee\"\n#225 e196 r2 click link \"Nashville hotels\" label=\"Nashville hotels Tennessee\" disabled=\"unknown\" label=\"Nashville hotels Tennessee\"\n#226 e197 r2 click link \"San Antonio hotels\" label=\"San Antonio hotels Texas\" disabled=\"unknown\" label=\"San Antonio hotels Texas\"\n#227 e198 r2 click link \"Austin hotels\" label=\"Austin hotels Texas\" disabled=\"unknown\" label=\"Austin hotels Texas\"\n#228 e199 r2 click link \"Panama City Beach hotels\" label=\"Panama City Beach hotels Florida\" disabled=\"unknown\" label=\"Panama City Beach hotels Florida\"\n#229 e200 r2 click link \"Santa Cruz hotels\" label=\"Santa Cruz hotels California\" disabled=\"unknown\" label=\"Santa Cruz hotels California\"\n#230 e201 r2 click link \"Bakersfield hotels\" label=\"Bakersfield hotels California\" disabled=\"unknown\" label=\"Bakersfield hotels California\"\n#231 e202 r2 click link \"Reno hotels\" label=\"Reno hotels Nevada\" disabled=\"unknown\" label=\"Reno hotels Nevada\"\n#232 e203 r2 click link \"Brooklyn hotels\" label=\"Brooklyn hotels New York\" disabled=\"unknown\" label=\"Brooklyn hotels New York\"\n#233 e204 r2 click link \"Oklahoma City hotels\" label=\"Oklahoma City hotels Oklahoma\" disabled=\"unknown\" label=\"Oklahoma City hotels Oklahoma\"\nFIELDS: 'business'\nFORM: check-in=unset, check-out=set, guests=2 adults\nCALENDAR: closed\nPRICED ENTITIES:\n- N\u0112RO Boutique Hotel | price \u20ac268\n- Casa Portuguesa Prata | price \u20ac197\n- Oriente Palace Madrid | price \u20ac66\n- Flora Chiado Apartments | price \u20ac297\n- The Apartments by The Sloane Club | price \u20ac721\n- Luxury Apartments Villa Klara | price \u20ac115\n- 7Seasons Apartments Budapest | price \u20ac126\n- Numa Florence Vita | price \u20ac108\n- Repubblica Firenze Luxury Apartments | UNA Esperienze | price \u20ac263\n- 3 Epoques Apartments by Adrez | price \u20ac95\n- Citybox Tallinn City Center | price \u20ac238 | \u20ac214\n- Art Hotel Roma | price \u20ac213 | \u20ac191\n- Radisson Blu Hotel Lietuva | price \u20ac299 | \u20ac269\n- Palace Hotel Tallinn, a member of Radisson Individuals | price \u20ac279 | \u20ac251\n- Promenade Hotel Liepaja | price \u20ac357 | \u20ac321\n- Radisson Collection Astorija Hotel, Vilnius | price \u20ac520 | \u20ac468\n- Merchants House Hotel | price \u20ac327 | \u20ac295\n- Downtown Apartment | price \u20ac114 | \u20ac103\n- CALVARY Hotel & Restaurant Vilnius | price \u20ac238 | \u20ac214\n- Hestia Hotel Barons Old Town | price \u20ac561 | \u20ac337",
+   "decision": {
+    "decision": "act",
+    "role": "option",
+    "name": "Ginza Tokyo, Tokyo-to, Japan"
+   },
+   "text": "{\"decision\":\"act\",\"role\":\"option\",\"name\":\"Ginza Tokyo, Tokyo-to, Japan\"}",
+   "tokens": 26957,
+   "actions": 2,
+   "action": {
+    "id": 16,
+    "kind": "click",
+    "role": "option",
+    "name": "Ginza Tokyo, Tokyo-to, Japan",
+    "region": null,
+    "entity": 18
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  }
+ ]
+}

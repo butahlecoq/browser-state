@@ -156,7 +156,7 @@ product scope.
 - [ ] [#45 S6.16 Explain acknowledged/no-effect clicks and duplicate AX ids on live forms](https://github.com/butahlecoq/browser-state/issues/45) — `area/adapter`, `type/spike`
 - [x] [#46 S6.17 Add a three-case menu block on shashlikovich.ru](https://github.com/butahlecoq/browser-state/issues/46) — `area/eval`, `type/test`; bundles and oracles landed, live probe withdrawn by the operator (origin unreachable)
 - [x] [#52 S6.18 Add compact state observation and expansion to the MCP bridge](https://github.com/butahlecoq/browser-state/issues/52) — `area/api`, `type/feature`
-- [ ] [#48 S6.19 Run the state arm as a normal OpenCode session with workspace tools](https://github.com/butahlecoq/browser-state/issues/48) — `area/eval`, `type/feature`; real-profile B1/B3 smoke reached Booking but exceeded limits, oracle/baseline pending (`docs/reports/real-profile-state-smoke-2026-12-02.md`)
+- [ ] [#48 S6.19 Run the state arm as a normal OpenCode session with workspace tools](https://github.com/butahlecoq/browser-state/issues/48) — `area/eval`, `type/feature`; real-profile and fresh-profile B1/B3 smokes reached Booking but exceeded limits; see `docs/reports/real-task-attempts-2026-12-02.md`
 - [x] [#50 S6.20 Use jev-1.14 as a bounded decision picker](https://github.com/butahlecoq/browser-state/issues/50) — `area/eval`, `type/spike`
 - [x] [#51 S6.21 Audit the standalone browse native arm](https://github.com/butahlecoq/browser-state/issues/51) — `area/eval`, `type/test`
 - [x] [#49 S6.22 Run /improve-codebase-architecture and triage proposals](https://github.com/butahlecoq/browser-state/issues/49) — `area/core`, `type/spike`
