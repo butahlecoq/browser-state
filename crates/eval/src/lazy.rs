@@ -12,6 +12,7 @@ use state_core::api::{
     Record, estimate_tokens, expand_entity_records_form, expand_region_records_form,
     full_view_records_form, overview_records, read, read_batch, read_query,
 };
+use state_core::delivery::{FactPolicy, deliver_entity_facts};
 use state_core::projection::{
     ActionId, EntityId, FactSet, ObservationForm, ProjectedAction, Projection,
     ProjectionActionKind, RegionId,
@@ -491,7 +492,8 @@ pub struct MissingFact {
 /// fact the task declared as needed.
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub struct ReductionCheck {
-    /// Facts present in the full projection and absent from the reduced one.
+    /// Facts present in the full projection but not delivered by the reduced
+    /// surface under the selected policy.
     pub missing: Vec<MissingFact>,
 }
 
@@ -507,23 +509,26 @@ impl ReductionCheck {
 /// Checks a reduced projection against the facts a task declared needed.
 ///
 /// Entity ids are stable across [`Projection::with_fact_set`], so the check
-/// compares the same entity rather than matching by label. A fact that the
-/// full projection also lacked is a capture gap, not a reduction loss, and is
-/// not reported here.
+/// compares the same entity rather than matching by label. The reduced surface
+/// is the same [`deliver_entity_facts`] policy the compact MCP surface uses, so
+/// a fact hidden by the policy is a loss, not an invisible omission. A fact
+/// that the full projection also lacked is a capture gap, not a reduction loss,
+/// and is not reported here.
 #[must_use]
 pub fn check_reduction(
     full: &Projection,
     reduced: &Projection,
     needed: &[NeededFact],
+    policy: FactPolicy,
 ) -> ReductionCheck {
     let mut missing = Vec::new();
     for need in needed {
         let present_in_full = full
             .entity(need.entity)
             .is_some_and(|entity| entity.facts.contains_key(&need.fact));
-        let present_in_reduced = reduced
-            .entity(need.entity)
-            .is_some_and(|entity| entity.facts.contains_key(&need.fact));
+        let present_in_reduced = reduced.entity(need.entity).is_some_and(|entity| {
+            deliver_entity_facts(reduced, entity, policy).contains(&need.fact)
+        });
         if present_in_full && !present_in_reduced {
             missing.push(MissingFact {
                 entity: need.entity,
@@ -885,14 +890,39 @@ mod tests {
         }];
 
         let honest = full.clone().with_fact_set(FactSet::Decision);
-        assert!(check_reduction(&full, &honest, &needed).accepted());
+        assert!(check_reduction(&full, &honest, &needed, FactPolicy::default()).accepted());
 
         let mut lossy = full.clone();
         lossy.entities[0].facts.remove("label");
-        let check = check_reduction(&full, &lossy, &needed);
+        let check = check_reduction(&full, &lossy, &needed, FactPolicy::default());
         assert!(!check.accepted());
         assert_eq!(check.missing.len(), 1);
         assert_eq!(check.missing[0].fact, "label");
+    }
+
+    #[test]
+    fn gate_uses_the_delivery_policy_and_ignores_a_capture_gap() {
+        let full = projection();
+        let entity = full.entities[0].id;
+        assert!(full.entities[0].facts.contains_key("text"));
+        let needed = [NeededFact {
+            entity,
+            fact: "text".to_owned(),
+        }];
+        let policy = FactPolicy {
+            set: FactSet::Decision,
+            ..FactPolicy::default()
+        };
+        let check = check_reduction(&full, &full, &needed, policy);
+        assert!(!check.accepted());
+        assert_eq!(check.missing.len(), 1);
+        assert_eq!(check.missing[0].fact, "text");
+
+        let missing = [NeededFact {
+            entity,
+            fact: "serial".to_owned(),
+        }];
+        assert!(check_reduction(&full, &full, &missing, policy).accepted());
     }
 
     #[test]

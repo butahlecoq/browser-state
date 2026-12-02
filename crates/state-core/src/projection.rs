@@ -137,6 +137,19 @@ pub struct Entity {
     pub actions: Vec<ActionId>,
 }
 
+impl Entity {
+    /// Whether a non-empty `label` fact names this entity.
+    #[must_use]
+    pub fn has_label(&self) -> bool {
+        self.facts
+            .get("label")
+            .is_some_and(|fact| match &fact.value {
+                FactValue::Text(text) => !text.trim().is_empty(),
+                _ => false,
+            })
+    }
+}
+
 /// A fact value. Unknown is explicit.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -172,15 +185,37 @@ pub enum Provenance {
     Rule(String),
 }
 
+/// Entity facts the decision set keeps when they have a printable value.
+///
+/// Capture-health facts (`ax`, `attached`, `detached`, `viewport`) are not
+/// here; they name how the capture ran, not what the page offers.
+pub const DECISION_FACTS: [&str; 13] = [
+    "label",
+    "value",
+    "price",
+    "prices",
+    "labels",
+    "text",
+    "checked",
+    "selected",
+    "expanded",
+    "pressed",
+    "aria-expanded",
+    "aria-current",
+    "disabled",
+];
+
 /// How much of the observed fact set an observation carries.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FactSet {
-    /// Every captured fact, including capture-health diagnostics.
+    /// Every captured fact with a printable value, including capture-health
+    /// diagnostics. A false boolean, empty text, or a `prices` equal to
+    /// `price` is still an explicit delivery omission.
     #[default]
     Full,
-    /// Only facts a decision can use; `ax`, `attached`, `detached`, and
-    /// `viewport` are provenance, not inputs.
+    /// Only facts a decision can use, from [`DECISION_FACTS`]; `ax`,
+    /// `attached`, `detached`, and `viewport` are provenance, not inputs.
     Decision,
 }
 
@@ -203,10 +238,10 @@ impl FactSet {
     /// identify the entity, so it stays.
     #[must_use]
     pub fn keeps_entity_fact(self, name: &str, has_label: bool) -> bool {
-        if !self.keeps(name) {
-            return false;
+        match self {
+            Self::Full => true,
+            Self::Decision => DECISION_FACTS.contains(&name) && !(name == "text" && has_label),
         }
-        !(self == Self::Decision && name == "text" && has_label)
     }
 }
 
@@ -401,10 +436,7 @@ impl Projection {
             }
         }
         for entity in &mut self.entities {
-            let has_label = entity
-                .facts
-                .get("label")
-                .is_some_and(|fact| fact.value != FactValue::Unknown);
+            let has_label = entity.has_label();
             let names = entity
                 .facts
                 .keys()

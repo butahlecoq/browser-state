@@ -626,6 +626,104 @@ fn read_uses_the_stored_projection_and_keeps_unknown_explicit() {
 }
 
 #[test]
+fn read_clips_long_values_and_separates_absent_from_hidden() {
+    let mut capture = capture("https://example.test/");
+    let long_value = "x".repeat(260);
+    capture.documents[0]
+        .nodes
+        .iter_mut()
+        .find(|node| node.backend_node_id == 3)
+        .expect("destination input")
+        .attributes
+        .insert("value".to_owned(), long_value);
+    let mut server = server(adapter(capture));
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let entity = snapshot["entities"]
+        .as_array()
+        .expect("entities")
+        .iter()
+        .find(|entity| entity["label"] == "Destination")
+        .expect("destination entity")
+        .clone();
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_read",
+        &json!({ "entity_id": entity["id"] }),
+    ));
+
+    assert_eq!(view["facts"]["value"]["kind"], "text");
+    assert_eq!(
+        view["facts"]["value"]["value"]
+            .as_str()
+            .expect("clipped value")
+            .chars()
+            .count(),
+        200
+    );
+    assert!(
+        view["truncated_facts"]
+            .as_array()
+            .is_some_and(|reasons| reasons.iter().any(|reason| {
+                reason["name"] == "value"
+                    && reason["reason"]
+                        .as_str()
+                        .is_some_and(|reason| reason.contains("clipped to 200"))
+            })),
+        "{view}"
+    );
+
+    assert!(view["facts"].get("serial").is_none());
+    assert!(
+        view["omitted_facts"]
+            .as_array()
+            .is_some_and(|omissions| omissions
+                .iter()
+                .all(|omission| omission["name"] != "serial")),
+        "an absent fact must not look delivery-hidden: {view}"
+    );
+    assert!(view["facts"].get("detached").is_none());
+    assert!(
+        view["omitted_facts"]
+            .as_array()
+            .is_some_and(|omissions| omissions.iter().any(|omission| {
+                omission["name"] == "detached"
+                    && omission["reason"]
+                        .as_str()
+                        .is_some_and(|reason| reason.contains("false value"))
+            })),
+        "{view}"
+    );
+}
+
+#[test]
+fn compact_observation_reports_a_truncation_reason() {
+    let mut capture = capture("https://example.test/");
+    capture.documents[0]
+        .nodes
+        .iter_mut()
+        .find(|node| node.backend_node_id == 3)
+        .expect("destination input")
+        .attributes
+        .insert("value".to_owned(), "y".repeat(260));
+    let mut server = server(adapter(capture));
+    let observed = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    let surface = observed["surface"].as_str().expect("surface");
+    assert!(surface.contains("value="), "{surface}");
+    assert!(
+        observed["omissions"]
+            .as_array()
+            .is_some_and(|omissions| omissions.iter().any(|omission| {
+                omission["kind"] == "truncation"
+                    && omission["reason"]
+                        .as_str()
+                        .is_some_and(|reason| reason.contains("value clipped to 200"))
+            })),
+        "{observed}"
+    );
+}
+
+#[test]
 fn decision_fact_set_changes_facts_but_not_addressing() {
     let full_server = server(adapter(capture("https://example.test/")));
     let mut full_server = full_server;

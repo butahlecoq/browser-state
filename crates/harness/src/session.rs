@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::{ReadBinding, ReadContext, ReadRegistry};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
+use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts};
 use state_core::ids::{ConnectionEpoch, ObservationId, TargetId};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
@@ -116,7 +117,7 @@ pub struct EntitySummary {
     pub region: u32,
     /// Accessible role.
     pub role: String,
-    /// Computed label.
+    /// Computed label before the fact-level clip; the identifier stays whole.
     pub label: Option<String>,
     /// Actions available on this entity.
     pub actions: Vec<u32>,
@@ -162,12 +163,14 @@ pub struct EntityView {
     pub region: u32,
     /// Accessible role.
     pub role: String,
-    /// Computed label.
+    /// Computed label before the fact-level clip; the identifier stays whole.
     pub label: Option<String>,
     /// Observed facts. Unknown stays explicitly unknown.
     pub facts: Map<String, Value>,
-    /// Facts the selected fact set removed, each with a reason.
+    /// Facts hidden by the selected delivery policy, each with a reason.
     pub omitted_facts: Vec<state_core::bounded::FactOmission>,
+    /// Kept facts whose text was clipped, each with a truncation reason.
+    pub truncated_facts: Vec<state_core::bounded::FactTruncation>,
     /// Actions available on this entity.
     pub actions: Vec<ActionView>,
 }
@@ -353,6 +356,7 @@ impl BrowserSession {
             projection,
             context,
             binding,
+            self.fact_policy(),
             surface::ExpandRequest {
                 region,
                 query,
@@ -377,10 +381,18 @@ impl BrowserSession {
             projection,
             context,
             binding,
+            self.fact_policy(),
             cap,
             &mut self.registry,
         )
         .map_err(|error| SessionError::Delivery(error.message()))
+    }
+
+    fn fact_policy(&self) -> FactPolicy {
+        FactPolicy {
+            set: self.fact_set,
+            limits: FactLimits::default(),
+        }
     }
 
     /// Reads one entity from the stored projection. It never touches the browser.
@@ -389,22 +401,11 @@ impl BrowserSession {
         let entity = projection
             .entity(EntityId::new(entity_id))
             .ok_or(SessionError::UnknownEntity(entity_id))?;
-        let facts = entity
+        let delivery = deliver_entity_facts(projection, entity, self.fact_policy());
+        let facts = delivery
             .facts
             .iter()
-            .map(|(name, fact)| (name.clone(), fact_json(&fact.value)))
-            .collect();
-        let prefix = format!("entity:{}:", entity.id.get());
-        let omitted_facts = projection
-            .fact_omissions
-            .iter()
-            .filter_map(|(key, reason)| {
-                key.strip_prefix(&prefix)
-                    .map(|name| state_core::bounded::FactOmission {
-                        name: name.to_owned(),
-                        reason: reason.clone(),
-                    })
-            })
+            .map(|(name, fact)| (name.clone(), fact_json(fact)))
             .collect();
         Ok(EntityView {
             state_id: projection.state_id.get(),
@@ -413,7 +414,8 @@ impl BrowserSession {
             role: entity.role.clone(),
             label: entity.label.clone(),
             facts,
-            omitted_facts,
+            omitted_facts: delivery.omissions,
+            truncated_facts: delivery.truncated,
             actions: actions_for(projection, entity.id),
         })
     }
@@ -508,7 +510,7 @@ impl BrowserSession {
 
     fn observe(&mut self) -> Result<SnapshotView, SessionError> {
         let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
-        let projection = SemanticProjector::flat(&observed.state).with_fact_set(self.fact_set);
+        let projection = SemanticProjector::flat(&observed.state);
         let dirty = observed
             .outcome
             .dirty_scopes

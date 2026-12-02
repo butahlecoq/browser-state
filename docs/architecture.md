@@ -362,12 +362,22 @@ delta delivery, O3→O4 lazy delivery. Addressing and action arguments are
 identical across the fact-set and form changes, so a live comparison isolates
 the projection change rather than measuring a different executor path.
 
-The decision fact set removes capture-health facts (`ax`, `attached`,
-`detached`, `viewport`) and the normalized subtree `text` when a non-empty
-`label` already names the entity. Cards keep `price`, `prices`, and `labels`.
-An entity without a label keeps `text`, because it is the only identifier. The
-H4 gate (`check_reduction`) rejects a reduction that drops a fact the task
-declared needed; a missing fact is a loss, not `unknown`.
+The decision fact set keeps the decision allowlist (`label`, `value`, `price`,
+`prices`, `labels`, `text`, checked/selected/expanded state, and `disabled`)
+and removes capture-health facts (`ax`, `attached`, `detached`, `viewport`) and
+the normalized subtree `text` when a non-empty `label` already names the
+entity. Cards keep `price`, `prices`, and `labels`. An entity without a label
+keeps `text`, because it is the only identifier. The H4 gate
+(`check_reduction`) rejects a reduction that drops a fact the task declared
+needed; a missing fact is a loss, not `unknown`.
+
+The projection itself stays lossless. One delivery policy
+(`state_core::delivery`) applies the fact set, clips long values, hides a false
+boolean, keeps `unknown` as unknown, and merges an equal `prices` into `price`.
+It returns every kept fact plus a reason for each hidden or clipped fact, so
+`state_read`, compact observations, expansions, and the H4 gate read the same
+result. A fact that was never projected has no omission entry; a fact hidden by
+the policy always does.
 
 The MCP bridge accepts `--fact-set full|decision`; the default is `full`. The
 flag changes delivered facts only. Entity ids, action ids, and validation
@@ -443,8 +453,9 @@ scope, projection, query, and order, so a new capture cannot resume it.
 multi-turn session does not pay for the full 35–42 KB snapshot on every turn.
 The full `state_snapshot` remains the compatibility and addressing contract.
 `state_read` reads the
-stored projection and never touches the browser; facts removed by the selected
-fact set come back with their omission reasons. `state_act` rejects an action
+stored projection and never touches the browser; facts hidden by the selected
+fact set come back with their omission reasons, and clipped values carry a
+truncation reason. `state_act` rejects an action
 from another state, prepares it through `state_engine::action::prepare_action`,
 validates the material context, executes through the shared executor, and
 returns the dispatch and effect axes separately. One internal encoder turns a

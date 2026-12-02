@@ -130,6 +130,16 @@ def fact_text(fact: Any) -> str | None:
     return None
 
 
+def fact_notes(detail: dict[str, Any], name: str) -> list[str]:
+    """Reasons state_read already recorded for one delivered or hidden fact."""
+    notes: list[str] = []
+    for key in ("truncated_facts", "omitted_facts"):
+        for note in detail.get(key, []):
+            if note.get("name") == name and note.get("reason"):
+                notes.append(str(note["reason"]))
+    return notes
+
+
 def read_cards(client: Client, snapshot: dict[str, Any], limit: int = 120) -> list[str]:
     rows: list[str] = []
     checked = 0
@@ -144,10 +154,16 @@ def read_cards(client: Client, snapshot: dict[str, Any], limit: int = 120) -> li
         except SystemExit:
             continue
         facts = detail.get("facts", {})
-        price = fact_text(facts.get("price")) or fact_text(facts.get("prices"))
+        price_name = "price"
+        price = fact_text(facts.get("price"))
+        if price is None:
+            price_name = "prices"
+            price = fact_text(facts.get("prices"))
         label = (entity.get("label") or "").strip()
         if price and label:
-            rows.append(f"- {label} | price {price}")
+            notes = fact_notes(detail, price_name)
+            suffix = f" ({'; '.join(notes)})" if notes else ""
+            rows.append(f"- {label} | price {price}{suffix}")
     return rows
 
 

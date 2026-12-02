@@ -16,6 +16,7 @@ use state_core::api::{Envelope, ReadBinding, ReadContext, ReadRegistry};
 use state_core::bounded::{
     self, ActionDelivery, BoundedError, BoundedObservation, RegionDelivery, Selection,
 };
+use state_core::delivery::FactPolicy;
 use state_core::projection::Projection;
 
 use crate::session::SnapshotView;
@@ -33,7 +34,7 @@ pub type RegionSummary = RegionDelivery;
 /// One explicit omission from the delivered surface.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct OmissionView {
-    /// `action` or `fact`.
+    /// `action`, `fact`, or `truncation`.
     pub kind: String,
     /// Why the item was hidden.
     pub reason: String,
@@ -110,11 +111,14 @@ pub fn observe(
     projection: &Projection,
     context: &ReadContext,
     binding: &ReadBinding,
+    policy: FactPolicy,
     cap: usize,
     registry: &mut ReadRegistry,
 ) -> Result<ObserveView, BoundedError> {
     let selected = bounded::select(projection, &Selection::All)?;
-    let bounded = bounded::deliver(projection, context, binding, &selected, cap, registry)?;
+    let bounded = bounded::deliver(
+        projection, context, binding, &selected, policy, cap, registry,
+    )?;
     let (surface, shown, mut omissions, collapsed) = format_actions(&bounded.actions, true);
     add_cap_omission(&bounded, &mut omissions);
     let mut envelope = bounded.envelope;
@@ -165,6 +169,7 @@ pub fn expand(
     projection: &Projection,
     context: &ReadContext,
     binding: &ReadBinding,
+    policy: FactPolicy,
     request: ExpandRequest<'_>,
     registry: &mut ReadRegistry,
 ) -> Result<ExpandView, BoundedError> {
@@ -186,7 +191,7 @@ pub fn expand(
         let offset = registry.resume_str(token, binding)?;
         let selected = bounded::select(projection, &Selection::All)?;
         let bounded = bounded::deliver_from(
-            projection, context, binding, &selected, offset, cap, registry,
+            projection, context, binding, &selected, policy, offset, cap, registry,
         )?;
         (bounded, None, None)
     } else {
@@ -203,6 +208,7 @@ pub fn expand(
             context,
             binding,
             &selected,
+            policy,
             bounded::PageWindow::final_page(cap),
             registry,
         )?;
@@ -346,6 +352,20 @@ fn format_actions(
         });
     }
 
+    let mut truncations = BTreeMap::<String, usize>::new();
+    for action in actions {
+        for truncation in &action.truncated_facts {
+            *truncations.entry(truncation.reason.clone()).or_default() += 1;
+        }
+    }
+    for (reason, count) in truncations {
+        omissions.push(OmissionView {
+            kind: "truncation".to_owned(),
+            reason,
+            count,
+        });
+    }
+
     let surface = if lines.is_empty() {
         "(no matching actions)".to_owned()
     } else {
@@ -438,6 +458,7 @@ mod tests {
             entity_label: None,
             facts: BTreeMap::new(),
             omitted_facts: Vec::new(),
+            truncated_facts: Vec::new(),
             fetch: format!("action:{id}"),
         }
     }
