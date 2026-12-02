@@ -94,11 +94,13 @@ pub struct LazyMetrics {
     pub seen_entities: BTreeSet<EntityId>,
     /// Patches applied.
     pub patches: u64,
-    /// Checkpoints delivered or forced by a lost base.
+    /// Checkpoints delivered or forced by a lost base, stale state, expired
+    /// lease, or a desync.
     pub checkpoints: u64,
-    /// Patches rejected because their base was not held.
+    /// Patches rejected because their base was not held or no longer matched
+    /// the state.
     pub failed_patch_bases: u64,
-    /// Resyncs triggered by delivery loss.
+    /// Resyncs triggered by delivery loss, a stale base, or a desync.
     pub resyncs: u64,
     /// Patch applications that did not match a full materialization.
     pub desyncs: u64,

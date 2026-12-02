@@ -11,10 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::api::{Record, full_view_records};
-use crate::coverage::ScopeId;
+use crate::api::{ReadPage, Record, full_view_records};
+use crate::coverage::{ScopeId, Timestamp};
 use crate::ids::{ObservationId, StateId};
-use crate::observation::{ObservationCheckpoint, ObservationStore};
+use crate::observation::{ApplyOutcome, ObservationCheckpoint, ObservationStore, StoreError};
 use crate::projection::{Projection, RegionId};
 
 /// One operation in a patch.
@@ -103,6 +103,73 @@ pub struct PatchOutcome {
     pub removed: usize,
     /// Frontier changes recorded.
     pub frontier_changes: usize,
+}
+
+/// Why the verified apply used the checkpoint path.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckpointReason {
+    /// The patch base is no longer held.
+    BaseLost,
+    /// The same observation id already carried different content.
+    CompetingUpdate,
+    /// The patch skips one or more observations.
+    SequenceGap,
+    /// The patch belongs to a different state, document, or connection epoch.
+    StaleState,
+    /// The read lease expired before the patch could be applied.
+    LeaseExpired,
+    /// Applying the patch produced records that do not match the projection.
+    Desync,
+}
+
+/// What a verified apply did.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum VerifiedApply {
+    /// The patch applied and the store matches the projection.
+    Patch {
+        /// Patch counts.
+        outcome: PatchOutcome,
+    },
+    /// The same patch was already applied; no new work was done.
+    Replay {
+        /// Patch counts from the replay, all zero.
+        outcome: PatchOutcome,
+    },
+    /// The store applied a checkpoint instead of the patch.
+    Checkpoint {
+        /// Checkpoint apply counts.
+        outcome: ApplyOutcome,
+        /// Why the checkpoint path ran.
+        reason: CheckpointReason,
+    },
+}
+
+impl VerifiedApply {
+    /// Whether a verification mismatch forced the checkpoint.
+    #[must_use]
+    pub const fn desync(&self) -> bool {
+        matches!(
+            self,
+            Self::Checkpoint {
+                reason: CheckpointReason::Desync,
+                ..
+            }
+        )
+    }
+
+    /// Whether the checkpoint path ran.
+    #[must_use]
+    pub const fn checkpoint_used(&self) -> bool {
+        matches!(self, Self::Checkpoint { .. })
+    }
+
+    /// Whether this was an idempotent replay of an already-applied patch.
+    #[must_use]
+    pub const fn replayed(&self) -> bool {
+        matches!(self, Self::Replay { .. })
+    }
 }
 
 /// Patch or checkpoint, chosen by serialized cost.
@@ -310,11 +377,102 @@ fn region_frontier(previous: &Projection, next: &Projection) -> Vec<RegionId> {
 }
 
 impl ObservationStore {
-    /// Applies a patch whose base this store holds.
+    /// Whether the stored records equal the projection's full view.
     ///
-    /// A base the store does not hold is rejected with a checkpoint path; it
-    /// is never silently applied to a different view.
-    pub fn apply_patch(
+    /// Only ids and fields take part; omitted-field and fetch metadata describe
+    /// the same records and do not make a view desync.
+    #[must_use]
+    pub fn matches_projection(&self, projection: &Projection) -> bool {
+        let expected = full_view_records(projection)
+            .into_iter()
+            .map(|record| (record.id, record.fields))
+            .collect::<BTreeMap<_, _>>();
+        let live = self
+            .records()
+            .iter()
+            .map(|(id, record)| (id.clone(), record.fields.clone()))
+            .collect::<BTreeMap<_, _>>();
+        expected == live
+    }
+
+    /// Applies a patch and verifies the result against `projection`.
+    ///
+    /// A lost base, sequence gap, stale state, expired lease, or a record
+    /// mismatch falls back to the caller's checkpoint constructor. The store
+    /// owns that decision; [`ObservationStore::apply_patch_unchecked`] is the
+    /// low-level primitive that skips it.
+    ///
+    /// Verification compares a full materialized view. A lazy store that has
+    /// expanded only some records needs its own expected subset instead.
+    pub fn apply_verified<F>(
+        &mut self,
+        patch: &Patch,
+        projection: &Projection,
+        now: Timestamp,
+        checkpoint: F,
+    ) -> Result<VerifiedApply, StoreError>
+    where
+        F: FnOnce(ObservationId) -> ReadPage,
+    {
+        if patch.to_observation == self.observation_id() {
+            return match self.apply_patch_unchecked(patch) {
+                Ok(outcome) => Ok(VerifiedApply::Replay { outcome }),
+                Err(error) => {
+                    let reason = checkpoint_reason(&error);
+                    self.apply_checkpoint(checkpoint, reason, now)
+                }
+            };
+        }
+        if self.lease_expired(now) {
+            return self.apply_checkpoint(checkpoint, CheckpointReason::LeaseExpired, now);
+        }
+        if patch.from_state != self.state_id()
+            || patch.to_state != projection.state_id
+            || patch.to_state < patch.from_state
+        {
+            return self.apply_checkpoint(checkpoint, CheckpointReason::StaleState, now);
+        }
+        match self.apply_patch_unchecked(patch) {
+            Ok(outcome) => {
+                if self.matches_projection(projection) {
+                    self.renew_lease(now);
+                    Ok(VerifiedApply::Patch { outcome })
+                } else {
+                    self.apply_checkpoint(checkpoint, CheckpointReason::Desync, now)
+                }
+            }
+            Err(error) => {
+                let reason = checkpoint_reason(&error);
+                self.apply_checkpoint(checkpoint, reason, now)
+            }
+        }
+    }
+
+    fn apply_checkpoint<F>(
+        &mut self,
+        checkpoint: F,
+        reason: CheckpointReason,
+        now: Timestamp,
+    ) -> Result<VerifiedApply, StoreError>
+    where
+        F: FnOnce(ObservationId) -> ReadPage,
+    {
+        let next = ObservationId::new(self.observation_id().get().saturating_add(1));
+        let base = (self.observation_id().get() != 0).then_some(self.observation_id());
+        let page = checkpoint(next);
+        self.discard_delivered_view();
+        let outcome = self.apply(&page, base)?;
+        self.renew_lease(now);
+        Ok(VerifiedApply::Checkpoint { outcome, reason })
+    }
+
+    /// Applies a patch without checking the result against a projection.
+    ///
+    /// This is the low-level primitive used by patch-shape tests. Delivery
+    /// callers should use [`ObservationStore::apply_verified`], which owns the
+    /// desync and checkpoint policy. A base the store does not hold is still
+    /// rejected; it is never silently applied to a different view.
+    pub fn apply_patch_unchecked(
         &mut self,
         patch: &Patch,
     ) -> Result<PatchOutcome, crate::observation::StoreError> {
@@ -331,9 +489,8 @@ impl ObservationStore {
                     frontier_changes: 0,
                 });
             }
-            return Err(StoreError::CheckpointRequired {
-                held: self.observation_id(),
-                supplied: Some(patch.from_observation),
+            return Err(StoreError::ConflictingUpdate {
+                observation: patch.to_observation,
             });
         }
         if patch.from_observation != self.observation_id() {
@@ -412,5 +569,386 @@ impl ObservationStore {
             removed,
             frontier_changes,
         })
+    }
+}
+
+fn checkpoint_reason(error: &StoreError) -> CheckpointReason {
+    match error {
+        StoreError::CheckpointRequired { .. } | StoreError::BaseMismatch { .. } => {
+            CheckpointReason::BaseLost
+        }
+        StoreError::ConflictingUpdate { .. } => CheckpointReason::CompetingUpdate,
+        StoreError::SequenceGap { .. } => CheckpointReason::SequenceGap,
+        StoreError::StaleState { .. } => CheckpointReason::StaleState,
+        StoreError::LeaseExpired { .. } => CheckpointReason::LeaseExpired,
+    }
+}
+
+#[cfg(test)]
+mod verified_tests {
+    use super::*;
+    use crate::api::{BudgetEstimate, Envelope, RecordView};
+    use crate::coverage::{Coverage, Freshness, Timestamp};
+    use crate::ids::StateId;
+
+    fn page(projection: &Projection, observation: ObservationId) -> ReadPage {
+        ReadPage {
+            envelope: Envelope {
+                state_id: projection.state_id,
+                observation_id: observation,
+                scope: ScopeId::from("page"),
+                coverage: Coverage::CompleteInScope,
+                freshness: Freshness::Observed {
+                    checked_at: Timestamp::from_millis(1),
+                },
+                truncated: false,
+                omitted_reason: None,
+                next_cursor: None,
+                budget: BudgetEstimate {
+                    tokens: 1,
+                    approximate: true,
+                    limit: None,
+                },
+            },
+            records: full_view_records(projection)
+                .into_iter()
+                .map(|record| RecordView {
+                    id: record.id,
+                    fields: record.fields,
+                    omitted_fields: Vec::new(),
+                    fetch: Some(record.fetch),
+                })
+                .collect(),
+            omitted: BTreeMap::new(),
+        }
+    }
+
+    fn store_with(projection: &Projection) -> (ObservationStore, ObservationId) {
+        let mut store = ObservationStore::new(
+            "agent",
+            "page",
+            projection.state_id,
+            crate::observation::LeaseConfig::default(),
+        );
+        let observation = store.overview(Timestamp::from_millis(1));
+        store
+            .apply(&page(projection, observation), None)
+            .expect("initial page");
+        (store, observation)
+    }
+
+    fn changed(projection: &Projection) -> Projection {
+        let mut next = projection.clone();
+        next.entities[0].facts.insert(
+            "label".to_owned(),
+            crate::projection::Fact {
+                value: crate::projection::FactValue::Text("changed".to_owned()),
+                provenance: crate::projection::Provenance::Rule("test".to_owned()),
+            },
+        );
+        next
+    }
+
+    #[test]
+    fn a_verified_patch_applies_without_a_checkpoint() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let patch = diff(
+            &projection,
+            &next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("apply");
+        assert!(
+            matches!(applied, VerifiedApply::Patch { .. }),
+            "{applied:?}"
+        );
+        assert!(!applied.desync());
+        assert!(!applied.checkpoint_used());
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_lost_base_forces_a_checkpoint() {
+        let projection = crate::api::tests::projection();
+        let (mut store, _observation) = store_with(&projection);
+        let next = changed(&projection);
+        let patch = diff(
+            &projection,
+            &next,
+            ObservationId::new(99),
+            ObservationId::new(100),
+        );
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("checkpoint");
+        assert!(
+            matches!(
+                applied,
+                VerifiedApply::Checkpoint {
+                    reason: CheckpointReason::BaseLost,
+                    ..
+                }
+            ),
+            "{applied:?}"
+        );
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_record_mismatch_is_a_desync_and_checkpoints() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let patch = diff(
+            &projection,
+            &projection,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("checkpoint");
+        assert!(applied.desync(), "{applied:?}");
+        assert!(applied.checkpoint_used());
+        assert!(matches!(
+            applied,
+            VerifiedApply::Checkpoint {
+                reason: CheckpointReason::Desync,
+                ..
+            }
+        ));
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_patch_from_another_state_is_rejected() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let mut patch = diff(
+            &projection,
+            &next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        patch.from_state = StateId::new(999);
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("checkpoint");
+        assert!(
+            matches!(
+                applied,
+                VerifiedApply::Checkpoint {
+                    reason: CheckpointReason::StaleState,
+                    ..
+                }
+            ),
+            "{applied:?}"
+        );
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_replayed_patch_is_idempotent() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let patch = diff(
+            &projection,
+            &next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("first apply");
+        let replay = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("replay");
+        assert!(matches!(replay, VerifiedApply::Replay { .. }), "{replay:?}");
+        assert!(replay.replayed());
+        assert!(!replay.checkpoint_used());
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_competing_update_on_the_same_observation_is_rejected() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let first = diff(
+            &projection,
+            &next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        store
+            .apply_verified(&first, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("first apply");
+
+        let mut competing_next = next.clone();
+        competing_next.entities[0].facts.insert(
+            "label".to_owned(),
+            crate::projection::Fact {
+                value: crate::projection::FactValue::Text("competing".to_owned()),
+                provenance: crate::projection::Provenance::Rule("test".to_owned()),
+            },
+        );
+        let competing = diff(
+            &projection,
+            &competing_next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        let applied = store
+            .apply_verified(
+                &competing,
+                &competing_next,
+                Timestamp::from_millis(1),
+                |id| page(&competing_next, id),
+            )
+            .expect("checkpoint");
+        assert!(
+            matches!(
+                applied,
+                VerifiedApply::Checkpoint {
+                    reason: CheckpointReason::CompetingUpdate,
+                    ..
+                }
+            ),
+            "{applied:?}"
+        );
+        assert!(store.matches_projection(&competing_next));
+    }
+
+    #[test]
+    fn a_sequence_gap_forces_a_checkpoint() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let patch = diff(&projection, &next, observation, ObservationId::new(99));
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("checkpoint");
+        assert!(
+            matches!(
+                applied,
+                VerifiedApply::Checkpoint {
+                    reason: CheckpointReason::SequenceGap,
+                    ..
+                }
+            ),
+            "{applied:?}"
+        );
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_patch_for_another_target_state_is_rejected() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let mut patch = diff(
+            &projection,
+            &next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        patch.to_state = StateId::new(999);
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(1), |id| {
+                page(&next, id)
+            })
+            .expect("checkpoint");
+        assert!(
+            matches!(
+                applied,
+                VerifiedApply::Checkpoint {
+                    reason: CheckpointReason::StaleState,
+                    ..
+                }
+            ),
+            "{applied:?}"
+        );
+        assert!(store.matches_projection(&next));
+    }
+
+    #[test]
+    fn a_desync_checkpoint_removes_an_extra_record() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let extra = PatchOp::Upsert {
+            id: "entity:999".to_owned(),
+            fields: BTreeMap::from([("value".to_owned(), "extra".to_owned())]),
+            omitted_fields: Vec::new(),
+            fetch: None,
+        };
+        let patch = Patch {
+            from_observation: observation,
+            to_observation: ObservationId::new(observation.get() + 1),
+            from_state: projection.state_id,
+            to_state: projection.state_id,
+            scope: ScopeId::from("page"),
+            semantic_changed: true,
+            layout_changed: false,
+            ops: vec![extra.clone()],
+        };
+        let applied = store
+            .apply_verified(&patch, &projection, Timestamp::from_millis(1), |id| {
+                page(&projection, id)
+            })
+            .expect("checkpoint");
+        assert!(applied.desync(), "{applied:?}");
+        assert!(store.matches_projection(&projection));
+    }
+
+    #[test]
+    fn an_expired_lease_forces_a_checkpoint() {
+        let projection = crate::api::tests::projection();
+        let (mut store, observation) = store_with(&projection);
+        let next = changed(&projection);
+        let patch = diff(
+            &projection,
+            &next,
+            observation,
+            ObservationId::new(observation.get() + 1),
+        );
+        let applied = store
+            .apply_verified(&patch, &next, Timestamp::from_millis(100_000), |id| {
+                page(&next, id)
+            })
+            .expect("checkpoint");
+        assert!(
+            matches!(
+                applied,
+                VerifiedApply::Checkpoint {
+                    reason: CheckpointReason::LeaseExpired,
+                    ..
+                }
+            ),
+            "{applied:?}"
+        );
+        assert!(store.matches_projection(&next));
     }
 }

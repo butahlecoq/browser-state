@@ -202,6 +202,18 @@ layout changes are separate flags, and subtree hashing is never identity.
 Checkpoint-versus-patch is chosen by serialized cost from configuration; a lost
 base always returns a checkpoint path.
 
+`ObservationStore::apply_verified` owns the fallback policy. It accepts an
+idempotent replay, rejects a patch whose `from_state` is not the store's state or
+whose `to_state` is not the projection's, applies a held patch, then compares
+the stored records with the projection's full view. A lost base, sequence gap,
+stale state, expired lease, or record mismatch returns
+`VerifiedApply::Checkpoint` with the reason and applies a checkpoint built by
+the caller's constructor; a mismatch is a desync, never a cheap success. The
+eval path uses this seam. An expired read cursor cannot supply a held patch
+base; its patch arrives as a lost base and takes the checkpoint path.
+`apply_patch_unchecked` remains the low-level primitive for patch-shape tests
+and does not claim verification.
+
 ## Topology
 
 `FlatTree` and `BpTree` share one `Topology` trait and one payload; only the

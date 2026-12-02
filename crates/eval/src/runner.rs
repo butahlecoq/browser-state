@@ -15,8 +15,8 @@ use state_core::api::{
 use state_core::builder::BuildError;
 use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, ObservationId, TargetId};
-use state_core::observation::{LeaseConfig, ObservationStore, StoreError};
-use state_core::patch::diff;
+use state_core::observation::{LeaseConfig, ObservationStore};
+use state_core::patch::{CheckpointReason, VerifiedApply, diff};
 use state_core::projection::{
     ActionId, ProjectedAction, Projection, ProjectionActionKind, SemanticProjector,
 };
@@ -611,40 +611,49 @@ fn deliver_delta(
 ) {
     let to = ObservationId::new(store.observation_id().get().saturating_add(1));
     let patch = diff(previous, next, store.observation_id(), to);
-    match store.apply_patch(&patch) {
-        Ok(_) => {
+    let patch_tokens = estimate_tokens(&serde_json::to_string(&patch).unwrap_or_default());
+    let checkpoint_tokens = std::cell::Cell::new(0_u64);
+    let applied = store.apply_verified(
+        &patch,
+        next,
+        Timestamp::from_millis(generation),
+        |observation| {
+            let page = full_page(next, observation, generation);
+            checkpoint_tokens.set(page_tokens(&page));
+            page
+        },
+    );
+    match applied {
+        Ok(VerifiedApply::Patch { .. }) => {
             delivery.patches = delivery.patches.saturating_add(1);
-            delivery.tokens = delivery.tokens.saturating_add(estimate_tokens(
-                &serde_json::to_string(&patch).unwrap_or_default(),
-            ));
-            if !patch_matches(store, next) {
-                delivery.desyncs = delivery.desyncs.saturating_add(1);
+            delivery.tokens = delivery.tokens.saturating_add(patch_tokens);
+        }
+        Ok(VerifiedApply::Replay { .. }) => {}
+        Ok(VerifiedApply::Checkpoint { reason, .. }) => {
+            delivery.checkpoints = delivery.checkpoints.saturating_add(1);
+            delivery.resyncs = delivery.resyncs.saturating_add(1);
+            delivery.reads = delivery.reads.saturating_add(1);
+            delivery.tokens = delivery.tokens.saturating_add(checkpoint_tokens.get());
+            match reason {
+                CheckpointReason::Desync => {
+                    delivery.desyncs = delivery.desyncs.saturating_add(1);
+                    delivery.tokens = delivery.tokens.saturating_add(patch_tokens);
+                }
+                CheckpointReason::BaseLost
+                | CheckpointReason::CompetingUpdate
+                | CheckpointReason::SequenceGap
+                | CheckpointReason::StaleState => {
+                    delivery.failed_patch_bases = delivery.failed_patch_bases.saturating_add(1);
+                }
+                CheckpointReason::LeaseExpired => {}
             }
         }
-        Err(StoreError::CheckpointRequired { .. } | StoreError::SequenceGap { .. }) => {
-            delivery.failed_patch_bases = delivery.failed_patch_bases.saturating_add(1);
+        Err(_) => {
             delivery.resyncs = delivery.resyncs.saturating_add(1);
             delivery.checkpoints = delivery.checkpoints.saturating_add(1);
             *store = initial_delta_store(next, generation, delivery);
         }
-        Err(_) => {
-            delivery.resyncs = delivery.resyncs.saturating_add(1);
-            *store = initial_delta_store(next, generation, delivery);
-        }
     }
-}
-
-fn patch_matches(store: &ObservationStore, projection: &Projection) -> bool {
-    let expected = full_view_records(projection)
-        .into_iter()
-        .map(|record| (record.id, record.fields))
-        .collect::<BTreeMap<_, _>>();
-    let live = store
-        .records()
-        .iter()
-        .map(|(id, record)| (id.clone(), record.fields.clone()))
-        .collect::<BTreeMap<_, _>>();
-    expected == live
 }
 
 fn select_action_ids(

@@ -506,6 +506,18 @@ impl ObservationStore {
         self.frontier.insert(id.to_owned(), detail.to_owned());
     }
 
+    pub(crate) fn discard_delivered_view(&mut self) {
+        self.records.clear();
+        self.invalidated.clear();
+        self.frontier.clear();
+    }
+
+    pub(crate) fn renew_lease(&mut self, now: Timestamp) {
+        self.lease_until = Some(Timestamp::from_millis(
+            now.as_millis().saturating_add(self.lease.ttl_ms),
+        ));
+    }
+
     pub(crate) fn commit(&mut self, state: StateId, observation: ObservationId, sequence: u64) {
         self.state_id = state;
         self.observation = observation;

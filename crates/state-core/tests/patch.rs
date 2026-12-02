@@ -161,7 +161,7 @@ fn patch_of_previous_observation_equals_a_full_materialization() {
     assert!(patch.semantic_changed);
     assert!(patch.layout_changed, "geometry changed independently");
 
-    let outcome = store.apply_patch(&patch).expect("apply patch");
+    let outcome = store.apply_patch_unchecked(&patch).expect("apply patch");
     assert_eq!(outcome.observation, ObservationId::new(2));
 
     let fresh = materialized(&next, next.state_id);
@@ -195,7 +195,7 @@ fn a_removed_node_leaves_no_record_or_action() {
         )),
         "the removed button is removed from the view"
     );
-    store.apply_patch(&patch).expect("apply patch");
+    store.apply_patch_unchecked(&patch).expect("apply patch");
     assert!(
         store
             .records()
@@ -221,7 +221,7 @@ fn an_unexpanded_region_reports_only_a_frontier_change() {
             .any(|op| matches!(op, PatchOp::FrontierChanged { .. })),
         "a region whose contents changed is reported"
     );
-    store.apply_patch(&patch).expect("apply patch");
+    store.apply_patch_unchecked(&patch).expect("apply patch");
     assert!(
         store.frontier().keys().any(|id| id.starts_with("region:")),
         "the frontier change is kept without region details"
@@ -260,7 +260,7 @@ fn an_external_label_change_invalidates_the_dependent_record_first() {
         invalidated < upserted,
         "invalidation precedes the replacement record"
     );
-    store.apply_patch(&patch).expect("apply patch");
+    store.apply_patch_unchecked(&patch).expect("apply patch");
     let input = store
         .records()
         .values()
@@ -284,7 +284,7 @@ fn a_patch_with_a_lost_base_returns_a_checkpoint_path() {
         &previous,
         &next,
         ObservationId::new(1),
-        ObservationId::new(2),
+        ObservationId::new(3),
     );
     let mut other = ObservationStore::new("other", "page", next.state_id, LeaseConfig::default());
     other.overview(Timestamp::from_millis(0));
@@ -301,7 +301,9 @@ fn a_patch_with_a_lost_base_returns_a_checkpoint_path() {
     other
         .apply(&page(&next, 2), Some(ObservationId::new(1)))
         .expect("second observation");
-    let lost = other.apply_patch(&patch).expect_err("base not held");
+    let lost = other
+        .apply_patch_unchecked(&patch)
+        .expect_err("base not held");
     assert!(matches!(
         lost,
         state_core::observation::StoreError::CheckpointRequired { .. }
@@ -321,9 +323,9 @@ fn re_applying_the_same_patch_is_idempotent() {
     let mut store = materialized(&previous, previous.state_id);
     let base = store.observation_id();
     let patch = diff(&previous, &next, base, ObservationId::new(base.get() + 1));
-    store.apply_patch(&patch).expect("first apply");
+    store.apply_patch_unchecked(&patch).expect("first apply");
     let sequence = store.sequence();
-    let repeat = store.apply_patch(&patch).expect("repeat");
+    let repeat = store.apply_patch_unchecked(&patch).expect("repeat");
     assert_eq!(repeat.sequence, sequence);
     assert_eq!(repeat.upserted, 0);
     assert_eq!(store.sequence(), sequence);
