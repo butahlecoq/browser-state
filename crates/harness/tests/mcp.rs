@@ -327,6 +327,178 @@ fn observe_respects_the_cap() {
 }
 
 #[test]
+fn observe_carries_a_distinct_observation_id_and_envelope() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(&mut server, 1, "state_observe", &json!({}));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["state_id"], STATE_ONE);
+    let observation_id = view["observation_id"].as_u64().expect("observation id");
+    assert_ne!(observation_id, STATE_ONE);
+    assert_eq!(view["envelope"]["state_id"], STATE_ONE);
+    assert_eq!(view["envelope"]["observation_id"], observation_id);
+    assert_eq!(view["envelope"]["coverage"], "CompleteInScope");
+    assert!(view["envelope"]["truncated"].is_boolean());
+    assert!(view["omissions"].is_array());
+}
+
+#[test]
+fn observe_cap_reports_a_hidden_action_reason_and_count() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(&mut server, 1, "state_observe", &json!({ "cap": 1 }));
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["shown"], 1);
+    assert_eq!(view["envelope"]["truncated"], true);
+    assert!(
+        view["envelope"]["omitted_reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("action cap 1")),
+        "{view}"
+    );
+    assert!(view["envelope"]["next_cursor"].is_string());
+    assert!(
+        view["omissions"]
+            .as_array()
+            .is_some_and(|omissions| omissions.iter().any(
+                |omission| omission["kind"] == "action" && omission["count"].as_u64() > Some(0)
+            )),
+        "{view}"
+    );
+}
+
+#[test]
+fn stored_observe_reuses_the_last_snapshot() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let observed = content_json(&call(
+        &mut server,
+        2,
+        "state_observe",
+        &json!({ "refresh": false }),
+    ));
+    assert_eq!(observed["state_id"], snapshot["state_id"]);
+    assert_eq!(observed["observation_id"], snapshot["observation_id"]);
+    assert_eq!(observed["url"], snapshot["url"]);
+    assert_eq!(observed["dirty_scopes"], snapshot["dirty_scopes"]);
+    assert_eq!(observed["issues"], snapshot["issues"]);
+    assert_eq!(observed["envelope"]["state_id"], snapshot["state_id"]);
+}
+
+#[test]
+fn stored_observe_without_a_state_is_an_error() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(
+        &mut server,
+        1,
+        "state_observe",
+        &json!({ "refresh": false }),
+    );
+    assert_eq!(response["result"]["isError"], true, "{response}");
+}
+
+#[test]
+fn expand_cursor_continues_the_previous_page() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let first = content_json(&call(&mut server, 1, "state_observe", &json!({ "cap": 1 })));
+    let cursor = first["envelope"]["next_cursor"]
+        .as_str()
+        .expect("continuation cursor")
+        .to_owned();
+    let next = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "cursor": cursor, "cap": 1 }),
+    ));
+    assert_eq!(next["state_id"], first["state_id"]);
+    assert_eq!(next["cursor"], cursor);
+    assert_eq!(next["shown"], 1);
+    assert_ne!(next["surface"], first["surface"]);
+}
+
+#[test]
+fn a_region_expansion_does_not_mint_a_global_cursor() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let observed = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    let region = observed["regions"]
+        .as_array()
+        .expect("regions")
+        .iter()
+        .find(|region| region["actions"].as_u64().unwrap_or(0) > 1)
+        .expect("region with more than one action")["id"]
+        .clone();
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "region": region, "cap": 1 }),
+    ));
+    assert!(view["matched"].as_u64().unwrap_or(0) > 1, "{view}");
+    assert_eq!(view["shown"], 1);
+    assert!(view["envelope"]["next_cursor"].is_null(), "{view}");
+}
+
+#[test]
+fn expand_cursor_does_not_cross_a_new_observation() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let first = content_json(&call(&mut server, 1, "state_observe", &json!({ "cap": 1 })));
+    let cursor = first["envelope"]["next_cursor"]
+        .as_str()
+        .expect("continuation cursor")
+        .to_owned();
+    let second = content_json(&call(&mut server, 2, "state_snapshot", &json!({})));
+    assert_ne!(second["state_id"], first["state_id"]);
+    let stale = call(&mut server, 3, "state_expand", &json!({ "cursor": cursor }));
+    assert_eq!(stale["result"]["isError"], true, "{stale}");
+    assert!(
+        stale["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|message| message.contains("CURSOR_MISMATCH")),
+        "{stale}"
+    );
+}
+
+#[test]
+fn observe_reports_a_capture_gap() {
+    let mut capture = capture("https://example.test/");
+    capture.documents.clear();
+    capture.ax_nodes.clear();
+    let mut server = server(adapter(capture));
+    let view = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    assert!(
+        view["issues"]
+            .as_array()
+            .is_some_and(|issues| !issues.is_empty()),
+        "{view}"
+    );
+    assert_ne!(view["envelope"]["coverage"], "CompleteInScope", "{view}");
+}
+
+#[test]
+fn observe_uses_the_captured_scope_not_a_hardcoded_page_scope() {
+    let mut capture = capture("https://example.test/");
+    capture.scopes = [(ScopeId::from("orders"), Coverage::CompleteInScope)]
+        .into_iter()
+        .collect();
+    let mut server = server(adapter(capture));
+    let view = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    assert_eq!(view["envelope"]["scope"], "orders");
+    assert_eq!(view["envelope"]["coverage"], "CompleteInScope");
+}
+
+#[test]
+fn observe_reports_partial_coverage_in_the_envelope() {
+    let mut capture = capture("https://example.test/");
+    capture
+        .scopes
+        .insert(ScopeId::from("page"), Coverage::Partial);
+    let mut server = server(adapter(capture));
+    let view = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    assert_eq!(view["envelope"]["coverage"], "Partial");
+}
+
+#[test]
 fn expand_by_region_returns_only_that_region() {
     let mut server = server(adapter(capture("https://example.test/")));
     let observed = content_json(&call(&mut server, 1, "state_observe", &json!({})));
@@ -497,7 +669,31 @@ fn decision_fact_set_changes_facts_but_not_addressing() {
     ));
     assert!(reduced_view["facts"]["ax"].is_null());
     assert!(reduced_view["facts"]["viewport"].is_null());
+    assert!(
+        reduced_view["omitted_facts"]
+            .as_array()
+            .is_some_and(|omissions| omissions.iter().any(|omission| {
+                omission["name"] == "ax"
+                    && omission["reason"]
+                        .as_str()
+                        .is_some_and(|reason| reason.contains("selected fact set"))
+            })),
+        "{reduced_view}"
+    );
     assert_eq!(reduced_view["facts"]["label"], full_view["facts"]["label"]);
+
+    let observed = content_json(&call(&mut reduced_server, 3, "state_observe", &json!({})));
+    assert!(
+        observed["omissions"]
+            .as_array()
+            .is_some_and(|omissions| omissions.iter().any(|omission| {
+                omission["kind"] == "fact"
+                    && omission["reason"]
+                        .as_str()
+                        .is_some_and(|reason| reason.contains("selected fact set"))
+            })),
+        "{observed}"
+    );
 }
 
 #[test]

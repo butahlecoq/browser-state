@@ -125,6 +125,14 @@ impl ReadRegistry {
         Ok(entry.offset)
     }
 
+    /// Resolves an opaque cursor token without exposing its type.
+    ///
+    /// A token from another state, scope, projection, query, or order is a
+    /// `CURSOR_MISMATCH`; an unknown or evicted token is `READ_EXPIRED`.
+    pub fn resume_str(&self, token: &str, expected: &ReadBinding) -> Result<usize, ReadError> {
+        self.resume(&Cursor(token.to_owned()), expected)
+    }
+
     /// Expires one cursor.
     pub fn expire(&mut self, cursor: &Cursor) {
         self.cursors.remove(cursor.as_str());
@@ -762,7 +770,7 @@ pub fn estimate_tokens(text: &str) -> u64 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn context(coverage: Coverage) -> ReadContext {
@@ -939,7 +947,7 @@ mod tests {
         assert!(page.omitted.contains_key("order-0"));
     }
 
-    fn projection() -> crate::projection::Projection {
+    pub(crate) fn projection() -> crate::projection::Projection {
         use crate::builder::{CaptureEnvelope, StateBuilder};
         use crate::capture::{DocumentCapture, DomNodeCapture, NodeType, PageCapture, Rect};
         use crate::coverage::Timestamp;

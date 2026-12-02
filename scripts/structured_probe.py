@@ -167,38 +167,6 @@ def field_values(client: Client, snapshot: dict[str, Any]) -> dict[int, str]:
     return values
 
 
-def wanted(action: dict[str, Any], words: list[str]) -> bool:
-    name = str(action.get("name") or "").strip()
-    low = name.lower()
-    role = str(action.get("role") or "")
-    if role == "option":
-        return True
-    if role in ("checkbox", "radio") and re.search(r"\b(19|20)\d\d\b", name):
-        return True
-    if any(word in low for word in ("close", "dismiss", "accept", "decline", "consent", "cookie")):
-        return True
-    if any(
-        word in low
-        for word in (
-            "destination",
-            "where to",
-            "search in your own words",
-            "check-in",
-            "check-in date",
-            "check out",
-            "check-out",
-            "select date",
-            "dates",
-        )
-    ):
-        return True
-    if any(word in low for word in ("traveler", "traveller", "guest", "room", "adult")):
-        return True
-    if low == "search":
-        return True
-    return False
-
-
 def form_state(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Summarize the search form from action names alone.
 
@@ -281,67 +249,47 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def observation(client: Client, snapshot: dict[str, Any], destination: str) -> str:
-    words = [word.lower() for word in re.split(r"[,\s]+", destination) if len(word) > 2]
+def observation(client: Client, snapshot: dict[str, Any]) -> str:
+    """Build the model observation from the shared bounded delivery.
+
+    The action surface comes from ``state_observe`` and, for the search form,
+    ``state_expand``. This probe does not render action lines itself. The FORM,
+    FIELDS, and CALENDAR lines are task guards for the spike, not a second
+    delivery surface.
+    """
     values = field_values(client, snapshot)
+    observed = client.tool("state_observe", {"cap": 120, "refresh": False})
     lines = [
         f"URL: {snapshot.get('url')}",
         f"TITLE: {snapshot.get('title')}",
     ]
     regions = [
         f"{region['id']} {region['kind']} {region.get('name') or ''}".strip()
-        for region in snapshot.get("regions", [])
+        for region in observed.get("regions", [])
         if region.get("name")
     ]
     if regions:
         lines.append("REGIONS: " + "; ".join(regions[:12]))
-    entity_region = {
-        entity["id"]: entity.get("region") for entity in snapshot.get("entities", [])
-    }
-    region_names = {
-        region["id"]: (region.get("name") or region.get("kind") or "")
-        for region in snapshot.get("regions", [])
-    }
-    form = form_state(snapshot)
-    dates_complete = form["check_in"] and form["check_out"]
-    shown = []
-    seen_fill = set()
-    for action in snapshot.get("actions", []):
-        name = str(action.get("name") or "").strip()
-        role = str(action.get("role") or "")
-        if not name or name.lower().startswith("save "):
-            continue
-        if (
-            dates_complete
-            and role in ("checkbox", "radio")
-            and re.search(r"\b(19|20)\d\d\b", name)
-        ):
-            # Both dates are set; the remaining calendar cells can only undo
-            # them, and they crowd out the Search control.
-            continue
-        if not wanted(action, words):
-            continue
-        value = values.get(action["id"], "").lower()
-        if action["kind"] == "fill" and any(word in value for word in words):
-            continue
-        key = (action["kind"], role, name) if action["kind"] == "fill" else None
-        if key is not None:
-            if key in seen_fill:
-                continue
-            seen_fill.add(key)
-        shown.append(action)
-    lines.append(f"ACTIONS ({len(shown)} of {len(snapshot.get('actions', []))}):")
-    for action in shown[:120]:
-        value = values.get(action["id"])
-        suffix = f" value={value!r}" if value else ""
-        region = entity_region.get(action.get("entity"))
-        section = (region_names.get(region) or "")[:40]
+    lines.append("ACTIONS:")
+    lines.append(observed.get("surface") or "(no actions captured)")
+    omissions = observed.get("omissions") or []
+    if omissions:
         lines.append(
-            f"#{action['id']} r{region} {action['kind']} {action['role']} "
-            f"{action['name']!r}{suffix}" + (f" [{section}]" if section else "")
+            "OMITTED: "
+            + "; ".join(
+                f"{item.get('count')} {item.get('kind')}: {item.get('reason')}"
+                for item in omissions[:8]
+            )
         )
-    if len(shown) > 120:
-        lines.append(f"... {len(shown) - 120} more actions")
+    region = form_region(snapshot)
+    if region is not None:
+        try:
+            expanded = client.tool("state_expand", {"region": region, "cap": 220})
+        except SystemExit:
+            expanded = {}
+        if expanded.get("surface"):
+            lines.append(f"FORM ACTIONS (region {region}):")
+            lines.append(expanded["surface"])
     if values:
         lines.append("FIELDS: " + "; ".join(f"{value!r}" for value in values.values()))
     form = form_state(snapshot)
@@ -351,6 +299,7 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
         f"check-out={'set' if form['check_out'] else 'unset'}, "
         f"guests={'2 adults' if form['guests'] else 'not confirmed'}"
     )
+    dates_complete = form["check_in"] and form["check_out"]
     if dates_complete:
         lines.append(
             "CALENDAR: both dates are set; if priced properties are listed, "
@@ -364,6 +313,8 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
         lines.append("CALENDAR: open; pick a day cell, do not click the date control again")
     else:
         lines.append("CALENDAR: closed")
+    # The priced-card list is a task guard: it is not delivered as an action
+    # surface. The model still has to see the names in the shared surface.
     cards = read_cards(client, snapshot)
     if len(cards) >= 3:
         lines.append("PRICED ENTITIES:")
@@ -379,6 +330,26 @@ def observation(client: Client, snapshot: dict[str, Any], destination: str) -> s
             "properties and their prices now."
         )
     return "\n".join(lines)
+
+
+def form_region(snapshot: dict[str, Any]) -> int | None:
+    """Region holding the first fill or select control.
+
+    This is a structural choice, not a site keyword match: the search form is
+    the region whose controls accept typed values. A form region is the
+    fallback when the capture reports no fill action.
+    """
+    for action in snapshot.get("actions", []):
+        if action.get("kind") not in ("fill", "select"):
+            continue
+        entity_id = action.get("entity")
+        for entity in snapshot.get("entities", []):
+            if entity.get("id") == entity_id:
+                return entity.get("region")
+    for region in snapshot.get("regions", []):
+        if region.get("kind") == "form":
+            return region.get("id")
+    return None
 
 
 def resolve_action(
@@ -632,9 +603,7 @@ def main() -> int:
             )
             if error:
                 prompt += f"Previous action failed: {error}\n"
-            prompt += "\nObservation:\n" + observation(
-                client, snapshot, task["destination"]
-            )
+            prompt += "\nObservation:\n" + observation(client, snapshot)
             parsed, session_id = ask(workspace, session, prompt, 90)
             session = session or session_id
             tokens += (

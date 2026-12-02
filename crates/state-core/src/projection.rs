@@ -96,6 +96,28 @@ pub enum RegionKind {
     Residual,
 }
 
+impl RegionKind {
+    /// Stable display name used by every delivery surface.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Dialog => "dialog",
+            Self::Form => "form",
+            Self::Landmark => "landmark",
+            Self::Table => "table",
+            Self::List => "list",
+            Self::Group => "group",
+            Self::Residual => "residual",
+        }
+    }
+}
+
+impl fmt::Display for RegionKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// A semantic entity with facts and actions.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Entity {
@@ -253,6 +275,25 @@ pub enum ProjectionActionKind {
     Press,
 }
 
+impl ProjectionActionKind {
+    /// Stable display name used by every delivery surface.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Click => "click",
+            Self::Fill => "fill",
+            Self::Select => "select",
+            Self::Press => "press",
+        }
+    }
+}
+
+impl fmt::Display for ProjectionActionKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// An action candidate attached to an entity.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct ProjectedAction {
@@ -293,6 +334,9 @@ pub struct Projection {
     pub global: Vec<GlobalChange>,
     /// Layout box bits keyed by node. Geometry is derived, not identity.
     pub layout: BTreeMap<String, [u64; 4]>,
+    /// Facts dropped by the selected `FactSet`, keyed by owner and fact name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fact_omissions: BTreeMap<String, String>,
 }
 
 /// A page-wide signal reported in the overview.
@@ -340,17 +384,43 @@ impl Projection {
         if fact_set == FactSet::Full {
             return self;
         }
+        let mut omitted = Vec::new();
         for region in &mut self.regions {
-            region.facts.retain(|name, _| fact_set.keeps(name));
+            let names = region
+                .facts
+                .keys()
+                .filter(|name| !fact_set.keeps(name))
+                .cloned()
+                .collect::<Vec<_>>();
+            for name in names {
+                region.facts.remove(&name);
+                omitted.push((
+                    format!("region:{}:{name}", region.id.get()),
+                    "omitted by the selected fact set".to_owned(),
+                ));
+            }
         }
         for entity in &mut self.entities {
             let has_label = entity
                 .facts
                 .get("label")
                 .is_some_and(|fact| fact.value != FactValue::Unknown);
-            entity
+            let names = entity
                 .facts
-                .retain(|name, _| fact_set.keeps_entity_fact(name, has_label));
+                .keys()
+                .filter(|name| !fact_set.keeps_entity_fact(name, has_label))
+                .cloned()
+                .collect::<Vec<_>>();
+            for name in names {
+                entity.facts.remove(&name);
+                omitted.push((
+                    format!("entity:{}:{name}", entity.id.get()),
+                    "omitted by the selected fact set".to_owned(),
+                ));
+            }
+        }
+        for (key, reason) in omitted {
+            self.fact_omissions.insert(key, reason);
         }
         self
     }
@@ -1089,6 +1159,7 @@ impl Builder {
             nodes: self.nodes,
             global,
             layout,
+            fact_omissions: BTreeMap::new(),
         }
     }
 }
@@ -2692,6 +2763,25 @@ mod tests {
             .find(|entity| entity.node_ref.backend_node_id() == 9)
             .expect("row entity");
         assert_eq!(row.facts["key"].value, FactValue::Text("1042".to_owned()));
+    }
+
+    #[test]
+    fn fact_set_records_what_it_removed() {
+        let projection = SemanticProjector::flat(&fixture()).with_fact_set(FactSet::Decision);
+        assert!(
+            projection
+                .fact_omissions
+                .iter()
+                .any(|(key, reason)| key.ends_with(":ax") && reason.contains("selected fact set")),
+            "omitted fact has no recorded reason: {:?}",
+            projection.fact_omissions
+        );
+        assert!(
+            projection
+                .entities
+                .iter()
+                .all(|entity| !entity.facts.contains_key("ax"))
+        );
     }
 
     #[test]

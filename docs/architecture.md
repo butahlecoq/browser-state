@@ -426,15 +426,25 @@ local harness for the Stage 1 gate.
 `harness` is the MCP surface. It owns one adapter, one capture session, and one
 executor, and advertises six tools: `state_navigate`, `state_snapshot`,
 `state_observe`, `state_expand`, `state_read`, and `state_act`. A snapshot
-carries an opaque `state_id` and opaque action ids. `state_observe` captures and
-returns a bounded structural surface: region counts plus a page-order sample of
-actions, with long runs collapsed and an explicit expansion hint. `state_expand`
-reads the stored projection and returns one region or a case-insensitive query
-match; it never observes or mutates the browser. `state_navigate` and
-`state_act` accept `compact: true` and `cap`, so a multi-turn session does not
-pay for the full 35–42 KB snapshot on every turn. The full `state_snapshot`
-remains the compatibility and addressing contract. `state_read` reads the
-stored projection and never touches the browser. `state_act` rejects an action
+carries an opaque `state_id` and opaque action ids. `state_core::bounded` owns
+the delivery decision: it selects actions from the projection, applies the cap,
+and returns an `Envelope` (`state_id`, distinct `observation_id`, scope,
+coverage, freshness, truncation, cursor, budget), per-action fetch hints, and an
+explicit reason and count for every hidden action or fact. `harness::surface`
+only formats that result: action lines and long-run collapse. `state_observe`
+captures and returns region counts plus a page-order sample; with
+`refresh: false` it formats the stored state instead of capturing again, so an
+operator tool can render the same observation it already holds. `state_expand`
+reads the stored projection and returns one region, a case-insensitive query
+match, or the page after a continuation cursor under the same envelope; it never
+observes or mutates the browser. A cursor is bound to the observation's state,
+scope, projection, query, and order, so a new capture cannot resume it.
+`state_navigate` and `state_act` accept `compact: true` and `cap`, so a
+multi-turn session does not pay for the full 35–42 KB snapshot on every turn.
+The full `state_snapshot` remains the compatibility and addressing contract.
+`state_read` reads the
+stored projection and never touches the browser; facts removed by the selected
+fact set come back with their omission reasons. `state_act` rejects an action
 from another state, validates the material context, executes through the shared
 executor, and returns the dispatch and effect axes separately. A capture failure after dispatch is
 reported next to the outcome, because the action may already have happened. A

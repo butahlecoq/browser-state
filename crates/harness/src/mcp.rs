@@ -149,19 +149,23 @@ impl ToolServer {
             }
             "state_observe" => {
                 let cap = cap_argument(arguments, DEFAULT_CAP)?;
-                let view = self
-                    .session
-                    .observe_compact(cap)
-                    .map_err(|error| session_error(&error))?;
+                let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
+                let view = if refresh {
+                    self.session.observe_compact(cap)
+                } else {
+                    self.session.observe_stored(cap)
+                }
+                .map_err(|error| session_error(&error))?;
                 to_value(&view)
             }
             "state_expand" => {
                 let region = optional_u32(arguments, "region")?;
                 let query = optional_string(arguments, "query")?;
+                let cursor = optional_string(arguments, "cursor")?;
                 let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
                 let view = self
                     .session
-                    .expand(region, query.as_deref(), cap)
+                    .expand(region, query.as_deref(), cursor.as_deref(), cap)
                     .map_err(|error| session_error(&error))?;
                 to_value(&view)
             }
@@ -232,23 +236,25 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_observe",
-            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions. Use state_expand for more.",
+            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions. Use state_expand for more. Set refresh=false to format the stored state without capturing again.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
+                    "refresh": { "type": "boolean" }
                 },
                 "additionalProperties": false
             }
         }),
         json!({
             "name": "state_expand",
-            "description": "Expand one region or search the stored state by a case-insensitive substring. This does not touch the browser. Pass exactly one of region or query.",
+            "description": "Expand one region, search the stored state by a case-insensitive substring, or continue from a cursor. This does not touch the browser. Pass exactly one of region, query, or cursor.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "region": { "type": "integer", "minimum": 0 },
                     "query": { "type": "string" },
+                    "cursor": { "type": "string" },
                     "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                 },
                 "additionalProperties": false

@@ -18,6 +18,7 @@
 //! - [`identity`] — conservative node/action continuity.
 
 pub mod api;
+pub mod bounded;
 pub mod builder;
 pub mod capture;
 pub mod coverage;

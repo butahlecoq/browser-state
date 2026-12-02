@@ -9,12 +9,14 @@ use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
 use serde_json::{Map, Value};
+use state_core::api::{ReadBinding, ReadContext, ReadRegistry};
+use state_core::coverage::{Coverage, Freshness, ScopeId};
 use state_core::ids::{
-    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, TargetId,
+    ActionRef, ActionRevision, BindingRevision, ConnectionEpoch, EntityRef, ObservationId, TargetId,
 };
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
-    RegionKind, SemanticProjector,
+    SemanticProjector,
 };
 use state_core::state::CanonicalState;
 use state_engine::action::{
@@ -75,6 +77,9 @@ pub enum SessionError {
     /// An expansion request was invalid.
     #[error("{0}")]
     Expand(String),
+    /// A bounded delivery could not be built.
+    #[error("{0}")]
+    Delivery(String),
 }
 
 /// A compact region in a snapshot.
@@ -125,6 +130,8 @@ pub struct EntitySummary {
 pub struct SnapshotView {
     /// Opaque state id. Actions from another state are rejected.
     pub state_id: u64,
+    /// Delivery version, distinct from `state_id`.
+    pub observation_id: u64,
     /// Current page URL.
     pub url: String,
     /// Current page title.
@@ -162,6 +169,8 @@ pub struct EntityView {
     pub label: Option<String>,
     /// Observed facts. Unknown stays explicitly unknown.
     pub facts: Map<String, Value>,
+    /// Facts the selected fact set removed, each with a reason.
+    pub omitted_facts: Vec<state_core::bounded::FactOmission>,
     /// Actions available on this entity.
     pub actions: Vec<ActionView>,
 }
@@ -228,6 +237,11 @@ pub struct BrowserSession {
     state: Option<CanonicalState>,
     projection: Option<Projection>,
     fact_set: FactSet,
+    next_observation: u64,
+    last_context: Option<ReadContext>,
+    last_binding: Option<ReadBinding>,
+    last_dirty: Vec<String>,
+    registry: ReadRegistry,
 }
 
 impl BrowserSession {
@@ -242,6 +256,11 @@ impl BrowserSession {
             state: None,
             projection: None,
             fact_set: FactSet::Full,
+            next_observation: 1,
+            last_context: None,
+            last_binding: None,
+            last_dirty: Vec::new(),
+            registry: ReadRegistry::new(64),
         }
     }
 
@@ -285,28 +304,86 @@ impl BrowserSession {
     /// Navigates and returns the compact observation of the new state.
     pub fn navigate_compact(&mut self, url: &str, cap: usize) -> Result<ObserveView, SessionError> {
         let snapshot = self.navigate(url)?;
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        Ok(surface::observe(&snapshot, projection, cap))
+        self.compact_view(&snapshot, cap)
     }
 
     /// Captures the current page and returns the compact observation.
     pub fn observe_compact(&mut self, cap: usize) -> Result<ObserveView, SessionError> {
         let snapshot = self.snapshot()?;
+        self.compact_view(&snapshot, cap)
+    }
+
+    /// Returns the compact observation of the stored state without capturing.
+    ///
+    /// The probe uses this after `state_snapshot` so the full snapshot and the
+    /// compact surface describe the same observation. This never touches the
+    /// browser.
+    pub fn observe_stored(&mut self, cap: usize) -> Result<ObserveView, SessionError> {
+        let snapshot = self.stored_view()?;
+        self.compact_view(&snapshot, cap)
+    }
+
+    fn stored_view(&self) -> Result<SnapshotView, SessionError> {
+        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        Ok(surface::observe(&snapshot, projection, cap))
+        let observation_id = self
+            .last_context
+            .as_ref()
+            .ok_or(SessionError::NoState)?
+            .observation_id;
+        Ok(snapshot_view(
+            state,
+            projection,
+            self.last_dirty.clone(),
+            observation_id.get(),
+        ))
     }
 
     /// Expands one region or searches the stored projection by text.
     ///
     /// This never observes or mutates the browser.
     pub fn expand(
-        &self,
+        &mut self,
         region: Option<u32>,
         query: Option<&str>,
+        cursor: Option<&str>,
         cap: usize,
     ) -> Result<ExpandView, SessionError> {
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        surface::expand(projection, region, query, cap).map_err(SessionError::Expand)
+        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
+        let binding = self.last_binding.as_ref().ok_or(SessionError::NoState)?;
+        surface::expand(
+            projection,
+            context,
+            binding,
+            surface::ExpandRequest {
+                region,
+                query,
+                cursor,
+                cap,
+            },
+            &mut self.registry,
+        )
+        .map_err(|error| SessionError::Delivery(error.message()))
+    }
+
+    fn compact_view(
+        &mut self,
+        snapshot: &SnapshotView,
+        cap: usize,
+    ) -> Result<ObserveView, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
+        let binding = self.last_binding.as_ref().ok_or(SessionError::NoState)?;
+        surface::observe(
+            snapshot,
+            projection,
+            context,
+            binding,
+            cap,
+            &mut self.registry,
+        )
+        .map_err(|error| SessionError::Delivery(error.message()))
     }
 
     /// Reads one entity from the stored projection. It never touches the browser.
@@ -320,6 +397,18 @@ impl BrowserSession {
             .iter()
             .map(|(name, fact)| (name.clone(), fact_json(&fact.value)))
             .collect();
+        let prefix = format!("entity:{}:", entity.id.get());
+        let omitted_facts = projection
+            .fact_omissions
+            .iter()
+            .filter_map(|(key, reason)| {
+                key.strip_prefix(&prefix)
+                    .map(|name| state_core::bounded::FactOmission {
+                        name: name.to_owned(),
+                        reason: reason.clone(),
+                    })
+            })
+            .collect();
         Ok(EntityView {
             state_id: projection.state_id.get(),
             id: entity.id.get(),
@@ -327,6 +416,7 @@ impl BrowserSession {
             role: entity.role.clone(),
             label: entity.label.clone(),
             facts,
+            omitted_facts,
             actions: actions_for(projection, entity.id),
         })
     }
@@ -392,10 +482,7 @@ impl BrowserSession {
     ) -> Result<CompactActResult, SessionError> {
         let result = self.act(request)?;
         let next = match result.next.as_ref() {
-            Some(snapshot) => self
-                .projection
-                .as_ref()
-                .map(|projection| surface::observe(snapshot, projection, cap)),
+            Some(snapshot) => Some(self.compact_view(snapshot, cap)?),
             None => None,
         };
         Ok(CompactActResult {
@@ -418,9 +505,22 @@ impl BrowserSession {
             .iter()
             .map(ToString::to_string)
             .collect::<Vec<_>>();
-        let snapshot = snapshot_view(&observed.state, &projection, dirty);
+        let observation_id = ObservationId::new(self.next_observation);
+        self.next_observation = self.next_observation.saturating_add(1);
+        let scope = capture_scope(&observed.state);
+        let context = read_context(&observed.state, &projection, observation_id, scope.clone());
+        let binding = read_binding(&projection, scope);
+        let snapshot = snapshot_view(
+            &observed.state,
+            &projection,
+            dirty.clone(),
+            observation_id.get(),
+        );
         self.state = Some(observed.state);
         self.projection = Some(projection);
+        self.last_context = Some(context);
+        self.last_binding = Some(binding);
+        self.last_dirty = dirty;
         Ok(snapshot)
     }
 
@@ -477,6 +577,7 @@ fn snapshot_view(
     state: &CanonicalState,
     projection: &Projection,
     dirty_scopes: Vec<String>,
+    observation_id: u64,
 ) -> SnapshotView {
     let (url, title) = state.documents().first().map_or_else(
         || (String::new(), String::new()),
@@ -484,6 +585,7 @@ fn snapshot_view(
     );
     SnapshotView {
         state_id: projection.state_id.get(),
+        observation_id,
         url,
         title,
         regions: projection
@@ -491,7 +593,7 @@ fn snapshot_view(
             .iter()
             .map(|region| RegionView {
                 id: region.id.get(),
-                kind: region_kind(region.kind),
+                kind: region.kind.as_str().to_owned(),
                 name: region.name.clone(),
                 entities: region.entities.iter().map(|id| id.get()).collect(),
             })
@@ -619,26 +721,48 @@ fn fact_json(value: &FactValue) -> Value {
 }
 
 fn action_kind(kind: ProjectionActionKind) -> String {
-    match kind {
-        ProjectionActionKind::Click => "click",
-        ProjectionActionKind::Fill => "fill",
-        ProjectionActionKind::Select => "select",
-        ProjectionActionKind::Press => "press",
-    }
-    .to_owned()
+    kind.as_str().to_owned()
 }
 
-fn region_kind(kind: RegionKind) -> String {
-    match kind {
-        RegionKind::Dialog => "dialog",
-        RegionKind::Form => "form",
-        RegionKind::Landmark => "landmark",
-        RegionKind::Table => "table",
-        RegionKind::List => "list",
-        RegionKind::Group => "group",
-        RegionKind::Residual => "residual",
+fn capture_scope(state: &CanonicalState) -> ScopeId {
+    let page = ScopeId::from("page");
+    if state.scopes().contains_key(&page) {
+        return page;
     }
-    .to_owned()
+    state.scopes().keys().next().cloned().unwrap_or(page)
+}
+
+fn read_context(
+    state: &CanonicalState,
+    projection: &Projection,
+    observation_id: ObservationId,
+    scope: ScopeId,
+) -> ReadContext {
+    let status = state.scopes().get(&scope);
+    ReadContext {
+        state_id: projection.state_id,
+        observation_id,
+        scope,
+        coverage: status.map_or(
+            Coverage::Unobserved,
+            state_core::coverage::ScopeStatus::coverage,
+        ),
+        freshness: status.map_or(
+            Freshness::Unknown,
+            state_core::coverage::ScopeStatus::freshness,
+        ),
+        projection: projection.algorithm.clone(),
+    }
+}
+
+fn read_binding(projection: &Projection, scope: ScopeId) -> ReadBinding {
+    ReadBinding {
+        state_id: projection.state_id,
+        scope,
+        projection: projection.algorithm.clone(),
+        query: "none".to_owned(),
+        order: "page".to_owned(),
+    }
 }
 
 fn dispatch_name(status: DispatchStatus) -> String {
