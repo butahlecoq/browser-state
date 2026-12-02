@@ -308,8 +308,11 @@ it makes no p95 or significance claim without enough data.
 
 `run_series` gates on the complete manifest before the first attempt, skips a
 blocked bundle with a note, runs pairs back-to-back in alternating order, and
-stops when the candidate loses two tasks the baseline completed. Every attempt
-stays in the report, including setup, reset, timeouts, and failures. The
+stops when the candidate loses two tasks the baseline completed. An attempt
+result names the scenario, mode, pair, and position it actually ran; a mismatch
+aborts the series instead of being paired silently. The stop rule counts only
+paired causal candidate losses, not research-only pairs. Every attempt stays in
+the report, including setup, reset, timeouts, and failures. The
 callback that performs an attempt must create a fresh browser context and a
 fresh agent session; the runner owns order, pairing, reset interpretation, and
 the stop rule, not the driver's reset mechanics.

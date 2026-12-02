@@ -283,10 +283,11 @@ pub struct LivePair {
     pub comparable: bool,
 }
 
-/// Aggregate live report. Every attempt is retained.
+/// Aggregate live report. Every completed pair is retained; malformed
+/// attempts are named in `notes` and included in the totals.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct LiveReport {
-    /// Pairs in run order.
+    /// Completed pairs ordered by pair index.
     pub pairs: Vec<LivePair>,
     /// Number of complete pairs.
     pub n: usize,
@@ -304,20 +305,39 @@ pub struct LiveReport {
     pub total_run_ms: u64,
 }
 
-/// Builds a paired report from attempts in run order.
+/// Builds a paired report keyed by pair identity.
 #[must_use]
 pub fn summarize(attempts: &[LiveAttempt]) -> LiveReport {
     let mut pairs = Vec::new();
     let mut notes = Vec::new();
     let mut research_only = false;
-    for (index, chunk) in attempts.chunks_exact(2).enumerate() {
-        let first = chunk[0].clone();
-        let second = chunk[1].clone();
+    let mut by_pair = BTreeMap::<usize, Vec<LiveAttempt>>::new();
+    for attempt in attempts {
+        by_pair
+            .entry(attempt.pair)
+            .or_default()
+            .push(attempt.clone());
+    }
+    for (pair_id, mut entries) in by_pair {
+        entries.sort_by_key(|attempt| attempt.position);
+        if entries.len() != 2
+            || entries[0].position != 0
+            || entries[1].position != 1
+            || entries[0].task_id != entries[1].task_id
+        {
+            research_only = true;
+            notes.push(format!(
+                "pair {pair_id} is malformed: expected position 0 and 1 for one task"
+            ));
+            continue;
+        }
+        let first = entries[0].clone();
+        let second = entries[1].clone();
         let comparable = first.is_causal() && second.is_causal();
         if !comparable {
             research_only = true;
             notes.push(format!(
-                "pair {index} is research-only: reset or manifest failed"
+                "pair {pair_id} is research-only: reset or manifest failed"
             ));
         }
         pairs.push(LivePair {
@@ -380,6 +400,14 @@ pub enum Drift {
 /// One attempt as observed by a driver.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct AttemptRun {
+    /// Task the driver actually ran.
+    pub task_id: String,
+    /// Observation mode the driver actually ran.
+    pub mode: ObserveMode,
+    /// Pair index the driver actually ran.
+    pub pair: usize,
+    /// Position inside the pair (0 or 1).
+    pub position: u8,
     /// Delivered tokens.
     pub tokens: u64,
     /// Oracle outcome.
@@ -486,6 +514,13 @@ pub enum SeriesError {
     IncompleteManifest(Vec<String>),
     /// No task was runnable.
     NoRunnableTasks,
+    /// The driver returned a result for a different request.
+    AttemptMismatch {
+        /// Requested scenario/mode/pair/position.
+        requested: String,
+        /// Returned scenario/mode/pair/position.
+        got: String,
+    },
 }
 
 /// Runs a paired series.
@@ -559,6 +594,22 @@ where
             let mut attempts = Vec::with_capacity(2);
             for (position, mode) in [(0_u8, order.0), (1_u8, order.1)] {
                 let run = attempt(scenario, mode, pair_index, position);
+                if run.task_id != scenario.spec.id
+                    || run.mode != mode
+                    || run.pair != pair_index
+                    || run.position != position
+                {
+                    return Err(SeriesError::AttemptMismatch {
+                        requested: format!(
+                            "{} {mode:?} pair {pair_index} position {position}",
+                            scenario.spec.id
+                        ),
+                        got: format!(
+                            "{} {:?} pair {} position {}",
+                            run.task_id, run.mode, run.pair, run.position
+                        ),
+                    });
+                }
                 if let Some(drift) = run.drift {
                     notes.push(format!("pair {pair_index} {mode:?} drift: {drift:?}"));
                 }
@@ -592,7 +643,7 @@ where
             } else {
                 &pair.second
             };
-            if baseline.success && !candidate.success {
+            if pair.comparable && baseline.success && !candidate.success {
                 candidate_losses = candidate_losses.saturating_add(1);
             }
             pairs.push(SeriesPair {
@@ -646,7 +697,7 @@ where
                 .iter()
                 .map(|entry| entry.pair.token_delta)
                 .collect::<Vec<_>>();
-            let baseline_success = entries
+            let baseline_success = comparable
                 .iter()
                 .filter(|entry| {
                     let attempt = if entry.pair.first.mode == config.baseline {
@@ -657,7 +708,7 @@ where
                     attempt.success
                 })
                 .count();
-            let candidate_success = entries
+            let candidate_success = comparable
                 .iter()
                 .filter(|entry| {
                     let attempt = if entry.pair.first.mode == config.candidate {
@@ -670,6 +721,7 @@ where
                 .count();
             let candidate_losses = entries
                 .iter()
+                .filter(|entry| entry.pair.comparable)
                 .filter(|entry| {
                     let baseline = if entry.pair.first.mode == config.baseline {
                         &entry.pair.first
@@ -846,8 +898,12 @@ mod tests {
         }
     }
 
-    fn run(_seed: usize) -> AttemptRun {
+    fn run_for(scenario: &Scenario, mode: ObserveMode, pair: usize, position: u8) -> AttemptRun {
         AttemptRun {
+            task_id: scenario.spec.id.clone(),
+            mode,
+            pair,
+            position,
             tokens: 100,
             success: true,
             reset_before: true,
@@ -864,9 +920,9 @@ mod tests {
         let mut config = series_config();
         config.manifest.fields.remove("viewport");
         let mut called = false;
-        let error = run_series(&six_tasks(), &config, |_, _, _, _| {
+        let error = run_series(&six_tasks(), &config, |scenario, mode, pair, position| {
             called = true;
-            run(0)
+            run_for(scenario, mode, pair, position)
         })
         .expect_err("manifest must gate the series");
         assert!(!called);
@@ -879,10 +935,16 @@ mod tests {
     #[test]
     fn eighteen_pairs_run_with_alternating_order_and_per_site_reports() {
         let mut calls = 0;
-        let report = run_series(&six_tasks(), &series_config(), |_, _, _, _| {
-            calls += 1;
-            run(calls)
-        })
+        let report = run_series(
+            &six_tasks(),
+            &series_config(),
+            |scenario, mode, pair, position| {
+                calls += 1;
+                let mut outcome = run_for(scenario, mode, pair, position);
+                outcome.tokens = calls;
+                outcome
+            },
+        )
         .expect("series");
 
         assert_eq!(calls, 36);
@@ -904,12 +966,16 @@ mod tests {
     fn the_stop_rule_ends_the_series_after_two_candidate_losses() {
         let tasks = six_tasks().into_iter().take(3).collect::<Vec<_>>();
         let mut calls = 0;
-        let report = run_series(&tasks, &series_config(), |_, mode, pair, _| {
-            calls += 1;
-            let mut outcome = run(calls);
-            outcome.success = !(mode == ObserveMode::O1Reduced && pair < 2);
-            outcome
-        })
+        let report = run_series(
+            &tasks,
+            &series_config(),
+            |scenario, mode, pair, position| {
+                calls += 1;
+                let mut outcome = run_for(scenario, mode, pair, position);
+                outcome.success = !(mode == ObserveMode::O1Reduced && pair < 2);
+                outcome
+            },
+        )
         .expect("series");
 
         assert!(report.stopped);
@@ -921,20 +987,64 @@ mod tests {
     }
 
     #[test]
-    fn drift_and_a_failed_post_reset_make_a_pair_research_only() {
+    fn a_non_causal_candidate_loss_does_not_stop_the_series() {
         let tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
-        let mut calls = 0;
-        let report = run_series(&tasks, &series_config(), |_, _, pair, _| {
-            calls += 1;
-            let mut outcome = run(calls);
+        let mut config = series_config();
+        config.stop_losses = 1;
+        let report = run_series(&tasks, &config, |scenario, mode, pair, position| {
+            let mut outcome = run_for(scenario, mode, pair, position);
             if pair == 0 {
-                outcome.drift = Some(Drift::Captcha);
-            }
-            if pair == 1 {
-                outcome.reset_after = false;
+                outcome.success = mode != ObserveMode::O1Reduced;
+                outcome.reset_before = false;
             }
             outcome
         })
+        .expect("series");
+        assert!(
+            !report.stopped,
+            "a research-only pair must not stop the series"
+        );
+        assert_eq!(report.completed_pairs, 3);
+    }
+
+    #[test]
+    fn a_mismatched_attempt_is_rejected() {
+        let tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
+        let error = run_series(
+            &tasks,
+            &series_config(),
+            |scenario, mode, pair, position| {
+                let mut outcome = run_for(scenario, mode, pair, position);
+                outcome.task_id = "other".to_owned();
+                outcome
+            },
+        )
+        .expect_err("mismatched attempt");
+        assert!(
+            matches!(error, SeriesError::AttemptMismatch { .. }),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn drift_and_a_failed_post_reset_make_a_pair_research_only() {
+        let tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
+        let mut calls = 0;
+        let report = run_series(
+            &tasks,
+            &series_config(),
+            |scenario, mode, pair, position| {
+                calls += 1;
+                let mut outcome = run_for(scenario, mode, pair, position);
+                if pair == 0 {
+                    outcome.drift = Some(Drift::Captcha);
+                }
+                if pair == 1 {
+                    outcome.reset_after = false;
+                }
+                outcome
+            },
+        )
         .expect("series");
 
         assert_eq!(report.completed_pairs, 3);
@@ -954,11 +1064,15 @@ mod tests {
     #[test]
     fn a_successful_task_with_a_failed_post_reset_is_not_causal() {
         let tasks = six_tasks().into_iter().take(1).collect::<Vec<_>>();
-        let report = run_series(&tasks, &series_config(), |_, _, _, _| {
-            let mut outcome = run(0);
-            outcome.reset_after = false;
-            outcome
-        })
+        let report = run_series(
+            &tasks,
+            &series_config(),
+            |scenario, mode, pair, position| {
+                let mut outcome = run_for(scenario, mode, pair, position);
+                outcome.reset_after = false;
+                outcome
+            },
+        )
         .expect("series");
         assert!(report.pairs.iter().all(|entry| !entry.pair.comparable));
         assert!(!report.all_comparable());
@@ -973,7 +1087,7 @@ mod tests {
             TaskFamily::FreeCancellation,
             LiveStatus::Blocked,
         ));
-        let report = run_series(&tasks, &series_config(), |_, _, _, _| run(0)).expect("series");
+        let report = run_series(&tasks, &series_config(), run_for).expect("series");
         assert_eq!(report.planned_pairs, 3);
         assert_eq!(report.completed_pairs, 3);
         assert!(report.notes.iter().any(|note| note.contains("B2 skipped")));
@@ -1003,6 +1117,48 @@ mod tests {
         let mut partial = complete.clone();
         partial.fields.remove("viewport");
         assert_eq!(partial.missing(), vec!["viewport"]);
+    }
+
+    #[test]
+    fn summarize_names_malformed_pairs_without_dropping_valid_ones() {
+        let attempts = vec![
+            attempt(0, 0, ObserveMode::O0Full, 100, true),
+            attempt(0, 1, ObserveMode::O2Entities, 40, true),
+            attempt(1, 0, ObserveMode::O2Entities, 30, true),
+            attempt(1, 0, ObserveMode::O2Entities, 35, true),
+            attempt(2, 0, ObserveMode::O0Full, 90, true),
+            attempt(2, 1, ObserveMode::O2Entities, 45, true),
+        ];
+        let report = summarize(&attempts);
+        assert_eq!(report.pairs.len(), 2);
+        assert_eq!(report.pairs[0].first.pair, 0);
+        assert_eq!(report.pairs[1].first.pair, 2);
+        assert!(report.research_only);
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|note| note.contains("pair 1 is malformed")),
+            "{:?}",
+            report.notes
+        );
+    }
+
+    #[test]
+    fn summarize_pairs_by_identity_not_input_order() {
+        let attempts = vec![
+            attempt(1, 1, ObserveMode::O0Full, 90, true),
+            attempt(0, 1, ObserveMode::O2Entities, 40, true),
+            attempt(1, 0, ObserveMode::O2Entities, 30, true),
+            attempt(0, 0, ObserveMode::O0Full, 100, true),
+        ];
+        let report = summarize(&attempts);
+        assert_eq!(report.pairs.len(), 2);
+        assert_eq!(report.pairs[0].first.pair, 0);
+        assert_eq!(report.pairs[0].second.pair, 0);
+        assert_eq!(report.pairs[1].first.pair, 1);
+        assert_eq!(report.pairs[1].first.position, 0);
+        assert!(report.pairs.iter().all(|pair| pair.comparable));
     }
 
     #[test]
