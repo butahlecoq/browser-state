@@ -195,6 +195,8 @@ pub struct CaptureRequest {
     pub computed_styles: Vec<String>,
     /// Scopes the caller wants; the adapter may return fewer with an issue.
     pub scopes: Vec<ScopeId>,
+    /// Page targets to capture. `None` captures every page target.
+    pub targets: Option<Vec<TargetId>>,
     /// Optional AX depth cap.
     pub max_ax_depth: Option<u32>,
 }
@@ -208,6 +210,7 @@ impl CaptureRequest {
             include_layout: true,
             computed_styles: Vec::new(),
             scopes: vec![ScopeId::from("page")],
+            targets: None,
             max_ax_depth: None,
         }
     }

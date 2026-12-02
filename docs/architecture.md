@@ -303,6 +303,20 @@ after every attempt. The browser reset is the one the adapter can verify; the
 harness clears agent history by starting a fresh session and a fresh browser
 context.
 
+The adapter launch is configurable without site knowledge. `BROWSER_STATE_PROFILE`
+names a persistent user-data directory that survives the browser process, while
+an unset value keeps the temporary per-launch profile. `BROWSER_STATE_HEADED` and
+`BROWSER_STATE_DISABLE_EXTENSIONS` change presentation only, and a headed launch
+without a display is a launch error rather than a silent headless fallback.
+`BROWSER_STATE_CDP_URL` attaches to an existing browser and leaves it running;
+`BROWSER_STATE_TARGET_URL` selects one page among several tabs and reports an
+explicit error when nothing matches. The capture request names the selected page
+target, so another tab in the same browser is never merged into the delivered
+state; a target that disappears is an explicit capture issue. A persistent
+profile or attached browser is recorded per attempt and is a reset limitation:
+cookies, clearance, and history are reused, so that attempt is not a
+fresh-context result.
+
 The live bundles live in `docs/live/tasks/`. Six cover the travel matrix
 (B1–B3, T1–T3); S1–S3 add a menu-listing extension on shashlikovich.ru and are
 reported separately. A bundle names the site root,

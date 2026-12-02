@@ -39,6 +39,40 @@ const LAUNCH_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// Timeout for the small HTTP request used by [`ChromiumProcess::page_targets`].
 const HTTP_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Environment variable naming a persistent browser profile directory.
+///
+/// An unset or empty value keeps the temporary per-launch profile. A supplied
+/// directory is created when missing and is not removed when the browser
+/// exits, so a measurement can reuse consent or clearance state across
+/// attempts. Reuse is a recorded reset limitation, not a fresh context.
+pub const PROFILE_ENV: &str = "BROWSER_STATE_PROFILE";
+
+/// Environment variable that launches a headed browser when truthy.
+///
+/// A headed launch needs a display. On Linux, setting this without
+/// `DISPLAY` or `WAYLAND_DISPLAY` is a launch error rather than a silent
+/// fallback to headless.
+pub const HEADED_ENV: &str = "BROWSER_STATE_HEADED";
+
+/// Environment variable that passes `--disable-extensions` when truthy.
+///
+/// A measurement profile may belong to a real browser that carries a relay
+/// extension. Disabling extensions keeps that profile's cookies and clearance
+/// without letting the extension act on the page.
+pub const DISABLE_EXTENSIONS_ENV: &str = "BROWSER_STATE_DISABLE_EXTENSIONS";
+
+/// Environment variable with an existing browser WebSocket endpoint.
+///
+/// When set, [`crate::CdpAdapter`] connects to that browser instead of
+/// launching one. The endpoint's browser is not killed on drop.
+pub const CDP_URL_ENV: &str = "BROWSER_STATE_CDP_URL";
+
+/// Environment variable selecting a page target by URL substring.
+///
+/// Required when an attached browser has several tabs; a substring that
+/// matches no page is an explicit error, not an empty success.
+pub const TARGET_URL_ENV: &str = "BROWSER_STATE_TARGET_URL";
+
 /// Errors produced by the CDP transport.
 #[derive(Debug, thiserror::Error)]
 pub enum CdpError {
@@ -358,9 +392,65 @@ pub struct PageTarget {
 pub struct ChromiumProcess {
     child: Option<Child>,
     profile_dir: PathBuf,
+    persistent_profile: bool,
     port: u16,
     browser_ws_url: String,
     http_endpoint: String,
+}
+
+struct LaunchSettings {
+    binary: PathBuf,
+    profile_dir: PathBuf,
+    persistent: bool,
+    headed: bool,
+    disable_extensions: bool,
+    user_agent: Option<String>,
+}
+
+impl LaunchSettings {
+    fn from_env() -> Result<Self, CdpError> {
+        let binary = chromium_binary();
+        let persistent_profile = std::env::var_os(PROFILE_ENV)
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from);
+        let persistent = persistent_profile.is_some();
+        let profile_dir = persistent_profile.unwrap_or_else(unique_profile_dir);
+        fs::create_dir_all(&profile_dir).map_err(|error| {
+            CdpError::Launch(format!(
+                "could not create profile directory {}: {error}",
+                profile_dir.display()
+            ))
+        })?;
+
+        let active_port_path = profile_dir.join("DevToolsActivePort");
+        match fs::remove_file(&active_port_path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return Err(CdpError::Launch(format!(
+                    "could not clear stale {}: {error}",
+                    active_port_path.display()
+                )));
+            }
+        }
+
+        let headed = env_flag(HEADED_ENV);
+        if headed && cfg!(target_os = "linux") && !has_display() {
+            return Err(CdpError::Launch(format!(
+                "{HEADED_ENV} is set but neither DISPLAY nor WAYLAND_DISPLAY is available"
+            )));
+        }
+        Ok(Self {
+            binary,
+            profile_dir,
+            persistent,
+            headed,
+            disable_extensions: env_flag(DISABLE_EXTENSIONS_ENV),
+            user_agent: std::env::var("BROWSER_STATE_USER_AGENT")
+                .ok()
+                .filter(|value| !value.is_empty()),
+        })
+    }
 }
 
 impl ChromiumProcess {
@@ -369,46 +459,42 @@ impl ChromiumProcess {
         Self::launch_with_url("about:blank")
     }
 
-    /// Launches headless Chromium and opens `url` as the initial page.
+    /// Launches Chromium and opens `url` as the initial page.
     ///
-    /// Set `BROWSER_STATE_CHROMIUM` to choose a binary. Otherwise
-    /// `/usr/bin/chromium` is used when present, falling back to `chromium` on
-    /// `PATH`. Set `BROWSER_STATE_USER_AGENT` to override the advertised user
-    /// agent (the live comparison uses this to match the native browser).
+    /// The browser is headless unless [`HEADED_ENV`] is truthy. Set
+    /// [`PROFILE_ENV`] to reuse a persistent profile, [`DISABLE_EXTENSIONS_ENV`]
+    /// to suppress profile extensions, `BROWSER_STATE_CHROMIUM` to choose a
+    /// binary, and `BROWSER_STATE_USER_AGENT` to override the advertised user
+    /// agent. Without `BROWSER_STATE_CHROMIUM`, `/usr/bin/chromium` is used when
+    /// present, falling back to `chromium` on `PATH`.
     pub fn launch_with_url(url: &str) -> Result<Self, CdpError> {
-        let binary = chromium_binary();
-        let profile_dir = unique_profile_dir();
-        fs::create_dir_all(&profile_dir).map_err(|error| {
-            CdpError::Launch(format!(
-                "could not create profile directory {}: {error}",
-                profile_dir.display()
-            ))
-        })?;
+        let LaunchSettings {
+            binary,
+            profile_dir,
+            persistent,
+            headed,
+            disable_extensions,
+            user_agent,
+        } = LaunchSettings::from_env()?;
 
         let mut command = Command::new(&binary);
-        let user_agent = std::env::var("BROWSER_STATE_USER_AGENT").ok();
         command
-            .arg("--headless=new")
-            .arg("--no-sandbox")
-            .arg("--disable-gpu")
-            .arg("--disable-dev-shm-usage")
-            .arg("--no-first-run")
-            .arg(format!("--window-size={VIEWPORT_WIDTH},{VIEWPORT_HEIGHT}"))
-            .arg("--force-device-scale-factor=1")
-            .arg("--remote-debugging-port=0")
-            .arg(format!("--user-data-dir={}", profile_dir.display()))
+            .args(chromium_arguments(&profile_dir, headed, disable_extensions))
             .arg(url)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        if let Some(user_agent) = user_agent.filter(|value| !value.is_empty()) {
+        if let Some(user_agent) = user_agent {
             command.arg(format!("--user-agent={user_agent}"));
         }
 
+        let active_port_path = profile_dir.join("DevToolsActivePort");
         let mut child = match command.spawn() {
             Ok(child) => child,
             Err(error) => {
-                let _ = fs::remove_dir_all(&profile_dir);
+                if !persistent {
+                    let _ = fs::remove_dir_all(&profile_dir);
+                }
                 return Err(CdpError::Launch(format!(
                     "could not spawn {}: {error}",
                     binary.display()
@@ -416,7 +502,6 @@ impl ChromiumProcess {
             }
         };
 
-        let active_port_path = profile_dir.join("DevToolsActivePort");
         let deadline = Instant::now() + LAUNCH_DEADLINE;
         loop {
             let last_problem = match fs::read_to_string(&active_port_path) {
@@ -427,6 +512,7 @@ impl ChromiumProcess {
                         return Ok(Self {
                             child: Some(child),
                             profile_dir,
+                            persistent_profile: persistent,
                             port,
                             browser_ws_url,
                             http_endpoint,
@@ -439,7 +525,9 @@ impl ChromiumProcess {
 
             match child.try_wait() {
                 Ok(Some(status)) => {
-                    let _ = fs::remove_dir_all(&profile_dir);
+                    if !persistent {
+                        let _ = fs::remove_dir_all(&profile_dir);
+                    }
                     return Err(CdpError::Launch(format!(
                         "Chromium exited before exposing a DevTools port ({status}); last problem: {last_problem}"
                     )));
@@ -448,7 +536,9 @@ impl ChromiumProcess {
                 Err(error) => {
                     let _ = child.kill();
                     let _ = child.wait();
-                    let _ = fs::remove_dir_all(&profile_dir);
+                    if !persistent {
+                        let _ = fs::remove_dir_all(&profile_dir);
+                    }
                     return Err(CdpError::Launch(format!(
                         "could not poll Chromium process: {error}"
                     )));
@@ -458,7 +548,9 @@ impl ChromiumProcess {
             if Instant::now() >= deadline {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = fs::remove_dir_all(&profile_dir);
+                if !persistent {
+                    let _ = fs::remove_dir_all(&profile_dir);
+                }
                 return Err(CdpError::Launch(format!(
                     "timed out after {LAUNCH_DEADLINE:?} waiting for {}; last problem: {last_problem}",
                     active_port_path.display()
@@ -480,10 +572,16 @@ impl ChromiumProcess {
         &self.http_endpoint
     }
 
-    /// Directory holding the temporary browser profile.
+    /// Directory holding the browser profile.
     #[must_use]
     pub fn profile_dir(&self) -> &Path {
         &self.profile_dir
+    }
+
+    /// Whether the profile survives this process.
+    #[must_use]
+    pub const fn persistent_profile(&self) -> bool {
+        self.persistent_profile
     }
 
     /// Fetches page targets from `/json/list` using a minimal HTTP/1.1 request.
@@ -510,7 +608,9 @@ impl Drop for ChromiumProcess {
             let _ = child.kill();
             let _ = child.wait();
         }
-        let _ = fs::remove_dir_all(&self.profile_dir);
+        if !self.persistent_profile {
+            let _ = fs::remove_dir_all(&self.profile_dir);
+        }
     }
 }
 
@@ -643,6 +743,42 @@ fn chromium_binary() -> PathBuf {
     } else {
         PathBuf::from("chromium")
     }
+}
+
+fn chromium_arguments(profile_dir: &Path, headed: bool, disable_extensions: bool) -> Vec<String> {
+    let mut arguments = Vec::new();
+    if !headed {
+        arguments.push("--headless=new".to_owned());
+    }
+    arguments.extend([
+        "--no-sandbox".to_owned(),
+        "--disable-gpu".to_owned(),
+        "--disable-dev-shm-usage".to_owned(),
+        "--no-first-run".to_owned(),
+        format!("--window-size={VIEWPORT_WIDTH},{VIEWPORT_HEIGHT}"),
+        "--force-device-scale-factor=1".to_owned(),
+        "--remote-debugging-port=0".to_owned(),
+        format!("--user-data-dir={}", profile_dir.display()),
+    ]);
+    if disable_extensions {
+        arguments.push("--disable-extensions".to_owned());
+    }
+    arguments
+}
+
+fn env_flag(name: &str) -> bool {
+    std::env::var(name).is_ok_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
+}
+
+fn has_display() -> bool {
+    ["DISPLAY", "WAYLAND_DISPLAY"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
 fn unique_profile_dir() -> PathBuf {
@@ -1141,5 +1277,76 @@ mod tests {
         });
         let message = protocol_error_message(&error);
         assert_eq!(message, "Target closed (code -32000): \"extra\"");
+    }
+
+    #[test]
+    fn default_arguments_are_headless_with_the_profile() {
+        let arguments = chromium_arguments(Path::new("/tmp/bs-profile"), false, false);
+        assert!(
+            arguments
+                .iter()
+                .any(|argument| argument == "--headless=new")
+        );
+        assert!(
+            arguments
+                .iter()
+                .any(|argument| argument == "--user-data-dir=/tmp/bs-profile")
+        );
+        assert!(
+            !arguments
+                .iter()
+                .any(|argument| argument == "--disable-extensions")
+        );
+    }
+
+    fn process_with_profile(profile_dir: PathBuf, persistent_profile: bool) -> ChromiumProcess {
+        ChromiumProcess {
+            child: None,
+            profile_dir,
+            persistent_profile,
+            port: 0,
+            browser_ws_url: String::new(),
+            http_endpoint: String::new(),
+        }
+    }
+
+    #[test]
+    fn drop_removes_a_temporary_profile_and_keeps_a_persistent_one() {
+        let temporary = std::env::temp_dir().join(format!(
+            "browser-state-drop-temporary-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&temporary).expect("create temporary profile");
+        drop(process_with_profile(temporary.clone(), false));
+        assert!(!temporary.exists(), "temporary profile was not removed");
+
+        let persistent = std::env::temp_dir().join(format!(
+            "browser-state-drop-persistent-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&persistent).expect("create persistent profile");
+        drop(process_with_profile(persistent.clone(), true));
+        assert!(persistent.exists(), "persistent profile was removed");
+        let _ = fs::remove_dir_all(persistent);
+    }
+
+    #[test]
+    fn headed_arguments_omit_headless_and_can_disable_extensions() {
+        let arguments = chromium_arguments(Path::new("/tmp/bs-profile"), true, true);
+        assert!(
+            !arguments
+                .iter()
+                .any(|argument| argument == "--headless=new")
+        );
+        assert!(
+            arguments
+                .iter()
+                .any(|argument| argument == "--disable-extensions")
+        );
+        assert!(
+            arguments
+                .iter()
+                .any(|argument| argument == "--user-data-dir=/tmp/bs-profile")
+        );
     }
 }

@@ -8,13 +8,20 @@ annotation to the agent.
 
 Two backends:
 
-- ``browse``: the ``browse`` MCP server and the paired headless Chromium.
-- ``state``: the ``state-harness`` MCP server and its own fresh Chromium.
+- ``browse``: the ``browse`` MCP server and the paired real browser.
+- ``state``: the ``state-harness`` MCP server, either in its own fresh Chromium
+  or in a real browser context selected by ``--state-profile`` or
+  ``--state-cdp-url``.
 
 Both use the same model, the same goal, the same 12-step budget, and a fresh
 OpenCode workspace. The state backend is a normal session with workspace tools
 plus the compact browser_state surface; it must not fetch the web directly or
 use the native browser. The browse backend sees only browse_*.
+
+A persistent state profile or attached browser is recorded in every attempt.
+Reusing one is a reset limitation: cookies and clearance carry over, so those
+attempts are not fresh-context results. The temporary profile remains the
+default.
 
 Success here is a grounded-name smoke check, not `oracle.js`: a B3 row still
 needs the structured page fields from the evaluation harness before it can be
@@ -47,8 +54,15 @@ ROOT = Path("/tmp")
 CAVEAT = (
     "operator smoke; grounded-name check, not oracle.js; "
     "browse is a code-execution surface, so its action count is an estimate; "
-    "browse reuses a paired profile and clears tabs"
+    "browse reuses a paired profile and clears tabs; "
+    "a state profile or CDP endpoint is recorded per attempt and reuse is a "
+    "reset limitation, not a fresh context"
 )
+STATE_PROFILE: Path | None = None
+STATE_CDP_URL: str | None = None
+STATE_TARGET_URL: str | None = None
+STATE_HEADED = False
+STATE_DISABLE_EXTENSIONS = False
 
 TASKS: list[dict[str, Any]] = [
     {
@@ -235,10 +249,37 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
                 )
     env = base.os.environ.copy()
     env["PWD"] = str(workspace)
-    if backend == "state":
+    if backend == "browse":
+        browser = {"kind": "paired-browse-profile", "reset": "tab-level only"}
+    else:
         # Keep browser presentation constant across the arms. The paired
         # browse Chromium is launched by the operator with this same UA.
         env["BROWSER_STATE_USER_AGENT"] = base.USER_AGENT
+        if STATE_CDP_URL:
+            env["BROWSER_STATE_CDP_URL"] = STATE_CDP_URL
+            browser = {
+                "kind": "external-cdp",
+                "endpoint": STATE_CDP_URL,
+                "reset": "tab-level only",
+            }
+        elif STATE_PROFILE:
+            env["BROWSER_STATE_PROFILE"] = str(STATE_PROFILE)
+            browser = {
+                "kind": "persistent-profile",
+                "profile": str(STATE_PROFILE),
+                "reset": "profile reused; not a fresh context",
+            }
+        else:
+            browser = {"kind": "fresh-temporary", "reset": "fresh profile"}
+        if STATE_TARGET_URL:
+            env["BROWSER_STATE_TARGET_URL"] = STATE_TARGET_URL
+            browser["target_url"] = STATE_TARGET_URL
+        if STATE_HEADED:
+            env["BROWSER_STATE_HEADED"] = "1"
+            browser["headed"] = True
+        if STATE_DISABLE_EXTENSIONS:
+            env["BROWSER_STATE_DISABLE_EXTENSIONS"] = "1"
+            browser["extensions"] = "disabled"
     sort_line = (
         "\nSort the results by lowest total price."
         if task.get("sort") == "price_asc"
@@ -360,6 +401,7 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         "site": task["site"],
         "family": task["family"],
         "backend": backend,
+        "browser": browser,
         "repetition": repetition,
         "success": success,
         "failure": None
@@ -427,12 +469,54 @@ def main() -> int:
     parser.add_argument("--action-limit", type=int, default=12)
     parser.add_argument("--max-seconds", type=int, default=300)
     parser.add_argument("--token-budget", type=int, default=20_000)
+    parser.add_argument(
+        "--state-profile",
+        type=Path,
+        help="persistent Chromium user-data directory for the state arm",
+    )
+    parser.add_argument(
+        "--state-cdp-url",
+        help="existing browser WebSocket endpoint for the state arm",
+    )
+    parser.add_argument(
+        "--state-target-url",
+        help="URL substring selecting the state arm's page target",
+    )
+    parser.add_argument(
+        "--state-headed",
+        action="store_true",
+        help="launch the state browser headed instead of headless",
+    )
+    parser.add_argument(
+        "--state-disable-extensions",
+        action="store_true",
+        help="do not load extensions from the state profile",
+    )
     args = parser.parse_args()
+    if args.state_profile and args.state_cdp_url:
+        parser.error("--state-profile and --state-cdp-url are mutually exclusive")
+    if args.backend == "browse" and any(
+        (
+            args.state_profile,
+            args.state_cdp_url,
+            args.state_target_url,
+            args.state_headed,
+            args.state_disable_extensions,
+        )
+    ):
+        parser.error("state browser options require --backend state or both")
     global MAX_STEPS, ACTION_LIMIT, MAX_SECONDS, TOKEN_BUDGET
+    global STATE_PROFILE, STATE_CDP_URL, STATE_TARGET_URL
+    global STATE_HEADED, STATE_DISABLE_EXTENSIONS
     MAX_STEPS = args.steps
     ACTION_LIMIT = args.action_limit
     MAX_SECONDS = args.max_seconds
     TOKEN_BUDGET = args.token_budget
+    STATE_PROFILE = args.state_profile.expanduser().resolve() if args.state_profile else None
+    STATE_CDP_URL = args.state_cdp_url
+    STATE_TARGET_URL = args.state_target_url
+    STATE_HEADED = args.state_headed
+    STATE_DISABLE_EXTENSIONS = args.state_disable_extensions
     if not base.HARNESS.exists():
         print(f"missing {base.HARNESS}; run cargo build -p state-harness", file=sys.stderr)
         return 2
@@ -451,6 +535,7 @@ def main() -> int:
                         "site": task["site"],
                         "family": task["family"],
                         "backend": backend,
+                        "browser": {"kind": "unknown", "reset": "unknown"},
                         "repetition": repetition,
                         "success": False,
                         "failure": "timeout",

@@ -168,6 +168,7 @@ product scope.
 - [ ] [#58 S6.28 Collapse BrowserSession delivery-shaped methods](https://github.com/butahlecoq/browser-state/issues/58) — `area/api`, `type/feature`
 - [ ] [#59 S6.29 Extract CaptureSession's event drain](https://github.com/butahlecoq/browser-state/issues/59) — `area/core`, `type/feature`
 - [x] [#60 S6.30 Single MCP tool-descriptor table](https://github.com/butahlecoq/browser-state/issues/60) — `area/api`, `type/spike`; rejected in the 2026-12-02 review (speculative, no observed drift)
+- [x] [#61 S6.31 Run the state arm in a real browser profile](https://github.com/butahlecoq/browser-state/issues/61) — `area/adapter`, `area/eval`, `type/feature`; see `docs/reports/real-browser-arm-2026-12-02.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`

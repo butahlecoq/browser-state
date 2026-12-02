@@ -14,5 +14,10 @@ the same values.
 
 Only the consent cookies are kept. Do not add session, login, WAF, or
 personalization cookies: the reset is consent-only, and the rest of the profile
-and the agent session stay fresh. Regenerate the file by reading
+and the agent session stay fresh.
+
+A persistent `BROWSER_STATE_PROFILE` already carries its own consent and
+clearance, so it does not need this seed. Reusing such a profile is recorded as
+a reset limitation; the seed path describes a fresh profile, not a real-profile
+arm. Regenerate the file by reading
 `document.cookie` on the consented root and keeping the two `Optanon*` values.

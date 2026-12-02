@@ -79,6 +79,24 @@ values. Only those cookies are seeded: the rest of the profile and a fresh agent
 session stay unshared. The seed is part of the attempt record, not agent
 context.
 
+## Real browser profile
+
+The state arm can run in a real browser context instead of a fresh headless
+profile:
+
+- `BROWSER_STATE_PROFILE=<dir>` reuses a persistent user-data directory that is
+  not deleted when the browser exits;
+- `BROWSER_STATE_CDP_URL=<ws-url>` attaches to an already-running browser, and
+  `BROWSER_STATE_TARGET_URL=<substring>` chooses its page target;
+- `BROWSER_STATE_HEADED=1` and `BROWSER_STATE_DISABLE_EXTENSIONS=1` change
+  presentation without changing the page contract.
+
+A persistent profile already carries its own consent and clearance, so the
+consent seed is only needed for a fresh profile; leave `BROWSER_STATE_COOKIE_SEED`
+unset unless the seed is deliberately reapplied. Profile or endpoint reuse is a
+reset limitation: cookies, clearance, and history carry over, and the attempt is
+not a fresh-context result.
+
 ## Result surfaces
 
 Booking currently routes a district selection to `/district/<country>/<city>/<
@@ -90,9 +108,11 @@ both arms. Names and prices still have to be visible on the reached page.
 ## Reset
 
 `reset.js` checks that the fresh context reached the site origin and the
-document completed. The runner must still start a fresh browser profile and a
-fresh agent session for every attempt; the expression verifies reachability, not
-model history.
+document completed. The runner must still start a fresh agent session for every
+attempt; the expression verifies reachability, not model history. A fresh
+temporary profile is the default. A persistent profile or attached browser
+cannot be reset to a fresh context, so a harness that uses one must record the
+reuse instead of claiming a fresh reset.
 
 ## Relative dates
 

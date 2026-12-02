@@ -23,7 +23,7 @@ use state_core::capture::{
 use state_core::coverage::{Consistency, Coverage, DataKind, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
 
-use crate::cdp::{CdpClient, CdpError, CdpEvent, ChromiumProcess};
+use crate::cdp::{CDP_URL_ENV, CdpClient, CdpError, CdpEvent, ChromiumProcess};
 use crate::parse::{
     ParsedDocument, dedup_ax, link_ax, missing_ax_parents, parse_ax, parse_snapshot,
 };
@@ -114,16 +114,39 @@ impl CaptureAccumulator {
 }
 
 impl CdpAdapter {
-    /// Launches headless Chromium on `about:blank` and connects to it.
+    /// Opens a browser on `about:blank` and connects to it.
     pub fn launch() -> Result<Self, CdpError> {
         Self::launch_with_url("about:blank")
     }
 
-    /// Launches headless Chromium on `url` and connects to it.
+    /// Opens a browser on `url` and connects to it.
     ///
-    /// Set [`COOKIE_SEED_ENV`] to apply a JSON cookie seed before the first
-    /// navigation. An unset or empty value leaves the profile untouched.
+    /// Set [`CDP_URL_ENV`] to attach to an existing browser instead of
+    /// launching one; an attached browser is left running on drop and must
+    /// expose at least one page target. Set [`COOKIE_SEED_ENV`] to apply a JSON
+    /// cookie seed before the first navigation. An unset or empty value leaves
+    /// the profile untouched.
     pub fn launch_with_url(url: &str) -> Result<Self, CdpError> {
+        if let Some(browser_ws_url) = cdp_url()? {
+            let client = CdpClient::connect(&browser_ws_url)?;
+            let mut adapter = Self::new(None, client);
+            let has_page = adapter
+                .targets()
+                .map_err(|error| {
+                    CdpError::Launch(format!("could not list targets on {CDP_URL_ENV}: {error}"))
+                })?
+                .iter()
+                .any(|target| target.kind == TargetKind::Page);
+            if !has_page {
+                return Err(CdpError::Launch(format!(
+                    "{CDP_URL_ENV} has no page target"
+                )));
+            }
+            adapter
+                .apply_cookie_seed()
+                .map_err(|error| CdpError::Launch(format!("cookie seed failed: {error}")))?;
+            return Ok(adapter);
+        }
         let process = ChromiumProcess::launch_with_url(url)?;
         let client = CdpClient::connect(process.browser_ws_url())?;
         let mut adapter = Self::new(Some(process), client);
@@ -1421,6 +1444,22 @@ const MATERIAL_FUNCTION: &str = r#"function() {
   };
 }"#;
 
+fn capture_page_targets(
+    targets: &BTreeMap<TargetId, TargetState>,
+    request: &CaptureRequest,
+) -> Vec<TargetId> {
+    let requested = request.targets.as_deref();
+    targets
+        .iter()
+        .filter(|(target, state)| {
+            state.present
+                && state.kind == TargetKind::Page
+                && requested.is_none_or(|requested| requested.contains(target))
+        })
+        .map(|(target, _)| *target)
+        .collect()
+}
+
 fn capture_evidence(
     request: &CaptureRequest,
     scopes: &[ScopeId],
@@ -1553,19 +1592,19 @@ impl BrowserAdapter for CdpAdapter {
         self.ingest_transport_events();
         self.refresh_targets()?;
 
-        let targets = self
-            .target_by_id
-            .iter()
-            .filter(|(_, state)| state.present && state.kind == TargetKind::Page)
-            .map(|(target, _)| *target)
-            .collect::<Vec<_>>();
+        let targets = capture_page_targets(&self.target_by_id, request);
 
         let mut captured = CaptureAccumulator::default();
         if targets.is_empty() {
-            captured.issue(
-                CaptureIssueKind::UnsupportedData,
-                "no page targets were reported; capture cannot report a fresh page".to_owned(),
+            let reason = request.targets.as_deref().map_or_else(
+                || "no page targets were reported; capture cannot report a fresh page".to_owned(),
+                |requested| {
+                    format!(
+                        "requested page target(s) {requested:?} were not reported; capture cannot report a fresh page"
+                    )
+                },
             );
+            captured.issue(CaptureIssueKind::UnsupportedData, reason);
         }
         for target in targets {
             self.capture_target(target, request, &mut captured);
@@ -2042,6 +2081,17 @@ fn string_field(value: &Value, field: &str) -> Option<String> {
 ///
 /// Only the fields `Network.setCookie` needs are forwarded, so a recorded seed
 /// cannot smuggle unrelated launch state into the profile.
+fn cdp_url() -> Result<Option<String>, CdpError> {
+    match std::env::var(CDP_URL_ENV) {
+        Ok(url) if url.trim().is_empty() => Ok(None),
+        Ok(url) => Ok(Some(url.trim().to_owned())),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(_)) => Err(CdpError::Launch(format!(
+            "{CDP_URL_ENV} is not valid UTF-8"
+        ))),
+    }
+}
+
 fn read_cookie_seed(path: &Path) -> Result<Vec<Value>, String> {
     let text = std::fs::read_to_string(path).map_err(|error| format!("read failed: {error}"))?;
     let value: Value =

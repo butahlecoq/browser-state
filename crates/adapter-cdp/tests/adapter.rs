@@ -45,6 +45,34 @@ fn cdp_adapter_capture_validate_and_navigate() {
 }
 
 #[test]
+fn capture_rejects_a_missing_requested_target_instead_of_falling_back() {
+    if !Path::new(CHROMIUM).exists() {
+        eprintln!(
+            "skipping capture_rejects_a_missing_requested_target_instead_of_falling_back: {CHROMIUM} is not installed"
+        );
+        return;
+    }
+
+    let mut adapter = CdpAdapter::launch().expect("launch Chromium through the adapter");
+    let _target = wait_for_page(&mut adapter);
+    let capture = adapter
+        .capture(&CaptureRequest {
+            targets: Some(vec![TargetId::new(999)]),
+            ..CaptureRequest::initial()
+        })
+        .expect("capture missing target");
+    assert_eq!(capture.documents, Vec::<DocumentCapture>::new());
+    assert!(
+        capture
+            .issues
+            .iter()
+            .any(|issue| issue.reason.contains("were not reported")),
+        "missing target was not explicit: {:?}",
+        capture.issues
+    );
+}
+
+#[test]
 fn cdp_adapter_dispatches_input() {
     if !Path::new(CHROMIUM).exists() {
         eprintln!("skipping cdp_adapter_dispatches_input: {CHROMIUM} is not installed");

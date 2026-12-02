@@ -4,8 +4,9 @@
 //! only read the projected state and act through an opaque action id. No tool
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
-use adapter_api::{BrowserAdapter, TargetKind, WaitPredicate};
+use adapter_api::{BrowserAdapter, TargetInfo, TargetKind, WaitPredicate};
 use adapter_cdp::CdpAdapter;
+use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::ids::{
@@ -40,6 +41,9 @@ pub enum SessionError {
     /// The browser has no page target.
     #[error("the browser has no page target")]
     NoPageTarget,
+    /// The configured target selector matched no page.
+    #[error("{0}")]
+    TargetSelection(String),
     /// Navigation did not reach a complete document.
     #[error("navigation did not complete")]
     NavigationTimeout,
@@ -424,16 +428,49 @@ impl BrowserSession {
         if let Some(target) = self.target {
             return Ok(target);
         }
-        let target = self
-            .adapter
-            .targets()?
-            .into_iter()
-            .find(|target| target.kind == TargetKind::Page)
-            .map(|target| target.target)
-            .ok_or(SessionError::NoPageTarget)?;
+        let targets = self.adapter.targets()?;
+        let selector = match std::env::var(TARGET_URL_ENV) {
+            Ok(value) if !value.trim().is_empty() => Some(value.trim().to_owned()),
+            Ok(_) | Err(std::env::VarError::NotPresent) => None,
+            Err(std::env::VarError::NotUnicode(_)) => {
+                return Err(SessionError::TargetSelection(format!(
+                    "{TARGET_URL_ENV} is not valid UTF-8"
+                )));
+            }
+        };
+        let target = select_page_target(&targets, selector.as_deref())?;
         self.target = Some(target);
+        self.capture.set_target(Some(target));
         Ok(target)
     }
+}
+
+fn select_page_target(
+    targets: &[TargetInfo],
+    selector: Option<&str>,
+) -> Result<TargetId, SessionError> {
+    if let Some(selector) = selector {
+        return targets
+            .iter()
+            .find(|target| target.kind == TargetKind::Page && target.url.contains(selector))
+            .map(|target| target.target)
+            .ok_or_else(|| {
+                let urls = targets
+                    .iter()
+                    .filter(|target| target.kind == TargetKind::Page)
+                    .map(|target| target.url.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" | ");
+                SessionError::TargetSelection(format!(
+                    "{TARGET_URL_ENV} {selector:?} matched no page target; pages: {urls}"
+                ))
+            });
+    }
+    targets
+        .iter()
+        .find(|target| target.kind == TargetKind::Page)
+        .map(|target| target.target)
+        .ok_or(SessionError::NoPageTarget)
 }
 
 fn snapshot_view(
@@ -622,4 +659,69 @@ fn effect_name(status: EffectStatus) -> String {
         EffectStatus::Inconclusive => "inconclusive",
     }
     .to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn target(id: u64, kind: TargetKind, url: &str) -> TargetInfo {
+        TargetInfo {
+            target: TargetId::new(id),
+            kind,
+            url: url.to_owned(),
+            title: String::new(),
+        }
+    }
+
+    #[test]
+    fn selects_the_first_page_target_without_a_selector() {
+        let targets = [
+            target(1, TargetKind::Iframe, "https://example.com/frame"),
+            target(2, TargetKind::Page, "https://example.com/one"),
+            target(3, TargetKind::Page, "https://example.com/two"),
+        ];
+        assert_eq!(
+            select_page_target(&targets, None).expect("page target"),
+            TargetId::new(2)
+        );
+    }
+
+    #[test]
+    fn selects_a_page_target_by_url_substring() {
+        let targets = [
+            target(1, TargetKind::Iframe, "https://example.com/other"),
+            target(2, TargetKind::Page, "https://example.com/one"),
+            target(3, TargetKind::Page, "https://example.com/two"),
+        ];
+        assert_eq!(
+            select_page_target(&targets, Some("two")).expect("selected target"),
+            TargetId::new(3)
+        );
+    }
+
+    #[test]
+    fn rejects_a_selector_that_matches_no_page() {
+        let targets = [
+            target(1, TargetKind::Page, "https://example.com/one"),
+            target(2, TargetKind::Page, "https://example.com/two"),
+        ];
+        let error = select_page_target(&targets, Some("missing")).expect_err("must not fall back");
+        let message = error.to_string();
+        assert!(message.contains("matched no page target"), "{message}");
+        assert!(message.contains("https://example.com/one"), "{message}");
+    }
+
+    #[test]
+    fn rejects_an_empty_target_list() {
+        let error = select_page_target(&[], None).expect_err("no target");
+        assert!(matches!(error, SessionError::NoPageTarget));
+    }
+
+    #[test]
+    fn rejects_a_selector_that_only_matches_an_iframe() {
+        let targets = [target(1, TargetKind::Iframe, "https://example.com/frame")];
+        let error = select_page_target(&targets, Some("frame")).expect_err("no page target");
+        assert!(matches!(error, SessionError::TargetSelection(_)));
+    }
 }

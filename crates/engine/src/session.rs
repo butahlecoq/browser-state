@@ -12,7 +12,7 @@ use thiserror::Error;
 use state_core::builder::{BuildError, BuildOutcome, CaptureEnvelope, Invalidation, StateBuilder};
 use state_core::capture::PageCapture;
 use state_core::coverage::{ScopeId, Timestamp};
-use state_core::ids::ConnectionEpoch;
+use state_core::ids::{ConnectionEpoch, TargetId};
 use state_core::state::CanonicalState;
 
 use crate::resync::{ResyncCoordinator, ResyncPolicy};
@@ -74,6 +74,7 @@ pub struct CaptureSession {
     coordinator: ResyncCoordinator,
     generation: u64,
     refresh_attempts: usize,
+    target: Option<TargetId>,
 }
 
 impl CaptureSession {
@@ -85,7 +86,16 @@ impl CaptureSession {
             coordinator: ResyncCoordinator::new(connection_epoch, ResyncPolicy::default()),
             generation: 0,
             refresh_attempts: DEFAULT_REFRESH_ATTEMPTS,
+            target: None,
         }
+    }
+
+    /// Restricts later captures to one page target.
+    ///
+    /// `None` captures every page target. A target that disappears is reported
+    /// as a capture issue by the adapter, not silently merged with another tab.
+    pub fn set_target(&mut self, target: Option<TargetId>) {
+        self.target = target;
     }
 
     /// The builder, for diagnostics.
@@ -167,7 +177,9 @@ impl CaptureSession {
             }
 
             self.generation = self.generation.saturating_add(1);
-            let capture = adapter.capture(&adapter_api::CaptureRequest::initial())?;
+            let mut request = adapter_api::CaptureRequest::initial();
+            request.targets = self.target.map(|target| vec![target]);
+            let capture = adapter.capture(&request)?;
 
             // Events that arrived during the capture are part of the race
             // check, not the next observation.
