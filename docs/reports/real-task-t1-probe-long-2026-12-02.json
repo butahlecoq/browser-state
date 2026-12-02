@@ -1,0 +1,320 @@
+{
+ "task": "T1",
+ "answer": null,
+ "error": "action_limit",
+ "actions": 12,
+ "tokens": 28688,
+ "elapsed_ms": 133588,
+ "reached_url": "https://us.trip.com/hotels/list?flexType=1&fixedDate=0&cityId=-1&provinceId=0&countryId=0&cityName=&destName=Ginza%2C%20Tokyo&searchWord=&searchType=&searchValue=**&checkin=2026-12-07&checkout=2026-12-21&crn=1&adult=2&listFilters=29~1*29*1~2*2%2C80~0~0*80*0%2C17~1*17*1&curr=USD&locale=en-US&old=1",
+ "consent_seed": null,
+ "page": {
+  "location": "https://us.trip.com/hotels/list?flexType=1&fixedDate=0&cityId=-1&provinceId=0&countryId=0&cityName=&destName=Ginza%2C%20Tokyo&searchWord=&searchType=&searchValue=**&checkin=2026-12-07&checkout=2026-12-21&crn=1&adult=2&listFilters=29~1*29*1~2*2%2C80~0~0*80*0%2C17~1*17*1&curr=USD&locale=en-US&old=1",
+  "dates": {
+   "check_in": null,
+   "check_out": null
+  },
+  "guests": null,
+  "cards": []
+ },
+ "turns": [
+  {
+   "turn": 1,
+   "prompt": "led=\"unknown\" label=\"Trains\"\n#25 e25 r10 click tab \"Flight + Hotel\" disabled=\"unknown\" label=\"Flight + Hotel\"\n  \u2026 2 more tab actions in r10 (state_expand region=10)\n#26 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#69 e240 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#70 e241 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\"\n#71 e242 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#72 e243 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#73 e244 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#74 e245 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#75 e246 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#76 e247 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#77 e249 r31 fill textbox \"Where to?\" label=\"Where to?\"\n#78 e250 r31 click textbox \"Select date\" label=\"Select date\" value=\"Wed, Dec 2\"\n#79 e251 r31 click textbox \"Select date\" label=\"Select date\" value=\"Thu, Dec 3\"\n#80 e254 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#81 e255 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#82 e255 r31 click button \"Search\"\n#83 e257 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#84 e258 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#85 e259 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#87 e261 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#88 e274 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#89 e275 r31 click button \"Service Chat\" label=\"Service Chat\"\n#90 e279 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#91 e280 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 3 fact: empty text is not a value; 12 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Wed, Dec 2'; 'Thu, Dec 3'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 70,
+    "value": "Ginza, Tokyo"
+   },
+   "text": "{\"decision\":\"act\",\"action\":70,\"value\":\"Ginza, Tokyo\"}",
+   "tokens": 2663,
+   "actions": 0,
+   "action": {
+    "id": 70,
+    "kind": "fill",
+    "role": "textbox",
+    "name": "Destination, attraction, hotel, etc",
+    "region": null,
+    "entity": 241
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 2,
+   "prompt": "r10 click tab \"Flight + Hotel\" disabled=\"unknown\" label=\"Flight + Hotel\"\n  \u2026 2 more tab actions in r10 (state_expand region=10)\n#26 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#69 e240 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#70 e241 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\" value=\"Ginza, Tokyo\"\n#71 e242 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#72 e243 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#73 e244 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#74 e245 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#75 e246 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#76 e247 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#77 e249 r31 fill textbox \"Where to?\" label=\"Where to?\"\n#78 e250 r31 click textbox \"Select date\" label=\"Select date\" value=\"Wed, Dec 2\"\n#79 e251 r31 click textbox \"Select date\" label=\"Select date\" value=\"Thu, Dec 3\"\n#80 e254 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#81 e255 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#82 e255 r31 click button \"Search\"\n#83 e257 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#84 e258 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#85 e259 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#87 e261 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#88 e274 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#89 e275 r31 click button \"Service Chat\" label=\"Service Chat\"\n#90 e279 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#91 e280 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 2 fact: empty text is not a value; 12 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Wed, Dec 2'; 'Thu, Dec 3'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 78
+   },
+   "text": "{\"decision\":\"act\",\"action\":78}",
+   "tokens": 7225,
+   "actions": 1,
+   "action": {
+    "id": 78,
+    "kind": "click",
+    "role": "textbox",
+    "name": "Select date",
+    "region": null,
+    "entity": 250
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 3,
+   "prompt": "item \"Flight + Hotel\" disabled=\"unknown\" label=\"Flight + Hotel\"\n  \u2026 2 more menuitem actions in r3 (state_expand region=3)\n#8 e8 r4 click menuitem \"Cruises\" disabled=\"unknown\" label=\"Cruises\"\n#9 e9 r4 click menuitem \"Travel Insurance\" disabled=\"unknown\" label=\"Travel Insurance\"\n#10 e10 r4 click menuitem \"Private Tours\" disabled=\"unknown\" label=\"Private Tours\"\n#12 e12 r4 click menuitem \"Gift Cards\" disabled=\"unknown\" label=\"Gift Cards\"\n  \u2026 1 more menuitem actions in r4 (state_expand region=4)\n#13 e13 r5 click menuitem \"Trip.Planner\" disabled=\"unknown\" label=\"Trip.Planner\"\n#14 e14 r5 click menuitem \"Travel Inspiration\" disabled=\"unknown\" label=\"Travel Inspiration\"\n#15 e15 r5 click menuitem \"Map\" disabled=\"unknown\" label=\"Map\"\n#16 e16 r5 click menuitem \"Deals\" disabled=\"unknown\" label=\"Deals\"\n#17 e17 r6 click menuitem \"Trip.com Rewards\" disabled=\"unknown\" label=\"Trip.com Rewards\"\n#18 e18 r6 click menuitem \"AI Lab\" disabled=\"unknown\" label=\"AI Lab New\"\n#19 e19 r6 click menuitem \"App\" disabled=\"unknown\" label=\"App\"\n#20 e20 r10 click tab \"Hotels & Homes\" disabled=\"unknown\" label=\"Hotels & Homes\" selected=\"true\"\n#21 e21 r10 click tab \"Flights\" disabled=\"unknown\" label=\"Flights\"\n#22 e22 r10 click tab \"Trains\" disabled=\"unknown\" label=\"Trains\"\n#25 e25 r10 click tab \"Flight + Hotel\" disabled=\"unknown\" label=\"Flight + Hotel\"\n  \u2026 2 more tab actions in r10 (state_expand region=10)\n#26 e27 r12 click checkbox \"Tuesday, December 1, 2026\" disabled=\"unknown\" label=\"1 2 3 4 5\"\n#27 e27 r12 click checkbox \"Wednesday, December 2, 2026, Select the start date you want\"\n#28 e27 r12 click checkbox \"Thursday, December 3, 2026, Select the start date you want\"\n#56 e31 r12 click checkbox \"Thursday, December 31, 2026, Select the start date you want\" disabled=\"unknown\" label=\"27 28 29 30 31\"\n  \u2026 27 more checkbox actions in r12 (state_expand region=12)\n#57 e33 r14 click checkbox \"Friday, January 1, 2027, Select the start date you want\" disabled=\"unknown\" label=\"1 2\"\n#58 e33 r14 click checkbox \"Saturday, January 2, 2027, Select the start date you want\"\n#59 e34 r14 click checkbox \"Sunday, January 3, 2027, Select the start date you want\" disabled=\"unknown\" label=\"3 4 5 6 7 8 9\"\n#87 e38 r14 click checkbox \"Sunday, January 31, 2027, Select the start date you want\" disabled=\"unknown\" label=\"31\"\n  \u2026 27 more checkbox actions in r14 (state_expand region=14)\n#88 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#89 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#90 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#108 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#109 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#110 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#111 e232 r28 click link \"More service info\" label=\"Contact us\"\n#119 e233 r28 click link \"About Trip.com Group\" disabled=\"unknown\" label=\"About\" labels=\"About Trip.com | News | Careers | Terms & Conditions | Privacy Statement | Do No\" price=\"unknown\"\n  \u2026 7 more link actions in r28 (state_expand region=28)\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 27 action: 27 more checkbox actions in r12; 27 action: 27 more checkbox actions in r14; 17 action: 17 more link actions in r16; 7 action: 7 more link actions in r28; 6 fact: false value is not printed\nFORM ACTIONS (region 29):\n#128 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Wed, Dec 2'; 'Thu, Dec 3'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: open; pick a day cell, do not click the date control again",
+   "decision": {
+    "decision": "act",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026, Select the start date you want"
+   },
+   "text": "{\"decision\":\"act\",\"role\":\"checkbox\",\"name\":\"Monday, December 7, 2026, Select the start date you want\"}",
+   "tokens": 8987,
+   "actions": 2,
+   "action": {
+    "id": 32,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026, Select the start date you want",
+    "region": null,
+    "entity": 28
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 4,
+   "prompt": "\"Trains\"\n#7 e7 r3 click menuitem \"Flight + Hotel\" disabled=\"unknown\" label=\"Flight + Hotel\"\n  \u2026 2 more menuitem actions in r3 (state_expand region=3)\n#8 e8 r4 click menuitem \"Cruises\" disabled=\"unknown\" label=\"Cruises\"\n#9 e9 r4 click menuitem \"Travel Insurance\" disabled=\"unknown\" label=\"Travel Insurance\"\n#10 e10 r4 click menuitem \"Private Tours\" disabled=\"unknown\" label=\"Private Tours\"\n#12 e12 r4 click menuitem \"Gift Cards\" disabled=\"unknown\" label=\"Gift Cards\"\n  \u2026 1 more menuitem actions in r4 (state_expand region=4)\n#13 e13 r5 click menuitem \"Trip.Planner\" disabled=\"unknown\" label=\"Trip.Planner\"\n#14 e14 r5 click menuitem \"Travel Inspiration\" disabled=\"unknown\" label=\"Travel Inspiration\"\n#15 e15 r5 click menuitem \"Map\" disabled=\"unknown\" label=\"Map\"\n#16 e16 r5 click menuitem \"Deals\" disabled=\"unknown\" label=\"Deals\"\n#17 e17 r6 click menuitem \"Trip.com Rewards\" disabled=\"unknown\" label=\"Trip.com Rewards\"\n#18 e18 r6 click menuitem \"AI Lab\" disabled=\"unknown\" label=\"AI Lab New\"\n#19 e19 r6 click menuitem \"App\" disabled=\"unknown\" label=\"App\"\n#20 e20 r10 click tab \"Hotels & Homes\" disabled=\"unknown\" label=\"Hotels & Homes\" selected=\"true\"\n#21 e21 r10 click tab \"Flights\" disabled=\"unknown\" label=\"Flights\"\n#22 e22 r10 click tab \"Trains\" disabled=\"unknown\" label=\"Trains\"\n#25 e25 r10 click tab \"Flight + Hotel\" disabled=\"unknown\" label=\"Flight + Hotel\"\n  \u2026 2 more tab actions in r10 (state_expand region=10)\n#26 e27 r12 click checkbox \"Tuesday, December 1, 2026\" disabled=\"unknown\" label=\"1 2 3 4 5\"\n#27 e27 r12 click checkbox \"Wednesday, December 2, 2026, Select the end date you want\"\n#28 e27 r12 click checkbox \"Thursday, December 3, 2026, Select the end date you want\"\n#56 e31 r12 click checkbox \"Thursday, December 31, 2026, Select the end date you want\" disabled=\"unknown\" label=\"27 28 29 30 31\"\n  \u2026 27 more checkbox actions in r12 (state_expand region=12)\n#57 e33 r14 click checkbox \"Friday, January 1, 2027, Select the end date you want\" disabled=\"unknown\" label=\"1 2\"\n#58 e33 r14 click checkbox \"Saturday, January 2, 2027, Select the end date you want\"\n#59 e34 r14 click checkbox \"Sunday, January 3, 2027, Select the end date you want\" disabled=\"unknown\" label=\"3 4 5 6 7 8 9\"\n#87 e38 r14 click checkbox \"Sunday, January 31, 2027, Select the end date you want\" disabled=\"unknown\" label=\"31\"\n  \u2026 27 more checkbox actions in r14 (state_expand region=14)\n#88 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#89 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#90 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#108 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#109 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#110 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#111 e232 r28 click link \"More service info\" label=\"Contact us\"\n#119 e233 r28 click link \"About Trip.com Group\" disabled=\"unknown\" label=\"About\" labels=\"About Trip.com | News | Careers | Terms & Conditions | Privacy Statement | Do No\" price=\"unknown\"\n  \u2026 7 more link actions in r28 (state_expand region=28)\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 27 action: 27 more checkbox actions in r12; 27 action: 27 more checkbox actions in r14; 17 action: 17 more link actions in r16; 7 action: 7 more link actions in r28; 6 fact: false value is not printed\nFORM ACTIONS (region 29):\n#128 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: open; pick a day cell, do not click the date control again",
+   "decision": {
+    "decision": "act",
+    "role": "checkbox",
+    "name": "Monday, December 21, 2026, Select the end date you want"
+   },
+   "text": "{\"decision\":\"act\",\"role\":\"checkbox\",\"name\":\"Monday, December 21, 2026, Select the end date you want\"}",
+   "tokens": 10639,
+   "actions": 3,
+   "action": {
+    "id": 46,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 21, 2026, Select the end date you want",
+    "region": null,
+    "entity": 30
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 5,
+   "prompt": " more tab actions in r10 (state_expand region=10)\n#26 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Sign In or Register\" label=\"Sign In or Register\"\n#69 e240 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#70 e241 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#71 e242 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\" value=\"Ginza, Tokyo\"\n#72 e243 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#73 e244 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#74 e245 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#75 e246 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#76 e247 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#77 e248 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#78 e250 r31 fill textbox \"Where to?\" label=\"Where to?\"\n#79 e251 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#80 e252 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#81 e255 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#82 e256 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#83 e256 r31 click button \"Search\"\n#84 e258 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#85 e259 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#86 e260 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#88 e262 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#89 e275 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#90 e276 r31 click button \"Service Chat\" label=\"Service Chat\"\n#91 e280 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#92 e281 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 2 fact: empty text is not a value; 13 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 82
+   },
+   "text": "{\"decision\":\"act\",\"action\":82}",
+   "tokens": 12598,
+   "actions": 4,
+   "action": {
+    "id": 82,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 256
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 6,
+   "prompt": " more tab actions in r10 (state_expand region=10)\n#26 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Sign In or Register\" label=\"Sign In or Register\"\n#69 e240 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#70 e241 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#71 e242 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\" value=\"Ginza, Tokyo\"\n#72 e243 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#73 e244 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#74 e245 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#75 e246 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#76 e247 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#77 e248 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#78 e250 r31 fill textbox \"Where to?\" label=\"Where to?\"\n#79 e251 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#80 e252 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#81 e255 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#82 e256 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#83 e256 r31 click button \"Search\"\n#84 e258 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#85 e259 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#86 e260 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#88 e262 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#89 e275 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#90 e276 r31 click button \"Service Chat\" label=\"Service Chat\"\n#91 e280 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#92 e281 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 2 fact: empty text is not a value; 13 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 83
+   },
+   "text": "{\"decision\":\"act\",\"action\":83}",
+   "tokens": 14734,
+   "actions": 5,
+   "action": {
+    "id": 83,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 256
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 7,
+   "prompt": " more tab actions in r10 (state_expand region=10)\n#26 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Sign In or Register\" label=\"Sign In or Register\"\n#69 e240 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#70 e241 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#71 e242 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\" value=\"Ginza, Tokyo\"\n#72 e243 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#73 e244 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#74 e245 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#75 e246 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#76 e247 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#77 e248 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#78 e250 r31 fill textbox \"Where to?\" label=\"Where to?\"\n#79 e251 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#80 e252 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#81 e255 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#82 e256 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#83 e256 r31 click button \"Search\"\n#84 e258 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#85 e259 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#86 e260 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#88 e262 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#89 e275 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#90 e276 r31 click button \"Service Chat\" label=\"Service Chat\"\n#91 e280 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#92 e281 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 2 fact: empty text is not a value; 13 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 81
+   },
+   "text": "{\"decision\":\"act\",\"action\":81}",
+   "tokens": 16892,
+   "actions": 6,
+   "action": {
+    "id": 81,
+    "kind": "click",
+    "role": "button",
+    "name": "",
+    "region": null,
+    "entity": 255
+   }
+  },
+  {
+   "turn": 8,
+   "prompt": " more tab actions in r10 (state_expand region=10)\n#26 e51 r16 click link \"Best hotels in Shanghai\" disabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Sign In or Register\" label=\"Sign In or Register\"\n#69 e240 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#70 e241 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#71 e242 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\" value=\"Ginza, Tokyo\"\n#72 e243 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#73 e244 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#74 e245 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#75 e246 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#76 e247 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#77 e248 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#78 e250 r31 fill textbox \"Where to?\" label=\"Where to?\"\n#79 e251 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#80 e252 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#81 e255 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#82 e256 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#83 e256 r31 click button \"Search\"\n#84 e258 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#85 e259 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#86 e260 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#88 e262 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#89 e275 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#90 e276 r31 click button \"Service Chat\" label=\"Service Chat\"\n#91 e280 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#92 e281 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 2 fact: empty text is not a value; 13 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 78,
+    "value": "Ginza, Tokyo"
+   },
+   "text": "{\"decision\":\"act\",\"action\":78,\"value\":\"Ginza, Tokyo\"}",
+   "tokens": 19127,
+   "actions": 7,
+   "action": {
+    "id": 78,
+    "kind": "fill",
+    "role": "textbox",
+    "name": "Where to?",
+    "region": null,
+    "entity": 250
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/"
+   }
+  },
+  {
+   "turn": 9,
+   "prompt": "isabled=\"unknown\" label=\"Best hotels in Shanghai\"\n#27 e52 r16 click link \"Best hotels in Hong Kong\" disabled=\"unknown\" label=\"Best hotels in Hong Kong\"\n#28 e53 r16 click link \"Best hotels in Las Vegas\" disabled=\"unknown\" label=\"Best hotels in Las Vegas\"\n#46 e71 r16 click link \"Best hotels in Da Nang\" disabled=\"unknown\" label=\"Best hotels in Da Nang\"\n  \u2026 17 more link actions in r16 (state_expand region=16)\n#47 e232 r28 click link \"Customer support\" label=\"Contact us\" disabled=\"unknown\" label=\"Contact us\" labels=\"Customer support | Service Guarantee | More service info\" price=\"unknown\"\n#48 e232 r28 click link \"Service Guarantee\" label=\"Contact us\"\n#49 e232 r28 click link \"More service info\" label=\"Contact us\"\n#65 e234 r28 click link \"Security\" label=\"Other services\" disabled=\"unknown\" label=\"Other services\" labels=\"Investor relations | Trip.com Rewards | AI Lab | Affiliate program | List your p\" price=\"unknown\"\n  \u2026 15 more link actions in r28 (state_expand region=28)\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\n#67 e238 r31 click link \"Skip to main content\" disabled=\"unknown\" label=\"Skip to main content\"\n#68 e239 r31 click button \"Sign In or Register\" label=\"Sign In or Register\"\n#69 e240 r31 click button \"Menu\" aria-expanded=\"true\" disabled=\"unknown\" label=\"Menu\"\n#70 e241 r31 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#71 e242 r31 fill textbox \"Destination, attraction, hotel, etc\" label=\"Destination, attraction, hotel, etc\" value=\"Ginza, Tokyo\"\n#72 e243 r31 click link \"App\" disabled=\"unknown\" label=\"App\"\n#73 e244 r31 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#74 e245 r31 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#75 e246 r31 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#76 e247 r31 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#77 e248 r31 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#78 e250 r31 fill textbox \"Where to?\" label=\"Where to?\" value=\"Ginza, Tokyo\"\n#79 e251 r31 click button \"\" disabled=\"unknown\" text=\"unknown\"\n#80 e252 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#81 e253 r31 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#82 e256 r31 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#83 e257 r31 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#84 e257 r31 click button \"Search\"\n#85 e259 r31 click link \"Unlock Tokyo - 50% off Japan Hotels\" disabled=\"unknown\" label=\"Unlock Tokyo - 50% off Japan Hotels\"\n#86 e260 r31 click link \"Explore the World with Qatar Airways\" disabled=\"unknown\" label=\"Explore the World with Qatar Airways\"\n#87 e261 r31 click link \"Latin America made easy\" disabled=\"unknown\" label=\"Latin America made easy\"\n#89 e263 r31 click link \"Download now on Google Play\" disabled=\"unknown\" label=\"Download now on Google Play\"\n  \u2026 1 more link actions in r31 (state_expand region=31)\n#90 e276 r31 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#91 e277 r31 click button \"Service Chat\" label=\"Service Chat\"\n#92 e281 r31 click button \"More options\" disabled=\"unknown\" label=\"More options\"\n#93 e282 r31 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\nOMITTED: 2 action: 2 more menuitem actions in r3; 1 action: 1 more menuitem actions in r4; 2 action: 2 more tab actions in r10; 17 action: 17 more link actions in r16; 15 action: 15 more link actions in r28; 1 action: 1 more link actions in r31; 2 fact: empty text is not a value; 13 fact: false value is not printed\nFORM ACTIONS (region 29):\n#66 e235 r29 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 83
+   },
+   "text": "{\"decision\":\"act\",\"action\":83}",
+   "tokens": 21117,
+   "actions": 8,
+   "action": {
+    "id": 83,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 257
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/hotels/list?city=0&provinceId=0&countryId=0&checkIn=2026-12-07&checkOut=2026-12-21&lat=0&lon=0&districtId=0&barCurr=USD&searchValue=___&crn=1&adult=2&children=0&searchBoxArg=t&ctm_ref=ix_sb_dl&travelPurpose=0&domestic=true"
+   }
+  },
+  {
+   "turn": 10,
+   "prompt": "wn\" label=\"Go to main content\"\n#31 e31 r12 click link \"Trip.com\" disabled=\"unknown\" label=\"Trip.com\"\n#32 e32 r12 click link \"App\" disabled=\"unknown\" label=\"App\"\n#33 e33 r12 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#34 e34 r12 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#35 e35 r12 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#36 e36 r12 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#37 e37 r12 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#38 e38 r12 fill textbox \"Where to?\" label=\"Where to?\"\n#39 e39 r12 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#40 e40 r12 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#41 e43 r12 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#42 e44 r12 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#43 e44 r12 click button \"Search\"\n#45 e45 r12 click button \"Show on Map\" disabled=\"unknown\" label=\"Show on Map\"\n  \u2026 1 more button actions in r12 (state_expand region=12)\n#46 e46 r12 click checkbox \"Breakfast included\" disabled=\"unknown\" label=\"Breakfast included\"\n#47 e47 r12 click checkbox \"Free cancellation\" disabled=\"unknown\" label=\"Free cancellation\"\n#48 e48 r12 click checkbox \"1 double bed\" disabled=\"unknown\" label=\"1 double bed\"\n#49 e49 r12 click checkbox \"2 beds\" disabled=\"unknown\" label=\"2 beds\"\n#50 e50 r12 click combobox \" Price per room per night (excl. taxes & fees)\" aria-expanded=\"false\" disabled=\"unknown\" label=\"Price per room per night (excl. taxes & fees)\"\n#51 e51 r12 click checkbox \"5 out of 5 stars\" disabled=\"unknown\" label=\"5 out of 5 stars\"\n#52 e52 r12 click checkbox \"4 out of 5 stars\" disabled=\"unknown\" label=\"4 out of 5 stars\"\n#53 e53 r12 click checkbox \"3 out of 5 stars\" disabled=\"unknown\" label=\"3 out of 5 stars\"\n#54 e54 r12 click checkbox \"2 out of 5 stars\" disabled=\"unknown\" label=\"2 out of 5 stars\"\n#55 e55 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#56 e56 r12 click checkbox \"Great 9+\" disabled=\"unknown\" label=\"Great 9+\"\n#57 e57 r12 click checkbox \"Very Good 8+\" disabled=\"unknown\" label=\"Very Good 8+\"\n#58 e58 r12 click checkbox \"Good 7+\" disabled=\"unknown\" label=\"Good 7+\"\n#59 e59 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#60 e60 r12 click checkbox \"Extra beds available\" disabled=\"unknown\" label=\"Extra beds available\"\n#61 e61 r12 click checkbox \"Cribs available\" disabled=\"unknown\" label=\"Cribs available\"\n#62 e62 r12 click checkbox \"Smoking room\" disabled=\"unknown\" label=\"Smoking room\"\n#63 e63 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#64 e64 r12 click link \"Learn More\" disabled=\"unknown\" label=\"Learn More\"\n#65 e65 r12 click link \"Learn More\" disabled=\"unknown\" label=\"Learn More\"\n#66 e66 r12 click button \"Claim All\" label=\"Claim All\"\n#67 e67 r12 click combobox \" Trip.com recommended\" aria-expanded=\"false\" disabled=\"unknown\" label=\"Trip.com recommended\"\n#68 e69 r12 click button \"Clear Filters\" disabled=\"unknown\" label=\"Clear Filters\"\n#69 e72 r12 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#70 e73 r12 click button \"App\" disabled=\"unknown\" label=\"App\"\n#72 e77 r12 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\n  \u2026 1 more button actions in r12 (state_expand region=12)\nOMITTED: 19 action: 19 more link actions in r9; 1 action: 1 more button actions in r12; 1 action: 1 more button actions in r12; 2 fact: empty text is not a value; 5 fact: false value is not printed; 521 fact: omitted by the selected fact set; 16 truncation: labels clipped to 80 characters\nFORM ACTIONS (region 10):\n#29 e27 r10 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 38,
+    "value": "Ginza, Tokyo"
+   },
+   "text": "{\"decision\":\"act\",\"action\":38,\"value\":\"Ginza, Tokyo\"}",
+   "tokens": 23377,
+   "actions": 9,
+   "action": {
+    "id": 38,
+    "kind": "fill",
+    "role": "textbox",
+    "name": "Where to?",
+    "region": null,
+    "entity": 38
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/hotels/list?city=0&provinceId=0&countryId=0&checkIn=2026-12-07&checkOut=2026-12-21&lat=0&lon=0&districtId=0&barCurr=USD&searchValue=___&crn=1&adult=2&children=0&searchBoxArg=t&ctm_ref=ix_sb_dl&travelPurpose=0&domestic=true"
+   }
+  },
+  {
+   "turn": 11,
+   "prompt": "\"\n#32 e32 r12 click link \"App\" disabled=\"unknown\" label=\"App\"\n#33 e33 r12 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#34 e34 r12 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#35 e35 r12 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#36 e36 r12 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#37 e37 r12 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#38 e38 r12 fill textbox \"Where to?\" label=\"Where to?\" value=\"Ginza, Tokyo\"\n#39 e39 r12 click button \"\" disabled=\"unknown\" text=\"unknown\"\n#40 e40 r12 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#41 e41 r12 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#42 e44 r12 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#43 e45 r12 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#44 e45 r12 click button \"Search\"\n#46 e46 r12 click button \"Show on Map\" disabled=\"unknown\" label=\"Show on Map\"\n  \u2026 1 more button actions in r12 (state_expand region=12)\n#47 e47 r12 click checkbox \"Breakfast included\" disabled=\"unknown\" label=\"Breakfast included\"\n#48 e48 r12 click checkbox \"Free cancellation\" disabled=\"unknown\" label=\"Free cancellation\"\n#49 e49 r12 click checkbox \"1 double bed\" disabled=\"unknown\" label=\"1 double bed\"\n#50 e50 r12 click checkbox \"2 beds\" disabled=\"unknown\" label=\"2 beds\"\n#51 e51 r12 click combobox \" Price per room per night (excl. taxes & fees)\" aria-expanded=\"false\" disabled=\"unknown\" label=\"Price per room per night (excl. taxes & fees)\"\n#52 e52 r12 click checkbox \"5 out of 5 stars\" disabled=\"unknown\" label=\"5 out of 5 stars\"\n#53 e53 r12 click checkbox \"4 out of 5 stars\" disabled=\"unknown\" label=\"4 out of 5 stars\"\n#54 e54 r12 click checkbox \"3 out of 5 stars\" disabled=\"unknown\" label=\"3 out of 5 stars\"\n#55 e55 r12 click checkbox \"2 out of 5 stars\" disabled=\"unknown\" label=\"2 out of 5 stars\"\n#56 e56 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#57 e57 r12 click checkbox \"Great 9+\" disabled=\"unknown\" label=\"Great 9+\"\n#58 e58 r12 click checkbox \"Very Good 8+\" disabled=\"unknown\" label=\"Very Good 8+\"\n#59 e59 r12 click checkbox \"Good 7+\" disabled=\"unknown\" label=\"Good 7+\"\n#60 e60 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#61 e61 r12 click checkbox \"Extra beds available\" disabled=\"unknown\" label=\"Extra beds available\"\n#62 e62 r12 click checkbox \"Cribs available\" disabled=\"unknown\" label=\"Cribs available\"\n#63 e63 r12 click checkbox \"Smoking room\" disabled=\"unknown\" label=\"Smoking room\"\n#64 e64 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#65 e65 r12 click link \"Learn More\" disabled=\"unknown\" label=\"Learn More\"\n#66 e66 r12 click link \"Learn More\" disabled=\"unknown\" label=\"Learn More\"\n#67 e67 r12 click button \"Claim All\" label=\"Claim All\"\n#68 e68 r12 click combobox \" Trip.com recommended\" aria-expanded=\"false\" disabled=\"unknown\" label=\"Trip.com recommended\"\n#69 e70 r12 click button \"Clear Filters\" disabled=\"unknown\" label=\"Clear Filters\"\n#70 e73 r12 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#71 e74 r12 click button \"App\" disabled=\"unknown\" label=\"App\"\n#73 e78 r12 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\n  \u2026 1 more button actions in r12 (state_expand region=12)\nOMITTED: 19 action: 19 more link actions in r9; 1 action: 1 more button actions in r12; 1 action: 1 more button actions in r12; 2 fact: empty text is not a value; 5 fact: false value is not printed; 527 fact: omitted by the selected fact set; 16 truncation: labels clipped to 80 characters\nFORM ACTIONS (region 10):\n#29 e27 r10 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 43
+   },
+   "text": "{\"decision\":\"act\",\"action\":43}",
+   "tokens": 25548,
+   "actions": 10,
+   "action": {
+    "id": 43,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 45
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/hotels/list?flexType=1&fixedDate=0&cityId=-1&provinceId=0&countryId=0&cityName=&destName=Ginza%2C%20Tokyo&searchWord=&searchType=&searchValue=**&checkin=2026-12-07&checkout=2026-12-21&crn=1&adult=2&listFilters=29~1*29*1~2*2&curr=USD&locale=en-US&old=1"
+   }
+  },
+  {
+   "turn": 12,
+   "prompt": "\"\n#32 e32 r12 click link \"App\" disabled=\"unknown\" label=\"App\"\n#33 e33 r12 click link \"List your property\" disabled=\"unknown\" label=\"List your property\"\n#34 e34 r12 click button \"Language/Currency\" disabled=\"unknown\" label=\"Language/Currency\"\n#35 e35 r12 click link \"Customer support\" disabled=\"unknown\" label=\"Customer support\"\n#36 e36 r12 click link \"Find bookings\" disabled=\"unknown\" label=\"Find bookings\"\n#37 e37 r12 click button \"Sign in/register\" disabled=\"unknown\" label=\"Sign in/register\"\n#38 e38 r12 fill textbox \"Where to?\" label=\"Where to?\" value=\"Ginza, Tokyo\"\n#39 e39 r12 click button \"\" disabled=\"unknown\" text=\"unknown\"\n#40 e40 r12 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 7\"\n#41 e41 r12 click textbox \"Select date\" label=\"Select date\" value=\"Mon, Dec 21\"\n#42 e44 r12 click button \"\" aria-expanded=\"false\" disabled=\"unknown\" text=\"1 room, 2 adults, 0 children\"\n#43 e45 r12 click button \"Search\" disabled=\"unknown\" label=\"Search\"\n#44 e45 r12 click button \"Search\"\n#46 e46 r12 click button \"Show on Map\" disabled=\"unknown\" label=\"Show on Map\"\n  \u2026 1 more button actions in r12 (state_expand region=12)\n#47 e47 r12 click checkbox \"Breakfast included\" disabled=\"unknown\" label=\"Breakfast included\"\n#48 e48 r12 click checkbox \"Free cancellation\" disabled=\"unknown\" label=\"Free cancellation\"\n#49 e49 r12 click checkbox \"1 double bed\" disabled=\"unknown\" label=\"1 double bed\"\n#50 e50 r12 click checkbox \"2 beds\" disabled=\"unknown\" label=\"2 beds\"\n#51 e51 r12 click combobox \" Price per room per night (excl. taxes & fees)\" aria-expanded=\"false\" disabled=\"unknown\" label=\"Price per room per night (excl. taxes & fees)\"\n#52 e52 r12 click checkbox \"5 out of 5 stars\" disabled=\"unknown\" label=\"5 out of 5 stars\"\n#53 e53 r12 click checkbox \"4 out of 5 stars\" disabled=\"unknown\" label=\"4 out of 5 stars\"\n#54 e54 r12 click checkbox \"3 out of 5 stars\" disabled=\"unknown\" label=\"3 out of 5 stars\"\n#55 e55 r12 click checkbox \"2 out of 5 stars\" disabled=\"unknown\" label=\"2 out of 5 stars\"\n#56 e56 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#57 e57 r12 click checkbox \"Great 9+\" disabled=\"unknown\" label=\"Great 9+\"\n#58 e58 r12 click checkbox \"Very Good 8+\" disabled=\"unknown\" label=\"Very Good 8+\"\n#59 e59 r12 click checkbox \"Good 7+\" disabled=\"unknown\" label=\"Good 7+\"\n#60 e60 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#61 e61 r12 click checkbox \"Extra beds available\" disabled=\"unknown\" label=\"Extra beds available\"\n#62 e62 r12 click checkbox \"Cribs available\" disabled=\"unknown\" label=\"Cribs available\"\n#63 e63 r12 click checkbox \"Smoking room\" disabled=\"unknown\" label=\"Smoking room\"\n#64 e64 r12 click button \"Show More\" disabled=\"unknown\" label=\"Show More\"\n#65 e65 r12 click link \"Learn More\" disabled=\"unknown\" label=\"Learn More\"\n#66 e66 r12 click link \"Learn More\" disabled=\"unknown\" label=\"Learn More\"\n#67 e67 r12 click button \"Claim All\" label=\"Claim All\"\n#68 e68 r12 click combobox \" Trip.com recommended\" aria-expanded=\"false\" disabled=\"unknown\" label=\"Trip.com recommended\"\n#69 e70 r12 click button \"Clear Filters\" disabled=\"unknown\" label=\"Clear Filters\"\n#70 e73 r12 click button \"Hi! TripGenie is here. Chat with me now!\" disabled=\"unknown\" label=\"Hi! TripGenie is here. Chat with me now!\"\n#71 e74 r12 click button \"App\" disabled=\"unknown\" label=\"App\"\n#73 e78 r12 click button \"\" disabled=\"unknown\" label=\"unknown\" text=\"unknown\"\n  \u2026 1 more button actions in r12 (state_expand region=12)\nOMITTED: 19 action: 19 more link actions in r9; 1 action: 1 more button actions in r12; 1 action: 1 more button actions in r12; 2 fact: empty text is not a value; 5 fact: false value is not printed; 527 fact: omitted by the selected fact set; 16 truncation: labels clipped to 80 characters\nFORM ACTIONS (region 10):\n#29 e27 r10 fill textbox \"Ask me anything about travel\" label=\"Ask me anything about travel\"\nFIELDS: 'Ginza, Tokyo'; 'Mon, Dec 7'; 'Mon, Dec 21'\nFORM: check-in=unset, check-out=unset, guests=not confirmed\nCALENDAR: closed",
+   "decision": {
+    "decision": "act",
+    "action": 43
+   },
+   "text": "{\"decision\":\"act\",\"action\":43}",
+   "tokens": 28688,
+   "actions": 11,
+   "action": {
+    "id": 43,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 45
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://us.trip.com/hotels/list?flexType=1&fixedDate=0&cityId=-1&provinceId=0&countryId=0&cityName=&destName=Ginza%2C%20Tokyo&searchWord=&searchType=&searchValue=**&checkin=2026-12-07&checkout=2026-12-21&crn=1&adult=2&listFilters=29~1*29*1~2*2%2C80~0~0*80*0%2C17~1*17*1&curr=USD&locale=en-US&old=1"
+   }
+  }
+ ]
+}

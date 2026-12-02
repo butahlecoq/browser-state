@@ -2,9 +2,10 @@
 
 Issue: [#48 S6.19 Run the state arm as a normal OpenCode session with workspace tools](https://github.com/butahlecoq/browser-state/issues/48)
 
-These are real Booking.com attempts from the site root, not fixtures and not a
-paired browse comparison. They record limit/failure evidence; they do **not**
-claim a task success or an oracle outcome.
+These are real Booking.com and Trip.com attempts from the site root, not
+fixtures and not a paired browse comparison. The 20k runs record limit/failure
+evidence; the higher-budget decision-picker probes are research-only. No
+`oracle.js` evaluation was run.
 
 ## Setup
 
@@ -36,6 +37,38 @@ Raw records:
 - `docs/reports/real-task-b3-state-long-2026-12-02.json`
 - `docs/reports/real-task-b1-probe-2026-12-02.json`
 
+## Higher-budget decision-picker probes
+
+The same `structured_probe.py` decision path was also run with a 200k token
+budget to separate task feasibility from the 20k limit. These are
+**research-only** runs; they are not valid 20k task results.
+
+| Run | Task | Actions | Tokens | Wall | Reached | Outcome |
+|---|---|---:|---:|---:|---|---|
+| `real-task-b1-probe-long` | B1 | 7 | 67,766 | 97.0 s | `booking.com/district/jp/tokyo/ginza.html` | answer with three priced properties |
+| `real-task-t1-probe-long` | T1 | 12 | 28,688 | 133.6 s | `us.trip.com/hotels/list?...searchValue=**` | action limit, no answer |
+
+B1 answer:
+
+```json
+{"properties":[
+  {"name":"MUJI HOTEL GINZA","total_price":"€357.13"},
+  {"name":"THE BLOSSOM HIBIYA","total_price":"€301.01"},
+  {"name":"Imperial Hotel Tokyo","total_price":"€340.59"}
+]}
+```
+
+The B1 page after the answer reported check-in `Mon, Dec 7`, check-out
+`Mon, Dec 21`, and ten priced cards. This is real task success on the site, but
+at 67,766 tokens it is **outside the 20k limit**. T1 reached a Trip.com list URL
+but exhausted 12 actions; its `searchValue=**` shows the search control is still
+not usable in this probe.
+
+Raw records:
+
+- `docs/reports/real-task-b1-probe-long-2026-12-02.json`
+- `docs/reports/real-task-t1-probe-long-2026-12-02.json`
+
 ## What the traces show
 
 - The normal session used `state_navigate` (compact), `state_observe`,
@@ -56,9 +89,11 @@ Raw records:
 
 ## What is not claimed
 
-- No B1/B3 success, win, or loss against a native browse arm.
+- No B1/B3 win or loss against a native browse arm.
 - No `oracle.js` outcome; `live_compare.py` uses a grounded-name smoke check,
-  and no answer was produced.
+  and the decision-picker probe does not evaluate `oracle.js`.
+- The B1 decision-picker answer is a real task answer but is not a valid 20k
+  result; it used 67,766 tokens.
 - No H4/H5 sample. This is not a paired projection comparison.
 - No claim that the 600 s / 300k B3 run is a valid task result; it is
   research-only and outside the declared limits.
