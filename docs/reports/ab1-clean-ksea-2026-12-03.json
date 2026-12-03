@@ -1,0 +1,376 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB1",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-9",
+      "page_title": "SeaTac, WA Weather History | Weather Underground",
+      "answer": {
+        "answer": "10.7% (3 of the 28 days from Sept 1\u20137 across 2020\u20132023 had \u22650.5 mm of precipitation)"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 57785,
+      "token_detail": {
+        "input": 49358,
+        "output": 2023,
+        "reasoning": 6404,
+        "cache_read": 277888
+      },
+      "steps": 16,
+      "timed_out": false,
+      "actions": 7,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_ff78b0664e754ad19efb718a",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1371cd0cc0964d06ae6c1926",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967335,
+            "action_id": 8,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_689d56b18e53494e90df5a93",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6474683dc8640e99a915ab7",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Historical Weather"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe1ad13045154bfa9b0682ae",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 44,
+            "compact": true,
+            "state_id": 4294967336
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_e2bb420b90af4ce583df1762",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2020-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff5127f0e9cc48c083b0cb52",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 12,
+            "include_fields": true,
+            "cap": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_426fba6aea544483b5ebcd6e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "cap": 100,
+            "include_fields": true,
+            "region": 15
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8e082afc1d0e4bf4ab8bea67",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2021-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2521a7dd5b834d8e985cb595",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2021",
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8103852d0c8f41c288e95ccb",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/1/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4a2a5f5452294004b4af975c",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/2/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ecc74da291a6493db9610103",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/3/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8546ee1f6b154aaabcb63a7f",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/4/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3f37e1b3ac5b4549b383e666",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/5/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3a6d5dab90394dac92b3f56e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/6/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7c286b6647024a218e1f10e9",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2022-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b10bbe2ad24a44a59886208f",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/1/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d63cf863ef3944939b7c5ecd",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/2/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c62ca7b0bfc463182e4809f",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/3/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a944c83ecdc140c68c89eee6",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/4/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_94eec160428d40c4bdfe3bbe",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/5/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_45cdbcf86a604eecad5c0afc",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/6/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1babbb75599148f0a26f5d75",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/7/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_17ab187be3a04c6fb6b3d28b",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5e10ea040f4a4a47a87dc85e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/1/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_83e1434b3ad2463fbd69023a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/2/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a5116e3c22924d649f634799",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/3/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2ea08abd55c142dda6451754",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/4/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f1bfdbf2182f4827a6251393",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/5/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_72a7304731b440ca997e4008",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/6/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ab0f253cc4df4dd0bb24feac",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "9/7/2023"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 132369,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 57785,
+        "median_tokens": 57785,
+        "median_ms": 132369,
+        "failures": [
+          "oracle_failed"
+        ],
+        "pass_at_k": {
+          "k": 1,
+          "passed": 0,
+          "complete": 1,
+          "total": 1,
+          "tasks": {
+            "state:AB1": {
+              "backend": "state",
+              "task_id": "AB1",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

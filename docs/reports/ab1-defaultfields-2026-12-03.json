@@ -1,0 +1,1456 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB1",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/weather/us/wa/seattle",
+      "page_title": "Seattle, WA Weather Conditions | Weather Underground",
+      "answer": {
+        "answer": "0%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 228194,
+      "token_detail": {
+        "input": 195316,
+        "output": 10181,
+        "reasoning": 22697,
+        "cache_read": 5416832
+      },
+      "steps": 81,
+      "timed_out": false,
+      "actions": 43,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_2c4ea1e6f1e1419f93673ebf",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_de172875d6554ed4b8a1e10d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 1,
+            "cap": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d1485e8aee3d41ef9546bbe5",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 32
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_732f1bda6b26476c81c284b8",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Search",
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_325eca02fca640d4bbdcc98a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967378,
+            "action_id": 61,
+            "value": "Seattle",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd60c572846f4477a0dfac65",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 12,
+            "cap": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a65d4cf56b554e76aaa0be95",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 79
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_47bc287737274d69bde0a511",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967380,
+            "action_id": 84,
+            "value": "Seattle",
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_63fc4a7f3065458398cfe8d8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967380,
+            "action_id": 66,
+            "value": "Seattle",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0b5cbe6b9ea44a71bc92071d",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 32,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8c3f177791ae450fbc94a86a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Search Locations",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4f32958ff9354cb0813b31ad",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967383,
+            "action_id": 66,
+            "value": "Seattle",
+            "key": "Enter",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3ce2276673464f1fbfdcf324",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967385,
+            "action_id": 67,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_7f950fc8ab2d468eb0156a96",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967385,
+            "action_id": 22,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_9019b8d2708a49eb9febfa35",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 0,
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c8a2ced46b2d46f9bb2dd8d5",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 1,
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e406db72634b4c208cba5445",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_c57f5c28805043d0ba0a74a2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967386,
+            "action_id": 37,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_f945917ff12f4cc1b64e32d3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_549cc5a10ea34a07a2cc5696",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 102
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dd1143dc4e544e43abcd4efa",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 63
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_420885e8fe1e4eb295c921c1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967386,
+            "action_id": 66,
+            "key": "ArrowDown",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_94ce43d53a3f44859c9ba26b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b0f6eea136614a04922833e9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967387,
+            "action_id": 32,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_95f2fe33be874edc83156350",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 85
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c80b4d4e7b84243b2743e5f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967387,
+            "action_id": 67,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a4b464a664f84b2bb774ce81",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967387,
+            "action_id": 66,
+            "key": "Enter",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c41e557568b4208972e523e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967388,
+            "action_id": 37,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_132796eef84c4dc183f8708f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967388,
+            "action_id": 66,
+            "key": "Tab",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e3f5ca8d268d4ad49291d69c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967389,
+            "action_id": 35,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d5856b3a53e64209aec1e5ed",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967389,
+            "action_id": 66,
+            "value": "",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_774c2858e4c8403cb6fcfde5",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967390,
+            "action_id": 22,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_5b252c5df9654a3483ec5eb6",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e2d75dcdad6044b8b17dd613",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Search Locations",
+            "cap": 30,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ca7c2e35ba2e4ea2ac3fe3fa",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967392,
+            "action_id": 60,
+            "value": "Seattle",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bc36019f56b547fe95816b90",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff6abaf40f044bc8886c6529",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967394,
+            "action_id": 0,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4e1640722e5a45e4be1f59b4",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967394,
+            "action_id": 60,
+            "key": "Escape",
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_ad339f329c0540e0892f7f08",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 32,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e430c3d060464bb39d48401c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967395,
+            "action_id": 60,
+            "code": "Enter",
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_81842c0880e7471a952be288",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Close",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2551b55db42648ccb88b275d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "dismiss",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cad878139bff424d9719568d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "No thanks",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a86bb2464ebf46498fdae2ba",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Accept",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d6b7d30cbf9640ca8729d063",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967395,
+            "action_id": 68,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_55e2a453eb2b4070b53f7dc3",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Advertisement",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cdf305a7ad5540a2a4a447c5",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Sponsored",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4b8c2a74a81b441d852047bd",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "survey",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fc03add14c564025a28b4032",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Continue",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_afb1a890a43e42538531a8b0",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "scroll",
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_53ca1ebd6ee64e3bac2192c8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967395,
+            "action_id": 60,
+            "key": "Backspace",
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_25d356f13cc74ba28692a714",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 12,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3d5967dee146488bb1cfaae3",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Search Locations",
+            "cap": 10,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c02ad110d3e4cf18f1074bb",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967396,
+            "action_id": 66,
+            "key": "Backspace",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df267dd8dc684c9a8714a590",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967397,
+            "action_id": 66,
+            "value": "Seattle",
+            "key": "Enter",
+            "code": "Enter",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f25b28e9060b4dfe8f6870ea",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "entity_ids": [
+              50
+            ],
+            "include_fields": true,
+            "cap": 10
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_40ee0f294155451682639975",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/weather/us/wa/seattle",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df1388a20e7445038b854237",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "History",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0440da1b53424f08b9c31b11",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Historical",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b282978c72114dc9a08037f5",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Monthly",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6dff8b28c6949c1877c7128",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967401,
+            "action_id": 47,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_e1725fdba587436d9fb34177",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967401,
+            "action_id": 32,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_5faef3e1a7264bac85bced64",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9fda953f637341f0b44bf3d9",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 5,
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_07f34d7561af428d8d13088a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 12,
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_90a14e1aba414b35bb256ee3",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 0,
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_90e82a37a82d4fcbadc5ea1a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967402,
+            "action_id": 30,
+            "value": "Seattle, WA",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_03f6eba432bd42639592b246",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Location",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_35977e9a36e141d3abb128d4",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967404,
+            "action_id": 63,
+            "value": "Seattle, WA",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c7a1037d542147efb18df152",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Month",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c73ec6ba8ba14e9f99637158",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Year",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_92908fca9543417b8ac5a87f",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Day",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_022299229a3f40a5b013bab4",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "View",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7bd9beb26fa141898ae7f084",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 91
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8d3816ac12c842dba4292e95",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 92
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e67de9ee0be94e94a08a8494",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 93
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_89d3cd0842db4aa08c6d6286",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 94
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e8f50512d99647f9af8507dd",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967406,
+            "action_id": 72,
+            "value": "September",
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_737e9f1d27944465a73cc26e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967406,
+            "action_id": 75,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_6472b24f12074a6bb76f8b83",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2020-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a1a09f49caf24c0d96b39cdf",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 12,
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7cd10f36fd4545f5b6c0a921",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 15,
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0740148308254720b871cb97",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2021-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_120daed50b5b4068aed247b4",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 15,
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e056498b833b45018e47061d",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2022-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e4c8bd055056464c89e66b68",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/1/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3840f74b176442cb8de3c67e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/2/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_89b20c02bf6344ad8f53a355",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/3/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8076d31a302b4c3a837845cf",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/4/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c99421bde874e6e93b1c758",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/5/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e1ccb2b41e314c19b88e221c",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/6/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5baec1a468f7478599834e12",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a685c26f504744b494a5b648",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_349b66c96f6842b6abf45cc9",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/1/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_760cd7e07ae94293b8a5f747",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/2/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2cad9a303aba4f4789586df1",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/3/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_97a8d54058b8420fb7a238cb",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/4/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_77893fcdb3d3419eb4900043",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/5/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_032d8e8e1ca3462586f37764",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/6/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_60f92a85eb3b41b2bc0329f9",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5170d4f434154b11ae546611",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2023-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_feefd8b48e5744bab4242790",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/1/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_14284850679648f885154422",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/2/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4cefe21b1a1d49568c2759a6",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/3/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c6eb35cc9f7a4dd1b00f7059",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/4/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4e7763d942bd4dd2ac820286",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/5/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6cc8cfbdb0e14abb83140198",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/6/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a800e390222c4443bc61bb5e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2023",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd246e53db8d4da8a1fdfcf0",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2022-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5a7291d05c454ed98a9c22f3",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/1/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b988e52bf1c24cdcb80502eb",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/2/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a7f63d3b06f047c289514b52",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/3/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_736c08341ed9452ea2095dba",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/4/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_990b0e8f48f745ecbb88d9ea",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/5/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f029e3c0d9674fa39ecf9a68",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/6/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0e2a495f3ea6449e89beed39",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2022",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_20496e27ead04274ba08fd00",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2021-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_13a817bca62d4d9cb99e9019",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/1/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_358097060daa4ef0a17c8a30",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/2/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7956ac8cc64349d3acdb37ae",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/3/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a86c6479b6ee443b970c49c1",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/4/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c24b7c8560ff44b8bb750313",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/5/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_04acd4542b4843d795a81abd",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/6/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a56c5965d63d437e8013a321",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2021",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2960add374484d35a27fd675",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2020-9",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fb2c82ff40f74a2cb73ffd17",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/1/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d4b949625d6e4914b9782e48",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/2/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9b5c25698ead4b9d80e78add",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/3/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bc35b81769fb4ed5a3faf337",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/4/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c12d80b177b74ee09626e660",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/5/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c28f9acc925b4bc79e55e07c",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/6/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_06b100fb4ffa4bfab2ee809e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "9/7/2020",
+            "cap": 5,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_90b67d6a893549f79931ca40",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/weather/us/wa/seattle",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7baea26145c54a91819fc7ba",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 0,
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3cb6779d6e4943b5ab2ec725",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "KBFI",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_68b72c179b1f4cf4b95e93ab",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "KSEA",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cb771202168a42afbff1adce",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Boeing",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_690b77f21de64603b3b22ac9",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "SeaTac",
+            "cap": 20,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eb4a7091a8974ba0acc5e5fc",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Seattle",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 618339,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 228194,
+        "median_tokens": 228194,
+        "median_ms": 618339,
+        "failures": [
+          "oracle_failed"
+        ],
+        "pass_at_k": {
+          "k": 1,
+          "passed": 0,
+          "complete": 1,
+          "total": 1,
+          "tasks": {
+            "state:AB1": {
+              "backend": "state",
+              "task_id": "AB1",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

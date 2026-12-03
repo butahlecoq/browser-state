@@ -477,8 +477,11 @@ scope, projection, query, and order, so a new capture cannot resume it.
 substring query, or explicit ids. Unlike `state_expand`, it is entity-first: a
 text-only table row with no action is still addressable and readable. Table rows
 carry `key` (first cell) and `cells` (cell texts in order) in the decision fact
-set, so a row is not reduced to a clipped `text` fact. This is a read surface:
-it never captures, scrolls, or clicks.
+set, so a row is not reduced to a clipped `text` fact. `state_entities` can also
+return header-keyed `fields` (including group prefixes such as
+`Precipitation (mm) 24-hr Total`) when asked with `include_fields=true`; fields
+stay out of the default delivery so compact observations do not grow. This is a
+read surface: it never captures, scrolls, or clicks.
 `state_navigate` and `state_act` accept `compact: true` and `cap`, so a
 multi-turn session does not pay for the full 35–42 KB snapshot on every turn.
 A capture returns one pinned `ObservedState`; `full_view` and `compact_view`

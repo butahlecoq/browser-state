@@ -676,7 +676,10 @@ fn read_uses_the_stored_projection_and_keeps_unknown_explicit() {
 
 #[test]
 fn entities_list_text_only_rows_and_search_them_without_actions() {
-    let mut server = server(adapter(table_capture("https://example.test/")));
+    let mut server = server_with_fact_set(
+        adapter(table_capture("https://example.test/")),
+        FactSet::Decision,
+    );
     let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
     let table = snapshot["regions"]
         .as_array()
@@ -704,6 +707,33 @@ fn entities_list_text_only_rows_and_search_them_without_actions() {
                     .is_some_and(|cells| cells.contains("Sep 7 | 12.0"))
             })),
         "{listed}"
+    );
+    assert!(
+        listed["entities"]
+            .as_array()
+            .is_some_and(|entities| entities
+                .iter()
+                .all(|entity| entity["facts"].get("fields").is_none())),
+        "fields must be opt-in: {listed}"
+    );
+
+    let with_fields = content_json(&call(
+        &mut server,
+        7,
+        "state_entities",
+        &json!({ "region": table["id"], "include_fields": true, "cap": 10 }),
+    ));
+    assert!(
+        with_fields["entities"]
+            .as_array()
+            .is_some_and(|entities| entities.iter().any(|entity| {
+                entity["facts"]["fields"]["value"]
+                    .as_str()
+                    .is_some_and(|fields| {
+                        fields.contains("Date=Sep 7") && fields.contains("Rain=12.0")
+                    })
+            })),
+        "{with_fields}"
     );
 
     let expanded = content_json(&call(

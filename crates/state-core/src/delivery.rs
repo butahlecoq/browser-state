@@ -22,6 +22,8 @@ pub struct FactLimits {
     pub text: usize,
     /// Limit for structured table `cells`.
     pub cells: usize,
+    /// Limit for header-keyed table `fields`.
+    pub fields: usize,
     /// Limit for a generic value such as `value` or `href`.
     pub value: usize,
     /// Limit for the joined `labels` fact.
@@ -34,6 +36,7 @@ impl Default for FactLimits {
             label: 200,
             text: 120,
             cells: 600,
+            fields: 800,
             value: 200,
             labels: 80,
         }
@@ -48,6 +51,7 @@ impl FactLimits {
             "label" => self.label,
             "text" => self.text,
             "cells" => self.cells,
+            "fields" => self.fields,
             "labels" => self.labels,
             _ => self.value,
         }
@@ -59,6 +63,8 @@ impl FactLimits {
 pub struct FactPolicy {
     /// Which captured facts are eligible.
     pub set: FactSet,
+    /// Keep header-keyed table `fields` even under the decision fact set.
+    pub include_fields: bool,
     /// Per-field character limits.
     pub limits: FactLimits,
 }
@@ -140,7 +146,8 @@ pub fn deliver_entity_facts(
         {
             continue;
         }
-        if !policy.set.keeps_entity_fact(name, has_label) {
+        let keep_fields = policy.include_fields && name == "fields";
+        if !policy.set.keeps_entity_fact(name, has_label) && !keep_fields {
             delivery.omissions.push(FactOmission {
                 name: name.clone(),
                 reason: "omitted by the selected fact set".to_owned(),
@@ -327,6 +334,7 @@ mod tests {
         ]);
         let policy = FactPolicy {
             set: FactSet::Full,
+            include_fields: false,
             limits: FactLimits {
                 label: 4,
                 value: 3,

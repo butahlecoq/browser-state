@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -178,10 +179,19 @@ Work efficiently:
 - Start with a small observation (cap 20-40) and use state_expand with a region
   or visible query instead of dumping the whole page.
 - For tables or text-only lists, use state_entities with a region or query to
-  read the rows in one call; do not read them one by one.
+  read the rows in one call; do not read them one by one. Add
+  include_fields=true when header-keyed values such as `Condition=...` or
+  `Precip.=...` make the row easier to read.
 - For a count or filter over text rows, use state_entities query=<term> to fetch
   candidate rows, then count only the rows that satisfy the condition;
   state_expand only returns actions.
+- When a site offers several matching places, choose the plain city or region
+  match over an airport, neighborhood, or secondary station unless the task
+  names that qualifier. Verify the station name before reading its history.
+- For a task that spans several pages, write a checklist in notes.md with one
+  line per required page (year, dates, matching values) and mark each page done.
+  Re-read the note before answering; if any required page is unmarked, visit it
+  first. Prefer the primary data table over search snippets or summaries.
 - Keep the task question in mind and stop when the answer is grounded.
 - If the answer is a list, include every matching item you found.
 - Do not call more tools after the answer.
@@ -195,7 +205,7 @@ For a list answer use {{"answer":["...","..."]}}.
 """
 
 
-def write_workspace(workspace: Path, backend: str, task: dict[str, Any]) -> None:
+def write_workspace(workspace: Path, backend: str, task: dict[str, Any], agent_id: str) -> None:
     agent_dir = workspace / ".opencode" / "agents"
     agent_dir.mkdir(parents=True, exist_ok=True)
     server_name = "browse" if backend == "browse" else "browser_state"
@@ -237,6 +247,23 @@ def write_workspace(workspace: Path, backend: str, task: dict[str, Any]) -> None
             {"action": "websearch", "resource": "*", "effect": "deny"},
             {"action": "browse_*", "resource": "*", "effect": "deny"},
             {"action": "subagent", "resource": "*", "effect": "deny"},
+            {"action": "skill", "resource": "*", "effect": "deny"},
+            {"action": "question", "resource": "*", "effect": "deny"},
+            {"action": "shell", "resource": "*", "effect": "deny"},
+            {"action": "bash", "resource": "*", "effect": "deny"},
+            {"action": "execute", "resource": "*", "effect": "deny"},
+            {"action": "automation_*", "resource": "*", "effect": "deny"},
+            {"action": "opencode_*", "resource": "*", "effect": "deny"},
+            # A clean state arm: no local files, caches, or oracle reads.
+            {"action": "read", "resource": "*", "effect": "deny"},
+            {"action": "glob", "resource": "*", "effect": "deny"},
+            {"action": "grep", "resource": "*", "effect": "deny"},
+            {"action": "write", "resource": "*", "effect": "deny"},
+            {"action": "edit", "resource": "*", "effect": "deny"},
+            {"action": "patch", "resource": "*", "effect": "deny"},
+            {"action": "read", "resource": f"{workspace}/**", "effect": "allow"},
+            {"action": "write", "resource": f"{workspace}/**", "effect": "allow"},
+            {"action": "edit", "resource": f"{workspace}/**", "effect": "allow"},
         ]
         tool_line = (
             "Use the browser_state_* tools to drive the page. Start with "
@@ -244,13 +271,22 @@ def write_workspace(workspace: Path, backend: str, task: dict[str, Any]) -> None
             "state_expand for a region or a visible name, state_entities for a "
             "region, text query, or explicit entity ids (including text-only "
             "table rows), state_read for one entity, and state_act with "
-            "compact=true to act. You may also read, write, or run local files "
-            "to keep notes. Do not fetch the web directly or use a native "
-            "browsing tool."
+            "compact=true to act. Use only the browser_state_* tools. Do not "
+            "read local files, fetch the web directly, run shell commands, "
+            "create automations, or use a native browsing tool."
         )
     config = {
         "$schema": "https://opencode.ai/config.json",
         "mcp": {"servers": {server_name: server}},
+        "agents": {
+            agent_id: {
+                "description": "live comparison agent",
+                "mode": "primary",
+                "model": MODEL,
+                "steps": MAX_STEPS,
+                "permissions": permissions,
+            }
+        },
     }
     (workspace / ".opencode" / "opencode.json").write_text(json.dumps(config, indent=2))
     system = SYSTEM_BENCHMARK if task.get("kind") == "benchmark" else SYSTEM
@@ -261,7 +297,7 @@ def write_workspace(workspace: Path, backend: str, task: dict[str, Any]) -> None
         "    effect: {effect}\n".format(**rule)
         for rule in permissions
     )
-    (agent_dir / "compare.md").write_text(
+    (agent_dir / f"{agent_id}.md").write_text(
         "---\n"
         "description: live comparison agent\n"
         "mode: primary\n"
@@ -334,7 +370,8 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
     workspace = ROOT / f"bs-compare-{backend}-{task['id']}-{repetition}"
     shutil.rmtree(workspace, ignore_errors=True)
     workspace.mkdir(parents=True)
-    write_workspace(workspace, backend, task)
+    agent_id = "compare"
+    write_workspace(workspace, backend, task, agent_id)
     if backend == "browse":
         listed = subprocess.run(
             [str(BROWSE), "tabs"],
@@ -426,7 +463,7 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
                 "--model",
                 MODEL,
                 "--agent",
-                "compare",
+                agent_id,
                 prompt,
             ],
             cwd=workspace,
@@ -463,6 +500,26 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
     page = base.capture_page(reached) if reached else {"ok": False, "text": "", "title": ""}
     grounded = [name for name in names if base.normalize(name) in delivered]
     matched = [name for name in names if base.normalize(name) in page["text"]]
+    network_tokens = (
+        "curl ",
+        "wget ",
+        "http://",
+        "https://",
+        "fetch(",
+        "chromium ",
+        "chrome ",
+        "playwright",
+    )
+    local_bypass_tokens = (
+        "/home/butahlecoq/Projects/browser-state",
+        "docs/live",
+        "oracle",
+        "assistant_bench",
+        "/tmp/sea",
+        "/tmp/wu",
+        "/tmp/ksea",
+        "/tmp/ab1",
+    )
     direct_surface = sorted(
         {
             str(tool.get("tool"))
@@ -472,11 +529,19 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
                 backend != "browse"
                 and str(tool.get("tool", "")).startswith("browse_")
             )
+            or str(tool.get("tool", "")).startswith(("automation_", "opencode_"))
             or (
-                tool.get("tool") == "bash"
+                tool.get("tool") in ("bash", "shell", "execute")
                 and any(
                     token in json.dumps(tool.get("input") or {})
-                    for token in ("curl ", "wget ", "http://", "https://")
+                    for token in network_tokens
+                )
+            )
+            or (
+                tool.get("tool") in ("read", "glob", "grep", "write", "edit")
+                and any(
+                    token in json.dumps(tool.get("input") or {})
+                    for token in local_bypass_tokens
                 )
             )
         }

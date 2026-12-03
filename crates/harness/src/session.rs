@@ -448,6 +448,7 @@ impl BrowserSession {
     fn fact_policy(&self) -> FactPolicy {
         FactPolicy {
             set: self.fact_set,
+            include_fields: false,
             limits: FactLimits::default(),
         }
     }
@@ -458,7 +459,7 @@ impl BrowserSession {
         let entity = projection
             .entity(EntityId::new(entity_id))
             .ok_or(SessionError::UnknownEntity(entity_id))?;
-        Ok(self.entity_view(projection, entity))
+        Ok(self.entity_view(projection, entity, false))
     }
 
     /// Lists entities by region, text query, or explicit ids.
@@ -470,6 +471,7 @@ impl BrowserSession {
         region: Option<u32>,
         query: Option<&str>,
         ids: Option<&[u32]>,
+        include_fields: bool,
         cap: usize,
     ) -> Result<EntityListView, SessionError> {
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
@@ -524,7 +526,7 @@ impl BrowserSession {
         let entities = selected
             .into_iter()
             .take(cap)
-            .map(|entity| self.entity_view(projection, entity))
+            .map(|entity| self.entity_view(projection, entity, include_fields))
             .collect::<Vec<_>>();
         let hint = if matched > cap {
             format!(
@@ -549,8 +551,13 @@ impl BrowserSession {
         &self,
         projection: &Projection,
         entity: &state_core::projection::Entity,
+        include_fields: bool,
     ) -> EntityView {
-        let delivery = deliver_entity_facts(projection, entity, self.fact_policy());
+        let policy = FactPolicy {
+            include_fields,
+            ..self.fact_policy()
+        };
+        let delivery = deliver_entity_facts(projection, entity, policy);
         let facts = delivery
             .facts
             .iter()

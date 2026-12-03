@@ -1068,6 +1068,25 @@ impl Builder {
                         provenance: Provenance::Rule("table-cells".to_owned()),
                     },
                 );
+                if !row_is_header(document, topology, index) {
+                    if let Some(headers) = table_headers(document, topology, index, cells.len()) {
+                        if headers.iter().collect::<BTreeSet<_>>().len() == headers.len() {
+                            let fields = headers
+                                .iter()
+                                .zip(cells.iter())
+                                .map(|(header, value)| format!("{header}={value}"))
+                                .collect::<Vec<_>>()
+                                .join(" | ");
+                            facts.insert(
+                                "fields".to_owned(),
+                                Fact {
+                                    value: FactValue::Text(truncate(fields, 2000)),
+                                    provenance: Provenance::Rule("table-fields".to_owned()),
+                                },
+                            );
+                        }
+                    }
+                }
             }
         }
 
@@ -1605,6 +1624,172 @@ fn aria_labelledby(
         }
     }
     (!parts.is_empty()).then(|| parts.join(" "))
+}
+
+fn row_is_header(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> bool {
+    let cells = topology
+        .children(index)
+        .into_iter()
+        .filter_map(|child| document.node(child))
+        .filter(|cell| {
+            cell.node_name.eq_ignore_ascii_case("TD") || cell.node_name.eq_ignore_ascii_case("TH")
+        })
+        .collect::<Vec<_>>();
+    if !cells.is_empty()
+        && cells
+            .iter()
+            .all(|cell| cell.node_name.eq_ignore_ascii_case("TH"))
+    {
+        return true;
+    }
+    let mut current = topology.parent(index);
+    while let Some(node_index) = current {
+        let Some(node) = document.node(node_index) else {
+            break;
+        };
+        if node.node_name.eq_ignore_ascii_case("THEAD") {
+            return true;
+        }
+        if node.node_name.eq_ignore_ascii_case("TABLE") {
+            break;
+        }
+        current = topology.parent(node_index);
+    }
+    false
+}
+
+fn header_text(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> String {
+    for candidate in topology.subtree_range(index) {
+        let Some(node) = document.node(candidate) else {
+            continue;
+        };
+        if let Some(value) = &node.node_value {
+            let text = value.trim();
+            if !text.is_empty() {
+                return text.to_owned();
+            }
+        }
+    }
+    text_content(document, topology, index)
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "multi-row table header normalization keeps the width and group rules together"
+)]
+fn table_headers(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+    width: usize,
+) -> Option<Vec<String>> {
+    let mut current = topology.parent(index);
+    let table = loop {
+        let node_index = current?;
+        let node = document.node(node_index)?;
+        if node.node_name.eq_ignore_ascii_case("TABLE") {
+            break node_index;
+        }
+        current = topology.parent(node_index);
+    };
+    let current_cells = topology
+        .children(index)
+        .into_iter()
+        .filter_map(|child| document.node(child))
+        .filter(|cell| {
+            cell.node_name.eq_ignore_ascii_case("TD") || cell.node_name.eq_ignore_ascii_case("TH")
+        })
+        .collect::<Vec<_>>();
+    let has_row_header = current_cells.first().is_some_and(|cell| {
+        cell.node_name.eq_ignore_ascii_case("TH")
+            && current_cells
+                .iter()
+                .skip(1)
+                .any(|cell| cell.node_name.eq_ignore_ascii_case("TD"))
+    });
+    let range = topology.subtree_range(table);
+    let mut header_rows: Vec<Vec<(String, usize)>> = Vec::new();
+    for candidate in range {
+        if candidate >= index {
+            break;
+        }
+        let Some(row) = document.node(candidate) else {
+            continue;
+        };
+        if !row.node_name.eq_ignore_ascii_case("TR")
+            || !row_is_header(document, topology, candidate)
+        {
+            continue;
+        }
+        let cells = topology
+            .children(candidate)
+            .into_iter()
+            .filter_map(|child| document.node(child))
+            .filter(|cell| {
+                cell.node_name.eq_ignore_ascii_case("TD")
+                    || cell.node_name.eq_ignore_ascii_case("TH")
+            })
+            .collect::<Vec<_>>();
+        let entries = cells
+            .iter()
+            .map(|cell| {
+                let span = cell
+                    .attributes
+                    .get("colspan")
+                    .and_then(|value| value.parse::<usize>().ok())
+                    .unwrap_or(1)
+                    .max(1);
+                (
+                    header_text(document, topology, node_index(document, cell)),
+                    span,
+                )
+            })
+            .collect::<Vec<_>>();
+        header_rows.push(entries);
+    }
+    let target = if has_row_header {
+        width.saturating_sub(1)
+    } else {
+        width
+    };
+    let sub_pos = header_rows
+        .iter()
+        .rposition(|row| row.len() == target)
+        .or_else(|| header_rows.iter().rposition(|row| row.len() == width))?;
+    let sub = &header_rows[sub_pos];
+    let mut names = sub.iter().map(|(text, _)| text.clone()).collect::<Vec<_>>();
+    let mut leading = None;
+    if sub_pos > 0 {
+        let group = &header_rows[sub_pos - 1];
+        let mut expanded = Vec::new();
+        for (text, span) in group {
+            for _ in 0..*span {
+                expanded.push(text.clone());
+            }
+        }
+        if expanded.len() == names.len() + 1 && has_row_header {
+            leading = expanded.first().cloned();
+            expanded.remove(0);
+        }
+        if expanded.len() == names.len() {
+            for (name, group) in names.iter_mut().zip(expanded.iter()) {
+                if !group.trim().is_empty() && group != name {
+                    *name = format!("{group} {name}");
+                }
+            }
+        }
+    }
+    if has_row_header {
+        if leading.is_none() {
+            leading = header_rows
+                .first()
+                .and_then(|row| row.first().map(|(text, _)| text.clone()));
+        }
+        if let Some(leading) = leading {
+            names.insert(0, leading);
+        }
+    }
+    (names.len() == width).then_some(names)
 }
 
 fn is_entity_root(node: &DomNode) -> bool {

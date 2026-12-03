@@ -191,10 +191,17 @@ impl ToolServer {
                 let region = optional_u32(arguments, "region")?;
                 let query = optional_string(arguments, "query")?;
                 let entity_ids = optional_u32_array(arguments, "entity_ids")?;
+                let include_fields = optional_bool(arguments, "include_fields")?.unwrap_or(false);
                 let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
                 let view = self
                     .session
-                    .entities(region, query.as_deref(), entity_ids.as_deref(), cap)
+                    .entities(
+                        region,
+                        query.as_deref(),
+                        entity_ids.as_deref(),
+                        include_fields,
+                        cap,
+                    )
                     .map_err(|error| session_error(&error))?;
                 to_value(&view)
             }
@@ -292,7 +299,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_entities",
-            "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Pass exactly one of region, query, or entity_ids.",
+            "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -302,6 +309,7 @@ pub fn tool_definitions() -> Vec<Value> {
                         "type": "array",
                         "items": { "type": "integer", "minimum": 0 }
                     },
+                    "include_fields": { "type": "boolean" },
                     "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                 },
                 "additionalProperties": false
