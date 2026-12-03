@@ -1,0 +1,1031 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B3",
+      "site": "booking.com",
+      "family": "filter",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/searchresults.html?label=gen173bo-10CAModTijA0gzWANoigGIAQGYATO4ARnIAQzYAQPoAQH4AQGIAgGYAgKoAgG4Av2xxNgGwAIB0gIkMmUyMzU2ZTEtMDk5My00ODRhLTg3ZWItODllYTI4MDg3MDk32AIB4AIB&aid=304142&ss=Kyoto&ssne=Kyoto&ssne_untouched=Kyoto&lang=en-us&sb=1&src_elem=sb&dest_id=-235402&dest_type=city&checkin=2026-12-07&checkout=2026-12-10&group_adults=2&no_rooms=1&group_children=0&sb_lp=1&efdco=1&order=price",
+      "page_title": "Booking.com: Hotels in Kyoto. Book your hotel now!",
+      "answer": {
+        "properties": [
+          {
+            "name": "ez guest house",
+            "total_price": "\u20ac 57"
+          },
+          {
+            "name": "mixed room kiyamati\u30b2\u30b9\u30c8\u30cf\u30a6\u30b9\u30d0\u30c3\u30af\u30d1\u30c3\u30ab\u30fc\u5411\u3051\u9ad8\u9f62\u306e\u65b9\u5bbf\u6cca\u4e0d\u53ef",
+            "total_price": "\u20ac 69"
+          },
+          {
+            "name": "LiVEMAX Hostels Kyoto Ekimae",
+            "total_price": "\u20ac 72"
+          }
+        ]
+      },
+      "names": [
+        "ez guest house",
+        "mixed room kiyamati\u30b2\u30b9\u30c8\u30cf\u30a6\u30b9\u30d0\u30c3\u30af\u30d1\u30c3\u30ab\u30fc\u5411\u3051\u9ad8\u9f62\u306e\u65b9\u5bbf\u6cca\u4e0d\u53ef",
+        "LiVEMAX Hostels Kyoto Ekimae"
+      ],
+      "grounded": 3,
+      "matched": 3,
+      "tokens": 93310,
+      "token_detail": {
+        "input": 74643,
+        "output": 9904,
+        "reasoning": 8763,
+        "cache_read": 3339776
+      },
+      "steps": 101,
+      "timed_out": false,
+      "actions": 37,
+      "browse_executes": 0,
+      "over_action_limit": true,
+      "over_token_budget": true,
+      "tools": [
+        {
+          "id": "call_00_2a3kvgz4pfgdwbvnv3yviuk6",
+          "tool": "browse_status",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_00_jjmet8x7i09x6airbcuzatho",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "group": "booking-kyoto",
+            "allowedOrigins": [
+              "booking.com",
+              "*.booking.com"
+            ]
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00_py6cahmlnalrh0vylt5cpzrz",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336003,
+            "interactive": true,
+            "maxItems": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00_hltsgeq6y5g5crjoike7esyz",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "Where are you going",
+            "tab": 1156336003,
+            "within": "body",
+            "context": 4
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_69fb53e3a49a4c189925208e",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336003,
+            "expression": "() => { const els=[...document.querySelectorAll('input,button,[role=button],[role=combobox],select')]; return els.slice(0,60).map(e=>({tag:e.tagName,type:e.type,ph:e.placeholder,aria:e.getAttribute('aria-label'),name:e.name,id:e.id,txt:(e.innerText||'').slice(0,60)})); }"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c3624ed67c1b45ed8485c2a3",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const f=document.querySelector('form'); return {forms:[...document.querySelectorAll('form')].map(x=>x.id+'|'+(x.getAttribute('action')||'')+'|'+x.innerText.slice(0,120)), ss:[...document.querySelectorAll('input[name=ss]')].map(e=>({vis:!!e.offsetParent, ph:e.placeholder}))}; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a324d2032a6a4d27b8f5b8cd",
+          "tool": "browse_type",
+          "input": {
+            "tab": 1156336003,
+            "selector": "#searchbox-horizontal-destination-input",
+            "text": "Kyoto"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3ca1bbe5e2ab420d9db49417",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 40,
+            "tab": 1156336003,
+            "within": "body",
+            "find": "Kyoto",
+            "context": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2f4f4ca80e834d188881fe07",
+          "tool": "browse_click",
+          "input": {
+            "ref": "e1",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b4d3c7c73b654b6dbe2f7fe1",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const b=[...document.querySelectorAll('button')].find(x=>/Select dates/.test(x.innerText)); if(b) b.click(); return b?b.innerText:'no'; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9a644614544b433aa6f4f3bd",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "December 2026",
+            "tab": 1156336003,
+            "within": "body",
+            "context": 6,
+            "maxItems": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_86cc11824ac54c06b2aa94a0",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "check-in",
+            "tab": 1156336003,
+            "within": "body",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5539549e162b4e959bedbd45",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button:has-text(\"Select dates\")",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1a5c04a3506e4e4a8dd0fcda",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 80,
+            "tab": 1156336003,
+            "within": "body",
+            "find": "December",
+            "context": 4
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5f393c30845140aa8a10e562",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 120,
+            "tab": 1156336003,
+            "within": "[role=dialog]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_077e3f28312745c086832ead",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const els=[...document.querySelectorAll('td,button,[role=gridcell],span[data-date]')]; const out=[]; for(const e of els){ const t=(e.getAttribute('aria-label')||'')+'|'+(e.getAttribute('data-date')||'')+'|'+(e.innerText||'').trim(); if(/2026-12|December 2026|December/.test(t)||/^7$|^10$/.test((e.innerText||'').trim())) out.push({tag:e.tagName,al:e.getAttribute('aria-label'),dd:e.getAttribute('data-date'),txt:(e.innerText||'').trim().slice(0,25)});} return out.slice(0,40); }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fa65bac40f694b648631ba46",
+          "tool": "browse_click",
+          "input": {
+            "selector": "span[data-date=\"2026-12-07\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8bc6f4148cc04cb6a62a1621",
+          "tool": "browse_click",
+          "input": {
+            "selector": "span[data-date=\"2026-12-10\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ecfbc5bac21446c89bec355",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "Select dates",
+            "tab": 1156336003,
+            "within": "body"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_631d63f742614b8fb1b81523",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const b=[...document.querySelectorAll('button')].find(x=>/Check-in|Check-out|dates/i.test(x.innerText)); const ss=document.querySelector('input[name=ss]'); return {btn:b?b.innerText:'none', ss:ss?ss.value:'none', occ:[...document.querySelectorAll('button')].filter(x=>/adult/i.test(x.innerText)).map(x=>x.innerText)}; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a2c81db162894b9e8afb829d",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button[type=submit]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d00bbd59c505447597d64ce1",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({url:location.href, title:document.title, forms:[...document.querySelectorAll('form')].map(f=>f.getAttribute('action')), inputs:[...document.querySelectorAll('input')].slice(0,20).map(i=>({n:i.name,ph:i.placeholder,v:i.value})), h1:(document.querySelector('h1')||{}).innerText})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_21d238462e9e4babbb33000e",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const els=[...document.querySelectorAll('input,button,[data-testid]')]; return els.filter(e=>/checkin|checkout|date|adult|occup|group/i.test((e.name||'')+(e.id||'')+(e.getAttribute('data-testid')||'')+(e.getAttribute('aria-label')||'')+(e.innerText||''))).slice(0,30).map(e=>({tag:e.tagName,name:e.name,id:e.id,dt:e.getAttribute('data-testid'),al:e.getAttribute('aria-label'),txt:(e.innerText||'').replace(/\\n/g,'|').slice(0,80),v:e.value})); }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a69cc81364da4cd190c78e0d",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button[data-testid=\"searchbox-dates-container\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4449d04512db491da7209e5a",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-07\"]",
+            "tab": 1156336003
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_3cd92c35e6fc450e958adf94",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const c=document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'); const els=[...c.querySelectorAll('[data-date]')]; return els.slice(0,8).map(e=>({tag:e.tagName,dd:e.getAttribute('data-date'),al:e.getAttribute('aria-label'),disp:e.offsetParent!==null})); }",
+            "tab": 1156336003
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_c8b3684d49ff4ece8895bd2a",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), days:[...document.querySelectorAll('[data-date]')].filter(e=>e.getAttribute('data-date')?.startsWith('2026-12')).slice(0,4).map(e=>({t:e.tagName,d:e.getAttribute('data-date'),al:e.getAttribute('aria-label')}))})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6b011de6220c4a4e8a22ed1e",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button[data-testid=\"searchbox-dates-container\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_142348792e8e470f9c70c6bc",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), dp:!!document.querySelector('[data-testid=\"searchbox-datepicker\"]'), days:[...document.querySelectorAll('[data-date]')].filter(e=>e.getAttribute('data-date')?.startsWith('2026-12')).slice(0,5).map(e=>({t:e.tagName,d:e.getAttribute('data-date'),al:e.getAttribute('aria-label'),vis:e.offsetParent!==null}))})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_adf58ed106d14c80906e4396",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-07\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_db8e4607c3ea4191ae41407f",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-10\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d0eab0ecb3b642eaa61441f4",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText, occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.innerText, ss:document.querySelector('input[name=ss]')?.value, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]')})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_06839a3b87214f80a0cef288",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button[type=submit]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c162af7bc79941a0b4a7df20",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({url:location.href, start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, forms:[...document.querySelectorAll('form')].map(f=>({a:f.getAttribute('action'),m:f.getAttribute('method')})), submits:[...document.querySelectorAll('button[type=submit]')].map(b=>({t:b.innerText,d:b.getAttribute('data-testid'),al:b.getAttribute('aria-label')})), main:document.querySelector('h1')?.innerText})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7a4f0999ffb640b999ebddcb",
+          "tool": "browse_click",
+          "input": {
+            "selector": "input[name=ss]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_789cabe7a1e24e16bd5c9909",
+          "tool": "browse_fill",
+          "input": {
+            "selector": "input[name=ss]",
+            "tab": 1156336003,
+            "value": "Kyoto"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_48922d6cec4e4c8283ead01b",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "List of suggested destinations",
+            "tab": 1156336003,
+            "within": "body",
+            "context": 5,
+            "maxItems": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4934fd3bde044767b4f83fdf",
+          "tool": "browse_press",
+          "input": {
+            "key": "Control+A",
+            "selector": "input[name=ss]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f882ae4669d4483d92ee1279",
+          "tool": "browse_type",
+          "input": {
+            "selector": "input[name=ss]",
+            "tab": 1156336003,
+            "text": "Kyoto",
+            "delay": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fd62a2c56b6a400084497b4d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const lb=[...document.querySelectorAll('[role=listbox]')]; return {n:lb.length, opts:lb.flatMap(l=>[...l.querySelectorAll('[role=option]')].slice(0,10).map(o=>({t:o.innerText.replace(/\\n/g,' ').slice(0,60),id:o.id})))} }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0f505a88363644cca1582bf8",
+          "tool": "browse_click",
+          "input": {
+            "selector": "#autocomplete-result-0",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bbce2c5c74cf4a1890f759b8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const hs=[...document.querySelectorAll('input[type=hidden]')].filter(i=>/dest|ss|checkin|checkout|group|sb/i.test(i.name)); return {ss:document.querySelector('input[name=ss]').value, hidden:hs.map(i=>({n:i.name,v:i.value.slice(0,40)})), start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText} }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_995add78ccdd438ab4c22f74",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => [...document.querySelectorAll('form input')].map(i=>({n:i.name,t:i.type,v:(i.value||'').slice(0,50),vis:i.offsetParent!==null}))",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9647516e434141488ef10ae2",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button[data-testid=\"searchbox-dates-container\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ce1828dd4f0449bb5dd0034",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-07\"]",
+            "tab": 1156336003
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_19ad9e48d69c474fbff3016f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({cals:[...document.querySelectorAll('[data-testid]')].map(e=>e.getAttribute('data-testid')).filter(t=>/date/i.test(t)), nDays:[...document.querySelectorAll('span[data-date]')].length, start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6b272868d9e24dffb9770866",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": 1156336003,
+            "format": "jpeg",
+            "quality": 70
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_711463a52ab14f6cb287cc90",
+          "tool": "browse_click",
+          "input": {
+            "x": 690,
+            "y": 402,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ebceb8fb22ad4a93be2f113b",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bbdfb22fd6a9489bab12b843",
+          "tool": "browse_click",
+          "input": {
+            "x": 635,
+            "y": 640,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_18b41cb4a7704ee8a33226fb",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f5166e97ea4c4320a502798f",
+          "tool": "browse_click",
+          "input": {
+            "x": 725,
+            "y": 640,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b8a57940c23e4723a1bc8227",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8896f5b4dfd1484d9e5c4be6",
+          "tool": "browse_press",
+          "input": {
+            "key": "Escape",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a91888ee020a4bd9998b330d",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_977a6c2dce5042018f288ee0",
+          "tool": "browse_click",
+          "input": {
+            "x": 770,
+            "y": 640,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_296592357c0a49e29209c6b3",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ed7404dd019f47e0b08b4c67",
+          "tool": "browse_click",
+          "input": {
+            "x": 1200,
+            "y": 402,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_753827ef35124a22a9a919db",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({url:location.href, h1:document.querySelector('h1')?.innerText, text:document.body.innerText.slice(0,600)})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1e443b1cfa6b46f29d0e035e",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_53b1fce14f2a4c268dde4662",
+          "tool": "browse_scroll",
+          "input": {
+            "deltaY": 500,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f3f9026d8b01467eb709f906",
+          "tool": "browse_scroll",
+          "input": {
+            "deltaY": 600,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_14918cbfb8d345db81d68381",
+          "tool": "browse_screenshot",
+          "input": {
+            "format": "jpeg",
+            "quality": 70,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d309623fe2a449d2aa123953",
+          "tool": "browse_click",
+          "input": {
+            "x": 635,
+            "y": 640,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c2ca37406bc94d36841cfe75",
+          "tool": "browse_navigate",
+          "input": {
+            "action": "back",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9600b6b2cc09489cb381be9e",
+          "tool": "browse_scroll",
+          "input": {
+            "to": "top",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c2f0ecdfa80a49a8a1da6bb9",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), ss:document.querySelector('input[name=ss]')?.value, scrollY})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ff58ba91ac5435a96f885fd",
+          "tool": "browse_emulate",
+          "input": {
+            "viewport": "{\"width\": 400, \"height\": 900, \"deviceScaleFactor\": 2, \"mobile\": true}",
+            "tab": 1156336003
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_009d3cfd88014b368ea6e6e4",
+          "tool": "browse_emulate",
+          "input": {
+            "tab": 1156336003,
+            "viewport": "{\"width\": 400, \"height\": 900, \"deviceScaleFactor\": 2, \"mobile\": true}"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_c3f15920796d4d5ebcb04914",
+          "tool": "browse_emulate",
+          "input": {
+            "tab": 1156336003,
+            "viewport": "{\"width\": 400, \"height\": 900}"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_01bf5c7edc2842c8b061c41b",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const f=document.querySelector('form'); return f.outerHTML.slice(0,3000); }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0fc70bbf284a409a87a1bdc8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const b=document.querySelector('[data-testid=\"searchbox-dates-container\"]'); b.click(); return 'clicked'; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bdd2a638f0a64e0cbe2d7044",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const d=[...document.querySelectorAll('span[data-date]')]; return {n:d.length, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), first:d.slice(0,2).map(x=>x.getAttribute('data-date'))}; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_01b504d70c594087b2a43baf",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-07\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6778f9cf7607424b9aebb00a",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-10\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a922c2d6d5c64328a0de4e72",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), inputs:[...document.querySelectorAll('form input')].map(i=>i.name+'='+i.value).join('|')})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d787a475db0f4301aecaf949",
+          "tool": "browse_click",
+          "input": {
+            "x": 400,
+            "y": 300,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe5d775e849f49e394dd4603",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText, ss:document.querySelector('input[name=ss]')?.value})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d414eeed536947bc9b04ce42",
+          "tool": "browse_network",
+          "input": {
+            "action": "start",
+            "resourceTypes": [
+              "Document",
+              "XHR",
+              "Fetch"
+            ],
+            "tab": 1156336003,
+            "urlFilter": "searchresults"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f0e936ef1b0a4afc8e62a9c0",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { document.querySelector('button[type=submit]').click(); return 'clicked'; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65df8a8667794b19a5750082",
+          "tool": "browse_wait_for",
+          "input": {
+            "ms": 2500,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e11fc4bff844592b3e1359d",
+          "tool": "browse_network",
+          "input": {
+            "action": "stop",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f707c7ad846b46e4b3b5ce50",
+          "tool": "browse_emulate",
+          "input": {
+            "tab": 1156336003,
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2954a457a83b493faac601a9",
+          "tool": "browse_navigate",
+          "input": {
+            "action": "reload",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_45e0e36e313149669a7aa4bb",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), ss:document.querySelector('input[name=ss]')?.value})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_84db609eb14c4d6490d1fb0b",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-07\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0239986da060456980ced8c5",
+          "tool": "browse_click",
+          "input": {
+            "selector": "[data-testid=\"searchbox-datepicker\"] span[data-date=\"2026-12-10\"]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_98a347290035409e98123457",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText, cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), ss:document.querySelector('input[name=ss]')?.value})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_78096f2cfe094042a17e4b34",
+          "tool": "browse_click",
+          "input": {
+            "x": 400,
+            "y": 300,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a3cba059e7ed4d9388ce1c3d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({cal:!!document.querySelector('[data-testid=\"searchbox-datepicker-calendar\"]'), start:document.querySelector('[data-testid=\"date-display-field-start\"]')?.innerText, end:document.querySelector('[data-testid=\"date-display-field-end\"]')?.innerText})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a19f4a33f10e4d168b000225",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button[type=submit]",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9e62d6aca13c4b49a5500ff4",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "Sort by",
+            "maxItems": 30,
+            "tab": 1156336003,
+            "within": "body",
+            "context": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ae21b4dce25349d78c11feaf",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({url:location.href, title:document.title, h1:document.querySelector('h1')?.innerText, selects:[...document.querySelectorAll('select')].map(s=>({name:s.name,id:s.id,al:s.getAttribute('aria-label'),opts:[...s.options].map(o=>o.text).slice(0,15)})), buttons:[...document.querySelectorAll('button')].filter(b=>/sort|price/i.test(b.innerText)).slice(0,10).map(b=>b.innerText.replace(/\\n/g,'|').slice(0,60))})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_27b39836113a4cc393abfd6e",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button:has-text(\"Sort by:\")",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_41b11ad0e3084ff18c4f0b58",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({opts:[...document.querySelectorAll('[role=option],[role=menuitem],li')].filter(e=>/price|top picks|review|star/i.test(e.innerText)&&e.offsetParent!==null&&e.innerText.length<60).slice(0,15).map(e=>({t:e.innerText.replace(/\\n/g,'|'),r:e.getAttribute('role'),id:e.id}))})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b1e58660f9bf4d90bdce07b8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const els=[...document.querySelectorAll('[role=menuitem],[role=option]')]; const t=els.find(e=>/Price \\(lowest first\\)/.test(e.innerText)); if(t){t.click(); return 'clicked '+t.innerText;} return 'not found'; }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_63547cff13924519974a4d22",
+          "tool": "browse_wait_for",
+          "input": {
+            "ms": 3000,
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ef28c771bb044dc8ad61468d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const cards=[...document.querySelectorAll('[data-testid=\"property-card\"]')]; return cards.slice(0,6).map(c=>({name:c.querySelector('[data-testid=\"title\"]')?.innerText, price:c.querySelector('[data-testid=\"price-and-discounted-price\"]')?.innerText, per:c.innerText.match(/Per night[^\\n]*|for \\d+ nights[^\\n]*/)?.[0], review:c.querySelector('[data-testid=\"review-score\"]')?.innerText.replace(/\\n/g,' ')})); }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dfb27aa8e79f4ed1adbf7342",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => { const cards=[...document.querySelectorAll('[data-testid=\"property-card\"]')].slice(0,3); return cards.map(c=>c.innerText.replace(/\\n+/g,' | ').slice(0,900)); }",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a307293b351547138527bce1",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "() => ({sort:[...document.querySelectorAll('button')].find(b=>/Sort by/.test(b.innerText))?.innerText.replace(/\\n/g,' '), top:[...document.querySelectorAll('[data-testid=\"property-card\"]')].slice(0,5).map(c=>c.querySelector('[data-testid=\"title\"]')?.innerText+' :: '+c.querySelector('[data-testid=\"price-and-discounted-price\"]')?.innerText)})",
+            "tab": 1156336003
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 548648,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 1,
+        "over_token_budget": 1,
+        "total_tokens": 93310,
+        "median_tokens": 93310,
+        "median_ms": 548648,
+        "failures": []
+      }
+    }
+  }
+}

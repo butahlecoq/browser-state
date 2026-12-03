@@ -1,0 +1,665 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/searchresults.html?ss=Ginza%2C+Tokyo%2C+Tokyo-to%2C+Japan&map=1&label=mkt123sc-6b180813-3586-4fd6-b98d-d929be2fbbe5&aid=304142&lang=en-us&sb=1&src_elem=sb&src=index&dest_id=1685&dest_type=district&ac_meta=GiAwZTk3ZDhjMjU3YzdhM2M3YWEzOWEwZTQ0MTYyZDhiNiAAKAEyAnh1OgxHaW56YSwgVG9reW8%3D&ac_position=0&ac_click_type=b&ac_langcode=xu&ac_suggestion_list_length=5&search_selected=true&search_pageview_id=0e97d8c257c7a3c7aa39a0e44162d8b6&checkin=2026-12-07&checkout=2026-12-21&group_adults=2&no_rooms=1&group_children=0&efdco=1#map_opened",
+      "page_title": "Booking.com: Search results: Ginza%2C+Tokyo%2C+Tokyo-to%2C+Japan. Book your hotel now!",
+      "answer": {
+        "properties": [
+          {
+            "name": "Hotel GrandBach Tokyo Ginza",
+            "total_price": "\u20ac6,107"
+          },
+          {
+            "name": "Millennium Mitsui Garden Hotel Tokyo - Ginza",
+            "total_price": "\u20ac5,438"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac8,795"
+          }
+        ]
+      },
+      "names": [
+        "Hotel GrandBach Tokyo Ginza",
+        "Millennium Mitsui Garden Hotel Tokyo - Ginza",
+        "Imperial Hotel Tokyo"
+      ],
+      "grounded": 3,
+      "matched": 3,
+      "tokens": 82248,
+      "token_detail": {
+        "input": 70277,
+        "output": 6167,
+        "reasoning": 5804,
+        "cache_read": 2280320
+      },
+      "steps": 63,
+      "timed_out": false,
+      "actions": 29,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_00_egc3fys3w7phca4lmb5x3a4r",
+          "tool": "browse_status",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_256b6b836075400bbef2745d",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "keepVisible": true,
+            "keepOpen": true,
+            "group": "booking-ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e86f2ae1dcb149e19b548bc0",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "interactive": true,
+            "maxItems": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_56a3e36ca62643deacb6fd01",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "interactive": true,
+            "within": "body",
+            "maxItems": 150
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c20fdec62bc34dad9cf7cd90",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({title:document.title, inputs:[...document.querySelectorAll('input')].map((e,i)=>({i,type:e.type,name:e.name,id:e.id,placeholder:e.placeholder,aria:e.getAttribute('aria-label'),value:e.value,rect:e.getBoundingClientRect().toJSON()})).slice(0,30), buttons:[...document.querySelectorAll('button')].slice(0,30).map((e,i)=>({i,text:e.innerText.trim().slice(0,100),aria:e.getAttribute('aria-label'),testid:e.getAttribute('data-testid'),rect:e.getBoundingClientRect().toJSON()})), forms:[...document.querySelectorAll('form')].map((f,i)=>({i,action:f.action,id:f.id,text:f.innerText.slice(0,200)}))})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c604b175cc614edfaec4a5f5",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 1156336001,
+            "selector": "#searchbox-horizontal-destination-input",
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3985e737a710477c8a847e28",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": 1156336001,
+            "ms": 1200,
+            "text": "Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7d31a332bc524eaf9da51461",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "find": "Ginza",
+            "context": 6,
+            "maxItems": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3eb2587620c047b0aa11ffa1",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "ref": "e30"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_97030cb5528f4623ba6eaa4f",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value, buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().top<600).map((b,i)=>({i,text:b.innerText.trim().slice(0,80),aria:b.getAttribute('aria-label'),testid:b.getAttribute('data-testid'),disabled:b.disabled}))})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ad8aee2d1ad54bc5a236e6b8",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "within": "body",
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_aad1a70229004ebaba485360",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => [...document.querySelectorAll('button, [role=button], td, span')].filter(e=>{const a=(e.getAttribute('aria-label')||''); const t=(e.innerText||'').trim(); return /December 2026|7 December|21 December/.test(a)||/^(7|21)$/.test(t)}).slice(0,80).map(e=>({tag:e.tagName,role:e.getAttribute('role'),text:(e.innerText||'').trim().slice(0,40),aria:e.getAttribute('aria-label'),testid:e.getAttribute('data-testid'),disabled:e.disabled||e.getAttribute('aria-disabled'),class:e.className,rect:e.getBoundingClientRect().toJSON()}))"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7229ab755b5e4566ae5c076a",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 7, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_202f85017ff54c95bb0ff2e6",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 21, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0332443a33a441e0a84c1ea1",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value, formText:document.querySelector('form')?.innerText.slice(0,500), buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().top<600).map(b=>({text:b.innerText.trim().slice(0,100),aria:b.getAttribute('aria-label'),testid:b.getAttribute('data-testid')}))})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5182e66a675542758a1c31d9",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "form >> role=button[name=\"Search\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3010a62d1d4947aebdbaf30d",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9bb785e3ab46471f8ed6196e",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({url:location.href, dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText, dest:document.querySelector('#searchbox-horizontal-destination-input')?.value, inputs:[...document.querySelectorAll('input')].map((e,i)=>({i,type:e.type,name:e.name,value:e.value,placeholder:e.placeholder,aria:e.getAttribute('aria-label')})).slice(0,15), visibleButtons:[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<700}).map((b,i)=>({i,text:b.innerText.trim().slice(0,100),aria:b.getAttribute('aria-label'),testid:b.getAttribute('data-testid'),type:b.type,rect:b.getBoundingClientRect().toJSON()})).slice(0,30)})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_21c95ece6fe843e78ae0b724",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 7, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4b57f665f53047d280d0dab6",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 21, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_39babc3c75f549da9b309363",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText, dest:document.querySelector('#searchbox-horizontal-destination-input')?.value, occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.getAttribute('aria-label'), submit:[...document.querySelectorAll('button[type=submit]')].map(b=>({text:b.innerText,top:b.getBoundingClientRect().top,display:getComputedStyle(b).display}))})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4c5153e32aa64fc9a32eeee0",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "button[type=\"submit\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_95d25f67f92e42e6a04ed26c",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({url:location.href,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,bodyText:document.body.innerText.slice(0,4000)})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1fa9affadff44624a54b1780",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => {const f=document.querySelector('form'); return {action:f?.action,method:f?.method,els:[...f.elements].map(e=>({tag:e.tagName,type:e.type,name:e.name,value:e.value,aria:e.getAttribute('aria-label'),testid:e.getAttribute('data-testid'),id:e.id})).slice(0,40),html:f?.outerHTML.slice(0,3000)}}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ee81425f57264b959ec4cdab",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 1156336001,
+            "selector": "#searchbox-horizontal-destination-input",
+            "value": "Ginza Station, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_42755456173443cdac929c8b",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": 1156336001,
+            "ms": 1000
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e26846665f2b40a185ee729d",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "find": "Ginza Station",
+            "context": 5,
+            "maxItems": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0dc2b56baae74ff2903e3c46",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "ref": "e235"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_48ca0729b2a84f5ebf76e9ab",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value, dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText, calOpen:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.getAttribute('aria-expanded')})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9ee391c30ea9497b9c3c37fc",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 7, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_63d2a1dfed2c423e839d0b14",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 21, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_20d2e4fa3f684c3c82ee3839",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.getAttribute('aria-label'),calOpen:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.getAttribute('aria-expanded')})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_58db2582e1414e07ac0d0ae0",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "button[type=\"submit\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d969fb212a484e9b973fe2c0",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({url:location.href,title:document.title,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,bodyText:document.body.innerText.slice(0,2500)})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_570fca30a0114e2bbfddd2f3",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336001,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_54b911f0d6db470db16ce029",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336001,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_52d45e6541e847038b0fa7a3",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336001,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d2310474ddd44c2692119108",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 1156336001,
+            "selector": "#searchbox-horizontal-destination-input",
+            "value": "Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_39a37d4502064726b851f82b",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": 1156336001,
+            "ms": 1000
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0116992fd1e74bf2a934f7aa",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "find": "Tokyo",
+            "context": 4,
+            "maxItems": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8e548df1add14f8ca2cbc16c",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "ref": "e241"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff14631648d448a6ac3300c4",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,calOpen:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.getAttribute('aria-expanded'),occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.getAttribute('aria-label')})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_01869ae9ed2b466599395197",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "button[type=\"submit\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e7b6056d0e3544ad80df1cb3",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({url:location.href,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,bodyText:document.body.innerText.slice(0,1000)})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_83298b56e95144f88ab80db3",
+          "tool": "browse_network",
+          "input": {
+            "tab": 1156336001,
+            "action": "start",
+            "urlFilter": "search",
+            "resourceTypes": [
+              "Document",
+              "XHR",
+              "Fetch"
+            ],
+            "bodies": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_148c30434392447a82634e11",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 7, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fce15f93ebf8402c84e0adad",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 21, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f384e0f8fc7d428fbc466d12",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "button[type=\"submit\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b7f6d11121a740b59dbfb72b",
+          "tool": "browse_network",
+          "input": {
+            "tab": 1156336001,
+            "action": "stop"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b33de0ece286465fbb6a73b5",
+          "tool": "browse_emulate",
+          "input": {
+            "tab": 1156336001,
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_727f3cd7fa79415180f17dcd",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336001,
+            "url": "https://www.booking.com/",
+            "waitUntil": "load"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c8a6f068aa4f44c49f50860f",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.getAttribute('aria-label')})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6743445d51da497bbc523723",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 1156336001,
+            "selector": "#searchbox-horizontal-destination-input",
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7c8a4dd2ae274efda54851e3",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": 1156336001,
+            "ms": 900
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e2d6528cb0a841c293728398",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336001,
+            "find": "Ginza",
+            "context": 4,
+            "maxItems": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a42373e07ff04c888dae28d8",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "ref": "e247"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8b672a32fd9a4ce3bf5150a1",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,aria:document.querySelector('#searchbox-horizontal-destination-input')?.getAttribute('aria-label'),dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,calOpen:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.getAttribute('aria-expanded'),occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.getAttribute('aria-label'),formAction:document.querySelector('form')?.action})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ac73d61638d14ccea5321bd1",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 7, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f459b549e00241898c3b3b40",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "[role=\"checkbox\"][aria-label=\"Monday, December 21, 2026\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2b474e9a2f07461f981d0c1e",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({dest:document.querySelector('#searchbox-horizontal-destination-input')?.value,dateButton:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.innerText,calOpen:document.querySelector('[data-testid=\"searchbox-dates-container\"]')?.getAttribute('aria-expanded'),occ:document.querySelector('[data-testid=\"occupancy-config\"]')?.getAttribute('aria-label')})"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7b7c4316cce94dccbd5f4fc7",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336001,
+            "selector": "button[type=\"submit\"]"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b13024b498784db2a60bfa7a",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336001,
+            "expression": "() => ({url:location.href,title:document.title,bodyText:document.body.innerText.slice(0,5000)})"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 258944,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 82248,
+        "median_tokens": 82248,
+        "median_ms": 258944,
+        "failures": []
+      }
+    }
+  }
+}

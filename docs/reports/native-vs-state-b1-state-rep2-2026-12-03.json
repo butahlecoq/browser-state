@@ -1,0 +1,1688 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "page_missing_name",
+      "shortcut": false,
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/things-to-do/city/jp/tokyo.html",
+      "page_title": "Tokyo attractions | The best things to do in Tokyo",
+      "answer": {
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac534.26"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac357.08"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac493.22"
+          }
+        ]
+      },
+      "names": [
+        "MUJI HOTEL GINZA",
+        "THE BLOSSOM HIBIYA",
+        "Imperial Hotel Tokyo"
+      ],
+      "grounded": 3,
+      "matched": 0,
+      "tokens": 254909,
+      "token_detail": {
+        "input": 202783,
+        "output": 12491,
+        "reasoning": 39635,
+        "cache_read": 15880192
+      },
+      "steps": 166,
+      "timed_out": false,
+      "actions": 106,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call-27909d05-c109-4995-9867-f07fa699513d",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_75f0d90865134c03a2f79f2c",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_72d85d51635e4f48aad13eac",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 1,
+            "cap": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6fb7b059e8b94bdaac108b7b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967300,
+            "action_id": 14,
+            "value": "Ginza, Tokyo",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b719edea1b864e3eacbd5392",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 4,
+            "compact": true,
+            "state_id": 4294967301
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_10715d9ab6764b8ebe7bf70e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ca1013e9bb7241efbad1f7b2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967305,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd06b84f06714cb9b8645ab2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967307
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_62cdf7966b6541828ee0e43d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 7, 2026",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c3db956bedc4f45b3411817",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967309
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9cbd4e10dd4746a48a3ae599",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c9cdeb874b4148e795bb7ef2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967310
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d35b8f9132bb456ab845684a",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d0ed38126e79485eb42f6c37",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e7fa587807f44fc8a3d8146f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 87,
+            "compact": true,
+            "state_id": 4294967311
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6e71aabfedf6401a952aa4f5",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0f05cbd344f149609458029c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "per night"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e8fa4f773eff4a0db2b3d0f3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "region": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_73aff8f5425b4a84807fdecf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967315
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6a1adc2f3d14e79978152db",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1413898c54144158af7621a3",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967317
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4e950d79bdfc4c67aeb3765f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Number of travelers"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a632f01c0a0e450fbc63ef3b",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 15,
+            "query": "click button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_23de8161e19349f6b21605eb",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1365cc52bd014ad3a8a0a8b1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 87,
+            "compact": true,
+            "state_id": 4294967318
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_14b4ddb69dae4d36a9cec917",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f5831f4ce3304abdbb8633f8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "\u20ac"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c6fa1782a2b04979b0665956",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/index.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6b82c2a4a4f448ea8b87bb0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967326,
+            "value": "Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b148abbe182d40a682cd85db",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c9a064c7ea684e1ea9567e33",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 14
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_22fe742875a84bd298d1bdf5",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967327,
+            "value": "Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eb0416c0f91343cb8aafecc5",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967329
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_03cb6af5992d45c68b84199d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967331
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9154793128d4450e8c4d38cd",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967332
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_27da3cd0461443a68c269bce",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2f635eea17c441ffae5b0c83",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c6fe29ec73da4cbb8b6364fd",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 87,
+            "compact": true,
+            "state_id": 4294967333
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2b84f04761f1450f8c8a52fc",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f9d4747757e24b9c93a37a1e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967337
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_45b0736f9b9f4ced97a86d68",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967339
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4e5ce63519c64170b2a56a27",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/searchresults.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eff833e1b82f4c9f8f92842b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967342,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_42907730b7154f3f8555a882",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 15,
+            "query": "Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cf567aa87f274effa02246a8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967344,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8cee3fac1b494ca1a425b819",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967346
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_72fdb08b2a1948bebea50426",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967348
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8c64f245b26f4061a97b0459",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7757bf403a5e4fdea89676cf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967349
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fc944666d17e41d9ba65af2c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6cb3e8eec2e047369d9e8d4b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967350
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b9e0898767cc4e1993e7350e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_57ada9b4d8e646b29107d89d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 87,
+            "compact": true,
+            "state_id": 4294967351
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a222fea9a6d64601be7f178d",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_62ce7a41f8bd4c8b95d1d674",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "See all 64 hotels in Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f6baa683d19f450194615b59",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 137,
+            "compact": true,
+            "state_id": 4294967356
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0fae4b9664724627802c98ad",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "code": "window.scrollTo(0, 1400);",
+            "compact": true,
+            "state_id": 4294967356
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_335d8761383d45f7a499e76f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967359,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_207082080e344e02ad165a4c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967361
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e54176eb29ad4768bdecd4a1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967363
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1cce0e14784e46aa85219106",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967364
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_02bb5837028d4037b0f65c0c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967365,
+            "key": "Escape"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a739827b039f47faa5ba17af",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967366
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b253a9db4c314850a1dd7fcb",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "nights"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_69a4f77d56bb4d32a8d85e1e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "MUJI"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_80365c1f7cb241e59cf9db49",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/searchresults.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ce1af2ce71d74e2d9c1979ef",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967369,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a960260d035f4cf788fc23bc",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967371,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_57d811afde9b4a47b7a71764",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967373
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dab9be4ff46a47da9b01c2bf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967375
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dff101297d654081a859c5df",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967376
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_24072bbebf16459280d8e0c4",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967377
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a0f5df58020146b9bce9fbfb",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967378
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_98102132692f4279b0a44575",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967379
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ca41e07f76304c779e61ac4c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "PageDown",
+            "state_id": 4294967379
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_50644c9b688d453a812d0a74",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "PageDown",
+            "state_id": 4294967380
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_900562a7786047c192364f9f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "total"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bbc79329d29a466da23c191d",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/hotels/index.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a57dfa8536684555a55390df",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "region": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8bf92a14370642e5a3a73af6",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 12,
+            "compact": true,
+            "state_id": 4294967382,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_199344c3fda440ed9dfcfcdd",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 26
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_879f2cad5065407da36138c2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967384,
+            "value": "December 2026"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d5600327caa84c0695aa904d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967384
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_bd27a75cc222460e80228641",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967384,
+            "value": "12"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_efa9a5e4d472410d8ce71ba9",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_18f94ae1d3c14d19ab3829b4",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967387,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_516e96d1b1ae4d0fac1b7c9c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967389
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_21af5e3e6a324ae885e247ca",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967391
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_923d4d02099049b1b1d90521",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967392
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6f1682610edf4faf8e0b5c5f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967395
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_74ab2ccb34684d89b3c1f81f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "See all 64 hotels in Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c264cf01ac5941f6b7c47043",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 68,
+            "compact": true,
+            "state_id": 4294967397
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a71f8b91a92346a399922377",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "End",
+            "state_id": 4294967397
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_59f256d4688346a0bb239ddf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967398
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a713207682a947528bba86e2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "key": "PageDown",
+            "state_id": 4294967399
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5e6ccd1428ac4e6f9885e5ef",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df637da6b4b04480a6972fd8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967403,
+            "value": "Hotel in Ginza, Tokyo for 14 nights, 2 adults"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_918318c7affd44a595c08d25",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 21,
+            "compact": true,
+            "state_id": 4294967405
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_883968374cee499a8fde5acb",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/hotels/index.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3f8384ff20bc4ee1ba7ebb93",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_f8dc0c08e28e43dcb960aa00",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 12,
+            "compact": true,
+            "state_id": 4294967411,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_13d494279d4b48759ff9cc55",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "compact": true,
+            "state_id": 4294967413
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_870c79f7eed14e57b43aa2e7",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_658dadc7cc2f4f34b9c8559c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 14
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_45e270708adb4b12afd6d442",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967417,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_58126df9487d42ca9d0b518f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 21,
+            "compact": true,
+            "state_id": 4294967419
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a8759a1dc9534150b5f1e6ce",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967419
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1cdbfbe99c6142ea9e90b24f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967420
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_efd947bbed5f47f7af42ba08",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "key": "Tab",
+            "state_id": 4294967421
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4d62a0adfeac4dbe86aa5ff7",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a6db3787b67e454499de514c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 12,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7299c00975324dee853331cb",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967422
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_507bf7c441a04bdca2d40c6d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7422c7a2dea94b43b2c0f2b5",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 15,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_99d5753b046740b9895d9170",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967424
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_2c8269c33e3141b5902a90bc",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5cf3458917954fb6a3c0ce14",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/hotels/index.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_806eabaa745e42c59da2be0d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 13,
+            "compact": true,
+            "key": "ArrowDown",
+            "state_id": 4294967426
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_6ce649d9fe8747d9bb98c889",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 12,
+            "compact": true,
+            "state_id": 4294967426,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_46019a6d155d4bf7bb41451d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "compact": true,
+            "state_id": 4294967428
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ab44325d0454418e91bdda31",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 15,
+            "compact": true,
+            "state_id": 4294967431
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b2aefc96d430470f9ddf44d2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967433
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8a76878e20704a0c9d5cc09f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967434
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_572b04cfaaca4f8b9bd0f2d5",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e991f8a384914713adcbeb8f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 38,
+            "compact": true,
+            "state_id": 4294967435
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_24d45a08657146c2a0f31342",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 15,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967436
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fd20adc3255048ef9c6e48d1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "compact": true,
+            "state_id": 4294967437
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6440148c7864487394eada50",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "region": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00f86a01fc03407bb8f654e9",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://m.booking.com/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_871c2aaee03349b38b606832",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "compact": true,
+            "state_id": 4294967441,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5cf43b9472444fd28866c5cd",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 19,
+            "compact": true,
+            "state_id": 4294967443
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b763900eb9bb4dadbf81ed1e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6284fa922e2343dc84bdf45a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 7,
+            "compact": true,
+            "state_id": 4294967445
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0025125c3f154652850cdd78",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4ce850f57d544f2a848ceab8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 21,
+            "compact": true,
+            "state_id": 4294967446
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e186d334fa63405caba8ca8c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Apply"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3334a704f84842b8ae525899",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Select dates"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1fc7cafa0b0b4eff94034c46",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Done"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f434aa41add54dba91222f66",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 15,
+            "query": "Close"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5a8e502e8f6f49b08678ce8e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 152,
+            "compact": true,
+            "state_id": 4294967447
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_740802006b5d4d6f92e4ef26",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967447
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3a539446946e4d74b0c9d4d3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ae36b1358eb48de951839d2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 174,
+            "compact": true,
+            "state_id": 4294967448
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_73877397edf043c98e362a55",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_86e3e49f72cc406fab632eee",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "button \"Select dates\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3ec80e837a6c412ea27768fc",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 152,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967449
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_bfd57134236e48bab0f69a9b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 167,
+            "compact": true,
+            "state_id": 4294967449
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4c132cffc0234c1696c308b3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "query": "Select"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a47d97b873834dc5bf4c08a1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Save"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1dfe5f8590da45a6a3604da8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Continue"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_001214d45ff34be5ae432607",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 21,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967449
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9fb7e009d8634557a235a14a",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 15,
+            "query": "Go"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4681b939dd9e457698df5590",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "heading"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_be9b98f8b6cf461fb0e8bc08",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.booking.com/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5f4c9583b21449dc9dcb299b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 15,
+            "compact": true,
+            "state_id": 4294967453
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_544ace8c9c184267ac5da232",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4b71f4cc81854b3187f7e0a5",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967455
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6efa429e95c45c8aef64d7d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 5,
+            "query": "Monday, December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_51306c8d84414362aad9b5de",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 38,
+            "compact": true,
+            "state_id": 4294967456
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ef2c76813fa74dada93d91ba",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 15,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967457
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b15fbb6aa1954ac18dc391da",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967458,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2085f2435d5340cd9086f65c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 23,
+            "compact": true,
+            "state_id": 4294967459
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8bd17629b4e3436482a62807",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967460
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_994e5b66fe70430aa446340f",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ec8fe371a5a4af2aa8ff645",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://m.booking.com/"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 1020326,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 254909,
+        "median_tokens": 254909,
+        "median_ms": 1020326,
+        "failures": [
+          "page_missing_name"
+        ]
+      }
+    }
+  }
+}
