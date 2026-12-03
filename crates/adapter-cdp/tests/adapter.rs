@@ -23,6 +23,23 @@ const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-l
 const TARGET_DEADLINE: Duration = Duration::from_secs(10);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
 
+fn launch_adapter() -> CdpAdapter {
+    let mut last = None;
+    for attempt in 1..=3 {
+        match CdpAdapter::launch() {
+            Ok(adapter) => return adapter,
+            Err(error) => {
+                eprintln!("Chromium launch attempt {attempt} failed: {error:?}");
+                last = Some(error);
+                if attempt < 3 {
+                    thread::sleep(Duration::from_secs(2));
+                }
+            }
+        }
+    }
+    panic!("launch Chromium through the adapter after 3 attempts: {last:?}");
+}
+
 #[test]
 fn cdp_adapter_capture_validate_and_navigate() {
     if !Path::new(CHROMIUM).exists() {
@@ -32,7 +49,7 @@ fn cdp_adapter_capture_validate_and_navigate() {
         return;
     }
 
-    let mut adapter = CdpAdapter::launch().expect("launch Chromium through the adapter");
+    let mut adapter = launch_adapter();
     let target = wait_for_page(&mut adapter);
     let capture = navigate_and_capture(&mut adapter, target, FIXTURE, "fixture");
 
@@ -53,7 +70,7 @@ fn capture_rejects_a_missing_requested_target_instead_of_falling_back() {
         return;
     }
 
-    let mut adapter = CdpAdapter::launch().expect("launch Chromium through the adapter");
+    let mut adapter = launch_adapter();
     let _target = wait_for_page(&mut adapter);
     let capture = adapter
         .capture(&CaptureRequest {
@@ -79,7 +96,7 @@ fn cdp_adapter_dispatches_input() {
         return;
     }
 
-    let mut adapter = CdpAdapter::launch().expect("launch Chromium through the adapter");
+    let mut adapter = launch_adapter();
     let target = wait_for_page(&mut adapter);
     let (button_ref, input_ref, point) = input_fixture(&mut adapter, target);
 
