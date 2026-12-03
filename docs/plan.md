@@ -172,6 +172,7 @@ product scope.
 - [x] [#62 S6.32 Spike: evaluate state-machine orchestration for lifecycle owners](https://github.com/butahlecoq/browser-state/issues/62) — `area/core`, `type/spike`; see `docs/reports/state-machine-evaluation-2026-12-02.md`
 - [ ] [#63 S6.33 Keep dirty best-effort scopes non-current](https://github.com/butahlecoq/browser-state/issues/63) — `area/core`, `bug`
 - [x] [#64 S6.34 Count only causal candidate losses in the live series](https://github.com/butahlecoq/browser-state/issues/64) — `area/eval`, `bug`
+- [ ] [#65 S6.35 Investigate flaky stage1 trace replay StateMismatch](https://github.com/butahlecoq/browser-state/issues/65) — `area/eval`, `bug`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
