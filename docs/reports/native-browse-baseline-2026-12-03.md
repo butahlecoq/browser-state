@@ -24,7 +24,33 @@ This is a **headless debugging setup**, not the user's normal desktop browse
 session. The extension and relay are the official ones; the task wrapper is
 ours.
 
-## Result
+## Result — long run
+
+With the timeout removed (1800 s cap), the clean browse arm solved B1:
+
+| Task | Wall | Steps | Actions | Tokens | Reached | Outcome |
+|---|---:|---:|---:|---:|---|---|
+| B1 | **258.9 s** | 63 | 29 | 82,248 | `booking.com/searchresults.html?...` | success, 3 grounded / 3 matched |
+
+Answer:
+
+```json
+{"properties":[
+  {"name":"Hotel GrandBach Tokyo Ginza","total_price":"€6,107"},
+  {"name":"Millennium Mitsui Garden Hotel Tokyo - Ginza","total_price":"€5,438"},
+  {"name":"Imperial Hotel Tokyo","total_price":"€8,795"}
+]}
+```
+
+Raw record: `docs/reports/native-browse-b1-long-2026-12-03.json`.
+
+The final URL contains search parameters because the agent submitted the page's
+own form; it was not a direct navigation to an encoded URL, so `shortcut` stays
+false. The run used `browse_click` (20), `browse_eval` (17), `browse_snapshot`
+(8), `browse_navigate` (5), `browse_fill` (4), `browse_wait_for` (4), plus
+network/emulation helpers.
+
+## Result — bounded runs
 
 | Task | Wall | Steps | Actions | Tokens | Reached | Outcome |
 |---|---:|---:|---:|---:|---|---|
@@ -48,7 +74,9 @@ tools and counts granular `browse_click`/`type`/`fill`/`press`/`select`/
 ## Comparison
 
 - Clean browse B1 at 120 s: timeout, 32 steps, 29,102 tokens.
+- Clean browse B1 with no timeout: **success, 63 steps, 29 actions, 258.9 s, 82,248 tokens**.
 - State B1 at 120 s: timeout, 24 steps, 97,525 tokens.
+- State B1 with no timeout: success, 99 steps, 50 actions, 611 s, 243,953 tokens.
 - Decision-picker B1: success, 7 actions, 97 s, 67,766 tokens.
 
 In this controlled headless setup, the stock browse surface is technically
