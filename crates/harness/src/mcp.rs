@@ -11,7 +11,7 @@ use thiserror::Error;
 
 use state_core::projection::FactSet;
 
-use crate::session::{ActRequest, BrowserSession, ObservedState, SessionError};
+use crate::session::{ActRequest, BrowserSession, ObservedState, PlanView, SessionError};
 use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP, MAX_OBSERVE_CAP};
 
 /// The stdio server could not start or read its input.
@@ -121,6 +121,30 @@ impl ToolServer {
         }
     }
 
+    fn attach_plan(&self, value: Value) -> Value {
+        let Value::Object(mut fields) = value else {
+            return value;
+        };
+        match self.session.plan_view() {
+            Some(plan) => {
+                fields.insert(
+                    "plan".to_owned(),
+                    serde_json::to_value(plan).unwrap_or(Value::Null),
+                );
+            }
+            None => {
+                fields.insert(
+                    "plan_hint".to_owned(),
+                    Value::String(
+                        "For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation."
+                            .to_owned(),
+                    ),
+                );
+            }
+        }
+        Value::Object(fields)
+    }
+
     fn render(
         &mut self,
         observed: &ObservedState,
@@ -132,16 +156,20 @@ impl ToolServer {
                 .session
                 .compact_view(observed, cap)
                 .map_err(|error| session_error(&error))?;
-            to_value(&view)
+            Ok(self.attach_plan(to_value(&view)?))
         } else {
             let view = self
                 .session
                 .full_view(observed)
                 .map_err(|error| session_error(&error))?;
-            to_value(&view)
+            Ok(self.attach_plan(to_value(&view)?))
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the MCP tool dispatch is one explicit table"
+    )]
     fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
         match name {
             "state_navigate" => {
@@ -174,7 +202,7 @@ impl ToolServer {
                     .session
                     .compact_view(&observed, cap)
                     .map_err(|error| session_error(&error))?;
-                to_value(&view)
+                Ok(self.attach_plan(to_value(&view)?))
             }
             "state_expand" => {
                 let region = optional_u32(arguments, "region")?;
@@ -185,7 +213,7 @@ impl ToolServer {
                     .session
                     .expand(region, query.as_deref(), cursor.as_deref(), cap)
                     .map_err(|error| session_error(&error))?;
-                to_value(&view)
+                Ok(self.attach_plan(to_value(&view)?))
             }
             "state_entities" => {
                 let region = optional_u32(arguments, "region")?;
@@ -203,7 +231,36 @@ impl ToolServer {
                         cap,
                     )
                     .map_err(|error| session_error(&error))?;
-                to_value(&view)
+                Ok(self.attach_plan(to_value(&view)?))
+            }
+            "state_plan" => {
+                let action = required_string(arguments, "action")?;
+                match action.as_str() {
+                    "set" => {
+                        let items = plan_items(arguments)?;
+                        let view = self
+                            .session
+                            .plan_set(items)
+                            .map_err(|error| session_error(&error))?;
+                        Ok(to_value(&view)?)
+                    }
+                    "update" => {
+                        let id = required_u32(arguments, "id")?;
+                        let status = required_string(arguments, "status")?;
+                        let view = self
+                            .session
+                            .plan_update(id, &status)
+                            .map_err(|error| session_error(&error))?;
+                        Ok(to_value(&view)?)
+                    }
+                    "clear" => Ok(to_value(&self.session.plan_clear())?),
+                    "show" => Ok(to_value(&self.session.plan_view().unwrap_or(PlanView {
+                        items: Vec::new(),
+                        remaining: 0,
+                        complete: true,
+                    }))?),
+                    other => Err(format!("unknown plan action {other}")),
+                }
             }
             "state_read" => {
                 let entity_id = required_u32(arguments, "entity_id")?;
@@ -211,7 +268,7 @@ impl ToolServer {
                     .session
                     .read(entity_id)
                     .map_err(|error| session_error(&error))?;
-                to_value(&view)
+                Ok(self.attach_plan(to_value(&view)?))
             }
             "state_act" => {
                 let state_id = required_u64(arguments, "state_id")?;
@@ -246,6 +303,10 @@ impl ToolServer {
 
 #[must_use]
 /// The tool definitions advertised by `tools/list`.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the MCP catalog is one explicit table"
+)]
 pub fn tool_definitions() -> Vec<Value> {
     vec![
         json!({
@@ -316,6 +377,33 @@ pub fn tool_definitions() -> Vec<Value> {
             }
         }),
         json!({
+            "name": "state_plan",
+            "description": "Maintain a short harness checklist. The current checklist is repeated in every observation so it survives long runs. Use set with items, update one id, clear, or show. Statuses are pending, in_progress, and done.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": { "type": "string", "enum": ["set", "update", "clear", "show"] },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": { "type": "integer", "minimum": 0 },
+                                "text": { "type": "string" },
+                                "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
+                            },
+                            "required": ["text", "status"],
+                            "additionalProperties": false
+                        }
+                    },
+                    "id": { "type": "integer", "minimum": 0 },
+                    "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
+                },
+                "required": ["action"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
             "name": "state_read",
             "description": "Read one entity's facts and actions from the current state. This does not touch the browser.",
             "inputSchema": {
@@ -380,6 +468,38 @@ fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, String> {
 
 fn session_error(error: &SessionError) -> String {
     error.to_string()
+}
+
+fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, String> {
+    let items = arguments
+        .get("items")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "plan set needs an items array".to_owned())?;
+    items
+        .iter()
+        .map(|item| {
+            let text = item
+                .get("text")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "plan item needs text".to_owned())?
+                .to_owned();
+            let status = item
+                .get("status")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "plan item needs status".to_owned())?
+                .to_owned();
+            let id = item
+                .get("id")
+                .and_then(Value::as_u64)
+                .map(|id| u32::try_from(id).map_err(|_| "plan item id is too large".to_owned()));
+            let id = match id {
+                Some(Ok(id)) => Some(id),
+                Some(Err(error)) => return Err(error),
+                None => None,
+            };
+            Ok((id, text, status))
+        })
+        .collect()
 }
 
 fn required_string(arguments: &Value, key: &str) -> Result<String, String> {

@@ -188,10 +188,10 @@ Work efficiently:
 - When a site offers several matching places, choose the plain city or region
   match over an airport, neighborhood, or secondary station unless the task
   names that qualifier. Verify the station name before reading its history.
-- For a task that spans several pages, write a checklist in notes.md with one
-  line per required page (year, dates, matching values) and mark each page done.
-  Re-read the note before answering; if any required page is unmarked, visit it
-  first. Prefer the primary data table over search snippets or summaries.
+- For a task that spans several pages, call state_plan set with one item per
+  required page. The checklist is repeated in every observation. Update each
+  item to done and do not answer while remaining > 0. Prefer the primary data
+  table over search snippets or summaries.
 - Keep the task question in mind and stop when the answer is grounded.
 - If the answer is a list, include every matching item you found.
 - Do not call more tools after the answer.

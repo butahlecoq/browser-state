@@ -219,6 +219,51 @@ pub struct EntityListView {
     pub hint: String,
 }
 
+/// One item in the harness checklist.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct PlanItem {
+    /// Stable item id.
+    pub id: u32,
+    /// Short description.
+    pub text: String,
+    /// Current status.
+    pub status: PlanStatus,
+}
+
+/// Checklist status.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlanStatus {
+    /// Not started.
+    Pending,
+    /// Currently being worked on.
+    InProgress,
+    /// Completed.
+    Done,
+}
+
+impl PlanStatus {
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "pending" => Some(Self::Pending),
+            "in_progress" => Some(Self::InProgress),
+            "done" => Some(Self::Done),
+            _ => None,
+        }
+    }
+}
+
+/// A compact checklist view attached to every read surface.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct PlanView {
+    /// Items in order.
+    pub items: Vec<PlanItem>,
+    /// Items not yet done.
+    pub remaining: usize,
+    /// Whether every item is done.
+    pub complete: bool,
+}
+
 /// The result of one validated action.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ActResult {
@@ -268,6 +313,8 @@ pub struct BrowserSession {
     last_binding: Option<ReadBinding>,
     last_dirty: Vec<String>,
     registry: ReadRegistry,
+    plan: Vec<PlanItem>,
+    next_plan_id: u32,
 }
 
 impl BrowserSession {
@@ -287,6 +334,8 @@ impl BrowserSession {
             last_binding: None,
             last_dirty: Vec::new(),
             registry: ReadRegistry::new(64),
+            plan: Vec::new(),
+            next_plan_id: 1,
         }
     }
 
@@ -545,6 +594,74 @@ impl BrowserSession {
             entities,
             hint,
         })
+    }
+
+    /// Replaces the harness checklist.
+    pub fn plan_set(
+        &mut self,
+        items: Vec<(Option<u32>, String, String)>,
+    ) -> Result<PlanView, SessionError> {
+        let mut plan = Vec::with_capacity(items.len());
+        for (id, text, status) in items {
+            let status = PlanStatus::parse(status.trim()).ok_or_else(|| {
+                SessionError::Expand(format!(
+                    "unknown plan status {status}; use pending, in_progress, or done"
+                ))
+            })?;
+            let id = id.unwrap_or(self.next_plan_id);
+            self.next_plan_id = self.next_plan_id.max(id.saturating_add(1));
+            if plan.iter().any(|item: &PlanItem| item.id == id) {
+                return Err(SessionError::Expand(format!("duplicate plan id {id}")));
+            }
+            let text = text.trim().to_owned();
+            if text.is_empty() {
+                return Err(SessionError::Expand("plan item text is empty".to_owned()));
+            }
+            plan.push(PlanItem { id, text, status });
+        }
+        self.plan = plan;
+        Ok(self.plan_view_inner())
+    }
+
+    /// Updates one checklist item.
+    pub fn plan_update(&mut self, id: u32, status: &str) -> Result<PlanView, SessionError> {
+        let status = PlanStatus::parse(status.trim()).ok_or_else(|| {
+            SessionError::Expand(format!(
+                "unknown plan status {status}; use pending, in_progress, or done"
+            ))
+        })?;
+        let item = self
+            .plan
+            .iter_mut()
+            .find(|item| item.id == id)
+            .ok_or_else(|| SessionError::Expand(format!("unknown plan id {id}")))?;
+        item.status = status;
+        Ok(self.plan_view_inner())
+    }
+
+    /// Clears the checklist.
+    pub fn plan_clear(&mut self) -> PlanView {
+        self.plan.clear();
+        self.plan_view_inner()
+    }
+
+    /// Returns the current checklist, when one exists.
+    #[must_use]
+    pub fn plan_view(&self) -> Option<PlanView> {
+        (!self.plan.is_empty()).then(|| self.plan_view_inner())
+    }
+
+    fn plan_view_inner(&self) -> PlanView {
+        let remaining = self
+            .plan
+            .iter()
+            .filter(|item| item.status != PlanStatus::Done)
+            .count();
+        PlanView {
+            items: self.plan.clone(),
+            remaining,
+            complete: remaining == 0,
+        }
     }
 
     fn entity_view(

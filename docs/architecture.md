@@ -457,9 +457,9 @@ event stream required by Stage 1 without modifying browse itself. `eval` is the
 local harness for the Stage 1 gate.
 
 `harness` is the MCP surface. It owns one adapter, one capture session, and one
-executor, and advertises seven tools: `state_navigate`, `state_snapshot`,
-`state_observe`, `state_expand`, `state_entities`, `state_read`, and
-`state_act`. A snapshot
+executor, and advertises eight tools: `state_navigate`, `state_snapshot`,
+`state_observe`, `state_expand`, `state_entities`, `state_plan`, `state_read`,
+and `state_act`. A snapshot
 carries an opaque `state_id` and opaque action ids. `state_core::bounded` owns
 the delivery decision: it selects actions from the projection, applies the cap,
 and returns an `Envelope` (`state_id`, distinct `observation_id`, scope,
@@ -482,8 +482,12 @@ return header-keyed `fields` (including group prefixes such as
 `Precipitation (mm) 24-hr Total`) when asked with `include_fields=true`; fields
 stay out of the default delivery so compact observations do not grow. This is a
 read surface: it never captures, scrolls, or clicks.
-`state_navigate` and `state_act` accept `compact: true` and `cap`, so a
-multi-turn session does not pay for the full 35–42 KB snapshot on every turn.
+`state_plan` keeps an optional in-memory checklist. The current plan is attached
+to every read/observe/act response and a short hint appears while no plan
+exists; plan updates never change state, observation, entity, or action ids.
+This is a memory buffer, not an answer gate. `state_navigate` and `state_act`
+accept `compact: true` and `cap`, so a multi-turn session does not pay for the
+full 35–42 KB snapshot on every turn.
 A capture returns one pinned `ObservedState`; `full_view` and `compact_view`
 render the same handle, so a compact act never materializes the full snapshot
 and the MCP layer chooses a rendering form rather than a different method. A

@@ -251,6 +251,7 @@ fn initialize_ping_and_tools_list() {
             "state_observe",
             "state_expand",
             "state_entities",
+            "state_plan",
             "state_read",
             "state_act"
         ]
@@ -644,6 +645,43 @@ fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
             .len(),
         0
     );
+}
+
+#[test]
+fn plan_is_reinjected_and_updates_until_complete() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let set = content_json(&call(
+        &mut server,
+        1,
+        "state_plan",
+        &json!({
+            "action": "set",
+            "items": [
+                { "text": "2020", "status": "pending" },
+                { "text": "2021", "status": "done" }
+            ]
+        }),
+    ));
+    assert_eq!(set["remaining"], 1);
+    assert_eq!(set["complete"], false);
+    let first = set["items"][0]["id"].as_u64().expect("first id");
+    let observed = content_json(&call(&mut server, 2, "state_observe", &json!({})));
+    assert_eq!(observed["plan"]["remaining"], 1);
+    let updated = content_json(&call(
+        &mut server,
+        3,
+        "state_plan",
+        &json!({ "action": "update", "id": first, "status": "done" }),
+    ));
+    assert_eq!(updated["remaining"], 0);
+    assert_eq!(updated["complete"], true);
+    let cleared = content_json(&call(
+        &mut server,
+        4,
+        "state_plan",
+        &json!({ "action": "clear" }),
+    ));
+    assert_eq!(cleared["items"].as_array().expect("items").len(), 0);
 }
 
 #[test]
