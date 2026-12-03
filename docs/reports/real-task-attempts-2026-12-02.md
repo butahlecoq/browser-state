@@ -90,6 +90,30 @@ This is a **real task success** under the grounded-name smoke check, but it is
 `oracle.js` evaluation. It shows that the earlier failures were limit-bound, not
 a missing ability to complete B1.
 
+### Fresh-profile repeat
+
+A fresh temporary profile with the same removed limits produced the same three
+names but failed the final-page check:
+
+```text
+success: false
+failure: page_missing_name
+steps: 54
+actions: 26
+tokens: 189,585
+wall: 388.8 s
+reached: https://www.booking.com/city/jp/tokyo.html
+page: 10 Best Tokyo Hotels, Japan (From € 37)
+grounded: 3 / matched: 2
+```
+
+Answer names were MUJI HOTEL GINZA, THE BLOSSOM HIBIYA, and Imperial Hotel
+Tokyo. This is a near-success with no shortcut: the answer was produced, but one
+name was not on the final page. The persistent-profile run above is the
+grounded-name success.
+
+Raw record: `docs/reports/real-task-b1-state-unlimited-fresh-2026-12-02.json`.
+
 ## Higher-budget decision-picker probes
 
 The same `structured_probe.py` decision path was also run with a 200k token
@@ -148,7 +172,8 @@ Raw records:
 - The B1 decision-picker answer is a real task answer but is not a valid 20k
   result; it used 67,766 tokens.
 - The positive B1 normal-session run used 243,953 tokens and a reused profile;
-  it is not a valid 20k or fresh-context result.
+  it is not a valid 20k or fresh-context result. The fresh-profile repeat
+  produced an answer but matched only two names on its final page.
 - No H4/H5 sample. This is not a paired projection comparison.
 - No claim that the 600 s / 300k B3 run is a valid task result; it is
   research-only and outside the declared limits.

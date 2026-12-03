@@ -1,0 +1,623 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse is a code-execution surface, so its action count is an estimate; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "state",
+      "browser": {
+        "kind": "fresh-temporary",
+        "reset": "fresh profile"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "page_missing_name",
+      "shortcut": false,
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/city/jp/tokyo.html",
+      "page_title": "10 Best Tokyo Hotels, Japan (From \u20ac\u00a037)",
+      "answer": {
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac436.78"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac303.12"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac493.22"
+          }
+        ]
+      },
+      "names": [
+        "MUJI HOTEL GINZA",
+        "THE BLOSSOM HIBIYA",
+        "Imperial Hotel Tokyo"
+      ],
+      "grounded": 3,
+      "matched": 2,
+      "tokens": 189585,
+      "token_detail": {
+        "input": 162320,
+        "output": 4656,
+        "reasoning": 22609,
+        "cache_read": 4497536
+      },
+      "steps": 54,
+      "timed_out": false,
+      "actions": 26,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_4f02bc0f222c4a7d8e937561",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65bb25a1cac449d2a43adeb0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967506,
+            "action_id": 14,
+            "value": "Ginza, Tokyo",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_56a4d84314174645a57e50dc",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Ginza",
+            "cap": 300
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dd384229eb184e6eb55f7fbc",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_f28ea0286c66432ca7cf35d3",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967507
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_81d56d61fad6441490e1f9f1",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_aedb313b14aa43e89af809d2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967509
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7d2024bac1d146a0ae83fefc",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 7, 2026",
+            "cap": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b07bb338e52642efa6e29f26",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967511
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1b03339d3b734c49b95a1829",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 200,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e868664001be42bebd63221d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967513
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a92efb8332c941858866dda6",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967514
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_99c32c905f4540139b1a80af",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1cfe9eadf74d4e989a89052f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0b5c5e81f96041b4b4658ed1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6ed69b76d9fe473c90453cc1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "query": "December 6, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_46a54fb87eaa4fcd800cdd78",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967516
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c70e03477234a0ba78f7fd2",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "Clear dates"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_66db5b3c5f0b47ca8cb75931",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "Clear"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9e0351f6b2884a9a956d477c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_052a4eb1d94d4665903fae0a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967517
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_80e6736035484cba8e71a654",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7c07b78fac5442e4a8b4b498",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967518
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_85aba998232c4addbe2bc73b",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_86e1466383dc4b0c9491eadf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967519
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5474dd993d2549579bfda360",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967520
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_246a7f498bbb4c439a4f116c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967521
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d311c5d3ecb64b6e887e03e2",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_68da4fdfb08c4be5a2901db3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ddd2ece5e66e434383eb964b",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4eab47815e884f14997ab119",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967526
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f271477374aa4c09953dbecf",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f3cb386a28024a3092b1d240",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967527
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3196a1741cb74ab484d6f8b0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f8cb5a681e9e4fc9ab2a59d8",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 44
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d130210dce69434ca84efc91",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_80aa2a86a35f4baf8442fc01",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_66a7c58b641a403fa7c377c1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_15872186fd0443cb822e4aec",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8602a6456bf2429591edd912",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_45b491012e074264bf0cc808",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_059f023c2dc744bd84b798f8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967535,
+            "value": "Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0db3c59416774d138385c02d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "query": "Tokyo, Japan"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4ea44faa41b446bfb1a95471",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "query": "Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f6cc23d37ada4df98618cfef",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 68,
+            "compact": true,
+            "state_id": 4294967536
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_875f96015b124c3da85df2fc",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "Tokyo Japan"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df8c5b4c95cd45429ce046b1",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 40,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c6dec9f08c34fe7930e48d6",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967537
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_571060b4e1204945b76bc11d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967538
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b7614b4309424364b69cc4e8",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 80,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dcfceefc419f4a70b0b41b36",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "See all"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_891a4d5df6f64f2cbc9cb6d0",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "per night"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1c09e536e1234e859085e0ec",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "total"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_835769606811467ca14e2335",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 136,
+            "compact": true,
+            "state_id": 4294967542
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a17f4d35d4bc4a2fbdc74d2f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "query": "scroll"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3633fb329cca4b1d9e5dd5f0",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "query": "Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe586bc0d6cd40b187d03054",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 136,
+            "code": "scrollIntoView",
+            "compact": true,
+            "state_id": 4294967542
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 388836,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 189585,
+        "median_tokens": 189585,
+        "median_ms": 388836,
+        "failures": [
+          "page_missing_name"
+        ]
+      }
+    }
+  }
+}
