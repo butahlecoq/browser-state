@@ -28,6 +28,35 @@ navigation readiness matters for a benchmark; the real home is the 224/236 page.
 sub-second and projection is tens of milliseconds. The dominant cost is the
 model loop and the accumulated context.
 
+## Succinct / BP backend
+
+There is no external `succinct` crate in the workspace. The repo has two
+hand-rolled succinct-style structures:
+
+- `BpTree` (`crates/state-core/src/tree/bp.rs`): balanced-parentheses topology,
+  `2n` bits plus a rank directory, with `rank1`/`select1` navigation. It is an
+  experimental backend; `SemanticProjector::flat` and the MCP path use
+  `FlatTree`.
+- `Bitmap`/`QueryIndex` (`crates/state-core/src/index.rs`): fixed bitmaps with
+  rank/select and a separate valid bitmap, used by eval replay
+  (`FlatBitmap`, `BpBitmap`), not by the default MCP path.
+
+Measured on the 4,242-node Ginza district page:
+
+```text
+Flat projection: 32 ms
+BP projection:   62 ms
+outputs equal:   true
+```
+
+BP is not faster at this size; its 2n-bit topology is smaller, but rank/select
+navigation costs more on this page. The earlier spike (`0001-post-v0.1.md`)
+already rejected LOUDS, Roaring, wavelet trees, SIMD, and dynamic succinct trees
+for v0.1 because no measured workload justified them. Do not switch the default
+path to BP for speed without a larger-page measurement.
+
+Raw rows: `docs/reports/state-bench-bp-2026-12-03.csv`.
+
 ## Compact surface
 
 Live `state_observe` response size with `--fact-set decision`:

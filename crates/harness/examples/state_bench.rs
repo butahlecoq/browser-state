@@ -12,7 +12,7 @@ use state_core::bounded::{self, Selection};
 use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
 use state_core::delivery::FactPolicy;
 use state_core::ids::{ConnectionEpoch, ObservationId};
-use state_core::projection::{FactSet, SemanticProjector};
+use state_core::projection::{FactSet, SemanticProjector, TopologyBackend};
 use state_engine::session::CaptureSession;
 
 fn main() {
@@ -57,8 +57,12 @@ fn main() {
         let capture_attempts = observed.attempts;
 
         let started = Instant::now();
-        let projection = SemanticProjector::flat(&observed.state);
-        let project_ms = started.elapsed().as_millis();
+        let projection = SemanticProjector::project(&observed.state, TopologyBackend::Flat);
+        let flat_ms = started.elapsed().as_millis();
+        let started = Instant::now();
+        let bp = SemanticProjector::project(&observed.state, TopologyBackend::Bp);
+        let bp_ms = started.elapsed().as_millis();
+        let equal = projection == bp;
 
         let nodes = projection.node_count();
         let regions = projection.regions.len();
@@ -71,7 +75,7 @@ fn main() {
             .sum::<usize>();
 
         eprintln!(
-            "{url}: navigate={navigate_ms}ms capture={capture_ms}ms attempts={capture_attempts} project={project_ms}ms nodes={nodes} regions={regions} entities={entities} actions={actions} facts={facts} issues={}",
+            "{url}: navigate={navigate_ms}ms capture={capture_ms}ms attempts={capture_attempts} flat={flat_ms}ms bp={bp_ms}ms equal={equal} nodes={nodes} regions={regions} entities={entities} actions={actions} facts={facts} issues={}",
             observed.outcome.state.issues().len()
         );
 
@@ -115,7 +119,7 @@ fn main() {
                 let deliver_ms = started.elapsed().as_millis();
                 let json_bytes = serde_json::to_vec(&delivered).map_or(0, |bytes| bytes.len());
                 println!(
-                    "{url},{navigate_ms},{capture_ms},{project_ms},{capture_attempts},{nodes},{regions},{entities},{actions},{set:?},{cap},{deliver_ms},{},{json_bytes},{}",
+                    "{url},{navigate_ms},{capture_ms},{flat_ms},{bp_ms},{equal},{capture_attempts},{nodes},{regions},{entities},{actions},{set:?},{cap},{deliver_ms},{},{json_bytes},{}",
                     delivered.envelope.budget.tokens, delivered.shown
                 );
                 if set == FactSet::Decision && cap == 64 {
