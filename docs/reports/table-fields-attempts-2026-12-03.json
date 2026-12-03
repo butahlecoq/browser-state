@@ -1,0 +1,37 @@
+{
+  "note": "Fields variant smoke; the pass@3 result file was truncated by disk quota. These are the completed attempts recorded before the run was stopped.",
+  "attempts": [
+    {
+      "task_id": "AB2",
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "tokens": 256018,
+      "steps": 117,
+      "elapsed_ms": 1269827
+    },
+    {
+      "task_id": "AB3",
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "tokens": 62850,
+      "steps": 41,
+      "elapsed_ms": 258018
+    },
+    {
+      "task_id": "AB4",
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "tokens": 43346,
+      "steps": 16,
+      "elapsed_ms": 188401
+    }
+  ],
+  "aborted": {
+    "task_id": "AB1",
+    "reason": "no answer after about 17 minutes; the monthly table has a multi-row header with repeated Max/Avg/Min names",
+    "recorded": false
+  }
+}
