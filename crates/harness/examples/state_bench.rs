@@ -15,6 +15,7 @@ use state_core::ids::{ConnectionEpoch, ObservationId};
 use state_core::projection::{FactSet, SemanticProjector, TopologyBackend};
 use state_engine::session::CaptureSession;
 
+#[allow(clippy::too_many_lines)] // operator benchmark keeps setup, measurement, and output together
 fn main() {
     let urls = std::env::args().skip(1).collect::<Vec<_>>();
     let urls = if urls.is_empty() {
