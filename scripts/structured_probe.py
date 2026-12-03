@@ -7,8 +7,8 @@ executes exactly one JSON decision. The model has no tools, so it cannot pick a
 stale action id or call `state_read` without an argument.
 
 Usage:
-    python3 scripts/structured_probe.py [--task B1] [--max-actions 12]
-        [--max-seconds 300] [--token-budget 200000]
+    python3 scripts/structured_probe.py [--task B1] [--max-actions 1000]
+        [--max-seconds 120] [--token-budget 10000000]
         [--consent-seed docs/live/consent/booking.json] [--out PATH]
 
 The consent seed is applied to the fresh state browser before the first
@@ -552,9 +552,9 @@ def settle(
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--task", choices=sorted(TASKS), default="B1")
-    parser.add_argument("--max-actions", type=int, default=12)
-    parser.add_argument("--max-seconds", type=int, default=300)
-    parser.add_argument("--token-budget", type=int, default=200_000)
+    parser.add_argument("--max-actions", type=int, default=1000)
+    parser.add_argument("--max-seconds", type=int, default=120)
+    parser.add_argument("--token-budget", type=int, default=10_000_000)
     parser.add_argument(
         "--consent-seed",
         type=Path,

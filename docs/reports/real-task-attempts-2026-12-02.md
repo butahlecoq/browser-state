@@ -13,9 +13,11 @@ evidence; the higher-budget decision-picker probes are research-only. No
   temporary browser profile, `--fact-set decision`.
 - Decision-picker probe: `scripts/structured_probe.py --task B1`.
 - Model: `opencode-go/deepseek-v4.1-flash`.
-- Task limits in the normal-session attempts: 12 browser actions, 300 s,
-  20,000 tokens. The runner records an exceeded limit but does not hard-stop the
-  session; the 600 s run is explicitly research-only.
+- Task limits in the recorded normal-session attempts: 12 browser actions,
+  300 s, 20,000 tokens. The runner records an exceeded limit but does not
+  hard-stop the session; the 600 s run is explicitly research-only. The
+  operator defaults have since been changed to a 2-minute target with no
+  token/action cap; `TaskSpec` still owns the formal limits.
 - The paired browse arm was not run: the browse browser is not connected and
   there is no display.
 - Every attempt reports `shortcut: false`; none used a search-encoded URL, a

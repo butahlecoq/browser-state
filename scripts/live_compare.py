@@ -13,8 +13,8 @@ Two backends:
   or in a real browser context selected by ``--state-profile`` or
   ``--state-cdp-url``.
 
-Both use the same model, the same goal, the same 12-step budget, and a fresh
-OpenCode workspace. The state backend is a normal session with workspace tools
+Both use the same model and goal. The operator default is now a two-minute
+target with no token/action cap; TaskSpec still owns the formal limits. The state backend is a normal session with workspace tools
 plus the compact browser_state surface; it must not fetch the web directly or
 use the native browser. The browse backend sees only browse_*.
 
@@ -46,10 +46,10 @@ import live_smoke as base  # noqa: E402
 
 BROWSE = Path("/home/butahlecoq/.local/share/mise/installs/node/26.8.2/bin/browse")
 MODEL = base.MODEL
-MAX_SECONDS = base.MAX_ATTEMPT_SECONDS
-MAX_STEPS = 150
-ACTION_LIMIT = 12
-TOKEN_BUDGET = 20_000
+MAX_SECONDS = 120
+MAX_STEPS = 300
+ACTION_LIMIT = 10_000
+TOKEN_BUDGET = 10_000_000
 ROOT = Path("/tmp")
 CAVEAT = (
     "operator smoke; grounded-name check, not oracle.js; "
