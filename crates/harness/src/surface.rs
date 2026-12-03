@@ -170,10 +170,13 @@ pub fn observe(
     mark_collapsed(&mut envelope, collapsed > 0);
     let hint = if bounded.total_actions > bounded.shown {
         "Use state_expand with region=<id> or query=<visible text> to see more. \
-         Use state_read entity_id=<id> for one entity's facts."
+         Use state_entities for text-only table/list rows, and state_read \
+         entity_id=<id> for one entity's facts."
             .to_owned()
     } else {
-        "Use state_read entity_id=<id> for one entity's facts.".to_owned()
+        "Use state_entities for text-only table/list rows, and state_read \
+         entity_id=<id> for one entity's facts."
+            .to_owned()
     };
     Ok(ObserveView {
         state_id: envelope.state_id.get(),
@@ -263,6 +266,15 @@ pub fn expand(
     add_cap_omission(&bounded, &mut omissions);
     let hint = if bounded.envelope.next_cursor.is_some() {
         "More results remain; pass envelope.next_cursor to state_expand to continue.".to_owned()
+    } else if bounded.total_actions == 0 {
+        match selected_region {
+            Some(region) => format!(
+                "No actions in region {region}; use state_entities region={region} to read its text entities."
+            ),
+            None => {
+                "No matching actions; use state_entities query=<text> for text entities.".to_owned()
+            }
+        }
     } else if bounded.total_actions > bounded.shown {
         format!(
             "{} more matches; narrow the query or raise cap.",

@@ -109,6 +109,53 @@ fn capture(url: &str) -> PageCapture {
     }
 }
 
+fn table_capture(url: &str) -> PageCapture {
+    PageCapture {
+        connection_epoch: ConnectionEpoch::new(1),
+        captured_from: Timestamp::from_millis(1),
+        captured_to: Timestamp::from_millis(2),
+        consistency: Consistency::BestEffort,
+        documents: vec![DocumentCapture {
+            target: TargetId::new(1),
+            frame: FrameId::new(2),
+            document_epoch: DocumentEpoch::new(3),
+            url: url.to_owned(),
+            title: "Table".to_owned(),
+            nodes: vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "TABLE",
+                    &[("aria-label", "Daily observations")],
+                ),
+                node(3, Some(1), NodeType::Element, "TR", &[]),
+                node(4, Some(2), NodeType::Element, "TH", &[]),
+                node(5, Some(3), NodeType::Text, "Date", &[]),
+                node(6, Some(2), NodeType::Element, "TH", &[]),
+                node(7, Some(5), NodeType::Text, "Rain", &[]),
+                node(8, Some(1), NodeType::Element, "TR", &[]),
+                node(9, Some(7), NodeType::Element, "TD", &[]),
+                node(10, Some(8), NodeType::Text, "Sep 7", &[]),
+                node(11, Some(7), NodeType::Element, "TD", &[]),
+                node(12, Some(10), NodeType::Text, "12.0", &[]),
+                node(13, Some(1), NodeType::Element, "TR", &[]),
+                node(14, Some(12), NodeType::Element, "TD", &[]),
+                node(15, Some(13), NodeType::Text, "Sep 8", &[]),
+                node(16, Some(12), NodeType::Element, "TD", &[]),
+                node(17, Some(15), NodeType::Text, "0.0", &[]),
+            ],
+        }],
+        ax_nodes: Vec::new(),
+        scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+            .into_iter()
+            .collect(),
+        evidence: BTreeMap::default(),
+        issues: Vec::new(),
+    }
+}
+
 fn adapter(capture: PageCapture) -> MockAdapter {
     MockAdapter::new()
         .with_target(TargetInfo {
@@ -203,6 +250,7 @@ fn initialize_ping_and_tools_list() {
             "state_snapshot",
             "state_observe",
             "state_expand",
+            "state_entities",
             "state_read",
             "state_act"
         ]
@@ -624,6 +672,74 @@ fn read_uses_the_stored_projection_and_keeps_unknown_explicit() {
             .as_array()
             .is_some_and(|actions| !actions.is_empty())
     );
+}
+
+#[test]
+fn entities_list_text_only_rows_and_search_them_without_actions() {
+    let mut server = server(adapter(table_capture("https://example.test/")));
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let table = snapshot["regions"]
+        .as_array()
+        .expect("regions")
+        .iter()
+        .find(|region| region["kind"] == "table")
+        .expect("table region")
+        .clone();
+    assert_eq!(table["entities"].as_array().expect("entities").len(), 3);
+
+    let listed = content_json(&call(
+        &mut server,
+        2,
+        "state_entities",
+        &json!({ "region": table["id"], "cap": 10 }),
+    ));
+    assert_eq!(listed["matched"], 3);
+    assert_eq!(listed["shown"], 3);
+    assert!(
+        listed["entities"]
+            .as_array()
+            .is_some_and(|entities| entities.iter().any(|entity| {
+                entity["facts"]["cells"]["value"]
+                    .as_str()
+                    .is_some_and(|cells| cells.contains("Sep 7 | 12.0"))
+            })),
+        "{listed}"
+    );
+
+    let expanded = content_json(&call(
+        &mut server,
+        6,
+        "state_expand",
+        &json!({ "region": table["id"], "cap": 10 }),
+    ));
+    assert_eq!(expanded["shown"], 0);
+    assert!(
+        expanded["hint"]
+            .as_str()
+            .is_some_and(|hint| hint.contains("state_entities")),
+        "{expanded}"
+    );
+
+    let searched = content_json(&call(
+        &mut server,
+        3,
+        "state_entities",
+        &json!({ "query": "sep 7", "cap": 10 }),
+    ));
+    assert_eq!(searched["matched"], 1);
+    assert_eq!(searched["entities"][0]["region"], table["id"]);
+
+    let by_ids = content_json(&call(
+        &mut server,
+        4,
+        "state_entities",
+        &json!({ "entity_ids": [listed["entities"][1]["id"], listed["entities"][0]["id"]] }),
+    ));
+    assert_eq!(by_ids["shown"], 2);
+    assert_eq!(by_ids["entities"][0]["id"], listed["entities"][1]["id"]);
+
+    let invalid = call(&mut server, 5, "state_entities", &json!({}));
+    assert_eq!(invalid["result"]["isError"], true, "{invalid}");
 }
 
 #[test]

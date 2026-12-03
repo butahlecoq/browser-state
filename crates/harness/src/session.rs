@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::{ReadBinding, ReadContext, ReadRegistry};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
-use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts};
+use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts, searchable_fact};
 use state_core::ids::{ConnectionEpoch, ObservationId, TargetId};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
@@ -198,6 +198,25 @@ pub struct EntityView {
     pub truncated_facts: Vec<state_core::bounded::FactTruncation>,
     /// Actions available on this entity.
     pub actions: Vec<ActionView>,
+}
+
+/// A bounded list of entities from the stored state.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct EntityListView {
+    /// Opaque state id.
+    pub state_id: u64,
+    /// Region filter, when the request used one.
+    pub region: Option<u32>,
+    /// Text filter, when the request used one.
+    pub query: Option<String>,
+    /// Number of entities that matched before the cap.
+    pub matched: usize,
+    /// Number of entities delivered.
+    pub shown: usize,
+    /// Matching entities in page order.
+    pub entities: Vec<EntityView>,
+    /// How to narrow or widen the result.
+    pub hint: String,
 }
 
 /// The result of one validated action.
@@ -439,13 +458,105 @@ impl BrowserSession {
         let entity = projection
             .entity(EntityId::new(entity_id))
             .ok_or(SessionError::UnknownEntity(entity_id))?;
+        Ok(self.entity_view(projection, entity))
+    }
+
+    /// Lists entities by region, text query, or explicit ids.
+    ///
+    /// This reads the stored projection. It never captures, scrolls, or clicks,
+    /// and it includes text-only rows that have no action.
+    pub fn entities(
+        &self,
+        region: Option<u32>,
+        query: Option<&str>,
+        ids: Option<&[u32]>,
+        cap: usize,
+    ) -> Result<EntityListView, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let modes = usize::from(region.is_some())
+            + usize::from(query.is_some())
+            + usize::from(ids.is_some());
+        if modes != 1 {
+            return Err(SessionError::Expand(
+                "entities needs exactly one of region, query, or entity_ids".to_owned(),
+            ));
+        }
+        let region_names = projection
+            .regions
+            .iter()
+            .map(|entry| (entry.id.get(), entry.name.clone().unwrap_or_default()))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let selected: Vec<&state_core::projection::Entity> = if let Some(ids) = ids {
+            ids.iter()
+                .map(|id| {
+                    projection
+                        .entity(EntityId::new(*id))
+                        .ok_or(SessionError::UnknownEntity(*id))
+                })
+                .collect::<Result<_, _>>()?
+        } else if let Some(region_id) = region {
+            if !projection
+                .regions
+                .iter()
+                .any(|entry| entry.id.get() == region_id)
+            {
+                return Err(SessionError::Expand(format!(
+                    "region {region_id} is not in the current state"
+                )));
+            }
+            projection
+                .entities
+                .iter()
+                .filter(|entity| entity.region.get() == region_id)
+                .collect()
+        } else {
+            let needle = query.unwrap_or_default().trim().to_lowercase();
+            if needle.is_empty() {
+                return Err(SessionError::Expand("query must not be empty".to_owned()));
+            }
+            projection
+                .entities
+                .iter()
+                .filter(|entity| entity_matches(entity, &region_names, &needle))
+                .collect()
+        };
+        let matched = selected.len();
+        let entities = selected
+            .into_iter()
+            .take(cap)
+            .map(|entity| self.entity_view(projection, entity))
+            .collect::<Vec<_>>();
+        let hint = if matched > cap {
+            format!(
+                "{} more entities match; narrow the query, choose a smaller region, or raise cap.",
+                matched - cap
+            )
+        } else {
+            "Use state_read entity_id=<id> for one entity's full facts.".to_owned()
+        };
+        Ok(EntityListView {
+            state_id: projection.state_id.get(),
+            region,
+            query: query.map(ToOwned::to_owned),
+            matched,
+            shown: entities.len(),
+            entities,
+            hint,
+        })
+    }
+
+    fn entity_view(
+        &self,
+        projection: &Projection,
+        entity: &state_core::projection::Entity,
+    ) -> EntityView {
         let delivery = deliver_entity_facts(projection, entity, self.fact_policy());
         let facts = delivery
             .facts
             .iter()
             .map(|(name, fact)| (name.clone(), fact_json(fact)))
             .collect();
-        Ok(EntityView {
+        EntityView {
             state_id: projection.state_id.get(),
             id: entity.id.get(),
             region: entity.region.get(),
@@ -455,7 +566,7 @@ impl BrowserSession {
             omitted_facts: delivery.omissions,
             truncated_facts: delivery.truncated,
             actions: actions_for(projection, entity.id),
-        })
+        }
     }
 
     /// Validates and executes one action, then captures the resulting state.
@@ -596,6 +707,29 @@ fn handle_for(
         dirty_scopes,
         navigation_error: None,
     }
+}
+
+fn entity_matches(
+    entity: &state_core::projection::Entity,
+    region_names: &std::collections::BTreeMap<u32, String>,
+    needle: &str,
+) -> bool {
+    let mut haystack = format!(
+        "{} {}",
+        entity.role,
+        entity.label.as_deref().unwrap_or_default()
+    );
+    if let Some(name) = region_names.get(&entity.region.get()) {
+        haystack.push(' ');
+        haystack.push_str(name);
+    }
+    for fact in entity.facts.values() {
+        if let Some(text) = searchable_fact(&fact.value) {
+            haystack.push(' ');
+            haystack.push_str(&text);
+        }
+    }
+    haystack.to_lowercase().contains(needle)
 }
 
 fn actions_for(projection: &Projection, entity: EntityId) -> Vec<ActionView> {

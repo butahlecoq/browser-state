@@ -187,6 +187,17 @@ impl ToolServer {
                     .map_err(|error| session_error(&error))?;
                 to_value(&view)
             }
+            "state_entities" => {
+                let region = optional_u32(arguments, "region")?;
+                let query = optional_string(arguments, "query")?;
+                let entity_ids = optional_u32_array(arguments, "entity_ids")?;
+                let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
+                let view = self
+                    .session
+                    .entities(region, query.as_deref(), entity_ids.as_deref(), cap)
+                    .map_err(|error| session_error(&error))?;
+                to_value(&view)
+            }
             "state_read" => {
                 let entity_id = required_u32(arguments, "entity_id")?;
                 let view = self
@@ -274,6 +285,23 @@ pub fn tool_definitions() -> Vec<Value> {
                     "region": { "type": "integer", "minimum": 0 },
                     "query": { "type": "string" },
                     "cursor": { "type": "string" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_entities",
+            "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Pass exactly one of region, query, or entity_ids.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "region": { "type": "integer", "minimum": 0 },
+                    "query": { "type": "string" },
+                    "entity_ids": {
+                        "type": "array",
+                        "items": { "type": "integer", "minimum": 0 }
+                    },
                     "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                 },
                 "additionalProperties": false
@@ -372,6 +400,23 @@ fn required_u64(arguments: &Value, key: &str) -> Result<u64, String> {
 fn required_u32(arguments: &Value, key: &str) -> Result<u32, String> {
     let value = required_u64(arguments, key)?;
     u32::try_from(value).map_err(|_| format!("argument {key} is too large"))
+}
+
+fn optional_u32_array(arguments: &Value, key: &str) -> Result<Option<Vec<u32>>, String> {
+    match arguments.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Array(values)) => values
+            .iter()
+            .map(|value| {
+                value
+                    .as_u64()
+                    .and_then(|value| u32::try_from(value).ok())
+                    .ok_or_else(|| format!("argument {key} must contain non-negative integers"))
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map(Some),
+        Some(_) => Err(format!("argument {key} must be an array")),
+    }
 }
 
 fn optional_u32(arguments: &Value, key: &str) -> Result<Option<u32>, String> {

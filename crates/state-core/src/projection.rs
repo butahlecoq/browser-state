@@ -189,13 +189,15 @@ pub enum Provenance {
 ///
 /// Capture-health facts (`ax`, `attached`, `detached`, `viewport`) are not
 /// here; they name how the capture ran, not what the page offers.
-pub const DECISION_FACTS: [&str; 13] = [
+pub const DECISION_FACTS: [&str; 15] = [
     "label",
     "value",
     "price",
     "prices",
     "labels",
     "text",
+    "key",
+    "cells",
     "checked",
     "selected",
     "expanded",
@@ -1047,6 +1049,26 @@ impl Builder {
                     provenance: Provenance::Rule("row-key".to_owned()),
                 },
             );
+            let cells = topology
+                .children(index)
+                .into_iter()
+                .filter_map(|child| document.node(child))
+                .filter(|cell| {
+                    cell.node_name.eq_ignore_ascii_case("TD")
+                        || cell.node_name.eq_ignore_ascii_case("TH")
+                })
+                .map(|cell| text_content(document, topology, node_index(document, cell)))
+                .filter(|text| !text.trim().is_empty())
+                .collect::<Vec<_>>();
+            if !cells.is_empty() {
+                facts.insert(
+                    "cells".to_owned(),
+                    Fact {
+                        value: FactValue::Text(truncate(cells.join(" | "), 2000)),
+                        provenance: Provenance::Rule("table-cells".to_owned()),
+                    },
+                );
+            }
         }
 
         if let Some(reason) = disabled_reason(document, topology, index) {
@@ -2795,6 +2817,20 @@ mod tests {
             .find(|entity| entity.node_ref.backend_node_id() == 9)
             .expect("row entity");
         assert_eq!(row.facts["key"].value, FactValue::Text("1042".to_owned()));
+        assert_eq!(row.facts["cells"].value, FactValue::Text("1042".to_owned()));
+    }
+
+    #[test]
+    fn decision_set_keeps_row_key_and_cells() {
+        let state = rich_fixture("Email");
+        let projection = SemanticProjector::flat(&state).with_fact_set(FactSet::Decision);
+        let row = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 9)
+            .expect("row entity");
+        assert_eq!(row.facts["key"].value, FactValue::Text("1042".to_owned()));
+        assert_eq!(row.facts["cells"].value, FactValue::Text("1042".to_owned()));
     }
 
     #[test]

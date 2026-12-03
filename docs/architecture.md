@@ -457,8 +457,9 @@ event stream required by Stage 1 without modifying browse itself. `eval` is the
 local harness for the Stage 1 gate.
 
 `harness` is the MCP surface. It owns one adapter, one capture session, and one
-executor, and advertises six tools: `state_navigate`, `state_snapshot`,
-`state_observe`, `state_expand`, `state_read`, and `state_act`. A snapshot
+executor, and advertises seven tools: `state_navigate`, `state_snapshot`,
+`state_observe`, `state_expand`, `state_entities`, `state_read`, and
+`state_act`. A snapshot
 carries an opaque `state_id` and opaque action ids. `state_core::bounded` owns
 the delivery decision: it selects actions from the projection, applies the cap,
 and returns an `Envelope` (`state_id`, distinct `observation_id`, scope,
@@ -472,6 +473,12 @@ reads the stored projection and returns one region, a case-insensitive query
 match, or the page after a continuation cursor under the same envelope; it never
 observes or mutates the browser. A cursor is bound to the observation's state,
 scope, projection, query, and order, so a new capture cannot resume it.
+`state_entities` reads the stored projection and lists entities by region,
+substring query, or explicit ids. Unlike `state_expand`, it is entity-first: a
+text-only table row with no action is still addressable and readable. Table rows
+carry `key` (first cell) and `cells` (cell texts in order) in the decision fact
+set, so a row is not reduced to a clipped `text` fact. This is a read surface:
+it never captures, scrolls, or clicks.
 `state_navigate` and `state_act` accept `compact: true` and `cap`, so a
 multi-turn session does not pay for the full 35–42 KB snapshot on every turn.
 A capture returns one pinned `ObservedState`; `full_view` and `compact_view`

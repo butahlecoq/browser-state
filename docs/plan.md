@@ -176,6 +176,7 @@ product scope.
 - [ ] [#66 S6.36 Retry Chromium launch in adapter-cdp integration tests](https://github.com/butahlecoq/browser-state/issues/66) — `area/adapter`, `bug`
 - [ ] [#67 S6.37 Research and optimize state build/compactness and calendar interaction](https://github.com/butahlecoq/browser-state/issues/67) — `area/core`, `type/spike`; measurements in `docs/reports/state-performance-calendar-2026-12-03.md`
 - [ ] [#68 S6.38 Expand the main-page matrix with four AssistantBench tasks](https://github.com/butahlecoq/browser-state/issues/68) — `area/eval`, `type/test`; AB1–AB4 bundles and first paired smoke: browse 3/4, state 2/4; see `docs/reports/assistantbench-expansion-2026-12-03.md`
+- [ ] [#69 S6.39 Measure pass@3 and improve table/text reads globally](https://github.com/butahlecoq/browser-state/issues/69) — `area/eval`, `area/api`, `type/feature`; pass@3 baseline state 2/4, browse 3/4; `state_entities` + row `key`/`cells` moves state to 3/4 and cuts tokens 56%; see `docs/reports/pass3-table-reads-2026-12-03.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`

@@ -143,7 +143,8 @@ Report only facts visible in the page you reached. Never invent a property,
 price, date, or filter state. Reply with exactly one JSON object and no markdown.
 Work efficiently:
 - Start with a small observation (cap 20-40) and use state_expand with a region
-  or visible query instead of dumping the whole page.
+  or visible query instead of dumping the whole page. For repeated result rows,
+  use state_entities region=<id> to read them together.
 - Fill the main destination field, then choose the matching suggestion.
 - After each action, use the returned state or a small read to check the form;
   do not repeat the same action if the field did not change.
@@ -176,6 +177,11 @@ the task's navigation. Reply with exactly one JSON object and no markdown.
 Work efficiently:
 - Start with a small observation (cap 20-40) and use state_expand with a region
   or visible query instead of dumping the whole page.
+- For tables or text-only lists, use state_entities with a region or query to
+  read the rows in one call; do not read them one by one.
+- For a count or filter over text rows, use state_entities query=<term> to fetch
+  candidate rows, then count only the rows that satisfy the condition;
+  state_expand only returns actions.
 - Keep the task question in mind and stop when the answer is grounded.
 - If the answer is a list, include every matching item you found.
 - Do not call more tools after the answer.
@@ -235,10 +241,12 @@ def write_workspace(workspace: Path, backend: str, task: dict[str, Any]) -> None
         tool_line = (
             "Use the browser_state_* tools to drive the page. Start with "
             "state_navigate with compact=true, then state_observe; use "
-            "state_expand for a region or a visible name, state_read for one "
-            "entity, and state_act with compact=true to act. You may also read, "
-            "write, or run local files to keep notes. Do not fetch the web "
-            "directly or use a native browsing tool."
+            "state_expand for a region or a visible name, state_entities for a "
+            "region, text query, or explicit entity ids (including text-only "
+            "table rows), state_read for one entity, and state_act with "
+            "compact=true to act. You may also read, write, or run local files "
+            "to keep notes. Do not fetch the web directly or use a native "
+            "browsing tool."
         )
     config = {
         "$schema": "https://opencode.ai/config.json",
@@ -581,7 +589,37 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
     }
 
 
-def summarize(attempts: list[dict[str, Any]]) -> dict[str, Any]:
+def pass_at_k(attempts: list[dict[str, Any]], k: int) -> dict[str, Any]:
+    """Empirical pass@k over exactly k attempts per task and backend."""
+    tasks: dict[str, dict[str, Any]] = {}
+    for attempt in attempts:
+        key = f"{attempt['backend']}:{attempt['task_id']}"
+        row = tasks.setdefault(
+            key,
+            {
+                "backend": attempt["backend"],
+                "task_id": attempt["task_id"],
+                "attempts": 0,
+                "successes": 0,
+            },
+        )
+        row["attempts"] += 1
+        row["successes"] += int(bool(attempt["success"]))
+    for row in tasks.values():
+        row["complete"] = row["attempts"] >= k
+        row["pass_at_k"] = row["successes"] > 0
+    passed = sum(1 for row in tasks.values() if row["pass_at_k"])
+    complete = sum(1 for row in tasks.values() if row["complete"])
+    return {
+        "k": k,
+        "passed": passed,
+        "complete": complete,
+        "total": len(tasks),
+        "tasks": tasks,
+    }
+
+
+def summarize(attempts: list[dict[str, Any]], k: int = 3) -> dict[str, Any]:
     rows: dict[str, dict[str, Any]] = {}
     for backend in sorted({attempt["backend"] for attempt in attempts}):
         subset = [attempt for attempt in attempts if attempt["backend"] == backend]
@@ -600,6 +638,7 @@ def summarize(attempts: list[dict[str, Any]]) -> dict[str, Any]:
             "median_tokens": sorted(attempt["tokens"] for attempt in subset)[len(subset) // 2],
             "median_ms": sorted(attempt["elapsed_ms"] for attempt in subset)[len(subset) // 2],
             "failures": sorted({attempt["failure"] for attempt in subset if attempt["failure"]}),
+            "pass_at_k": pass_at_k(subset, k),
         }
     return {"attempts": len(attempts), "by_backend": rows}
 
@@ -609,6 +648,25 @@ def main() -> int:
     parser.add_argument("--backend", choices=["browse", "state", "both"], default="both")
     parser.add_argument("--tasks", nargs="*", default=[task["id"] for task in TASKS])
     parser.add_argument("--repetitions", type=int, default=1)
+    parser.add_argument(
+        "--start-repetition",
+        type=int,
+        default=0,
+        help="first repetition index; use with --merge-results to add to an existing run",
+    )
+    parser.add_argument(
+        "--merge-results",
+        type=Path,
+        nargs="*",
+        default=[],
+        help="existing result files whose attempts are included in the summary",
+    )
+    parser.add_argument(
+        "--pass-k",
+        type=int,
+        default=3,
+        help="k for the empirical pass@k summary",
+    )
     parser.add_argument("--out", type=Path, default=base.REPO / "docs/reports/compare-smoke.json")
     parser.add_argument("--steps", type=int, default=150)
     parser.add_argument("--action-limit", type=int, default=12)
@@ -667,8 +725,12 @@ def main() -> int:
         return 2
     selected = [task for task in TASKS if task["id"] in args.tasks]
     backends = ["browse", "state"] if args.backend == "both" else [args.backend]
-    attempts: list[dict[str, Any]] = []
-    for repetition in range(args.repetitions):
+    attempts = []
+    for path in args.merge_results:
+        merged = json.loads(path.read_text()).get("attempts", [])
+        attempts.extend(merged)
+        print(f"merged {len(merged)} attempts from {path}", file=sys.stderr)
+    for repetition in range(args.start_repetition, args.start_repetition + args.repetitions):
         for backend in backends:
             for task in selected:
                 print(f"{backend} {task['id']} rep {repetition}", file=sys.stderr)
@@ -698,7 +760,7 @@ def main() -> int:
                             "model": MODEL,
                             "caveat": CAVEAT,
                             "attempts": attempts,
-                            "summary": summarize(attempts),
+                            "summary": summarize(attempts, args.pass_k),
                         },
                         indent=2,
                     )
@@ -725,7 +787,7 @@ def main() -> int:
         "model": MODEL,
         "caveat": CAVEAT,
         "attempts": attempts,
-        "summary": summarize(attempts),
+        "summary": summarize(attempts, args.pass_k),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2))

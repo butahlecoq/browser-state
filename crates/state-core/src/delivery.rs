@@ -20,6 +20,8 @@ pub struct FactLimits {
     pub label: usize,
     /// Limit for the normalized `text` fact.
     pub text: usize,
+    /// Limit for structured table `cells`.
+    pub cells: usize,
     /// Limit for a generic value such as `value` or `href`.
     pub value: usize,
     /// Limit for the joined `labels` fact.
@@ -31,6 +33,7 @@ impl Default for FactLimits {
         Self {
             label: 200,
             text: 120,
+            cells: 600,
             value: 200,
             labels: 80,
         }
@@ -44,6 +47,7 @@ impl FactLimits {
         match name {
             "label" => self.label,
             "text" => self.text,
+            "cells" => self.cells,
             "labels" => self.labels,
             _ => self.value,
         }
