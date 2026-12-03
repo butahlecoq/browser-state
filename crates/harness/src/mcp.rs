@@ -12,7 +12,7 @@ use thiserror::Error;
 use state_core::projection::FactSet;
 
 use crate::session::{ActRequest, BrowserSession, ObservedState, SessionError};
-use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP};
+use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP, MAX_OBSERVE_CAP};
 
 /// The stdio server could not start or read its input.
 #[derive(Debug, Error)]
@@ -146,7 +146,7 @@ impl ToolServer {
         match name {
             "state_navigate" => {
                 let url = required_string(arguments, "url")?;
-                let cap = cap_argument(arguments, DEFAULT_CAP)?;
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
                 let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
                 let observed = self
                     .session
@@ -162,7 +162,7 @@ impl ToolServer {
                 self.render(&observed, false, DEFAULT_CAP)
             }
             "state_observe" => {
-                let cap = cap_argument(arguments, DEFAULT_CAP)?;
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
                 let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
                 let observed = if refresh {
                     self.session.observe_state()
@@ -205,7 +205,7 @@ impl ToolServer {
                     key: optional_string(arguments, "key")?,
                     code: optional_string(arguments, "code")?,
                 };
-                let cap = cap_argument(arguments, DEFAULT_CAP)?;
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
                 let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
                 let result = self
                     .session
@@ -232,7 +232,7 @@ pub fn tool_definitions() -> Vec<Value> {
     vec![
         json!({
             "name": "state_navigate",
-            "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view.",
+            "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view (default 24, max 32 actions); use state_expand for more.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -255,7 +255,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_observe",
-            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions. Use state_expand for more. Set refresh=false to format the stored state without capturing again.",
+            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions (default 24, max 32). Use state_expand for a region, query, or larger page. Set refresh=false to format the stored state without capturing again.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

@@ -22,7 +22,9 @@ use state_core::projection::Projection;
 use crate::session::{EntitySummary, ObservedState, RegionView, SnapshotView, action_view};
 
 /// Default number of actions on the first observation.
-pub const DEFAULT_CAP: usize = state_core::bounded::DEFAULT_CAP;
+pub const DEFAULT_CAP: usize = 24;
+/// Largest initial/next compact observation; expansions can be larger.
+pub const MAX_OBSERVE_CAP: usize = 32;
 /// Default number of actions in one expansion.
 pub const DEFAULT_EXPAND_CAP: usize = 120;
 /// Largest run shown in full before it is collapsed.
@@ -426,11 +428,18 @@ fn action_line(action: &ActionDelivery, facts: bool) -> String {
         action.role.clone(),
         json_string(&action.name),
     ];
+    let mut printed = vec![action.name.clone()];
     if let Some(label) = label_text(action) {
+        printed.push(label.clone());
         parts.push(format!("label={}", json_string(&label)));
     }
     if facts {
         for (name, value) in &action.facts {
+            if matches!(name.as_str(), "label" | "text")
+                && printed.iter().any(|shown| shown == value)
+            {
+                continue;
+            }
             parts.push(format!("{name}={}", json_string(value)));
         }
     }
@@ -504,6 +513,22 @@ mod tests {
             truncated_facts: Vec::new(),
             fetch: format!("action:{id}"),
         }
+    }
+
+    #[test]
+    fn a_label_or_text_fact_that_repeats_the_name_is_not_printed_twice() {
+        let mut action = action(1, 1, 1, ProjectionActionKind::Click);
+        action.name = "Select dates".to_owned();
+        action
+            .facts
+            .insert("label".to_owned(), "Select dates".to_owned());
+        action
+            .facts
+            .insert("text".to_owned(), "Select dates".to_owned());
+        let line = action_line(&action, true);
+        assert_eq!(line.matches("Select dates").count(), 1, "{line}");
+        assert!(!line.contains("label="), "{line}");
+        assert!(!line.contains("text="), "{line}");
     }
 
     #[test]

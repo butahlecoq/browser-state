@@ -1,0 +1,17 @@
+url,navigate_ms,capture_ms,project_ms,capture_attempts,nodes,regions,entities,actions,set,cap,deliver_ms,tokens,json_bytes,shown
+https://www.booking.com/,597,23,0,2,36,2,2,0,Full,16,0,0,503,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Decision,16,0,0,503,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Full,32,0,0,503,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Decision,32,0,0,503,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Full,64,0,0,503,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Decision,64,0,0,503,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Full,128,0,0,504,0
+https://www.booking.com/,597,23,0,2,36,2,2,0,Decision,128,0,0,504,0
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Full,16,0,1353,18009,16
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Decision,16,0,556,20981,16
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Full,32,0,2485,24154,32
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Decision,32,0,1138,31324,32
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Full,64,0,4808,36639,64
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Decision,64,0,2362,52180,64
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Full,128,0,11116,72226,128
+https://www.booking.com/district/jp/tokyo/ginza.html,2020,534,35,1,4243,5,171,263,Decision,128,0,5399,98697,128
