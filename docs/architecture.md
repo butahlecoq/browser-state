@@ -21,6 +21,40 @@ Data flow: adapter → `StateBuilder` → `CanonicalState` → (`QueryEngine`,
 `SemanticProjector`) → `ObservationStore` → state API → agent → `Executor` →
 adapter. `TraceRecorder` observes every boundary.
 
+## State, observation, and context
+
+The word "state" is overloaded. The project keeps four layers distinct:
+
+1. **Browser world** — the live browser and pages as they are, including what
+   we did not capture.
+2. **Browser state** — an epoch-bound, purpose-relative model of that world:
+   facts, affordances, coverage, and freshness for a declared scope.
+   `CanonicalState` is this layer; it is not the world.
+3. **Observation** — the browser-derived evidence selected from the state for
+   one decision. A projection is a deterministic view used to build it.
+4. **Decision context** — everything the model sees at a turn: task,
+   instructions, observation, history, notes, plan, and tool results. The model
+   acts on this, not directly on state.
+
+The chain is world → state → observation → decision context. Each step loses
+information deliberately; a correct state can still be rendered into a bad
+observation, and a good context cannot invent evidence the state never captured.
+
+Two independent axes follow. **State correctness** covers scope, freshness,
+identity, action validity, and data facts. **Context management** covers what is
+selected, compacted, ordered, and re-injected. Neither substitutes for the
+other.
+
+The state exposes two surfaces: an **action surface** of admissible actions and
+a **data surface** of readable facts such as text, labels, values, and table
+cells. Execution capability (CDP, JavaScript, input dispatch) is broader than
+the action surface; an exposed action is a candidate, not a guarantee.
+
+Observation, inference, and plan are different epistemic statuses. Evidence is
+what the page supports; inference is a conclusion or prediction drawn from it;
+a plan is an intended checklist. They may share the same context, but the model
+must not treat inference or plan as observed fact.
+
 ## Identity model
 
 | Value | Scope | Rule |

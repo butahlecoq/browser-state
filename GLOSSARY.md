@@ -1,10 +1,114 @@
 # Browser-state
 
-The shared language for the browser-state experiment. Terms here describe the
-live evaluation protocol; implementation details belong in the spec and
-architecture.
+The shared language for the browser-state experiment: the state/observation/
+context model, the action and data surfaces, and the live evaluation protocol.
+Implementation details belong in the spec and architecture.
 
 ## Language
+
+### State and observation
+
+**Browser world**:
+The live browser and its pages as they actually are, including everything not
+captured. A **browser state** is a model of it, never the world itself.
+_Avoid_: Environment, page, universe
+
+**Browser state**:
+An epoch-bound, purpose-relative model of the **browser world**: captured facts,
+affordances, coverage, and freshness for a declared scope. It is not the live
+page and not the **decision context**.
+_Avoid_: Snapshot, world, truth
+
+**Projection**:
+A deterministic reduction of a **browser state** into regions, entities, facts,
+and actions. A projection is a view of the state, not the state itself.
+_Avoid_: State, observation
+
+**Observation**:
+The browser-derived evidence selected from a **browser state** for one decision.
+It may be compact or expanded, but it is evidence, not the whole **decision
+context**.
+_Avoid_: State, context, prompt
+
+**Decision context**:
+Everything the model sees at one turn: task, instructions, **observation**,
+action history, notes, **plan**, and tool results. The model chooses from this
+construct, not directly from **browser state**.
+_Avoid_: Observation, prompt
+
+**Session context**:
+The accumulated **decision context** across a session. **Context management**
+decides what survives into the next decision context.
+_Avoid_: History, transcript
+
+### Surfaces
+
+**Action surface**:
+The actions a **browser state** exposes as admissible for its entities. An
+exposed action is a candidate; the executor and **execution capability** decide
+whether it can run.
+_Avoid_: Actions, buttons
+
+**Execution capability**:
+What the adapter and executor can technically do, such as click, type, run
+JavaScript, or use CDP. It is broader than the **action surface**.
+_Avoid_: Action surface, tools
+
+**Data surface**:
+The non-interactive facts a **browser state** exposes, such as text, labels,
+values, and table cells. It is as much part of the state as the **action
+surface**.
+_Avoid_: Content, read-only actions
+
+### Epistemic status
+
+**Evidence**:
+Facts derived from a **browser state** and delivered in an **observation**.
+Evidence is the part that can be grounded in the page.
+_Avoid_: Context, truth
+
+**Inference**:
+A conclusion or prediction derived from evidence. It may enter the **decision
+context**, but it must not be presented as **evidence** or as **browser state**.
+_Avoid_: Observation, fact
+
+**Plan**:
+A harness-managed checklist of intended subgoals or steps, re-injected into the
+**decision context**. A plan is memory and intent, not evidence and not a
+guarantee of coverage.
+_Avoid_: Todo, observation
+
+### Correctness and evaluation
+
+**State correctness**:
+The degree to which a **browser state** covers the declared scope, stays fresh,
+preserves identity, and exposes valid actions and facts. It is separate from
+**context management**.
+_Avoid_: Accuracy, truth
+
+**Context management**:
+The policy that selects, compacts, orders, and re-injects **decision context**
+across turns. A correct **browser state** can still produce a bad decision if
+context management hides or buries a needed fact.
+_Avoid_: State, projection
+
+**Coverage**:
+The scopes and facts a **browser state** actually observed, with unknown and
+partial values explicit. `complete_in_scope` is not application completeness.
+_Avoid_: Completeness, full page
+
+**Freshness**:
+Whether observed facts still reflect the **browser world** at decision time.
+Stale or unknown facts do not become fresh.
+_Avoid_: Recency, version
+
+**Arm shortcut**:
+An attempt that used a tool or data outside its declared arm, such as shell
+HTTP, a native browser, a cached page, or an oracle file. It is excluded from
+results.
+_Avoid_: Cheat, invalid run
+
+### Live evaluation
 
 **Live task**:
 A user-level goal executed against a public website in a real browser, with an
