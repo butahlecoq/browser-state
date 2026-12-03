@@ -114,6 +114,8 @@ contains the search; an address that encodes the search voids the attempt.
 Do not open a hotel detail page, log in, book, pay, or enter personal data.
 Report only facts visible in the page you reached. Never invent a property,
 price, date, or filter state. Reply with exactly one JSON object and no markdown.
+When you have three properties with prices, reply with the JSON and stop; do not
+call more tools or navigate again after the answer.
 """
 
 PROMPT = """Task: {goal}

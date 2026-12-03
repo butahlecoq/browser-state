@@ -37,6 +37,59 @@ Raw records:
 - `docs/reports/real-task-b3-state-long-2026-12-02.json`
 - `docs/reports/real-task-b1-probe-2026-12-02.json`
 
+## Positive B1 result with limits removed
+
+After removing the operator limits for a state-only diagnostic, the normal
+OpenCode session completed B1 from the site root:
+
+```text
+success: true
+failure: null
+shortcut: false
+steps: 99
+actions: 50
+tokens: 243,953
+wall: 611.0 s
+reached: https://www.booking.com/district/jp/tokyo/ginza.html
+page title: The best hotels in Ginza, Tokyo, Japan
+```
+
+Answer:
+
+```json
+{"properties":[
+  {"name":"MUJI HOTEL GINZA","total_price":"€436.78"},
+  {"name":"THE BLOSSOM HIBIYA","total_price":"€303.12"},
+  {"name":"Imperial Hotel Tokyo","total_price":"€493.22"}
+]}
+```
+
+The grounded-name check found all three names on the reached page
+(`grounded: 3`, `matched: 3`). The run used the persistent profile
+`/tmp/browse-profile-key-1796034493` with extensions disabled, so it is a
+profile-reuse reset limitation, not a fresh-context result.
+
+The prompt was also given one generic stop rule: after producing the answer, do
+not call more tools or navigate again. Without it, the previous run answered
+correctly but navigated back to the home page, so the final-page check missed the
+names. This is not a site-specific hint.
+
+Command shape:
+
+```bash
+python3 scripts/live_compare.py --backend state --tasks B1 --repetitions 1 \
+  --max-seconds 1800 --token-budget 10000000 --action-limit 1000 --steps 300 \
+  --state-profile /tmp/browse-profile-key-1796034493 --state-disable-extensions \
+  --out /tmp/b1-state-unlimited2.json
+```
+
+Raw record: `docs/reports/real-task-b1-state-unlimited-2026-12-02.json`.
+
+This is a **real task success** under the grounded-name smoke check, but it is
+**outside the 12-action/300s/20k-token task limits** and is **not** an
+`oracle.js` evaluation. It shows that the earlier failures were limit-bound, not
+a missing ability to complete B1.
+
 ## Higher-budget decision-picker probes
 
 The same `structured_probe.py` decision path was also run with a 200k token
@@ -94,6 +147,8 @@ Raw records:
   and the decision-picker probe does not evaluate `oracle.js`.
 - The B1 decision-picker answer is a real task answer but is not a valid 20k
   result; it used 67,766 tokens.
+- The positive B1 normal-session run used 243,953 tokens and a reused profile;
+  it is not a valid 20k or fresh-context result.
 - No H4/H5 sample. This is not a paired projection comparison.
 - No claim that the 600 s / 300k B3 run is a valid task result; it is
   research-only and outside the declared limits.
