@@ -1,0 +1,324 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse is a code-execution surface, so its action count is an estimate; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "timeout",
+      "shortcut": false,
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/",
+      "page_title": "Booking.com | Official site | The best hotels, flights, car rentals & accommodations",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 125592,
+      "token_detail": {
+        "input": 119313,
+        "output": 2184,
+        "reasoning": 4095,
+        "cache_read": 1494912
+      },
+      "steps": 27,
+      "timed_out": true,
+      "actions": 21,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_83746c4f0947410c90b13e05",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6d219b4f0ac54607951d9157",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967589,
+            "action_id": 16,
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_62079ecb93784893aa471208",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe9c89d145224644a4ca2a00",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 22,
+            "compact": true,
+            "state_id": 4294967592
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f816967b2b734157847ab055",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967593
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ec2c67029a02435dae39b451",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 22,
+            "compact": true,
+            "state_id": 4294967594
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a64ff507f05444e88cb64837",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6e0e9c5c1834450fbb4968b7",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967598
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_13d52187252e4a1d9f9469e5",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 150
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8922d8f38ac84512ac27954a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967601
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_76c980361ecd4b3584aeec19",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967602
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_49b4a77880034099b51671e8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Monday, December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9be655c845924abe85531b28",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967603
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6268e60923524e688f9c7202",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967604
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4f1a2e032fa14448928bed12",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 36,
+            "compact": true,
+            "state_id": 4294967606
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_c55f978a9e634c47a1c41182",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6d632eb6b55d44eebb0609f0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 36,
+            "compact": true,
+            "state_id": 4294967608
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b4f53d846f9e42d7848ebe9c",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd7e9be0b1574aeea666085d",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967616
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0b526b612636413eab6d3b38",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 25,
+            "compact": true,
+            "state_id": 4294967617
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ebbfe87532b5495baff5dd99",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 39,
+            "compact": true,
+            "state_id": 4294967618
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_716724d5b66b41fe9f6dc083",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967619
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3a389ea7bdab4270b001b69a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "compact": true,
+            "state_id": 4294967620
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5df6bf8e034f40bb98dcced8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 1,
+            "cap": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2f22616cd7084ec9b74f8eba",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_296bf5dab2844591b137a438",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967628,
+            "value": "Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6d0b658d97848d694ec01dd",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Ginza, Chuo Ward"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 180173,
+      "exit": -1,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 1,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 125592,
+        "median_tokens": 125592,
+        "median_ms": 180173,
+        "failures": [
+          "timeout"
+        ]
+      }
+    }
+  }
+}

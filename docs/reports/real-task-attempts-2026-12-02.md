@@ -114,6 +114,31 @@ grounded-name success.
 
 Raw record: `docs/reports/real-task-b1-state-unlimited-fresh-2026-12-02.json`.
 
+## Two-minute optimization attempts
+
+After the positive 611 s run, the prompt was tightened with generic efficiency
+rules: small caps, expand by query, check the form after each action, do not
+re-click an open date control, and answer immediately on a results page.
+
+| Run | Task | Steps | Actions | Tokens | Wall | Reached | Outcome |
+|---|---|---:|---:|---:|---:|---|---|
+| `real-task-b1-2min-a` | B1 | 34 | 16 | 103,996 | 180.2 s | `booking.com/landmark/jp/ginza-station.html` | timeout, no answer |
+| `real-task-b1-2min-b` | B1 | 27 | 21 | 125,592 | 180.2 s | `booking.com/` | timeout, no answer |
+
+Both runs reached real Booking pages and used the state tools, but the normal
+session still did not produce an answer inside the 2-minute target. The first
+reached a Ginza landmark page with hotels, then navigated back to the home page
+and restarted. The second returned home twice.
+
+The decision-picker B1 run above is the only measured real-task path that fits
+2 minutes: 7 actions, 97.0 s, 67,766 tokens, real three-property answer. It is a
+bounded decision loop, not the normal workspace-agent session.
+
+Raw records:
+
+- `docs/reports/real-task-b1-2min-a-2026-12-03.json`
+- `docs/reports/real-task-b1-2min-b-2026-12-03.json`
+
 ## Higher-budget decision-picker probes
 
 The same `structured_probe.py` decision path was also run with a 200k token

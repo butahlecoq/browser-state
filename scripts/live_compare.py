@@ -114,6 +114,19 @@ contains the search; an address that encodes the search voids the attempt.
 Do not open a hotel detail page, log in, book, pay, or enter personal data.
 Report only facts visible in the page you reached. Never invent a property,
 price, date, or filter state. Reply with exactly one JSON object and no markdown.
+Work efficiently:
+- Start with a small observation (cap 20-40) and use state_expand with a region
+  or visible query instead of dumping the whole page.
+- Fill the main destination field, then choose the matching suggestion.
+- After each action, use the returned state or a small read to check the form;
+  do not repeat the same action if the field did not change.
+- Open a date control once, choose the named check-in day, then the named
+  check-out day. Do not click the date control again while the calendar is open.
+- Click Search only after both dates are set. On the results page, query for
+  priced properties, read at least three, and answer.
+If the current page is a search-results, district, or landmark page and shows
+three properties with prices, answer immediately; do not navigate back to the
+home page or repeat the search.
 When you have three properties with prices, reply with the JSON and stop; do not
 call more tools or navigate again after the answer.
 """
