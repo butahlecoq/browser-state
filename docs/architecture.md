@@ -106,6 +106,10 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
     candidates.
 12. **Reachability.** Every captured node is reachable through full expansion or
     carries an explicit exclusion reason. No hidden heuristic filtering.
+13. **Goal independence.** State and projection never receive task text or user
+    intent. Task-shaped rendering belongs to the decision context, not the
+    state; a task-specific observation guard is a harness concern and must not
+    be counted as a state result.
 
 ## Scope and freshness
 

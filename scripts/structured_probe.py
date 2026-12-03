@@ -98,11 +98,13 @@ How to search:
 - Do not change language, currency, filters, or sort unless the task asks.
 - Never repeat an action that changed nothing; use the new observation.
 
-The FORM line is authoritative. You may answer only when FORM reports both
-check-in and check-out set, the URL is a search-results, district, or landmark
-results page, and PRICED ENTITIES lists at least three properties. Otherwise
-keep acting: set the missing field, then click Search. An answer before that is
-rejected."""
+The observation is generic: URL, TITLE, REGIONS, ACTIONS, OMITTED, an expanded
+region, and raw field values. It does not contain task-specific FORM, CALENDAR,
+or PRICED sections. Use the actions and the page state to complete the task.
+You may answer only when the URL is a search-results, district, or landmark
+results page, both dates are set, and at least three priced properties are
+visible. Otherwise keep acting: set the missing field, then click Search. An
+answer before that is rejected."""
 
 
 def write_workspace(workspace: Path) -> None:
@@ -304,47 +306,10 @@ def observation(client: Client, snapshot: dict[str, Any]) -> str:
         except SystemExit:
             expanded = {}
         if expanded.get("surface"):
-            lines.append(f"FORM ACTIONS (region {region}):")
+            lines.append(f"EXPANDED REGION {region}:")
             lines.append(expanded["surface"])
     if values:
         lines.append("FIELDS: " + "; ".join(f"{value!r}" for value in values.values()))
-    form = form_state(snapshot)
-    lines.append(
-        "FORM: "
-        f"check-in={'set' if form['check_in'] else 'unset'}, "
-        f"check-out={'set' if form['check_out'] else 'unset'}, "
-        f"guests={'2 adults' if form['guests'] else 'not confirmed'}"
-    )
-    dates_complete = form["check_in"] and form["check_out"]
-    if dates_complete:
-        lines.append(
-            "CALENDAR: both dates are set; if priced properties are listed, "
-            "answer, otherwise click Search"
-        )
-    elif any(
-        action["role"] == "checkbox"
-        and re.search(r"\b(19|20)\d\d\b", str(action.get("name") or ""))
-        for action in snapshot.get("actions", [])
-    ):
-        lines.append("CALENDAR: open; pick a day cell, do not click the date control again")
-    else:
-        lines.append("CALENDAR: closed")
-    # The priced-card list is a task guard: it is not delivered as an action
-    # surface. The model still has to see the names in the shared surface.
-    cards = read_cards(client, snapshot)
-    if len(cards) >= 3:
-        lines.append("PRICED ENTITIES:")
-        lines.extend(cards)
-    url = str(snapshot.get("url") or "")
-    if (
-        len(cards) >= 3
-        and dates_complete
-        and any(marker in url for marker in RESULT_PAGE_MARKERS)
-    ):
-        lines.append(
-            "READY: the answer gate is satisfied; reply with the three "
-            "properties and their prices now."
-        )
     return "\n".join(lines)
 
 
