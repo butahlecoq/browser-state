@@ -150,7 +150,7 @@ product scope.
 - [x] [#40 S6.11 Homepage-driven live flow: overlays, dialog precedence, and pointer coverage](https://github.com/butahlecoq/browser-state/issues/40) — `area/adapter`, `type/feature`
 - [x] [#33 S6.4 Live paired series runner with reset and per-site reporting](https://github.com/butahlecoq/browser-state/issues/33) — `area/eval`, `type/feature`
 - [ ] [#41 S6.12 Wire the live series driver and run the first bundle smoke](https://github.com/butahlecoq/browser-state/issues/41) — `area/eval`, `type/feature`
-- [ ] [#42 S6.13 Native-browser vs browser-state comparative baseline on the main-page matrix](https://github.com/butahlecoq/browser-state/issues/42) — `area/eval`, `area/api`, `type/test`
+- [ ] [#42 S6.13 Native-browser vs browser-state comparative baseline on the main-page matrix](https://github.com/butahlecoq/browser-state/issues/42) — `area/eval`, `area/api`, `type/test`; native browse 0.1.5 paired headless, B1 120 s timeout; see `docs/reports/native-browse-baseline-2026-12-03.md`
 - [x] [#43 S6.14 Name placeholder-only form controls so they are addressable](https://github.com/butahlecoq/browser-state/issues/43) — `area/projection`, `type/feature`
 - [x] [#44 S6.15 Preserve boolean attributes and click readonly text entries](https://github.com/butahlecoq/browser-state/issues/44) — `area/adapter`, `area/projection`, `type/feature`
 - [ ] [#45 S6.16 Explain acknowledged/no-effect clicks and duplicate AX ids on live forms](https://github.com/butahlecoq/browser-state/issues/45) — `area/adapter`, `type/spike`

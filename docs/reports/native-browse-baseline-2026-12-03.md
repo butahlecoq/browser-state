@@ -1,0 +1,68 @@
+# Clean official browse baseline — 2026-12-03
+
+Question: can the untouched latest `opencode-browse` from `anomalyco/browse`
+run the same real tasks in this environment, without our state additions?
+
+## Setup
+
+- Package: `@opencode/browse` **0.1.5**, repository
+  `git+https://github.com/anomalyco/browse.git`; no local patch.
+- Extension: the current Chrome Web Store CRX for
+  `mfnicocicmmlkpjnaffgihfjhdgjkdjg`, loaded unpacked in headless Chromium.
+  The manifest `key` was preserved from the CRX so the store extension id still
+  matches the paired browser token.
+- Browser: `/usr/bin/chromium --headless=new --remote-debugging-port=9227`,
+  profile `/tmp/browse-store-profile2`.
+- Pairing: `browse pair`, then the onboarding page's Pairing code field and
+  Pair button via CDP. `browse status --json` reports
+  `connected: true`, protocol 3, version 0.1.5.
+- Runner: `scripts/live_compare.py --backend browse --tasks B1`.
+- Model/prompt: same `opencode-go/deepseek-v4.1-flash`, same B1 goal and
+  2-minute target as the state runs.
+
+This is a **headless debugging setup**, not the user's normal desktop browse
+session. The extension and relay are the official ones; the task wrapper is
+ours.
+
+## Result
+
+| Task | Wall | Steps | Actions | Tokens | Reached | Outcome |
+|---|---:|---:|---:|---:|---|---|
+| B1 | 120.3 s | 32 | 11 | 29,102 | `booking.com/` | timeout, no answer |
+
+Raw record: `docs/reports/native-browse-b1-2026-12-03.json`.
+
+`shortcut: false`; the browse-specific tools are the native surface, not a
+shortcut. The trace used `browse_snapshot`, `browse_eval`, `browse_click`,
+`browse_fill`, `browse_type`, `browse_press`, `browse_screenshot`,
+`browse_wait_for`, and `browse_dialog`. It reached the Booking home page and
+worked the form, but did not produce three priced properties before the timeout.
+
+An earlier 300 s attempt reached `booking.com/district/jp/tokyo/ginza.html` but
+also timed out without an answer (64 steps, 63,281 tokens). Its `shortcut` flag
+was falsely true because the old metric counted every `browse_*` tool as a
+direct-fetch shortcut; `live_compare.py` now excludes the browse arm's own
+tools and counts granular `browse_click`/`type`/`fill`/`press`/`select`/
+`navigate` calls as actions.
+
+## Comparison
+
+- Clean browse B1 at 120 s: timeout, 32 steps, 29,102 tokens.
+- State B1 at 120 s: timeout, 24 steps, 97,525 tokens.
+- Decision-picker B1: success, 7 actions, 97 s, 67,766 tokens.
+
+In this controlled headless setup, the stock browse surface is technically
+runnable but does not solve B1 within two minutes with the same model/prompt.
+The earlier claim that browse works well on the operator's own tasks is not
+contradicted; this run differs in browser pairing, headless presentation, task,
+model and prompt. It does show that "browse" alone is not an automatic 2-minute
+success.
+
+## Caveats
+
+- Headless extension load and CDP pairing are not the normal desktop flow.
+- The browse chrome profile is reused; no fresh-context claim.
+- No `oracle.js` evaluation; the result is the grounded-name smoke check.
+- One attempt per arm; no paired delta or win/loss claim.
+- The browse arm uses CSS selectors and DOM eval; the state arm uses projected
+  actions. They are different surfaces, not a projection-only comparison.

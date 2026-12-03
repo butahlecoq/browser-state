@@ -53,7 +53,7 @@ TOKEN_BUDGET = 10_000_000
 ROOT = Path("/tmp")
 CAVEAT = (
     "operator smoke; grounded-name check, not oracle.js; "
-    "browse is a code-execution surface, so its action count is an estimate; "
+    "browse action count is click/type/fill/press/select/navigate or mutating execute; "
     "browse reuses a paired profile and clears tabs; "
     "a state profile or CDP endpoint is recorded per attempt and reuse is a "
     "reset limitation, not a fresh context"
@@ -368,7 +368,10 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
             str(tool.get("tool"))
             for tool in parsed["tools"]
             if tool.get("tool") in ("webfetch", "websearch", "subagent")
-            or str(tool.get("tool", "")).startswith("browse_")
+            or (
+                backend != "browse"
+                and str(tool.get("tool", "")).startswith("browse_")
+            )
             or (
                 tool.get("tool") == "bash"
                 and any(
@@ -403,13 +406,26 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         for tool in browse_executes
         if any(token in str(tool.get("input") or "") for token in mutating)
     )
+    browse_actions = sum(
+        1
+        for tool in parsed["tools"]
+        if tool.get("tool")
+        in (
+            "browse_click",
+            "browse_type",
+            "browse_fill",
+            "browse_press",
+            "browse_select",
+            "browse_navigate",
+        )
+    )
     state_actions = sum(
         1
         for tool in parsed["tools"]
         if tool.get("tool")
         in ("browser_state_state_act", "browser_state_state_navigate")
     )
-    actions = execute_actions + state_actions
+    actions = execute_actions + browse_actions + state_actions
     success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
     return {
         "task_id": task["id"],

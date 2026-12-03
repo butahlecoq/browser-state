@@ -1,0 +1,380 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "timeout",
+      "shortcut": false,
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/",
+      "page_title": "Booking.com | Official site | The best hotels, flights, car rentals & accommodations",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 29102,
+      "token_detail": {
+        "input": 24805,
+        "output": 3061,
+        "reasoning": 1236,
+        "cache_read": 597632
+      },
+      "steps": 32,
+      "timed_out": true,
+      "actions": 11,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": true,
+      "tools": [
+        {
+          "id": "call_240b7894006a45da9ea6421e",
+          "tool": "browse_status",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_0af643b0875a4c518cd6fd7b",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "bk2",
+            "interactive": true,
+            "maxItems": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f706236085e04fc486c14780",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "bk2",
+            "interactive": true,
+            "within": "body",
+            "maxItems": 80,
+            "find": "/destination|Where are you|Search|Check-in|Check-out|adult/i"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f72b82fbea344b74a7a53d63",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const inputs = [...document.querySelectorAll('input, button, [role=\"combobox\"], [role=\"button\"], select')].filter(e => e.offsetParent !== null);\n  return inputs.slice(0, 60).map(e => ({tag:e.tagName, type:e.type, name:e.name, id:e.id, ph:e.placeholder, aria:e.getAttribute('aria-label'), role:e.getAttribute('role'), text:(e.innerText||'').slice(0,40)}));\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_50a6456416604bac88468453",
+          "tool": "browse_fill",
+          "input": {
+            "tab": "bk2",
+            "selector": "#searchbox-horizontal-destination-input",
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_87a93f550fb144a88a432102",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "bk2",
+            "interactive": true,
+            "maxItems": 40,
+            "within": "body",
+            "find": "/Ginza|Tokyo|district|Japan/i"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_18c1668e6b7b45ea86f934a9",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "ref": "e6"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f550ba0027e84edbafcf52a6",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const btns=[...document.querySelectorAll('button,[role=\"button\"]')].filter(e=>e.offsetParent!==null && /Select dates|Check-in/i.test(e.innerText||''));\n  return btns.slice(0,5).map(b=>({text:(b.innerText||'').replace(/\\n/g,' | ').slice(0,120), aria:b.getAttribute('aria-label')}));\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_568d562f80cd442c8899b476",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "selector": "button:has-text(\"Select dates\")"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_416d01152ccb48f9b9cdf328",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const cals=[...document.querySelectorAll('[data-testid=\"searchbox-datepicker-calendar\"], [role=\"dialog\"]')].filter(e=>e.offsetParent!==null);\n  const out=[];\n  for(const c of cals){\n    const days=[...c.querySelectorAll('[data-date]')].map(d=>({date:d.getAttribute('data-date'), label:d.getAttribute('aria-label'), sel:d.getAttribute('aria-selected'), disabled:d.getAttribute('aria-disabled')}));\n    if(days.length) out.push({tag:c.tagName, role:c.getAttribute('role'), days:days.slice(0,10), total:days.length, headers:[...c.querySelectorAll('h2,h3')].map(h=>h.innerText).slice(0,6)});\n  }\n  return out;\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cf0f311cde394b05ab285387",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const days=[...document.querySelectorAll('[data-date]')].filter(e=>e.offsetParent!==null);\n  return {count:days.length, sample:days.slice(0,15).map(d=>({date:d.getAttribute('data-date'), label:d.getAttribute('aria-label'), role:d.getAttribute('role'), tag:d.tagName, cls:d.className.slice(0,80)}))};\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e5b29e2da7944bfcb2b89eba",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": "bk2",
+            "format": "jpeg",
+            "quality": 70
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_c9379345c95d44f8a2010f46",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": "bk2",
+            "ms": 1500
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_86bf7afd47164c88988c8a02",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": "bk2",
+            "format": "jpeg",
+            "quality": 70
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_855920a6d7394540be0f6121",
+          "tool": "browse_fill",
+          "input": {
+            "tab": "bk2",
+            "selector": "#searchbox-horizontal-destination-input",
+            "value": "Ginza"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7ae5161364c1448bb3537c36",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "bk2",
+            "interactive": true,
+            "maxItems": 30,
+            "within": "body",
+            "find": "/Ginza|suggested/i"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff3c96843f8f4c1e8145f2a3",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "selector": "#searchbox-horizontal-destination-input"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_82f775759c3349668fe26fbe",
+          "tool": "browse_press",
+          "input": {
+            "tab": "bk2",
+            "selector": "#searchbox-horizontal-destination-input",
+            "key": "Control+A"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d33ff799cffe497a8c1d558c",
+          "tool": "browse_type",
+          "input": {
+            "tab": "bk2",
+            "selector": "#searchbox-horizontal-destination-input",
+            "text": "Ginza",
+            "delay": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_69490c05b2fe455580648a50",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "bk2",
+            "interactive": true,
+            "maxItems": 30,
+            "within": "body",
+            "find": "/Ginza|suggested|option/i"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4ac99676e55a45d3a6d2ace2",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "ref": "e18"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_e91519c53a8f4e46ab87bd21",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "bk2",
+            "interactive": true,
+            "maxItems": 20,
+            "within": "body",
+            "find": "/Ginza Tokyo|suggested/i"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_575e219ed41740429c890638",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const i=document.querySelector('#searchbox-horizontal-destination-input');\n  const lb=document.querySelector('[role=\"listbox\"]');\n  return {val:i&&i.value, focused:document.activeElement===i, listbox: lb? {visible: lb.offsetParent!==null, opts:[...lb.querySelectorAll('[role=\"option\"]')].map(o=>o.innerText)} : null};\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f414cefd637249e8b524391f",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "selector": "#searchbox-horizontal-destination-input"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_434456f9cc1f41b9a00c0ccc",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const lb=document.querySelector('[role=\"listbox\"]');\n  return lb? [...lb.querySelectorAll('[role=\"option\"]')].slice(0,6).map(o=>o.innerText) : 'no listbox';\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bb0d026bd03544aeb0080bde",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "selector": "[role=\"listbox\"] [role=\"option\"] >> nth=0"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5bc8c50a2c644a0f8c9d5ffc",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "bk2",
+            "expression": "() => {\n  const i=document.querySelector('#searchbox-horizontal-destination-input');\n  return {val:i&&i.value};\n}"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ecff70743df4be1a4897f85",
+          "tool": "browse_click",
+          "input": {
+            "tab": "bk2",
+            "selector": "button:has-text(\"Select dates\")"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f4e97378fa1b4cbe94609172",
+          "tool": "browse_screenshot",
+          "input": {
+            "tab": "bk2",
+            "format": "jpeg",
+            "quality": 70,
+            "clip": {
+              "x": 0,
+              "y": 340,
+              "width": 1425,
+              "height": 473
+            }
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0fde8c6baa3a458a874d3997",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": "bk2",
+            "ms": 2500
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d8203d3ddad64f0d9ef7d84f",
+          "tool": "browse_dialog",
+          "input": {
+            "tab": "bk2",
+            "action": "status"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_2bda703ee51a48ac8e47eb92",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": "bk2",
+            "ms": 5000,
+            "timeout": 20000
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 120263,
+      "exit": -1,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 1,
+        "over_action_limit": 0,
+        "over_token_budget": 1,
+        "total_tokens": 29102,
+        "median_tokens": 29102,
+        "median_ms": 120263,
+        "failures": [
+          "timeout"
+        ]
+      }
+    }
+  }
+}
