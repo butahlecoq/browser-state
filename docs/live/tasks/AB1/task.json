@@ -1,0 +1,25 @@
+{
+  "id": "AB1",
+  "goal": "On wunderground.com, based on recent years (2020-2023), how likely am I to hit a rainy day (at least 0.5mm of precipitation) if I travel to Seattle during the first week of September? Provide the answer as a percentage.",
+  "setup": {
+    "initial_state_ref": "https://www.wunderground.com"
+  },
+  "reset": {
+    "procedure_ref": "fresh-browser-context",
+    "verification_ref": "reset.js"
+  },
+  "success_oracle": {
+    "kind": "assertion",
+    "checks_ref": "oracle.js"
+  },
+  "constraints": {
+    "allowed_actions_ref": "agent",
+    "time_limit_s": 1800,
+    "token_budget": 10000000,
+    "action_limit": 1000
+  },
+  "evaluation": {
+    "required_facts_ref": null,
+    "external_failure_rules_ref": null
+  }
+}

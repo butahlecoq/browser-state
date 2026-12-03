@@ -1,0 +1,1840 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB4",
+      "site": "apple.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.apple.com/leadership/john-ternus/",
+      "page_title": "Apple Leadership - John Ternus - Apple",
+      "answer": {
+        "answer": [
+          "Wanda Austin",
+          "Ron Sugar",
+          "Sue Wagner"
+        ]
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 214985,
+      "token_detail": {
+        "input": 186091,
+        "output": 8937,
+        "reasoning": 19957,
+        "cache_read": 5908736
+      },
+      "steps": 71,
+      "timed_out": false,
+      "actions": 23,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_00_6m2qdbq8qk9zz7q4rc5ads5g",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.apple.com/leadership/",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00_k0zv8v2ffetya8ts0guz3ks1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 3,
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ab4054d720d047a2b111cee9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 252,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_1d67325cd67b48bbb9d58a64",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 24
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b4bcd2f661d1418eb5bcc068",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_12acf747881748079b751f6f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 252,
+            "compact": true,
+            "state_id": 4294967298
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_70c0164b8b44451d89c24ff8",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_7f58f3596c5a465685552f22",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 251,
+            "compact": true,
+            "state_id": 4294967299
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_12b18af4bae3407281ef632e",
+          "tool": "execute",
+          "input": {
+            "code": "const r = await tools.search({query: \"scroll page browser\"});\nreturn r;"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_681435dabf8d4b59bc4a4584",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.apple.com/leadership/arthur-levinson/",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c34760e5ab534b53a6212678",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "query": "board"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f3b191785eb245b8aee2499a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 50
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0f4056579c5744f7beb78149",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "false",
+            "refresh": true,
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_85ba16b6c5d649d48ba5bae5",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "joined"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_76b3972e999442dc8fb54b0f",
+          "tool": "execute",
+          "input": {
+            "code": "const qs = [\"page text\",\"extract text\",\"read content\",\"get text\",\"browser content\"];\nfor (const q of qs) {\n  const r = await tools.search({query: q});\n  if (r.items.length) return {q, items: r.items};\n}\nreturn \"none\";"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4d8d85152a22417aa0decd7e",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "refresh": true,
+            "cap": 32
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df38192fbb954fe58e8b8e37",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_e1c7b01a919d44ebb3cdfa8c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 9
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3894d317f91048d8af6d9076",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Levinson"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_da2271a13a91497cbbcd542f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 9,
+            "code": "document.querySelector('main') ? document.querySelector('main').innerText : document.body.innerText",
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_97812f33f3c6422886577e32",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Arthur"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_70dab679c9ce4d1dab82327e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "region": 4
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_473ef27ec15b442282cb07ef",
+          "tool": "shell",
+          "input": {
+            "command": "grep -R \"state_expand\" -n ~/.cache/opencode-tmp ~/.config 2>/dev/null | head -50"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_065f04eeac994247bb45438b",
+          "tool": "execute",
+          "input": {
+            "code": "const r = await tools.search({query: \"browser_state\"});\nreturn r;"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e943f8ab03b746eba09404d2",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/arthur-levinson/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8b3c869aead64853b91d6a88",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 50,
+            "query": "joined"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_01d6151e1666455ea75a1cb4",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "Levinson"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_db456655f64740e6844f6dba",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Genentech"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4e4bc9178e1144e18e40b082",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": ".json"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9091269ed34b40b38270b596",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "script src"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8776820c70864c9ba981478c",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.apple.com/leadership/scripts/main.built.js"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_41dee83d0c8b405a824ed811",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_46ca0b25dcc0438484771aa8",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/arthur-levinson/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_17fe9f31f4b7463abd64576d",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 300
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4e98d0d52ad54e8495124c34",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 326
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e1db8ad9833c4d8da64f3d78",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "application/json"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0edccb5b537441028318becd",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.apple.com/leadership/scripts/head.built.js"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe823608a3594dd1b6c8c6c3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3f8f38bbb97b4039bb3d558e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 50,
+            "query": "Arthur"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_03137ab596a048048b0b98f6",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/arthur-levinson/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_32264371dcf64171922c194e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 50,
+            "query": "Arthur"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2aa29420db2345b2a0ed1f7c",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://investor.apple.com/corporate-governance/board-of-directors/default.aspx"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_06f03e113cc64b2ca359d89a",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.apple.com/investor-relations/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_79af832cd16040ac82e36a8d",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.apple.com/leadership/scripts/main.built.js"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_efcf703608f34762a3a06541",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "Genentech"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1e3a550b2ca74416b758b4cd",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/arthur-levinson/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_54e424f95a4846cc8fd6eb48",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "iframe"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_234310b80361456d8a260039",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cache": "false",
+            "cap": 100,
+            "cursor": "cur-000000000000000a"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_93fcb3217231426f943c8a84",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 100,
+            "cursor": "cur-000000000000000b"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_44f707b98fa740e98d4a7de0",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 500
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_92597601871c4bdfb975d11f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 430
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_38ee4aa5b5354b1ca7e9a0fc",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 435
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9fab8cd5283348fab2be390a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 440
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cdf07f8dc94440e194db1bc5",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 445
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9811a521bcfd4a89a27e2acd",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 450
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fa768e7907854adb8c6194ff",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 455
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c138b14083e44095956e6467",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 460
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_78fc6f5c6828456f8762aea2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 465
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_681b541e3bd44576b3595b47",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 470
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_16a02b0f1be14dad80d6e643",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 475
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8a1d7f898dbc4a9eaa36912e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 480
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2f5597644e654ffc885773ad",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 485
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a45bb53892df43318fd7bb85",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 490
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_18151fa30c214280a7d89ca3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 495
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a6bd8aa977df449896605de2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 505
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5f5c03c1a4fe4af18d4f1bde",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 510
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f934048b7c6f456d8c16ece9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 515
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0196e1c446824f6a8906416a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 520
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eb2834fa9abb4b7e865ae08c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 525
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ae77d9452cc94adaa64f7cfd",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_33f0da4d929f4a32bc52fe17",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d3a02f3581f24d1e8bd72a6a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 540
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6cc8edd8ad5482197e609bf",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 545
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e309149309af49e08eb88d57",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 548
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b2ded05b8b414b95af9aee5f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 486
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_846d0cd78d054ba5ad68bb3a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 487
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c43a98215c4f4d00a5a6dbed",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 488
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_91cf9cdfcf2f453c8e16fb71",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 489
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9666f42bc560467f88006b8b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 491
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fd758091a0974539b278af93",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 492
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4b1c189071934e7493b5bfeb",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 493
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f7c73c3612e74ec98ace9987",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 494
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eefaa04d119847d681f27c84",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 496
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_28def050f0ec4d2c8fadfe54",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 497
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bdee40dbec82477a8dec5ab6",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 498
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4d179fb0d3ee4831a6b37ad6",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 499
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_23531d47b55c460a997e4d51",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 501
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d187331adc494abe9e8945f9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 502
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cbbe1380bef84f2ea8d866f9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 503
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0835119794f043e893b59b2d",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 504
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ede3d419966440d8a91428f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 506
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d6e24654fba447e3a380d648",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 507
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7c5d30c41abd44f3bd778d05",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 508
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9281d822380542269dd40dbf",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 509
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_84eec04271784e1d9fc91e78",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 511
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7a99e8e2fe5b4b37aec4134f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 512
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0a39dbffd6fb46c19eb80d03",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 513
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_17fb226a4bdc4b25bbb60f76",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 514
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4d2eb898ed174ca09621baff",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 516
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e27ded23e6804490b0dd52dc",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 517
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_19d54fef9d0341319aa5d84e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 518
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d027b0a288b040c29f9d58da",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 519
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ef4b8c32f90f4196be43278a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 521
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c5ffdd1cad5742afb913be99",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 522
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_64e930702c0b43d8894e416b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 523
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c74c48dd75474ccaab283bc2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 524
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dbc7f47be2624e04b081bbab",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 526
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4f1c8f1c51e4493c9ad46557",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 527
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e19c518c0a11448da67479b8",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_377b9bdd90b043f895ee6aa7",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a54b82431170409b96f0ee46",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cf34f4ccb1114fb8a33adad1",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c373eabfb0d54c038fb42f05",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9e7bfb41a5af492fbbb55a4e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9529866cbeff4d2cb01483ac",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 536
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8303f12d1d624722bc853c17",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 537
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3512653f5706448b9f3f60f2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 538
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_080833a147c543c792f6720b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 539
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d43c5b97e2f640a69fddb919",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 541
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9853c83da0b14afaa9df44d3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 542
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_05d7db27820d4d4db00b892a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 543
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_51522d0d7a1d4c0d80a58f18",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 544
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ebd00ba1b26494990606cdc",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/wanda-austin/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9d3f65cbc8fa484cb48aea5b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 508
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d2358f227cea4d5e98bf9e00",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 509
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_50b8e32a32c24ee68fa6d3f2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 526
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9bfbdb60caca47e8b76943e1",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 527
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0bbf0fbe5b7d4ad9a5ddb3a5",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c9ea1eced346481e97f759ef",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8bc0fcf147df4debad05cc19",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9fb54fcc1b9345ffad07c553",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_af8652faea0e4d7cb97ea97f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e950ed0cdef444629ad38bff",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d68dfc283b884dfabf0c3601",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f16d236cb99b4c299c359fb9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7b1afbc9fb724ba8948f695a",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/alex-gorsky/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c7baf9f6e5b0412ebaeac007",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ad3555c367ff47919541a454",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe4588a6b1b547e5b7c51c01",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_23e81a69836e4d928bb88297",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_11856d6f362a4955bcd3cf1b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d0b9467dd09447bea427dc6d",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d3f644d15c8e45c893e855ae",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a1ae2bb7d94b4eb7a3f41370",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4ded85f2cc1e404285668a09",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 536
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_24fa3040871c456faf9f0064",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/andrea-jung/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6ef828eb981946e8825a97b1",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_42ab7b6cc2e64cdc9ca8d3df",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3209fcebd7104012afb7b3ca",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_89e7824314904db9a965e1db",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2ba42529fd6b49dca1de942c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a7aa3eedc06040feac4cab76",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_89e6c104a7b44a57ae87fd81",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_789d67e93c774dc1961a5a8c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3953e6c09d3a4eefafa95312",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/monica-lozano/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e54f8fddbc30467bb99559d1",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2da6d3743a2b405ab44b6f6c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e5674d961495454d81591cc2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a8aa9bc77b1c4bf59eac9010",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_727f52ae7c8d483ea39e0c4f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7be466a515214ff398f04332",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ae88058cc0d4a42b19bcc59",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f7ae6391d1624c718a316078",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2b17789319cd4fe384046546",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/ron-sugar/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e87a54935dd43b7920d6673",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_90ced5a0d44245f590b45ad8",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_021c27366af94b72bfa05379",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d84dc25d23794b5cb4705c3c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5587040b2a0c4c83833d55e7",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_34738eca02d64debbe4aa5cb",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_798df4705707400293858e39",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b2a4faa7a4c74df9b5b29800",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e63506f054c243b2a374c08a",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/sue-wagner/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_474c944c72b348a490335d24",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 520
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_18d3118d766847439cae3dec",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 521
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_29523481972a4c2ba24b15c9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 522
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_10db78b77c2849ae9e6b1a39",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 523
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd18206a8d33468db22d68f9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 524
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_027277bc906d4d12998aa00b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 525
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f8dea71452114517b5717661",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 526
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6db3513189394700abbe4370",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 527
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5479ceb41ec14a0fb21f3cff",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7ee3b3ee4ddf48cd8528560a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bed5f6957fe547eb9b0f71c4",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cbf6e11f03634c28b978e8e4",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b407299548904fac988d2e47",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6195467e85684cb2a7c30f48",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f5966e7e0d79496f9983f76a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d1d0aef4019649e899819343",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/tim-cook/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_334972b21f784fad90dcf23d",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bb920f41c41a432fa076aae2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_31fb8dfd54ee4239b4da60a5",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f5a915a6c65743ef9b666b27",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_159c90c480694d30af44147e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ddcd8e4dce0f43ec9f9ca7bd",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_acdcf149c17247839cc12cac",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d834a4da737746b5b4b2035e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 536
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_830d8eb1cf0848b39d256019",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 537
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f270f83a6c22493787801736",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 538
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b42d33c91ac8418190d781e4",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 539
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4f1eeff4ade7480d87a3ae57",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 540
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4471c6fa2b824c8db300f1b8",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "view-source:https://www.apple.com/leadership/john-ternus/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6b552ab8335047eb8376ef99",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 526
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cb581283914d4e19b3ad6d01",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 527
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0f2cf9c464ea405597da5524",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 528
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_15ca8091973d4ee9b86ccd7a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 529
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6f05aa6115ea45cd844b273a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 530
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eef4b07b41e441d186b62ac6",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 531
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d53552322d8449e5845c5b62",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 532
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6547fc4241774a0b87525737",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 533
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_77f3c6b6ae434caa9ce4345a",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 534
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_66f992f7dd984978872d04e3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 535
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b89083111bb148eeadd6585f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 536
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ec010265e10843b785c1d577",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 537
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d47b0d51bec84861b5a3f83f",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 538
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 638524,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 214985,
+        "median_tokens": 214985,
+        "median_ms": 638524,
+        "failures": []
+      }
+    }
+  }
+}

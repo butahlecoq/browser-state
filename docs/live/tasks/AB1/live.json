@@ -1,0 +1,9 @@
+{
+  "site": "wunderground.com",
+  "family": "benchmark_answer",
+  "locale": "en-US",
+  "timezone": "UTC",
+  "currency": "site-default",
+  "status": "measurable",
+  "status_reason": null
+}

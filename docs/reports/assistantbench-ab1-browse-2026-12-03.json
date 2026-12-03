@@ -1,0 +1,1437 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB1",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/history/daily/us/wa/seattle/KBFI/date/2026-12-3",
+      "page_title": "Seattle, WA Weather History | Weather Underground",
+      "answer": {
+        "answer": "10.7%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 152330,
+      "token_detail": {
+        "input": 107168,
+        "output": 12681,
+        "reasoning": 32481,
+        "cache_read": 6272640
+      },
+      "steps": 148,
+      "timed_out": false,
+      "actions": 79,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_00_zlggl2kxzbj77uxjsbdf57rj",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00_qexvfp374szl5zbnx44vbaxf",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1156336005",
+            "interactive": true,
+            "maxItems": 100
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_00_u8dentya45zd8zfm6845wio0",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 100,
+            "interactive": true,
+            "tab": 1156336005
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_30a53b53d3e24f788ff411d2",
+          "tool": "browse_fill",
+          "input": {
+            "ref": "e44",
+            "tab": "1156336005",
+            "value": "Seattle, WA",
+            "submit": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a96913c4474f480bbc9dcabf",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "new",
+            "id": "wu",
+            "url": "https://www.wunderground.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_35f5a9ee7edb46ca91967e0b",
+          "tool": "browse_fill",
+          "input": {
+            "ref": "e44",
+            "submit": true,
+            "tab": "wu",
+            "value": "Seattle, WA"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_6aefb02951474521880e85f2",
+          "tool": "browse_snapshot",
+          "input": {
+            "interactive": true,
+            "maxItems": 60,
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9c115f48770f4fdbadbc7e0c",
+          "tool": "browse_fill",
+          "input": {
+            "ref": "e34",
+            "submit": true,
+            "tab": "wu",
+            "value": "Seattle, WA"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f26fd9dcee534778bfde2617",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 60,
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8eb6ee2647cb43bbbc3787c1",
+          "tool": "browse_click",
+          "input": {
+            "ref": "e56",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cbb494f8dd074656b7373b92",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 60,
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_12a1846f1666473893f3c0eb",
+          "tool": "browse_type",
+          "input": {
+            "ref": "e92",
+            "tab": "wu",
+            "text": "Seattle"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_2609ccca1bdd4e02b64d02ee",
+          "tool": "browse_snapshot",
+          "input": {
+            "interactive": true,
+            "maxItems": 40,
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f0aa61325a8946239f75bc09",
+          "tool": "browse_type",
+          "input": {
+            "selector": "input[placeholder*=\"Search\" i]",
+            "tab": "wu",
+            "text": "Seattle"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_7b2c3a5e897242bbaee1c56f",
+          "tool": "browse_type",
+          "input": {
+            "selector": "input[placeholder*=\"Search\" i] >> nth=0",
+            "tab": "wu",
+            "text": "Seattle"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_b1f4980063ce4ad89d1e5336",
+          "tool": "browse_type",
+          "input": {
+            "selector": "input[placeholder*=\"Search\" i] >> nth=1",
+            "tab": "wu",
+            "text": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c02288d99c9240a29d8c6a78",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 50,
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8cb39951faee46138473790f",
+          "tool": "browse_press",
+          "input": {
+            "selector": "input[placeholder*=\"Search\" i] >> nth=1",
+            "key": "Enter",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3d14d4484ab2457d946e162d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.slice(0,3000)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e932de87ccb4803bf79f64c",
+          "tool": "browse_snapshot",
+          "input": {
+            "find": "Seattle",
+            "tab": "wu",
+            "context": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d048fd08dca74b938ef1df3d",
+          "tool": "browse_click",
+          "input": {
+            "selector": "text=Seattle, Washington, US",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_20b25aa70d7e47c68480701f",
+          "tool": "browse_snapshot",
+          "input": {
+            "maxItems": 80,
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1633510697364a2bac8e2326",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>a.textContent.trim()+'|'+a.getAttribute('href')).filter(s=>/histor|calendar|month|september|sept/i.test(s)).slice(0,40)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_603bc751bb3f42e99996b16f",
+          "tool": "browse_click",
+          "input": {
+            "selector": "a[href^=\"/calendar/us/wa/seattle\"]",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_051ace33de754322a00850b8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.slice(0,2000)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1a3ca8c1f3f74cfe9c318351",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('select')).map(s=>({name:s.name,id:s.id,cls:s.className,val:s.value,opts:Array.from(s.options).slice(0,5).map(o=>o.text)}))",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fb59e112e51a4cd5869b05d4",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.month-select",
+            "tab": "wu",
+            "values": "September"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ec997f8962de4ab18d34e988",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2020"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_46e9a2f9ff4d4d0dafb4f7a5",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.slice(600,2600)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3cf0465f864141d291224188",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('button,a')).filter(b=>/view/i.test(b.textContent)).map(b=>({tag:b.tagName,text:b.textContent.trim(),cls:b.className,href:b.getAttribute&&b.getAttribute('href')}))",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0167ff2d359d4c968cb236dc",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d288f594d9594628b63d7eb9",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.match(/SUN[\\s\\S]{0,800}/)[0]",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d507c632dbbe47c4bce60ff8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.slice(0,700)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_635cf1b6852c4e7ead8b7f22",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "({month:document.querySelector('select.month-select').value, year:document.querySelector('select.year-select').value, title:document.title})",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2eff5bb013514076aa1d0d6c",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c723bce40c0486dae08c80f",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c4432dea25724b2c9b8f045d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('SUN'); return {sel:document.querySelector('select.year-select').value, data:t.slice(i,i+260)}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_50560646b5814abca4ba9119",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_51b65482d1a74ef0b5e45153",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_813052ec50cb40acac5768df",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('SUN'); return {sel:document.querySelector('select.year-select').value, data:t.slice(i,i+340)}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_be933c776a064e348ed316f8",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6e7e002f688e4990b2aa4d1f",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b7aa493a2ba44e24a7ef0888",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('SUN'); return {sel:document.querySelector('select.year-select').value, data:t.slice(i,i+340)}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_93b3e2fcd0be4ee0b08fa7a5",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "({month:document.querySelector('select.month-select').value, year:document.querySelector('select.year-select').value, selectedMonthText:document.querySelector('select.month-select').selectedOptions[0].text})",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a992639a88674f0dba3f6db2",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const cells=Array.from(document.querySelectorAll('[class*=\"day\"]')).slice(0,5); return cells.map(c=>c.className+' :: '+c.innerText.replace(/\\n/g,' | ').slice(0,120))})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_49953d506e774abeb2b3e923",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const cells=Array.from(document.querySelectorAll('.calendar-day, [class*=\"calendar\"] td, table td')); const c=cells.find(x=>/Fair/.test(x.innerText)); return c? c.outerHTML.slice(0,1500):'none'})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4bfef35ddea44767973f668c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const all=Array.from(document.querySelectorAll('div,li,td')); const c=all.find(x=>x.children.length<8 && /Actual:\\s*25\u00b0 \\| 16\u00b0\\s*0 mm/.test(x.innerText||'')); return c? c.outerHTML.slice(0,1200):'none'})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f8f72959a70549e2a08276a3",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('weather-calendar')).map(w=>({m:w.getAttribute('data-month'), y:w.getAttribute('data-year'), text:w.innerText.slice(0,40).replace(/\\n/g,' ') }))",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2ed98909d348408ca96b7af4",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const root=document.querySelector('weather-calendar'); const kids=Array.from(root.querySelectorAll('*')).filter(e=>e.className && /day/.test(e.className)).slice(0,10).map(e=>e.tagName+'.'+e.className); return kids})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f6eae01cc6b44e599eaf06a5",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const d=document.querySelector('.day-number'); let p=d.parentElement; const out=[]; for(let i=0;i<3;i++){out.push(p.tagName+'.'+p.className); p=p.parentElement;} return out})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6b4acb2e1c8446aa87260b51",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const cells=Array.from(document.querySelectorAll('.calendar-cell')); return cells.map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const t=c.innerText.replace(/\\n/g,'|').replace(/\\s+/g,' ').trim(); const m=t.match(/([\\d.]+)\\s*mm/); return {n, mm:m?m[1]:null, other:/other-month/.test(c.className), txt:t.slice(0,80)}}).slice(0,45)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4fdce81dc7ed4954b7d515e0",
+          "tool": "browse_click",
+          "input": {
+            "selector": "a[href^=\"/history/daily/us/wa/seattle\"]",
+            "tab": "wu"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_1c1975cdb2624e7aa87eab42",
+          "tool": "browse_click",
+          "input": {
+            "selector": "a[href^=\"/history/daily/us/wa/seattle\"] >> nth=1",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2e9442bea95b4f1d9898eec0",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.slice(0,1500)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_69367b522cc84fa9b0f47b0c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('select')).map(s=>({cls:s.className, val:s.value}))",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d7380ec884984a31bda399c6",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.month-select",
+            "tab": "wu",
+            "values": "September"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_10993bf6ef654262912a75a4",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.day-select",
+            "tab": "wu",
+            "values": "4"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2bfd21dfc5f8481f99139264",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cfc60b85f70545a880267539",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c3c32c1197834bde98ea6337",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.replace(/\\n{2,}/g,'\\n').slice(0,1800)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a66868cd9a13461fae634788",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/calendar/us/wa/seattle/KSEA",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4b088f3ea8a941e98542d41f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); return {m:w.getAttribute('data-month'), y:w.getAttribute('data-year'), sels:Array.from(document.querySelectorAll('select')).map(s=>s.className+':'+s.value)}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_24016663ce614d6b81a8d49d",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.month-select",
+            "tab": "wu",
+            "values": "September"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_530a1a8f44174c7e8456792e",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2020"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2f55d203ba6b4cf9a9158b0e",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b00568623e7c4a3c8bc7c03c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')).filter(c=>!c.className.includes('other-month')).slice(0,7).map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const m=c.innerText.match(/([\\d.]+)\\s*mm/); return n+':'+(m?m[1]:'?')}); return {m:w.getAttribute('data-month'), y:w.getAttribute('data-year'), first7:cells}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cd9a28e165a141a58657ab51",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_39ebebd55ed442c1bf15d5d2",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eaa84d383a834a81b5a60364",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')).filter(c=>!c.className.includes('other-month')).slice(0,7).map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const m=c.innerText.match(/([\\d.]+)\\s*mm/); return n+':'+(m?m[1]:'?')}); return {y:w.getAttribute('data-year'), first7:cells}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c118a42243314957a6b8e2c7",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f849b170cf4c492aa9504e77",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_11af3ab5aed549168112ff1f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')).filter(c=>!c.className.includes('other-month')).slice(0,7).map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const m=c.innerText.match(/([\\d.]+)\\s*mm/); return n+':'+(m?m[1]:'?')}); return {y:w.getAttribute('data-year'), first7:cells}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_aba0279bb2ba47e39ec52694",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_871920eaa2ac4e58adafe46f",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0620cb88fb78450885bedf0b",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')).filter(c=>!c.className.includes('other-month')).slice(0,7).map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const m=c.innerText.match(/([\\d.]+)\\s*mm/); return n+':'+(m?m[1]:'?')}); return {y:w.getAttribute('data-year'), first7:cells}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f1cbf2cb3e9047f786459aba",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KBFI/date/2023-9-3",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e07605d7b94b4c07891c8afe",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Precipitation (mm)'); return t.slice(i,i+220)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ecac2899da4844c287e52486",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/calendar/us/wa/seattle/KSEA",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6a573ab27b444470b3c641cc",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); return {m:w.getAttribute('data-month'), y:w.getAttribute('data-year'), sels:Array.from(document.querySelectorAll('select')).map(s=>s.className+':'+s.value)}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_271a8be6a1a049c6b5381a0b",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.month-select",
+            "tab": "wu",
+            "values": "September"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65d3ccd361a64466a053b060",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2020"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_50564de4085e47bbad3aadcf",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c5dfe0a269be4d138ac40d20",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')).filter(c=>!c.className.includes('other-month')).slice(0,7).map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const m=c.innerText.match(/([\\d.]+)\\s*(mm|in)/); return n+':'+(m?m[1]+m[2]:'?')}); return {y:w.getAttribute('data-year'), first7:cells, sample:document.querySelector('.calendar-cell:not(.other-month)')?.innerText.replace(/\\n/g,'|')}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c793c74b1ed8427c9cb1c2de",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5033fcf1064d49d5a038710c",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3e84334aeea9439583f6bdf2",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')).filter(c=>!c.className.includes('other-month')).slice(0,7).map(c=>{const n=c.querySelector('.day-number')?.textContent.trim(); const m=c.innerText.match(/([\\d.]+)\\s*(mm|in)/); return n+':'+(m?m[1]+m[2]:'?')}); return {y:w.getAttribute('data-year'), first7:cells, sample:document.querySelector('.calendar-cell:not(.other-month)')?.innerText.replace(/\\n/g,'|')}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0192c5ea96a24d11939b90e2",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KSEA/date/2023-9-4",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_81ba845be30e400488226585",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Precipitation (mm)'); return t.slice(i,i+160)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_413f011e070a44b08b3e2130",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/calendar/us/wa/seattle/KSEA",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ea30f29b56db4e8c95bab27a",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.month-select",
+            "tab": "wu",
+            "values": "September"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4fbf5204fc7f41f6805e8090",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a5d0e5bf2e4d4351aa43dc09",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b2efe9c3807d42feaf50c015",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const w=document.querySelector('weather-calendar'); const cells=Array.from(document.querySelectorAll('.calendar-cell')); const idx=cells.findIndex(c=>c.querySelector('.day-number')?.textContent.trim()==='1' && !c.className.includes('other-month')); return {y:w.getAttribute('data-year'), m:w.getAttribute('data-month'), cells:cells.slice(idx,idx+9).map(c=>c.innerText.replace(/\\n/g,'|').replace(/\\s+/g,' ').trim())}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ebc35aeab8c4d0caa7254b1",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KSEA/date/2023-9-3",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1a8ad67e3048408eb2dd0830",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Precipitation (mm)'); return t.slice(i,i+160)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a3810690779b415b91281f01",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Day High & Low'); return t.slice(i,i+120)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f49da380ea864d3b924bc849",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KSEA/date/2022-9-3",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9f080283128a4b33b7dd6daa",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Precipitation (mm)'); const j=t.indexOf('Day High & Low'); return {hl:t.slice(j,j+60), prec:t.slice(i,i+120)}})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f4c33aecc62b43d990c2d45d",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KSEA",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d8b31ad838da4aeb93e81992",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a,button')).filter(e=>/Monthly|Weekly|Daily/.test(e.textContent)).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,20),href:e.getAttribute('href'),cls:e.className})).slice(0,12)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_48d2be31b98d465883ca0cfc",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.toggle-btn >> nth=1",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9b2e2470dccf4ad29384f1f1",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('button.toggle-btn')).map(b=>b.textContent.trim())",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_914a2045c6e64ee38e47af41",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.toggle-btn >> nth=2",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8f9dbf434f284ba88ff7cef6",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('select')).map(s=>s.className+':'+s.value)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_70ab75cbeec34b7c8b0e73a0",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.month-select",
+            "tab": "wu",
+            "values": "September"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2c51680c73074b1c8af5f8b7",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_400cd29f28e34c3c96e75a29",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fd4e1c6f7e3e4c5a8dcdf0da",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('September'); return t.slice(i, i+1600)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_22fcc27d3bf2442d9ca14386",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2023\\t/.test(l)); return rows})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7efe58839d7f4bf18083c5ef",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d225a9c127ae4ab983933837",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8e7df2c9311143a4b1f6d65c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2022\\t/.test(l)); return rows})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_08923594d1904087a9586ab9",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fa91232473524213a4f74902",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b7e412ca8e9d4f0db24a62f4",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2021\\t/.test(l)); return rows})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_da7c57e6757f414997e64ab7",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2020"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3f9a527ed4464339917c0849",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6da3971242ec472aae83793f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2020\\t/.test(l)); return rows})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bfbca359653143d38a52f0da",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2023-9",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3d4efaee12ee4375a1a7cca4",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2023\\t/.test(l)); return rows})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0a721c8711f74b6086839df8",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/everett/KPAE/date/2023-9",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_188b683577dc4b2b8865b94f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2023\\t/.test(l)); return rows})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7243e81a09e148d790fd6d63",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2b0b849a4ade4abc917d80b3",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c058a5377519423eb21074c0",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2022\\t/.test(l)); return rows.map(r=>r.split('\\t')[0]+' '+r.split('\\t').slice(-2).join('/'))})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c61666432dab4556b63293de",
+          "tool": "browse_select",
+          "input": {
+            "selector": "select.year-select",
+            "tab": "wu",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dd47609efb4f4ab0a5622ec5",
+          "tool": "browse_click",
+          "input": {
+            "selector": "button.view-btn",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5ae0a2edf8f744b4a07ccc5b",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2021\\t/.test(l)); return rows.map(r=>r.split('\\t')[0]+' '+r.split('\\t').slice(-2).join('/'))})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_718bb142be46466fa57ca360",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2022-9",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dc5a7674969d4e1a88bc85ec",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2022\\t/.test(l)); return rows.map(r=>r.split('\\t')[0]+' '+r.split('\\t').slice(-2).join('/'))})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1aa98fdf371b402a9aadb70f",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2021-9",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cf3ed929965440658586c1e0",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2021\\t/.test(l)); return rows.map(r=>r.split('\\t')[0]+' '+r.split('\\t').slice(-2).join('/'))})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_159fbb455852422b91ddc23a",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2020-9",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3900aefe25944fea8c4e2d6a",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const rows=t.split('\\n').filter(l=>/^9\\/[1-7]\\/2020\\t/.test(l)); return rows.map(r=>r.split('\\t')[0]+' '+r.split('\\t').slice(-2).join('/'))})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_35130afcac1d445b90401c31",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7ab99775b79847eda98b6211",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.body.innerText.slice(0,1500)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_17325f224f3b483ab459160c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('input')).map(i=>i.type+'|'+i.placeholder+'|'+i.className)",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a60c5f83968c4ad7a41c97fa",
+          "tool": "browse_type",
+          "input": {
+            "selector": "input[placeholder*=\"Airport Code\"]",
+            "tab": "wu",
+            "text": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3f981186cc9a4ae2a9aa4ed2",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Seattle'); return t.slice(Math.max(0,i-400), i+600)})()",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff8938e0981c45f6946bc15d",
+          "tool": "browse_click",
+          "input": {
+            "selector": "text=Seattle, Washington, US",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_686b2a6f92194d0e90f0a9f7",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "({url:location.href, text:document.body.innerText.slice(0,900)})",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_388ceab2821147008b04a309",
+          "tool": "browse_type",
+          "input": {
+            "selector": "input[placeholder*=\"Airport Code\"]",
+            "tab": "wu",
+            "text": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c887c18077b0462594017a44",
+          "tool": "browse_press",
+          "input": {
+            "key": "[\"ArrowDown\", \"Enter\"]",
+            "selector": "input[placeholder*=\"Airport Code\"]",
+            "tab": "wu"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_ce1e8da1489d44ac99d42644",
+          "tool": "browse_press",
+          "input": {
+            "key": "ArrowDown",
+            "selector": "input[placeholder*=\"Airport Code\"]",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4625b476419646c4965e6bb0",
+          "tool": "browse_press",
+          "input": {
+            "key": "Enter",
+            "selector": "input[placeholder*=\"Airport Code\"]",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4cd57b25d15940848b728d85",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "({url:location.href, inputs:Array.from(document.querySelectorAll('input')).map(i=>({ph:i.placeholder,val:i.value,vis:!!i.offsetParent})), buttons:Array.from(document.querySelectorAll('button')).filter(b=>b.offsetParent).map(b=>b.textContent.trim()).slice(0,20)})",
+            "tab": "wu"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d9b90728ae474910a0ff1fd2",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "close",
+            "tab": "wu"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 797858,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 152330,
+        "median_tokens": 152330,
+        "median_ms": 797858,
+        "failures": [
+          "oracle_failed"
+        ]
+      }
+    }
+  }
+}

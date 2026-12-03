@@ -64,6 +64,8 @@ pub enum TaskFamily {
     PriceMin,
     /// Report up to three items at or below a named price.
     PriceFilter,
+    /// Answer a benchmark information-synthesis question.
+    BenchmarkAnswer,
 }
 
 /// Whether a live family can be measured with the current page coverage.

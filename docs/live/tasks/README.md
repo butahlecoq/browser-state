@@ -1,9 +1,11 @@
 # Live task bundles
 
-Nine operator-owned bundles cover the shallow matrix in `docs/plan.md`: B1–B3
-for Booking.com, T1–T3 for Trip.com, and S1–S3 for shashlikovich.ru. The S
-block is an extension outside the travel 18-pair claim; it tests whether the
-same surface works on a menu-listing site.
+Thirteen operator-owned bundles cover the matrix in `docs/plan.md`: B1–B3 for
+Booking.com, T1–T3 for Trip.com, AB1–AB4 for four hard AssistantBench dev
+tasks, and S1–S3 for shashlikovich.ru. The S block is an extension outside the
+travel 18-pair claim; it tests whether the same surface works on a
+menu-listing site. AB1–AB4 are a separate benchmark block; they do not enter the
+travel 18-pair claim.
 
 Each directory contains:
 
@@ -28,8 +30,9 @@ The runner evaluates `oracle.js` with one object:
 { answer, page }
 ```
 
-- `answer` is the agent's reported object:
-  `{ properties: [{ name, total_price }] }`.
+- `answer` is the agent's reported object. Travel bundles use
+  `{ properties: [{ name, total_price }] }`; AB bundles use
+  `{ answer: <string or list of strings> }`.
 - `page` is the final observed page:
   `{ location, dates: { check_in, check_out }, guests, sort, cards: [{ name, price, cancellation }] }`.
 
@@ -54,6 +57,7 @@ entries in page order. Prices are the rendered strings, for example `540 Р`.
 | `category_list` | The page is on the named section; three reported names are visible items with matching prices. |
 | `price_min` | The reported item is the lowest-priced visible item in the section. |
 | `price_filter` | Up to three reported items are visible in the section and at or below the named price. |
+| `benchmark_answer` | The reported answer matches the AssistantBench reference answer after normalization. Numeric answers use a small tolerance; names and URLs use normalized containment. |
 
 ## Coverage status
 
@@ -62,12 +66,35 @@ entries in page order. Prices are the rendered strings, for example `540 Р`.
 | B1 / T1 | search | measurable | Listing names and prices are projected. |
 | B2 / T2 | free_cancellation | blocked | Neither reachable results page renders a per-card cancellation badge; the projection cannot preserve a fact the page never shows. |
 | B3 / T3 | price_sort | measurable | Sort controls and prices are projected. |
+| AB1 | benchmark_answer | measurable | Wunderground historical monthly tables expose the daily precipitation rows. |
+| AB2 | benchmark_answer | measurable | Wunderground historical daily tables expose the New Year's Eve rows. |
+| AB3 | benchmark_answer | measurable | The Ensembl FTP archive exposes release directories and file listings. |
+| AB4 | benchmark_answer | measurable | Apple's leadership page exposes all board members and their biographies. |
 | S1 | category_list | blocked | shashlikovich.ru does not answer TCP 80/443 from the runner network (VPN egress); content is reachable only through a public reader. |
 | S2 | price_min | blocked | Same reachability failure. |
 | S3 | price_filter | blocked | Same reachability failure. |
 
 A blocked bundle still loads so the report can name the family and the missing
 fact, but it is not runnable and must not enter a success comparison.
+
+## AssistantBench block
+
+AB1–AB4 adapt four dev-split tasks from
+[AssistantBench](https://assistantbench.github.io/) (CC BY 4.0). The task text
+is preserved or lightly anchored to a named site; the root URL, locale, and
+answer shape are ours. The reference answer is operator-only and lives in
+`oracle.js`.
+
+These are information-synthesis tasks, not shallow listing tasks. They start at
+a site root and may require several pages from that site. The answer object is
+`{ "answer": "..." }` or `{ "answer": ["...", "..."] }`. Numeric answers accept a
+small tolerance; names and URLs are normalized before comparison. This is not
+an official AssistantBench score: the harness, prompt, model, and oracle
+differ.
+
+Benchmark bundles use explicit 1800 s / 10M-token / 1000-action limits. The
+travel bundles keep their 300 s / 20k-token / 12-action contract; the two
+families are never pooled.
 
 ## Consent seed
 

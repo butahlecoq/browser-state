@@ -107,6 +107,33 @@ TASKS: list[dict[str, Any]] = [
     },
 ]
 
+BENCHMARK_IDS = ("AB1", "AB2", "AB3", "AB4")
+
+
+def load_benchmark_tasks() -> list[dict[str, Any]]:
+    """Loads the AssistantBench bundles without duplicating their goals here."""
+    tasks: list[dict[str, Any]] = []
+    for task_id in BENCHMARK_IDS:
+        directory = base.REPO / "docs" / "live" / "tasks" / task_id
+        spec = json.loads((directory / "task.json").read_text())
+        live = json.loads((directory / "live.json").read_text())
+        tasks.append(
+            {
+                "id": task_id,
+                "site": live["site"],
+                "family": live["family"],
+                "root": spec["setup"]["initial_state_ref"],
+                "goal": spec["goal"],
+                "kind": "benchmark",
+                "oracle": str(directory / spec["success_oracle"]["checks_ref"]),
+            }
+        )
+    return tasks
+
+
+TASKS.extend(load_benchmark_tasks())
+
+
 SYSTEM = """You are a browser agent completing a shallow travel-search task.
 Start from the site's main page. Set the destination, dates, guests, filters, and
 sorting through the page's own controls. Never navigate to a URL that already
@@ -140,7 +167,29 @@ Reply with exactly one JSON object:
 """
 
 
-def write_workspace(workspace: Path, backend: str) -> None:
+SYSTEM_BENCHMARK = """You are a browser agent completing a research task.
+Start from the given site root. Use the page's own navigation, search, sort, and
+filter controls. You may follow links to the pages needed for the answer.
+Never invent a value. Report only facts visible in the pages you reach.
+Never use a search-encoded URL, the address bar, or a direct HTTP fetch to skip
+the task's navigation. Reply with exactly one JSON object and no markdown.
+Work efficiently:
+- Start with a small observation (cap 20-40) and use state_expand with a region
+  or visible query instead of dumping the whole page.
+- Keep the task question in mind and stop when the answer is grounded.
+- If the answer is a list, include every matching item you found.
+- Do not call more tools after the answer.
+"""
+
+PROMPT_BENCHMARK = """Task: {goal}
+Start at: {root}
+Reply with exactly one JSON object:
+{{"answer":"..."}}
+For a list answer use {{"answer":["...","..."]}}.
+"""
+
+
+def write_workspace(workspace: Path, backend: str, task: dict[str, Any]) -> None:
     agent_dir = workspace / ".opencode" / "agents"
     agent_dir.mkdir(parents=True, exist_ok=True)
     server_name = "browse" if backend == "browse" else "browser_state"
@@ -196,7 +245,8 @@ def write_workspace(workspace: Path, backend: str) -> None:
         "mcp": {"servers": {server_name: server}},
     }
     (workspace / ".opencode" / "opencode.json").write_text(json.dumps(config, indent=2))
-    body = SYSTEM + tool_line + "\n"
+    system = SYSTEM_BENCHMARK if task.get("kind") == "benchmark" else SYSTEM
+    body = system + tool_line + "\n"
     permission_lines = "".join(
         "  - action: \"{action}\"\n"
         "    resource: \"{resource}\"\n"
@@ -235,11 +285,48 @@ def final_url(outputs: list[str], root: str) -> str | None:
     return candidates[-1] if candidates else None
 
 
+def last_url(outputs: list[str]) -> str | None:
+    for output in reversed(outputs):
+        found = urls_in(output)
+        if found:
+            return found[-1]
+    return None
+
+
+def evaluate_oracle(path: Path, answer: Any, page: dict[str, Any]) -> tuple[bool, str]:
+    """Evaluates an operator-only JS oracle over the reported answer and page."""
+    script = """
+const fs = require('fs');
+const fn = eval(fs.readFileSync(process.argv[1], 'utf8'));
+const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+let ok = false;
+try { ok = Boolean(fn(input)); } catch (error) {
+  console.error(String(error && error.stack || error));
+  process.exit(2);
+}
+process.stdout.write(JSON.stringify({ ok }));
+"""
+    completed = subprocess.run(
+        ["node", "-e", script, str(path)],
+        input=json.dumps({"answer": answer, "page": page}),
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if completed.returncode != 0:
+        return False, completed.stderr.strip()[-500:] or "oracle exited nonzero"
+    try:
+        return bool(json.loads(completed.stdout)["ok"]), ""
+    except (json.JSONDecodeError, KeyError):
+        return False, completed.stdout[-500:]
+
+
 def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str, Any]:
     workspace = ROOT / f"bs-compare-{backend}-{task['id']}-{repetition}"
     shutil.rmtree(workspace, ignore_errors=True)
     workspace.mkdir(parents=True)
-    write_workspace(workspace, backend)
+    write_workspace(workspace, backend, task)
     if backend == "browse":
         listed = subprocess.run(
             [str(BROWSE), "tabs"],
@@ -295,12 +382,15 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         if STATE_DISABLE_EXTENSIONS:
             env["BROWSER_STATE_DISABLE_EXTENSIONS"] = "1"
             browser["extensions"] = "disabled"
-    sort_line = (
-        "\nSort the results by lowest total price."
-        if task.get("sort") == "price_asc"
-        else ""
-    )
-    prompt = PROMPT.format(sort_line=sort_line, **task)
+    if task.get("kind") == "benchmark":
+        prompt = PROMPT_BENCHMARK.format(goal=task["goal"], root=task["root"])
+    else:
+        sort_line = (
+            "\nSort the results by lowest total price."
+            if task.get("sort") == "price_asc"
+            else ""
+        )
+        prompt = PROMPT.format(sort_line=sort_line, **task)
     started = time.time()
     server_name = "browse" if backend == "browse" else "browser_state"
     for _ in range(60):
@@ -360,6 +450,8 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
     ]
     delivered = base.normalize("\n".join(parsed["outputs"]))
     reached = final_url(parsed["outputs"], task["root"])
+    if task.get("kind") == "benchmark" and not reached:
+        reached = last_url(parsed["outputs"])
     page = base.capture_page(reached) if reached else {"ok": False, "text": "", "title": ""}
     grounded = [name for name in names if base.normalize(name) in delivered]
     matched = [name for name in names if base.normalize(name) in page["text"]]
@@ -381,11 +473,14 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
             )
         }
     )
-    shortcut = bool(direct_surface) or any(
-        "?" in url and any(key in url.lower() for key in ("checkin", "dest", "ss=", "city"))
-        for tool in parsed["tools"]
-        for url in urls_in(json.dumps(tool.get("input") or {}))
-    )
+    shortcut = bool(direct_surface)
+    if task.get("kind") != "benchmark":
+        shortcut = shortcut or any(
+            "?" in url
+            and any(key in url.lower() for key in ("checkin", "dest", "ss=", "city"))
+            for tool in parsed["tools"]
+            for url in urls_in(json.dumps(tool.get("input") or {}))
+        )
     total_tokens = (
         parsed["tokens"]["input"]
         + parsed["tokens"]["output"]
@@ -426,7 +521,32 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         in ("browser_state_state_act", "browser_state_state_navigate")
     )
     actions = execute_actions + browse_actions + state_actions
-    success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
+    oracle_ok: bool | None = None
+    oracle_error = ""
+    if task.get("kind") == "benchmark":
+        oracle_page = {
+            "location": reached,
+            "title": page.get("title", ""),
+            "text": page.get("text", ""),
+        }
+        oracle_ok, oracle_error = evaluate_oracle(
+            Path(task["oracle"]), answer.get("answer"), oracle_page
+        )
+        success = oracle_ok
+    else:
+        success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
+    if success:
+        failure = None
+    elif timed_out:
+        failure = "timeout"
+    elif task.get("kind") == "benchmark":
+        failure = "answer_missing" if "answer" not in answer else "oracle_failed"
+    elif len(names) < 3:
+        failure = "answer_missing"
+    elif len(grounded) < 3:
+        failure = "ungrounded_name"
+    else:
+        failure = "page_missing_name"
     return {
         "task_id": task["id"],
         "site": task["site"],
@@ -435,16 +555,10 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         "browser": browser,
         "repetition": repetition,
         "success": success,
-        "failure": None
-        if success
-        else "timeout"
-        if timed_out
-        else "answer_missing"
-        if len(names) < 3
-        else "ungrounded_name"
-        if len(grounded) < 3
-        else "page_missing_name",
+        "failure": failure,
         "shortcut": shortcut,
+        "oracle_ok": oracle_ok,
+        "oracle_error": oracle_error,
         "direct_surface": direct_surface,
         "reached_url": reached,
         "page_title": page.get("title", ""),

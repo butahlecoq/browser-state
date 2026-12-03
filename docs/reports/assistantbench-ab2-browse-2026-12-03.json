@@ -1,0 +1,1559 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB2",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/calendar/us/il/chicago/KMDW",
+      "page_title": "South Side, IL Weather Calendar | Weather Underground",
+      "answer": {
+        "answer": "30%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 116521,
+      "token_detail": {
+        "input": 83394,
+        "output": 13685,
+        "reasoning": 19442,
+        "cache_read": 7019776
+      },
+      "steps": 163,
+      "timed_out": false,
+      "actions": 87,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_f11576613d694e6ba2079db9",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.wunderground.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_28b3e137577b4e6897c38cdf",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "interactive": true,
+            "maxItems": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0cf7de4b299849d0a08216e0",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e40",
+            "value": "Chicago"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2e3832371acf47d18b3aa9af",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "maxItems": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_859d8addb83a479e81e78105",
+          "tool": "browse_type",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e40",
+            "text": "Chicago"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_7522eaa9ca2b41ad97f160c8",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "interactive": true,
+            "maxItems": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6c02694b9e0f4e57b6073590",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e84"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_06072fb58d9846baac0f0bf7",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "maxItems": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2c66b6d3d7844f0db6800f03",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "History",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_52b5fee752b64417a5fecc66",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 1156336015,
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>a.textContent.trim().slice(0,40)+' | '+a.href).filter(s=>/histor|calendar|month|almanac/i.test(s))"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2d4149817f2e4c12a390a844",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/calendar/us/il/chicago/KMDW"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0dc593e7a79243f1b458754e",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "maxItems": 120
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65d5a7a2c54e4afd9026954e",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e218",
+            "value": "December"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d894167d7294429693ab57a2",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e218",
+            "values": "December"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_37afcb67473a48879c5b8913",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d4963e448aa941ada983aafa",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0a128cdae9784a01b555ab32",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('December'); return t.slice(Math.max(0,i-200), i+3000)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_15df544f2cdc49ba830f3271",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_153ec524b59b43b2bd722cb3",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8b913e38d73440ada5fe8171",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('SUN'); return t.slice(i, i+2500)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9f8449b76e42464ea6699a73",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_56e49a630b174f35a144bcaa",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_20bab5fe4fd24cc98636c444",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e3f5f0935884102939d6104",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2020"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e58729efce644db991056602",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e37292d95810474cb0713d6a",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3dbf5f807f114660a87b751f",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2019"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e32bee793ddb43a3bfaa4899",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3a1d32a628ab49bbaca56145",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+140)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5fea6a488511449a9d08ce16",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2018"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_109c5a7388064ef3a824c6c5",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_38e208fe6f01456cb2296b56",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+140)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_155ad06c471f4b1d86d24a70",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2017"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_22cf3df3868b4cb6bf57088f",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3e84d38641c549ee87e331d1",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b430416d4055462fab1bb3a2",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2016"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8989dcb39a114faf857ff095",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_045769f6c1d6416a896da7ab",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_49e261712e964b0086e2c01d",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2015"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e3db1393258a4cd889b1c606",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ec89b232cfd34b7f8ab8344b",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2ba37e3e19b44a57808e9723",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e219",
+            "values": "2014"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f5b1d1f95b0c4b17b9f2f617",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e220"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_94fd3c17dfb045edaa029ed8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2570f8fa46b644b28354627a",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2019-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a6fe8879e70141e68f69377d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('December 31'); return t.slice(Math.max(0,i-100), i+1500)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c5e47fd1ad34a2a8cdbc3dd",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/calendar/us/il/chicago/KORD"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_688ab9d556954ff8a8d384b3",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "combobox",
+            "context": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e0afacd6202742448e6eff9c",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f9db32ef4eb347418f53ea25",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.slice(0,3000)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a3e3d6423b74469ba340f1a8",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/calendar/us/il/chicago/KORD"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_05a7fb22cd504b49a6089894",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "combobox",
+            "context": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c20d5d14e4724aa2816b2da4",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e344",
+            "values": "December"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_94059ae56efa4d569a4ad1ff",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e345",
+            "values": "2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9511074ffe02433dab48b006",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "View",
+            "context": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_31a5e033a2e24fd585e3f86c",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e346"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_68671e3847d74a469269a247",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_331c71d4975b4fc48018dd4e",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e345",
+            "values": "2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_20d72b9591d94824a2389067",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e346"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_94fa8efcc6874dec865c7d20",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_673bcda8662e48fc881681f6",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e345",
+            "values": "2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e53e0c3b394e454caf6eae3e",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e346"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bc96bf1fee994917aa60cbbc",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b31d6960daec4dd0a6fbe3c4",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e345",
+            "values": "2020"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4b36ebb1351b495c900923b9",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e346"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1736fc7bee5b4296adb167a8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c5ac3dccd0774ed5b662d733",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e345",
+            "values": "2019"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b6a265c03c9445a9a309c1f2",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e346"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_16d63a2122614d9aa6a6a618",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c4d400a405824956ae6b2c58",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/calendar/us/il/chicago/KMDW/date/2019-12"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f2ddbd443eb547ec9f66eeca",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/monthly/us/il/chicago/KMDW/date/2019-12"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6fd4950b088c453086bb5cf9",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('December 2019'); return t.slice(i, i+1200)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_db4185bcded1413a801c295c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); return t.slice(i, i+1500)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1833226b96254d22ba596054",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const idx=[]; let i=-1; while((i=t.toLowerCase().indexOf('snow',i+1))!==-1) idx.push(t.slice(i-80,i+80)); return idx.slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_97f705e2dc9f4435bd125022",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/category6"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d6b190b5592540c897658b6d",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9b35c0b29bed4773b20cdb12",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>a.textContent.trim()+' | '+a.href).filter(s=>/categor|news|blog|video/i.test(s)).slice(0,20)",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_79d6d80c09cf41a38cadb2d8",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/cat6"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2b293120bca34e738a7aa5c5",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "maxItems": 60,
+            "interactive": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f6c39067573748b6936002f1",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/calendar/us/il/chicago/KORD"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fc23aa7d1d134a28b0f0f53b",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "combobox",
+            "context": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d388b0789a69433dbf8f9b9e",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e444",
+            "values": "2018"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8fddc36415a840f2ab6061a1",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "View",
+            "context": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fd076d4ab3cb43319c5cc1b2",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e445"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7b2a6096c9564b7c85821e28",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3102747dfda842468b1efce7",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e444",
+            "values": "2017"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1a0e31b0fa624df6b3dcb89b",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e445"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_97762da37dd94077bef2cf93",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e557c4d3342e4cdbb85bb231",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e444",
+            "values": "2016"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_60a0807db52e4e61ad876e38",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e445"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bc93bf5719fd4ba0a8a08a2e",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c2df740f221748bdb95137f2",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e444",
+            "values": "2015"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_629cbb8d18ef4ee0820f7fe8",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e445"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fd713ff820fd46a2b3c9cb75",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8c6ed47acfaa40cfa89efc8b",
+          "tool": "browse_select",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e444",
+            "values": "2014"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_509297798a3e4bb7a90900ff",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336015,
+            "ref": "e445"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_64c3f98bbe0543c195741021",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const j=t.lastIndexOf('\\n31\\n'); return t.slice(j, j+120)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fb26b7b370944ea8a06edf3b",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/monthly/us/il/chicago/KMDW/date/2019-12"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6c746a0cfc7b454ca91f8fc9",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a,button')).map(e=>e.textContent.trim()+' | '+(e.href||'')).filter(s=>/average|almanac|climate|snow|weather-history|down/i.test(s)).slice(0,30)",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b020bb29a2b84cfcaed66178",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/infographics"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7b55e1de92434ab1a0debaf3",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4880dcef5d7747f580670336",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>a.textContent.trim()+' | '+a.href).filter(s=>/infographic|poster|video|cat6|category/i.test(s)).slice(0,20)",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65faa7815959465287d445a5",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/weather-infographics"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0400cdf2864b40069e65fc4f",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "maxItems": 60,
+            "interactive": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_74435191e3e247e4b760f705",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2020-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_217a590594904bae8819e4f0",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Observed Weather'); const j=t.indexOf('December 31'); return {a:t.slice(Math.max(0,j-200),j+600), b:t.slice(i,i+1500)}})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2523adc7d694485a9eea157e",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Time'); return t.slice(i, i+600)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d1fdd15cab3a4b6b85f904ce",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Day High'); return t.slice(i, i+1200)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ee7cb6eec8e9499385d1e0b2",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); const conds=s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder)/i.test(l)); return conds.slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9be7d33192544d709372067b",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2019-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bf8c72c380c64aa1aecbe34f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); return s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder|Fog)/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_84ccf0dee66c444ea097da59",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2014-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_62c89f0499b0467fa82c859f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); return s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder)/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4ee2d43e266849bea9da7bdf",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2015-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_17d3373913044bada49b7cc1",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); return s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder)/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8c37c8786fce42838d227431",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2016-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9459d5d2947142e3a28e44ca",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); return s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder)/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_db2e347c45944202bf45cb92",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2017-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_27a2cbad519e47e99409e879",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); return s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder)/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_43dd7ed1886e401b9e578cf8",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2018-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b5566261f1aa462282cd5a35",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Daily Observations'); const s=t.slice(i); return s.split('\\n').filter(l=>/(Snow|Rain|Drizzle|Freezing|Ice|Hail|Thunder)/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_85a2a8015ee7430c9767237a",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow/i.test(l)).slice(0,20)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_470b2327a34241609a691296",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2021-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6ed3db61a63b466db16ac12e",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,25)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c1d819f6cbce44d0b4d61d18",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2022-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_68c1955246f74c779846a98f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,25)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c9ff869a617d454bb6a96b1e",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/2023-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6d7689e3297447faa994ca79",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,25)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9eb68b79e59f41989da8f99e",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2023-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_356b2bcc162c4580a9d74a85",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow/i.test(l)).slice(0,8)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_870761a87a2443a2ad30a971",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2019-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1563de1044174927a2cb513b",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow/i.test(l)).slice(0,8)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_86cc398dab2347b88733f852",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2015-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0e27b844247d46ee97820eb4",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow/i.test(l)).slice(0,8)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5f075c4bd6864bd59748fdef",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2017-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b68b3f040fdf46a095b73f6e",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ded6e4b5cf2b446a874a7082",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2016-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4365f49e838c4eeeb652d24c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4136c81da3a641a281fda54f",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2014-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_38bd921d544b427ca2d577aa",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1c30027fa28c47df804e423f",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2018-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a45e27a1e6cc43f9ab6c0e2f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_54fcb9eeaf76401b8c7ecba5",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2020-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_94557d26d88c4a4e960236e6",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d5a4df149e5142b89c4239b1",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2021-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2e1d713ebbb84ab39119c8a7",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5811c1bbbf5a4a779e38affc",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2022-12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9d255d9654f2487a83ccd428",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.split('\\n').filter(l=>/snow|drizzle|freezing|rain/i.test(l)).slice(0,10)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_06974eb498094c358826c6fa",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336015,
+            "find": "headings",
+            "context": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f0c3b2a4f6834f4184419776",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f748c164ede54692b70f1d12",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KMDW/date/12-31"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_17d6026fb36c45bc92f772dc",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Day High'); return t.slice(i, i+800)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cc1574397fcc4c25841b7126",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('December 31'); return {i, s:t.slice(Math.max(0,i-100), i+800)}})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_93988c7e733b406cad680689",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/weather/us/il/chicago"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_aeb200c07ddd42d2ad8b45e6",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; const i=t.indexOf('Chicago, IL'); return t.slice(i, i+500)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fbb5c6f6fe5a49b6a05cf8b6",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>a.textContent.trim()+' | '+a.href).filter(s=>/calendar|history|daily/i.test(s)).slice(0,15)",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2934712999364adfafd2d749",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/calendar/us/il/chicago/KMDW"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c79e7bcf60c4e4ab8bd52d3",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const els=Array.from(document.querySelectorAll('*')).filter(e=>e.children.length===0 && e.textContent.trim()==='31'); return els.slice(0,5).map(e=>({tag:e.tagName, cls:e.className, parent:e.parentElement.tagName+'.'+e.parentElement.className, gp:e.parentElement.parentElement.tagName+'.'+e.parentElement.parentElement.className}))})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e0da67f88c654504b17b0c5f",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const els=Array.from(document.querySelectorAll('.calendar-cell')); const c=els.find(e=>e.textContent.includes('Light Freezing')||e.textContent.includes('Light Drizzle')); return {n:els.length, sample:els[els.length-1].outerHTML.slice(0,800)}})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8683fcb2871a4def88f0df08",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336015,
+            "url": "https://www.wunderground.com/snow"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9b40c07d754a47528536bd55",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const t=document.body.innerText; return t.slice(t.indexOf('December 31'), t.indexOf('December 31')+200)})()",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9f922e8f3acf416aadf2be1e",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "close",
+            "tab": 1156336015
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 621101,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 116521,
+        "median_tokens": 116521,
+        "median_ms": 621101,
+        "failures": []
+      }
+    }
+  }
+}

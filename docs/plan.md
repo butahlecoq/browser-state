@@ -175,6 +175,7 @@ product scope.
 - [ ] [#65 S6.35 Investigate flaky stage1 trace replay StateMismatch](https://github.com/butahlecoq/browser-state/issues/65) — `area/eval`, `bug`
 - [ ] [#66 S6.36 Retry Chromium launch in adapter-cdp integration tests](https://github.com/butahlecoq/browser-state/issues/66) — `area/adapter`, `bug`
 - [ ] [#67 S6.37 Research and optimize state build/compactness and calendar interaction](https://github.com/butahlecoq/browser-state/issues/67) — `area/core`, `type/spike`; measurements in `docs/reports/state-performance-calendar-2026-12-03.md`
+- [ ] [#68 S6.38 Expand the main-page matrix with four AssistantBench tasks](https://github.com/butahlecoq/browser-state/issues/68) — `area/eval`, `type/test`; AB1–AB4 bundles and first paired smoke: browse 3/4, state 2/4; see `docs/reports/assistantbench-expansion-2026-12-03.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
@@ -280,11 +281,33 @@ stayed unreachable behind the VPN. The bundles and oracles remain in
 `docs/live/tasks/` for reference, but S1–S3 are not measured and are not part of
 any result.
 
+**AssistantBench block (operator request).** AB1–AB4 add four hard,
+multi-page information-synthesis tasks from the AssistantBench dev split. They
+are a separate block: six travel tasks plus four AB tasks make the ten measured
+tasks, but AB results are reported separately and never pooled into the travel
+18-pair claim. Each starts at a named site root and stores its reference answer
+only in `oracle.js`. The bench family is `benchmark_answer`; the answer object is
+`{ "answer": ... }`.
+
+| Id | Site | Goal | Oracle |
+|---|---|---|---|
+| AB1 | wunderground.com | Seattle first-week-of-September rain probability, 2020–2023. | Reported percentage within 0.2 of 14.2. |
+| AB2 | wunderground.com | Chicago New Year's Eve snow likelihood, 2014–2023. | Reported percentage within 0.5 of 30. |
+| AB3 | ftp.ensembl.org | Most recent beluga GFF3 link on 20/10/2020. | Release-101 `Delphinapterus_leucas.ASM228892v3.101.gff3.gz` URL. |
+| AB4 | apple.com | Apple board members without C-suite roles when they joined. | Wanda Austin, Ronald D. Sugar, Sue Wagner. |
+
+AB tasks use explicit 1800 s / 10M-token / 1000-action limits. They are adapter
+of AssistantBench dev tasks, not an official AssistantBench score; the harness,
+prompt, model, and deterministic oracle differ. The source answers are from the
+published dev split and are treated as operator-only.
+
 **Sample and stop rule.** Three tasks per site times three repetitions gives 18
 pairs per comparison. Stop the series if the candidate loses two or more tasks
 that the baseline completed. Any change to task text, oracle, prompt, model,
 budget, or engine after the first measured run starts a new series. The S block,
-when runnable, uses the same three repetitions but is summarized on its own.
+when runnable, uses the same three repetitions but is summarized on its own. The
+AB block is reported on its own with one attempt per task per arm until the
+native/state pipeline is stable.
 
 **Default rule.** A tested mode replaces the current default only if it loses no
 completed task on either site and lowers total cost without a new failure

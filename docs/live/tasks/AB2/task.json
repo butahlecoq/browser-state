@@ -1,0 +1,25 @@
+{
+  "id": "AB2",
+  "goal": "On wunderground.com, based on the last decade (2014-2023), what is the likelihood that it will snow on New Year's Eve in Chicago? Provide the answer as a percentage.",
+  "setup": {
+    "initial_state_ref": "https://www.wunderground.com"
+  },
+  "reset": {
+    "procedure_ref": "fresh-browser-context",
+    "verification_ref": "reset.js"
+  },
+  "success_oracle": {
+    "kind": "assertion",
+    "checks_ref": "oracle.js"
+  },
+  "constraints": {
+    "allowed_actions_ref": "agent",
+    "time_limit_s": 1800,
+    "token_budget": 10000000,
+    "action_limit": 1000
+  },
+  "evaluation": {
+    "required_facts_ref": null,
+    "external_failure_rules_ref": null
+  }
+}

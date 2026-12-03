@@ -1,0 +1,280 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB1",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-09",
+      "page_title": "SeaTac, WA Weather History | Weather Underground",
+      "answer": {
+        "answer": "10.7%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 65132,
+      "token_detail": {
+        "input": 55910,
+        "output": 1426,
+        "reasoning": 7796,
+        "cache_read": 514688
+      },
+      "steps": 22,
+      "timed_out": false,
+      "actions": 8,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_af044b7472f24746b66b6a60",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9782901b0ff741448fe1ac48",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 8,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4bb4e37891344a2da73a2cb1",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_763aecff14a841ea8f63aaf8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 2,
+            "cap": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_822dad56e4924426b9e9b975",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 22,
+            "compact": true,
+            "state_id": 4294967299
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_50f392eaa2d84101ac151f7b",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "region": 6
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_edc3ac1c10b84a99a1089a49",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "region": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2fbf1058f5f849d18f6c92a2",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KSEA/date/2020-09-01"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e4a329a139b44bd3b45f818c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "region": 13
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d15b57f97b944d0588c90ba0",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2020-09"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_679e2ce2e1264c74b1e76c1a",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 80,
+            "region": 15
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d849b2aa586641afa93e9be8",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_0f7955bbc1274cb2adc768cc",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2021-09"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2e9f1aa8080b4d25aa8b75d0",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "query": "9/7/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_13e3e4781ac843a6a4a03a44",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_eacf7e7b15634a7ab187deec",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2022-09"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b28033dbd4fa429cb2a87b93",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_c6067966b9814010b43e93a3",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-09"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3c688332b7744cd1b41d927d",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 126
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f11daed0f8bf4d2ab5912d6d",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 127
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d3e694ab3e794a17987dd31e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 128
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b8a97348a0ad40bd9cc37268",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 129
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c6c2653d81844d2a2d36018",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 130
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7bf0fe4b50454a2db5fe2155",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 131
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1f92e74060f5446abb41b54e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 132
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 153161,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 65132,
+        "median_tokens": 65132,
+        "median_ms": 153161,
+        "failures": [
+          "oracle_failed"
+        ]
+      }
+    }
+  }
+}

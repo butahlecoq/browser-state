@@ -1,0 +1,9 @@
+{
+  "site": "apple.com",
+  "family": "benchmark_answer",
+  "locale": "en-US",
+  "timezone": "America/Los_Angeles",
+  "currency": "site-default",
+  "status": "measurable",
+  "status_reason": null
+}

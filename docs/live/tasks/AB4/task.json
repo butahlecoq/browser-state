@@ -1,0 +1,25 @@
+{
+  "id": "AB4",
+  "goal": "On apple.com, which members of Apple's Board of Directors did not hold C-suite positions at their companies when they joined the board?",
+  "setup": {
+    "initial_state_ref": "https://www.apple.com/leadership/"
+  },
+  "reset": {
+    "procedure_ref": "fresh-browser-context",
+    "verification_ref": "reset.js"
+  },
+  "success_oracle": {
+    "kind": "assertion",
+    "checks_ref": "oracle.js"
+  },
+  "constraints": {
+    "allowed_actions_ref": "agent",
+    "time_limit_s": 1800,
+    "token_budget": 10000000,
+    "action_limit": 1000
+  },
+  "evaluation": {
+    "required_facts_ref": null,
+    "external_failure_rules_ref": null
+  }
+}

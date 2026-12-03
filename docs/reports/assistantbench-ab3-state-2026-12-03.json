@@ -1,0 +1,242 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB3",
+      "site": "ftp.ensembl.org",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+      "page_title": "Index of /pub/release-101/gff3/delphinapterus_leucas",
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 40269,
+      "token_detail": {
+        "input": 29891,
+        "output": 1303,
+        "reasoning": 9075,
+        "cache_read": 357248
+      },
+      "steps": 20,
+      "timed_out": false,
+      "actions": 8,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_0cbc30cdb72f4f77bb3aea29",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://ftp.ensembl.org/pub/",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_96ee7ab1fe6145fba117474f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "release-101",
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bf5bcbe85c9a42c89e69a735",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 105,
+            "state_id": 4294967297,
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_f2902935a761476faacf8ff2",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 300,
+            "region": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_953a446f8df34e958b1a873a",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "cap": 40,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ba09c0018f2a4e5e99eff5e9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "state_id": 4294967298,
+            "key": "End",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a481f304fcd34de8bcc65cc3",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 23,
+            "state_id": 4294967300,
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dffe8def14544ce8a02e179e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "gff3",
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_526556bace2e42afb3004cad",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 15,
+            "state_id": 4294967301,
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2c9f7b5865ab412bb95aec3a",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "delphinapterus",
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1555d23a66c047a786c425bb",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 90,
+            "state_id": 4294967303,
+            "key": "Enter",
+            "compact": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d97968a4835549ae986b892e",
+          "tool": "execute",
+          "input": {
+            "code": "const r = await search({query: \"browser scroll page\", limit: 20}); return r;"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7a9c71fc446b405fad41c9f1",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 88
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5017315b990b4f24a5f015ef",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 1,
+            "state_id": 4294967303,
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_be22392758cc48d6b32064ff",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "delphinapterus",
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df5ed4e1dbba4206ad0aff12",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 11,
+            "state_id": 4294967305,
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_48f0a185814f4c2b82976ef5",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 50,
+            "region": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b112f126c3514467b877d127",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 5
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a9493b4b2134438c93e6af63",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 167979,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 40269,
+        "median_tokens": 40269,
+        "median_ms": 167979,
+        "failures": []
+      }
+    }
+  }
+}

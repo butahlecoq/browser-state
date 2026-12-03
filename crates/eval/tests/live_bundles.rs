@@ -105,6 +105,31 @@ fn families_are_mapped_and_blocked_coverage_is_not_runnable() {
 }
 
 #[test]
+fn benchmark_bundles_load_with_answer_only_oracles() {
+    for id in ["AB1", "AB2", "AB3", "AB4"] {
+        let scenario = load(id);
+        assert!(scenario.is_live(), "{id}");
+        assert!(scenario.initial_url.starts_with("https://"), "{id}");
+        assert!(scenario.steps.is_empty(), "{id} should be agent-driven");
+        assert_eq!(scenario.spec.constraints.action_limit, 1000, "{id}");
+        assert_eq!(scenario.spec.constraints.time_limit_s, 1800, "{id}");
+        assert_eq!(scenario.spec.constraints.token_budget, 10_000_000, "{id}");
+        let live = scenario.live.as_ref().expect("live metadata");
+        assert_eq!(live.family, TaskFamily::BenchmarkAnswer, "{id}");
+        assert_eq!(live.status, LiveStatus::Measurable, "{id}");
+        assert!(live.status_reason.is_none(), "{id}");
+        assert!(scenario.runnable(), "{id}");
+        assert!(scenario.oracle.contains("answer"), "{id}");
+        assert!(
+            !serde_json::to_string(&scenario.spec)
+                .expect("spec")
+                .contains(&scenario.oracle),
+            "{id} exposes its oracle"
+        );
+    }
+}
+
+#[test]
 fn oracle_contracts_cover_the_declared_checks_without_naming_a_property() {
     let search = load("B1");
     assert!(search.oracle.contains("properties.length < 3"));

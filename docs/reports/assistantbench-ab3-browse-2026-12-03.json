@@ -1,0 +1,408 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB3",
+      "site": "ftp.ensembl.org",
+      "family": "benchmark_answer",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://ftp.ensembl.org/pub/release-101/gff3/",
+      "page_title": "Index of /pub/release-101/gff3",
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 66126,
+      "token_detail": {
+        "input": 61076,
+        "output": 2658,
+        "reasoning": 2392,
+        "cache_read": 839040
+      },
+      "steps": 36,
+      "timed_out": false,
+      "actions": 17,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_00_089dsp1vgimzfqejw6gqvev8",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "ens",
+            "url": "https://ftp.ensembl.org/pub/",
+            "group": "ensembl-beluga"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_00_sdq8wnich086vfoqq860x8tk",
+          "tool": "browse_navigate",
+          "input": {
+            "group": "ensembl-beluga",
+            "url": "https://ftp.ensembl.org/pub/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d21d33415d4941ca83ff587f",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1156336013",
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_34cece547ba444c69847b33c",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "list",
+            "group": "ensembl-beluga"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e04901256052437c89e7a05d",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_166a211ac5524b469d932344",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e102"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fc0ea7b72f384fb7ba64f98e",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 100,
+            "find": "gff3",
+            "context": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_916a9146803e422c853e9acd",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336013,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5c06002ff2fd4c24a9851442",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e103"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_5e1d2c932f9941c0813dba3f",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 30,
+            "find": "release-10",
+            "context": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e1596cc82734618917e1f9a",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3e920e26dfab437da0842b78",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e261"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_afb3382a075e4bc89c8f861a",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 40,
+            "find": "gff3/",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_917b7d3d1982478b806298e8",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "compact": false,
+            "maxItems": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ba998f720f694a0abbd35aef",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e289"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ffc329b2ce164a75939582fe",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 200,
+            "find": "delphin",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_667c993a112d426e979e9998",
+          "tool": "browse_click",
+          "input": {
+            "tab": "1156336013",
+            "ref": "e394"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_bf29e38f38c34a2fb17b87db",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e394"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3db2ba3de2a64d2f94e242b1",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "compact": false,
+            "maxItems": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6067ef76abcb455a8b9c4928",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336013,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_88354b4f40cf4ebc94434ec9",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336013,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f1e0ee5946944ba98283ec85",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "1156336013",
+            "action": "back"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4ca92a6ee6564519baaae41c",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": 1156336013,
+            "action": "back"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5c6895de0d5946a4b45fe356",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 300,
+            "interactive": true,
+            "find": "release-101",
+            "context": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e7b44260cec04dcea09d5ccd",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e615"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_34f1bee83a2e437fb9a038db",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1156336013",
+            "maxItems": 100,
+            "find": "gff3/",
+            "context": 2
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_fbd3ab91e93b4fcabe7d5676",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 100,
+            "find": "gff3/",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5e1f4104ac514327925bf2c1",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e649"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ae95de37caa48d09921fdec",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1156336013",
+            "maxItems": 300,
+            "find": "delphin",
+            "context": 2
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0d35378f57e2459baa8b4fe2",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "maxItems": 300,
+            "find": "delphin",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e20478c134984318a666304d",
+          "tool": "browse_click",
+          "input": {
+            "tab": "1156336013",
+            "ref": "e759"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0df454f0734442bb96e80435",
+          "tool": "browse_click",
+          "input": {
+            "tab": 1156336013,
+            "ref": "e759"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6b520957b89344ae8e17e9db",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1156336013",
+            "compact": false,
+            "maxItems": 100
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_1bb570acc43d4e7fa080bed0",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336013,
+            "compact": false,
+            "maxItems": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e2b223371f674b4e9b91dcdc",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "close",
+            "group": "ensembl-beluga"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 118108,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 66126,
+        "median_tokens": 66126,
+        "median_ms": 118108,
+        "failures": []
+      }
+    }
+  }
+}

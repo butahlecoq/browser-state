@@ -1,0 +1,528 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB4",
+      "site": "apple.com",
+      "family": "benchmark_answer",
+      "backend": "browse",
+      "browser": {
+        "kind": "paired-browse-profile",
+        "reset": "tab-level only"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.apple.com/leadership/",
+      "page_title": "Apple Leadership - Apple",
+      "answer": {
+        "answer": [
+          "Wanda Austin",
+          "Ron Sugar",
+          "Sue Wagner"
+        ]
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 67399,
+      "token_detail": {
+        "input": 46124,
+        "output": 3669,
+        "reasoning": 17606,
+        "cache_read": 1235200
+      },
+      "steps": 50,
+      "timed_out": false,
+      "actions": 20,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_2d9ba09fee1842a195da387b",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://www.apple.com/leadership/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_05c75a078efe4d0e886c71d3",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "1156336009",
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_237509e428054cd5bfae230f",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "list"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1c36b2b8f241471cb2c98047",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 1156336009,
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c94481e77d0b4f24ab9f9d03",
+          "tool": "browse_eval",
+          "input": {
+            "tab": "1156336009",
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>({t:a.textContent.trim().replace(/\\s+/g,' '), h:a.href})).filter(x=>x.h.includes('/leadership/'))"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a6ee1755760d435a911b40e2",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "new",
+            "id": "apple",
+            "url": "https://www.apple.com/leadership/",
+            "group": "research"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7a8a00b73a17467b88ab06ca",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('a')).map(a=>({t:a.textContent.trim().replace(/\\s+/g,' '), h:a.href})).filter(x=>x.h.includes('/leadership/'))",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c6abd698214549129af67029",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/tim-cook/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_63fb32a8e6464856a35cd89d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_699ac0417e0e4c7a86739795",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/arthur-levinson/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4fa24df738a4435293b195cf",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_394e209edd4a406cb31ceafd",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/wanda-austin/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b72bbbd045044f4baeeb926c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_063f55c221e342e0b9c90e8e",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/alex-gorsky/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ea8a0628b7d44d70829a8715",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_742b9e32f54248158785c233",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/andrea-jung/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_51fe0d39fa6b416ea2fff0c2",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_913bbaa1ffb74c56af37f687",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/monica-lozano/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f371e384240d4bd691ce78f4",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f20ae07370fd4fc88cffa74a",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/ron-sugar/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5b6786a6d64c4f88be0257a8",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7c6e48546fdf42aeb9199943",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/sue-wagner/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3e8011f0dd8f4ebbaec3079c",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_254626cfb08e4a20b50d57ab",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/john-ternus/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_501e4f95335e4cce801b6076",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6bd8f368fa34426398ed8fb4",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://en.wikipedia.org/wiki/Ronald_Sugar"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fefd00e7b33d454c9d2d8fe7",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/newsroom/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7c1cf01977d14a5d9527b0eb",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "apple",
+            "interactive": true,
+            "maxItems": 100
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3118a94f3378460e9ef81bcd",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "apple",
+            "find": "search",
+            "context": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a7ca0054b6a24f72985e1b14",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "apple",
+            "within": "body",
+            "interactive": true,
+            "maxItems": 200
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_04e763dc6e8a49e6858cac35",
+          "tool": "browse_click",
+          "input": {
+            "tab": "apple",
+            "ref": "e24"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_87c88640923f4f88a65bc3e2",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "apple",
+            "interactive": true,
+            "maxItems": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1fa4fbbaa0564029bf08d2cb",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "apple",
+            "within": "body",
+            "interactive": true,
+            "find": "earch",
+            "context": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1d5017b327b644f180a498cb",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('input,button')).map(e=>({tag:e.tagName,type:e.type,ph:e.placeholder,aria:e.getAttribute('aria-label'),txt:e.textContent.trim().slice(0,30),vis:!!(e.offsetWidth||e.offsetHeight)})).filter(x=>x.vis)",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cd3d102c584b4fd49db2cb13",
+          "tool": "browse_fill",
+          "input": {
+            "tab": "apple",
+            "selector": "input[aria-label=\"Search Newsroom\"]",
+            "value": "Ron Sugar",
+            "submit": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f95e9d7c75124722aab074f6",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": "apple",
+            "interactive": true,
+            "maxItems": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_58bb496d31b64f539ccf00ea",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ba32dbe29f2446f4aebc1949",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/newsroom/search/?q=Sugar"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a75cdfa539bf4b08ad4b23fd",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "document.querySelector('main').innerText",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4dd2a9aebc924194aa5d0496",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://investor.apple.com/corporate-governance/board-of-directors/default.aspx"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_57dc01c1aba346a9b4e1d1ae",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e25f21dcd9054de0a9dc926d",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "Array.from(document.querySelectorAll('input')).map(e=>({ph:e.placeholder,aria:e.getAttribute('aria-label'),vis:!!(e.offsetWidth||e.offsetHeight)}))",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_876d0a4c531044ee904a40e5",
+          "tool": "browse_fill",
+          "input": {
+            "tab": "apple",
+            "selector": "input[aria-label=\"Search apple.com\"]",
+            "value": "Ron Sugar",
+            "submit": true
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_6d49a4b64f244b48889b3eef",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/leadership/"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_da7a84983cf2424a8be2d738",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "(()=>{const hs=[...document.querySelectorAll('h1,h2,h3')];const h=hs.find(x=>/Board of Directors/i.test(x.textContent));let s=h;for(let i=0;i<4&&s;i++){s=s.parentElement;}return s? s.innerText.slice(0,2000):'none';})()",
+            "tab": "apple"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_30b9d57d72d44573a01d0580",
+          "tool": "browse_navigate",
+          "input": {
+            "tab": "apple",
+            "url": "https://www.apple.com/pr/library/2010/09/28Apple-Adds-Ron-Sugar-to-Board-of-Directors.html"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1af2fe7dfd194dfe960e92c1",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "close",
+            "tabs": [
+              "1156336009",
+              "1156336010"
+            ]
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_c56b914f1e5d4979b0532763",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "list"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_496e932501804233a9fba84d",
+          "tool": "browse_tabs",
+          "input": {
+            "action": "close",
+            "group": "research"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 366947,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "browse": {
+        "attempts": 1,
+        "success": 1,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 67399,
+        "median_tokens": 67399,
+        "median_ms": 366947,
+        "failures": []
+      }
+    }
+  }
+}
