@@ -46,6 +46,29 @@ pub struct DataPreview {
     pub text: String,
 }
 
+/// One form-control state preview.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ControlPreview {
+    /// Owning entity.
+    pub entity: u32,
+    /// Owning region.
+    pub region: u32,
+    /// Accessible role.
+    pub role: String,
+    /// Action name or entity label.
+    pub name: String,
+    /// Current value, when known.
+    pub value: Option<String>,
+    /// Expanded state, when known.
+    pub expanded: Option<bool>,
+    /// Selected/checked state, when known.
+    pub selected: Option<bool>,
+    /// Disabled state, when known.
+    pub disabled: Option<bool>,
+    /// Visibility fact, when known.
+    pub visibility: Option<String>,
+}
+
 /// One explicit omission from the delivered surface.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct OmissionView {
@@ -78,6 +101,8 @@ pub struct ObserveView {
     pub regions: Vec<RegionSummary>,
     /// A bounded preview of entities carrying readable data.
     pub data: Vec<DataPreview>,
+    /// A bounded preview of form controls and their current state.
+    pub controls: Vec<ControlPreview>,
     /// Page-order action lines. Newlines separate entries.
     pub surface: String,
     /// Explicit capture gaps.
@@ -184,6 +209,7 @@ pub fn observe(
     let mut envelope = bounded.envelope;
     mark_collapsed(&mut envelope, collapsed > 0);
     let data = data_previews(projection);
+    let controls = control_previews(projection);
     let hint = if bounded.total_actions > bounded.shown {
         "Use state_expand with region=<id> or query=<visible text> to see more. \
          Use state_entities for text-only table/list rows, and state_read \
@@ -204,6 +230,7 @@ pub fn observe(
         total_actions: bounded.total_actions,
         regions: bounded.regions,
         data,
+        controls,
         surface,
         issues: observed.issues.clone(),
         dirty_scopes: observed.dirty_scopes.clone(),
@@ -314,6 +341,71 @@ pub fn expand(
         omissions,
         hint,
     })
+}
+
+fn control_previews(projection: &Projection) -> Vec<ControlPreview> {
+    const LIMIT: usize = 20;
+    let mut previews = Vec::new();
+    for entity in &projection.entities {
+        let stateful = entity.facts.contains_key("value")
+            || entity.facts.contains_key("checked")
+            || entity.facts.contains_key("selected")
+            || entity.facts.contains_key("expanded")
+            || entity.facts.contains_key("aria-expanded");
+        let role_stateful = matches!(
+            entity.role.as_str(),
+            "textbox" | "combobox" | "searchbox" | "select" | "checkbox" | "radio"
+        );
+        if !stateful && !role_stateful {
+            continue;
+        }
+        let action_name = projection
+            .actions
+            .iter()
+            .find(|action| action.entity == entity.id)
+            .map(|action| action.name.clone());
+        let name = action_name
+            .or_else(|| entity.label.clone())
+            .unwrap_or_default();
+        if name.trim().is_empty() && !stateful {
+            continue;
+        }
+        let value = entity
+            .facts
+            .get("value")
+            .and_then(|fact| display_fact(&fact.value))
+            .filter(|value| !value.trim().is_empty() && value != "unknown");
+        let expanded = bool_fact(entity, "expanded").or_else(|| bool_fact(entity, "aria-expanded"));
+        let selected = bool_fact(entity, "selected").or_else(|| bool_fact(entity, "checked"));
+        let disabled = bool_fact(entity, "disabled");
+        let visibility = entity
+            .facts
+            .get("visibility")
+            .and_then(|fact| display_fact(&fact.value))
+            .filter(|value| value != "unknown");
+        previews.push(ControlPreview {
+            entity: entity.id.get(),
+            region: entity.region.get(),
+            role: entity.role.clone(),
+            name: clip(&name, 120),
+            value,
+            expanded,
+            selected,
+            disabled,
+            visibility,
+        });
+        if previews.len() >= LIMIT {
+            break;
+        }
+    }
+    previews
+}
+
+fn bool_fact(entity: &state_core::projection::Entity, name: &str) -> Option<bool> {
+    match entity.facts.get(name).map(|fact| &fact.value) {
+        Some(state_core::projection::FactValue::Bool(value)) => Some(*value),
+        _ => None,
+    }
 }
 
 fn data_previews(projection: &Projection) -> Vec<DataPreview> {

@@ -340,6 +340,25 @@ def observation(client: Client, snapshot: dict[str, Any], extra: list[str] | Non
             lines.append(
                 f"- e{item.get('entity')} r{item.get('region')} {label}: {item.get('text')}"
             )
+    controls = observed.get("controls") or []
+    if controls:
+        lines.append("CONTROLS:")
+        for item in controls:
+            flags = []
+            if item.get("value"):
+                flags.append(f"value={item['value']!r}")
+            if item.get("expanded") is not None:
+                flags.append(f"expanded={item['expanded']}")
+            if item.get("selected") is not None:
+                flags.append(f"selected={item['selected']}")
+            if item.get("disabled") is not None:
+                flags.append(f"disabled={item['disabled']}")
+            if item.get("visibility"):
+                flags.append(f"visibility={item['visibility']}")
+            lines.append(
+                f"- e{item.get('entity')} r{item.get('region')} "
+                f"{item.get('role')} {item.get('name')!r} {' '.join(flags)}"
+            )
     if extra:
         lines.extend(extra)
     return "\n".join(lines)
