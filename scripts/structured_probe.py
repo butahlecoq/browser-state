@@ -510,19 +510,42 @@ def ask(
     return parsed, parsed.get("session_id")
 
 
+def make_plan(workspace: Path, task: dict[str, Any]) -> list[str]:
+    prompt = (
+        f"Task: {task['goal']}\n\n"
+        "Decompose the task into 2-6 concrete evidence/coverage subgoals that "
+        "must be true before an answer is accepted. Do not use outside "
+        "knowledge. Return exactly one JSON object: "
+        '{"decision":"plan","items":["...","..."]}.'
+    )
+    parsed, _ = ask(workspace, None, prompt, 90, agent="verify")
+    value = extract_json("\n".join(parsed["texts"]))
+    if value is None:
+        return []
+    items = value.get("items")
+    if not isinstance(items, list):
+        return []
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
 def verify_answer(
     workspace: Path,
     task: dict[str, Any],
     observation_text: str,
     answer: dict[str, Any],
+    plan: list[str] | None = None,
 ) -> dict[str, Any] | None:
+    plan_text = "\n".join(f"- {item}" for item in (plan or [])) or "(none)"
     prompt = (
         f"Task: {task['goal']}\n\n"
+        "Coverage plan:\n"
+        f"{plan_text}\n\n"
         "Observation:\n"
         f"{observation_text}\n\n"
         "Proposed answer:\n"
         f"{json.dumps(answer)}\n\n"
-        "Verify only against the observation. Return JSON."
+        "Verify only against the observation. Every plan item must be covered "
+        "and the answer must be supported. Return JSON."
     )
     parsed, _ = ask(workspace, None, prompt, 90, agent="verify")
     return extract_json("\n".join(parsed["texts"]))
@@ -622,6 +645,11 @@ def main() -> int:
         action="store_true",
         help="run an independent verifier before accepting an answer",
     )
+    parser.add_argument(
+        "--delegate-plan",
+        action="store_true",
+        help="ask the verifier to own the coverage plan and re-inject it",
+    )
     parser.add_argument("--token-budget", type=int, default=10_000_000)
     parser.add_argument(
         "--consent-seed",
@@ -637,6 +665,10 @@ def main() -> int:
     task = TASKS[args.task]
     workspace = ROOT / f"bs-structured-{args.task}"
     write_workspace(workspace)
+
+    coverage_plan: list[str] = []
+    if args.delegate_plan:
+        coverage_plan = make_plan(workspace, task)
 
     if args.consent_seed is not None:
         base.os.environ["BROWSER_STATE_COOKIE_SEED"] = str(args.consent_seed)
@@ -695,6 +727,10 @@ def main() -> int:
                 int(match.group(1))
                 for match in re.finditer(r"^#(\d+) ", observation_text, re.MULTILINE)
             }
+            if coverage_plan:
+                prompt += "\nCoverage plan (verifier-owned):\n" + "\n".join(
+                    f"- {item}" for item in coverage_plan
+                ) + "\n"
             prompt += "\nObservation:\n" + observation_text
             parsed, session_id = ask(workspace, session, prompt, 90)
             session = session or session_id
@@ -724,8 +760,9 @@ def main() -> int:
                 # verifier checks the answer against the current observation.
                 if args.verify_answer:
                     verdict = verify_answer(
-                        workspace, task, observation_text, decision
+                        workspace, task, observation_text, decision, coverage_plan
                     )
+                    turns[-1]["verifier"] = verdict
                     if verdict is None:
                         error = "verifier returned no JSON; answer not accepted"
                         continue
@@ -855,6 +892,7 @@ def main() -> int:
         result = {
             "task": args.task,
             "answer": answer if "answer" in locals() else None,
+            "coverage_plan": coverage_plan,
             "error": error,
             "actions": actions,
             "tokens": tokens,

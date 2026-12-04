@@ -190,6 +190,7 @@ product scope.
 - [ ] [#81 S6.51 Compare observation patches with browse snapshot diffs](https://github.com/butahlecoq/browser-state/issues/81) — `area/eval`, `type/spike`; patch 527 B vs full 958 B; browse 109 B vs 156 B; see `docs/reports/diff-comparison-2026-12-04.md`
 - [ ] [#82 S6.52 Measure whether observation diffs help or hurt the agent](https://github.com/butahlecoq/browser-state/issues/82) — `area/eval`, `type/spike`; text diff regressed B1, not landed; see `docs/reports/diff-agent-cost-2026-12-04.md`
 - [ ] [#83 S6.53 Add an independent answer verifier](https://github.com/butahlecoq/browser-state/issues/83) — `area/eval`, `type/feature`; verifier layer; B1 600 s success with dates retained; see `docs/reports/verifier-2026-12-04.md`
+- [ ] [#84 S6.54 Delegate the coverage plan to the verifier](https://github.com/butahlecoq/browser-state/issues/84) — `area/eval`, `type/feature`; plan/verify works, checkout action fails; see `docs/reports/plan-verifier-2026-12-04.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
