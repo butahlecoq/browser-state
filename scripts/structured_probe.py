@@ -692,6 +692,7 @@ def main() -> int:
     workspace = ROOT / f"bs-structured-{args.task}"
     write_workspace(workspace)
 
+    tokens = 0
     coverage_plan: list[str] = []
     plan_tokens = 0
     if args.delegate_plan:
@@ -702,7 +703,6 @@ def main() -> int:
         base.os.environ["BROWSER_STATE_COOKIE_SEED"] = str(args.consent_seed)
     client = Client("decision")
     started = time.time()
-    tokens = 0
     actions = 0
     session: str | None = None
     turns: list[dict[str, Any]] = []
@@ -807,6 +807,7 @@ def main() -> int:
                         )
                         continue
                 answer = decision
+                error = None
                 break
             if kind == "give_up":
                 error = "give_up: " + str(decision.get("reason"))
