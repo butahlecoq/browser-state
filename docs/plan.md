@@ -188,6 +188,7 @@ product scope.
 - [ ] [#79 S6.49 Expose form-control visibility and validate Q1](https://github.com/butahlecoq/browser-state/issues/79) — `area/api`, `area/eval`, `type/feature`; district page loses dates, B1 total-price success suspect; see `docs/reports/form-controls-2026-12-04.md`
 - [ ] [#80 S6.50 Fix the B1 total-price gate after the district page loses dates](https://github.com/butahlecoq/browser-state/issues/80) — `area/eval`, `bug`; B1 district page loses visible dates; see `docs/reports/form-controls-2026-12-04.md`
 - [ ] [#81 S6.51 Compare observation patches with browse snapshot diffs](https://github.com/butahlecoq/browser-state/issues/81) — `area/eval`, `type/spike`; patch 527 B vs full 958 B; browse 109 B vs 156 B; see `docs/reports/diff-comparison-2026-12-04.md`
+- [ ] [#82 S6.52 Measure whether observation diffs help or hurt the agent](https://github.com/butahlecoq/browser-state/issues/82) — `area/eval`, `type/spike`; text diff regressed B1, not landed; see `docs/reports/diff-agent-cost-2026-12-04.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
