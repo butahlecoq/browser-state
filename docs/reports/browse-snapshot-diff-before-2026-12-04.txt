@@ -1,0 +1,6 @@
+- heading "Team scores" [level=1]
+  - table [3 rows]
+    - row "Team | Wins"
+    - row "Rangers | 36"
+    - row "Celtic | 35"
+  - button "Refresh" [ref=e1]

@@ -107,6 +107,52 @@ fn state(label: &str, with_second: bool, y: f64) -> state_core::state::Canonical
         .state
 }
 
+fn table_state(wins: &str) -> state_core::state::CanonicalState {
+    let nodes = vec![
+        node(1, None, "#document", &[], 0.0),
+        node(2, Some(0), "MAIN", &[("aria-label", "Scores")], 0.0),
+        node(3, Some(1), "TABLE", &[], 0.0),
+        node(4, Some(2), "TBODY", &[], 0.0),
+        node(5, Some(3), "TR", &[], 0.0),
+        node(6, Some(4), "TD", &[], 0.0),
+        node(7, Some(5), "#Rangers", &[], 0.0),
+        node(8, Some(4), "TD", &[], 0.0),
+        node(9, Some(7), &format!("#{wins}"), &[], 0.0),
+        node(10, Some(3), "TR", &[], 0.0),
+        node(11, Some(9), "TD", &[], 0.0),
+        node(12, Some(10), "#Celtic", &[], 0.0),
+        node(13, Some(9), "TD", &[], 0.0),
+        node(14, Some(12), "#35", &[], 0.0),
+    ];
+    let capture = PageCapture {
+        connection_epoch: ConnectionEpoch::new(1),
+        captured_from: Timestamp::from_millis(1),
+        captured_to: Timestamp::from_millis(2),
+        consistency: Consistency::BestEffort,
+        documents: vec![DocumentCapture {
+            target: TargetId::new(1),
+            frame: FrameId::new(1),
+            document_epoch: DocumentEpoch::new(1),
+            url: "https://example.test/scores".to_owned(),
+            title: "Scores".to_owned(),
+            nodes,
+        }],
+        ax_nodes: Vec::new(),
+        scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+            .into_iter()
+            .collect(),
+        evidence: BTreeMap::default(),
+        issues: Vec::new(),
+    };
+    StateBuilder::new(ConnectionEpoch::new(1))
+        .accept(&CaptureEnvelope {
+            generation: 1,
+            capture,
+        })
+        .expect("state")
+        .state
+}
+
 fn page(projection: &Projection, observation: u64) -> ReadPage {
     ReadPage {
         envelope: Envelope {
@@ -329,6 +375,37 @@ fn re_applying_the_same_patch_is_idempotent() {
     assert_eq!(repeat.sequence, sequence);
     assert_eq!(repeat.upserted, 0);
     assert_eq!(store.sequence(), sequence);
+}
+
+#[test]
+fn table_row_patch_is_smaller_than_the_full_observation() {
+    let previous = SemanticProjector::flat(&table_state("36"));
+    let next = SemanticProjector::flat(&table_state("37"));
+    let patch = diff(
+        &previous,
+        &next,
+        ObservationId::new(1),
+        ObservationId::new(2),
+    );
+    let patch_bytes = patch.serialized_cost();
+    let full_bytes = serde_json::to_vec(&full_view_records(&next))
+        .expect("full records")
+        .len();
+    println!(
+        "table patch: {} bytes, {} ops; full: {} bytes",
+        patch_bytes,
+        patch.ops.len(),
+        full_bytes
+    );
+    assert!(patch.semantic_changed);
+    assert_ne!(patch.ops.len(), 0);
+    assert!(patch_bytes < full_bytes);
+    assert!(
+        patch
+            .ops
+            .iter()
+            .any(|op| matches!(op, PatchOp::Upsert { .. }))
+    );
 }
 
 #[test]

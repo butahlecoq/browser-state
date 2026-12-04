@@ -1,0 +1,4 @@
+      row "Team | Wins"
+-     row "Rangers | 36"
++     row "Rangers | 37"
+1 addition, 1 removal, 5 unchanged
