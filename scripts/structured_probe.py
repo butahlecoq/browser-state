@@ -145,6 +145,23 @@ def write_workspace(workspace: Path) -> None:
         "    effect: deny\n"
         "---\n\n" + SYSTEM,
     )
+    (agent_dir / "verify.md").write_text(
+        "---\n"
+        "description: independent answer verifier\n"
+        "mode: primary\n"
+        f"model: {MODEL}\n"
+        "steps: 2\n"
+        "permissions:\n"
+        '  - action: "*"\n'
+        '    resource: "*"\n'
+        "    effect: deny\n"
+        "---\n\n"
+        "You are an independent verifier. Check only whether the proposed answer\n"
+        "is fully supported by the observation and satisfies the task. Do not use\n"
+        "outside knowledge. Check required dates, quantities, counts, coverage, and\n"
+        "whether the final page is the expected result surface. Return exactly one\n"
+        "JSON object: {\"decision\":\"verify\",\"valid\":true|false,\"missing\":\"...\"}.\n",
+    )
 
 
 def fact_text(fact: Any) -> str | None:
@@ -457,7 +474,13 @@ def extract_json(text: str) -> dict[str, Any] | None:
     return None
 
 
-def ask(workspace: Path, session: str | None, prompt: str, timeout: int) -> tuple[dict[str, Any], str | None]:
+def ask(
+    workspace: Path,
+    session: str | None,
+    prompt: str,
+    timeout: int,
+    agent: str = "decide",
+) -> tuple[dict[str, Any], str | None]:
     command = [
         "opencode",
         "run",
@@ -467,7 +490,7 @@ def ask(workspace: Path, session: str | None, prompt: str, timeout: int) -> tupl
         "--model",
         MODEL,
         "--agent",
-        "decide",
+        agent,
     ]
     if session:
         command += ["--session", session]
@@ -485,6 +508,24 @@ def ask(workspace: Path, session: str | None, prompt: str, timeout: int) -> tupl
     )
     parsed = base.parse_events(completed.stdout)
     return parsed, parsed.get("session_id")
+
+
+def verify_answer(
+    workspace: Path,
+    task: dict[str, Any],
+    observation_text: str,
+    answer: dict[str, Any],
+) -> dict[str, Any] | None:
+    prompt = (
+        f"Task: {task['goal']}\n\n"
+        "Observation:\n"
+        f"{observation_text}\n\n"
+        "Proposed answer:\n"
+        f"{json.dumps(answer)}\n\n"
+        "Verify only against the observation. Return JSON."
+    )
+    parsed, _ = ask(workspace, None, prompt, 90, agent="verify")
+    return extract_json("\n".join(parsed["texts"]))
 
 
 def fingerprint(snapshot: dict[str, Any]) -> tuple[Any, ...]:
@@ -576,6 +617,11 @@ def main() -> int:
     parser.add_argument("--task", choices=sorted(TASKS), default="B1")
     parser.add_argument("--max-actions", type=int, default=1000)
     parser.add_argument("--max-seconds", type=int, default=240)
+    parser.add_argument(
+        "--verify-answer",
+        action="store_true",
+        help="run an independent verifier before accepting an answer",
+    )
     parser.add_argument("--token-budget", type=int, default=10_000_000)
     parser.add_argument(
         "--consent-seed",
@@ -674,9 +720,20 @@ def main() -> int:
                 continue
             kind = decision.get("decision")
             if kind == "answer":
-                # The model owns the stop condition. The oracle is evaluated
-                # after the attempt; the harness does not inject task-specific
-                # page guards into the decision.
+                # The model owns the stop condition. An optional independent
+                # verifier checks the answer against the current observation.
+                if args.verify_answer:
+                    verdict = verify_answer(
+                        workspace, task, observation_text, decision
+                    )
+                    if verdict is None:
+                        error = "verifier returned no JSON; answer not accepted"
+                        continue
+                    if not verdict.get("valid"):
+                        error = "verifier: " + str(
+                            verdict.get("missing") or "answer is not supported"
+                        )
+                        continue
                 answer = decision
                 break
             if kind == "give_up":
