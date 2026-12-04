@@ -306,7 +306,13 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def observation(client: Client, snapshot: dict[str, Any], extra: list[str] | None = None) -> str:
+def observation(
+    client: Client,
+    snapshot: dict[str, Any],
+    extra: list[str] | None = None,
+    cap: int = 32,
+    expand_cap: int = 40,
+) -> str:
     """Build the model observation from the shared bounded delivery.
 
     The action surface comes from ``state_observe`` and, for the search form,
@@ -315,7 +321,7 @@ def observation(client: Client, snapshot: dict[str, Any], extra: list[str] | Non
     delivery surface.
     """
     values = field_values(client, snapshot)
-    observed = client.tool("state_observe", {"cap": 120, "refresh": False})
+    observed = client.tool("state_observe", {"cap": cap, "refresh": False})
     lines = [
         f"URL: {snapshot.get('url')}",
         f"TITLE: {snapshot.get('title')}",
@@ -339,9 +345,9 @@ def observation(client: Client, snapshot: dict[str, Any], extra: list[str] | Non
             )
         )
     region = form_region(snapshot)
-    if region is not None:
+    if region is not None and expand_cap > 0:
         try:
-            expanded = client.tool("state_expand", {"region": region, "cap": 220})
+            expanded = client.tool("state_expand", {"region": region, "cap": expand_cap})
         except SystemExit:
             expanded = {}
         if expanded.get("surface"):
@@ -510,7 +516,12 @@ def ask(
     return parsed, parsed.get("session_id")
 
 
-def make_plan(workspace: Path, task: dict[str, Any]) -> list[str]:
+def token_total(parsed: dict[str, Any]) -> int:
+    tokens = parsed.get("tokens", {})
+    return sum(int(tokens.get(name, 0)) for name in ("input", "output", "reasoning"))
+
+
+def make_plan(workspace: Path, task: dict[str, Any]) -> tuple[list[str], int]:
     prompt = (
         f"Task: {task['goal']}\n\n"
         "Decompose the task into 2-6 concrete evidence/coverage subgoals that "
@@ -521,11 +532,14 @@ def make_plan(workspace: Path, task: dict[str, Any]) -> list[str]:
     parsed, _ = ask(workspace, None, prompt, 90, agent="verify")
     value = extract_json("\n".join(parsed["texts"]))
     if value is None:
-        return []
+        return [], token_total(parsed)
     items = value.get("items")
     if not isinstance(items, list):
-        return []
-    return [str(item).strip() for item in items if str(item).strip()]
+        return [], token_total(parsed)
+    return (
+        [str(item).strip() for item in items if str(item).strip()],
+        token_total(parsed),
+    )
 
 
 def verify_answer(
@@ -534,7 +548,7 @@ def verify_answer(
     observation_text: str,
     answer: dict[str, Any],
     plan: list[str] | None = None,
-) -> dict[str, Any] | None:
+) -> tuple[dict[str, Any] | None, int]:
     plan_text = "\n".join(f"- {item}" for item in (plan or [])) or "(none)"
     prompt = (
         f"Task: {task['goal']}\n\n"
@@ -548,7 +562,7 @@ def verify_answer(
         "and the answer must be supported. Return JSON."
     )
     parsed, _ = ask(workspace, None, prompt, 90, agent="verify")
-    return extract_json("\n".join(parsed["texts"]))
+    return extract_json("\n".join(parsed["texts"])), token_total(parsed)
 
 
 def fingerprint(snapshot: dict[str, Any]) -> tuple[Any, ...]:
@@ -639,6 +653,18 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--task", choices=sorted(TASKS), default="B1")
     parser.add_argument("--max-actions", type=int, default=1000)
+    parser.add_argument(
+        "--observe-cap",
+        type=int,
+        default=32,
+        help="action lines in the per-turn observation; use expand for more",
+    )
+    parser.add_argument(
+        "--expand-cap",
+        type=int,
+        default=40,
+        help="auto-expand the form region with this cap; 0 disables it",
+    )
     parser.add_argument("--max-seconds", type=int, default=240)
     parser.add_argument(
         "--verify-answer",
@@ -667,8 +693,10 @@ def main() -> int:
     write_workspace(workspace)
 
     coverage_plan: list[str] = []
+    plan_tokens = 0
     if args.delegate_plan:
-        coverage_plan = make_plan(workspace, task)
+        coverage_plan, plan_tokens = make_plan(workspace, task)
+        tokens += plan_tokens
 
     if args.consent_seed is not None:
         base.os.environ["BROWSER_STATE_COOKIE_SEED"] = str(args.consent_seed)
@@ -721,7 +749,9 @@ def main() -> int:
             )
             if error:
                 prompt += f"Previous action failed: {error}\n"
-            observation_text = observation(client, snapshot, extra_lines)
+            observation_text = observation(
+                client, snapshot, extra_lines, args.observe_cap, args.expand_cap
+            )
             extra_lines = []
             visible_ids = {
                 int(match.group(1))
@@ -745,9 +775,12 @@ def main() -> int:
                 {
                     "turn": turn,
                     "prompt": prompt[-4000:],
+                    "prompt_chars": len(prompt),
+                    "observation_chars": len(observation_text),
                     "decision": decision,
                     "text": text[-500:],
                     "tokens": tokens,
+                    "turn_tokens": parsed["tokens"],
                     "actions": actions,
                 }
             )
@@ -759,10 +792,12 @@ def main() -> int:
                 # The model owns the stop condition. An optional independent
                 # verifier checks the answer against the current observation.
                 if args.verify_answer:
-                    verdict = verify_answer(
+                    verdict, verify_tokens = verify_answer(
                         workspace, task, observation_text, decision, coverage_plan
                     )
+                    tokens += verify_tokens
                     turns[-1]["verifier"] = verdict
+                    turns[-1]["verifier_tokens"] = verify_tokens
                     if verdict is None:
                         error = "verifier returned no JSON; answer not accepted"
                         continue
@@ -889,10 +924,13 @@ def main() -> int:
             else:
                 no_effect_action = None
                 error = None
+        if answer is None and error is None:
+            error = "turn_limit"
         result = {
             "task": args.task,
             "answer": answer if "answer" in locals() else None,
             "coverage_plan": coverage_plan,
+            "plan_tokens": plan_tokens,
             "error": error,
             "actions": actions,
             "tokens": tokens,
