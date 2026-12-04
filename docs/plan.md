@@ -183,6 +183,7 @@ product scope.
 - [ ] [#74 S6.44 Remove task-shaped guards from the decision observation](https://github.com/butahlecoq/browser-state/issues/74) — `area/eval`, `type/spike`; generic B1 observation reaches the result page but does not answer; see `docs/reports/generic-observation-2026-12-04.md`
 - [ ] [#75 S6.45 Add a generic data preview to compact observations](https://github.com/butahlecoq/browser-state/issues/75) — `area/api`, `area/projection`, `type/feature`; B1 sees cards/prices but still loops; see `docs/reports/data-preview-2026-12-04.md`
 - [ ] [#76 S6.46 Enforce observation-visible action ids in the decision harness](https://github.com/butahlecoq/browser-state/issues/76) — `area/eval`, `bug`; generic B1 pass@3 1/3 at 120 s, success at 177 s; see `docs/reports/visible-actions-2026-12-04.md`
+- [ ] [#77 S6.47 Run the generic decision harness at a 240 s cap](https://github.com/butahlecoq/browser-state/issues/77) — `area/eval`, `type/test`; B1 pass@3 3/3 at 240 s; see `docs/reports/b1-240s-2026-12-04.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`

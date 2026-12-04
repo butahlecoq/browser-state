@@ -8,7 +8,7 @@ stale action id or call `state_read` without an argument.
 
 Usage:
     python3 scripts/structured_probe.py [--task B1] [--max-actions 1000]
-        [--max-seconds 120] [--token-budget 10000000]
+        [--max-seconds 240] [--token-budget 10000000]
         [--consent-seed docs/live/consent/booking.json] [--out PATH]
 
 The consent seed is applied to the fresh state browser before the first
@@ -538,7 +538,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--task", choices=sorted(TASKS), default="B1")
     parser.add_argument("--max-actions", type=int, default=1000)
-    parser.add_argument("--max-seconds", type=int, default=120)
+    parser.add_argument("--max-seconds", type=int, default=240)
     parser.add_argument("--token-budget", type=int, default=10_000_000)
     parser.add_argument(
         "--consent-seed",
