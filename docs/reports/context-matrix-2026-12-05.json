@@ -1,0 +1,459 @@
+{
+  "rows": [
+    {
+      "task": "B1",
+      "variant": "full",
+      "repetition": 0,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": false,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 229599,
+      "actions": 15,
+      "tokens": 129536,
+      "turns": 16,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "full_verify",
+      "repetition": 0,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": true,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 183196,
+      "actions": 11,
+      "tokens": 102907,
+      "turns": 11,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "full_plan_verify",
+      "repetition": 0,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": true,
+      "plan": [
+        "Confirm the search parameters are Ginza, Tokyo; check-in Monday 2026-12-07; 14 nights; check-out 2026-12-21; 2 adults.",
+        "Confirm the final page is a hotel search-results surface matching those exact parameters, not a generic destination or unavailable-results page.",
+        "Collect exactly three distinct hotel names from the results, all located in Ginza, Tokyo.",
+        "For each of the three hotels, record a total price for the full 14-night stay for 2 adults, in a consistent currency, not a nightly rate.",
+        "Verify all three hotel names and their total prices are present on the final results surface so the answer is fully supported."
+      ],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 254689,
+      "actions": 15,
+      "tokens": 128909,
+      "turns": 15,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "compact",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 113570,
+      "actions": 10,
+      "tokens": 38180,
+      "turns": 14,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "compact_verify",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": true,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 255251,
+      "actions": 18,
+      "tokens": 56685,
+      "turns": 18,
+      "answer": null,
+      "reached_url": "https://www.booking.com/",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "compact_plan_verify",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": true,
+      "plan": [
+        "Resolve the requested stay from today's date: check-in Monday 2026-12-07, 14 nights, check-out 2026-12-21, 2 adults, Ginza, Tokyo.",
+        "Find a search/results source that supports a Ginza, Tokyo hotel search for the exact dates 2026-12-07 to 2026-12-21 and occupancy 2 adults, and record those parameters.",
+        "Collect at least three distinct hotel names with evidence that each hotel is located in Ginza, Tokyo and is available for the full 14-night stay.",
+        "For each of the three hotels, capture the total price for the entire 14-night stay for 2 adults, not a nightly rate or partial-stay price, including currency and whether taxes/fees are included.",
+        "Cross-check that every reported total price corresponds to the same stay dates and 2-adult occupancy and that no selected hotel is sold out or only partially available.",
+        "Verify the final answer reports exactly three hotel names and their matching total prices, with no unsupported hotels, prices, or date/occupancy mismatches."
+      ],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 268666,
+      "actions": 19,
+      "tokens": 65993,
+      "turns": 20,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "ondemand",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 0,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 248932,
+      "actions": 15,
+      "tokens": 72995,
+      "turns": 27,
+      "answer": null,
+      "reached_url": "https://www.booking.com/",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "ondemand_verify",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 0,
+      "verify": true,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 245036,
+      "actions": 16,
+      "tokens": 90379,
+      "turns": 34,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "ondemand_plan_verify",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 0,
+      "verify": true,
+      "plan": [
+        "Confirm from the calendar/date evidence that \u201cnext Monday\u201d is 2026-12-07, so the stay is 14 nights from check-in 2026-12-07 to checkout 2026-12-21.",
+        "Confirm the search is limited to hotels in Ginza, Tokyo, and that availability is for exactly 2 adults.",
+        "Identify at least three distinct hotel names in Ginza that are shown as available for the full 14-night stay.",
+        "For each of the three selected hotels, extract the total price for the entire 2026-12-07 to 2026-12-21 stay, not a nightly rate, with the displayed currency and any stated taxes/fees basis.",
+        "Verify the final answer reports exactly three hotel names, each paired with a total price that matches the same hotel, dates, 14-night duration, and 2-adult occupancy."
+      ],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 244601,
+      "actions": 15,
+      "tokens": 88357,
+      "turns": 30,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "oneshot"
+    },
+    {
+      "task": "B1",
+      "variant": "full",
+      "repetition": 0,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 246144,
+      "actions": 15,
+      "tokens": 127691,
+      "turns": 15,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "full_verify",
+      "repetition": 0,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": true,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 298119,
+      "actions": 16,
+      "tokens": 155441,
+      "turns": 17,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "compact",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 113550,
+      "actions": 9,
+      "tokens": 26875,
+      "turns": 10,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "full",
+      "repetition": 1,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 246611,
+      "actions": 17,
+      "tokens": 137618,
+      "turns": 17,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "full_verify",
+      "repetition": 1,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": true,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 288671,
+      "actions": 14,
+      "tokens": 135367,
+      "turns": 14,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "compact",
+      "repetition": 1,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 153707,
+      "actions": 17,
+      "tokens": 45737,
+      "turns": 18,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "full",
+      "repetition": 2,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 247399,
+      "actions": 15,
+      "tokens": 123855,
+      "turns": 15,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "full_verify",
+      "repetition": 2,
+      "observe_cap": 120,
+      "expand_cap": 220,
+      "verify": true,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 262293,
+      "actions": 18,
+      "tokens": 162247,
+      "turns": 19,
+      "answer": null,
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    },
+    {
+      "task": "B1",
+      "variant": "compact",
+      "repetition": 2,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": true,
+      "reported_error": null,
+      "wall_ms": 194192,
+      "actions": 18,
+      "tokens": 53768,
+      "turns": 20,
+      "answer": {
+        "decision": "answer",
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac417.64"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "series": "reps"
+    }
+  ]
+}

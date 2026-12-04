@@ -22,8 +22,8 @@ visible-action contract. `full` = 120 action lines + form expand 220;
 
 **Superseded:** the capture change in #80 (requesting `display`/`visibility`)
 removes hidden actions and changes every observation, so these cells no longer
-describe the current delivery. Rerun the matrix before using it to choose a
-default.
+describe the current delivery. Superseded by
+`docs/reports/context-matrix-2026-12-05.md`.
 
 Raw cells: `docs/reports/context-matrix-cells/`.
 Summary: `docs/reports/context-matrix-2026-12-04.json`.

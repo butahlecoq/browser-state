@@ -1,0 +1,747 @@
+{
+ "task": "B1",
+ "answer": null,
+ "coverage_plan": [],
+ "plan_tokens": 0,
+ "error": "timeout",
+ "actions": 15,
+ "tokens": 72995,
+ "elapsed_ms": 248932,
+ "reached_url": "https://www.booking.com/",
+ "consent_seed": null,
+ "page": {
+  "location": "https://www.booking.com/",
+  "dates": {
+   "check_in": null,
+   "check_out": null
+  },
+  "guests": 2,
+  "cards": [
+   {
+    "name": "Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae",
+    "price": "$150"
+   },
+   {
+    "name": "Citybox Tallinn City Center",
+    "price": "\u20ac174 | \u20ac157"
+   },
+   {
+    "name": "Art Hotel Roma",
+    "price": "\u20ac176 | \u20ac158"
+   }
+  ]
+ },
+ "turns": [
+  {
+   "turn": 1,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 1; actions used 1/1000; 999 actions remain; elapsed 22s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 0 dialog Manage cookie settings; 2 landmark Find deals for any season; 3 landmark Support\nACTIONS:\n#0 e4 r1 click link \"Booking.com\" disabled=\"unknown\"\n#1 e5 r1 click button \"Prices in Euro EUR\"\n#2 e6 r1 click button \"Language: English (US)\"\n#3 e7 r1 click link \"Customer support\" disabled=\"unknown\"\n#4 e8 r1 click link \"List your property\" disabled=\"unknown\"\n#5 e9 r1 click link \"Register an account\" disabled=\"unknown\"\n#6 e10 r1 click link \"Sign in\" disabled=\"unknown\"\n#7 e11 r1 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e12 r1 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e13 r1 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e17 r1 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r1 (state_expand region=1)\n#14 e18 r2 fill combobox \"Search in your own words\" aria-expanded=\"false\"\n#15 e19 r2 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"false\"\n#16 e20 r2 click button \"Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room\" aria-expanded=\"false\"\n#17 e21 r2 click button \"Search\"\n#18 e22 r2 click textbox \"I'm traveling for work\" value=\"business\"\n#19 e27 r2 click link \"Learn more about the card\" label=\"Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae\" disabled=\"unknown\" labels=\"Learn more\" price=\"$150\"\n#20 e28 r2 click link \"Search deals \u2013 Search stays with at least 15% savings\" label=\"15% or more off end-of-year stays\" disabled=\"unknown\" labels=\"Late Escape Deal | Search deals\" price=\"unknown\"\n#21 e29 r2 click link \"Explore deals \u2013 Search for stays with 15% off or more\" label=\"15% or more off stays\" disabled=\"unknown\" labels=\"Early 2027 Deals | Explore deals\" price=\"unknown\"\n#31 e41 r2 click link \"Pyrenees and Iberia Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" disabled=\"unknown\" label=\"Pyrenees and Iberia\" labels=\"Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" price=\"unknown\"\n  \u2026 9 more link actions in r2 (state_expand region=2)\nOMITTED: 3 action: 3 more menuitem actions in r1; 9 action: 9 more link actions in r2; 1 fact: duplicates the price fact; 1 fact: empty text is not a value; 7 fact: false value is not printed; 235 fact: omitted by the selected fact set; 272 action: action cap 32 reached\nFIELDS: 'business'\nDATA:\n- e27 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e132 r2 N\u0112RO Boutique Hotel: \u20ac268\n- e133 r2 Leman Locke: \u20ac225\n- e134 r2 Oriente Palace Madrid: \u20ac72\n- e135 r2 Flora Chiado Apartments: \u20ac297\n- e136 r2 7Seasons Apartments Budapest: \u20ac283\n- e137 r2 Cheval Three Quays at The Tower of London: \u20ac793\n- e138 r2 The Apartments by The Sloane Club: \u20ac653\n- e139 r2 Luxury Apartments Villa Klara: \u20ac115\n- e140 r2 Zoku Amsterdam: \u20ac207\n- e0 r0 Privacy Notice: Privacy Notice\n- e8 r1 List your property: List your property\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' disabled=False visibility=visible\n- e19 r2 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e20 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e22 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible",
+   "prompt_chars": 3648,
+   "observation_chars": 3368,
+   "decision": {
+    "decision": "act",
+    "action": 14,
+    "value": "Ginza, Tokyo"
+   },
+   "text": "{\"decision\":\"act\",\"action\":14,\"value\":\"Ginza, Tokyo\"}",
+   "tokens": 2000,
+   "turn_tokens": {
+    "input": 1945,
+    "output": 19,
+    "reasoning": 36,
+    "cache_read": 0
+   },
+   "actions": 1,
+   "action": {
+    "id": 14,
+    "kind": "fill",
+    "role": "combobox",
+    "name": "Search in your own words",
+    "region": null,
+    "entity": 18
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 2,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 2; actions used 2/1000; 998 actions remain; elapsed 39s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 0 dialog Manage cookie settings; 2 landmark Find deals for any season; 3 landmark Support\nACTIONS:\n#0 e4 r1 click link \"Booking.com\" disabled=\"unknown\"\n#1 e5 r1 click button \"Prices in Euro EUR\"\n#2 e6 r1 click button \"Language: English (US)\"\n#3 e7 r1 click link \"Customer support\" disabled=\"unknown\"\n#4 e8 r1 click link \"List your property\" disabled=\"unknown\"\n#5 e9 r1 click link \"Register an account\" disabled=\"unknown\"\n#6 e10 r1 click link \"Sign in\" disabled=\"unknown\"\n#7 e11 r1 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e12 r1 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e13 r1 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e17 r1 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r1 (state_expand region=1)\n#14 e18 r2 fill combobox \"Search in your own words\" disabled=\"unknown\" labels=\"Ginza | Tokyo, Tokyo-to, Japan | Ginza Station | Agora Tokyo Ginza | Fufu Tokyo\" price=\"unknown\"\n#15 e18 r2 click button \"\" label=\"Search in your own words\"\n#16 e18 r2 click option \"Ginza Tokyo, Tokyo-to, Japan\"\n#17 e18 r2 click option \"Ginza Station Tokyo, Tokyo-to, Japan\"\n#18 e18 r2 click option \"Agora Tokyo Ginza Tokyo, Tokyo-to, Japan\"\n#21 e18 r2 click option \"Ginza, Tokyo Search with AI\"\n  \u2026 2 more option actions in r2 (state_expand region=2)\n#22 e19 r2 click button \"Select dates Check-in date \u2014 Check-out date\" disabled=\"unknown\" label=\"Select dates\" labels=\"Check-in date | Check-out date\" price=\"unknown\"\n#23 e20 r2 click button \"Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room\" label=\"Select occupancy\" disabled=\"unknown\" labels=\"2 adults \u00b7 0 children \u00b7 1 room\" price=\"unknown\"\n#24 e21 r2 click button \"Search\"\n#25 e22 r2 click textbox \"I'm traveling for work\" value=\"business\"\n#26 e27 r2 click link \"Learn more about the card\" label=\"Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae\" disabled=\"unknown\" labels=\"Learn more\" price=\"$150\"\n#27 e28 r2 click link \"Search deals \u2013 Search stays with at least 15% savings\" label=\"15% or more off end-of-year stays\" disabled=\"unknown\" labels=\"Late Escape Deal | Search deals\" price=\"unknown\"\n#28 e29 r2 click link \"Explore deals \u2013 Search for stays with 15% off or more\" label=\"15% or more off stays\" disabled=\"unknown\" labels=\"Early 2027 Deals | Explore deals\" price=\"unknown\"\n#31 e34 r2 click link \"New York, United States\" disabled=\"unknown\"\n  \u2026 2 more link actions in r2 (state_expand region=2)\nOMITTED: 3 action: 3 more menuitem actions in r1; 2 action: 2 more option actions in r2; 2 action: 2 more link actions in r2; 1 fact: duplicates the price fact; 4 fact: false value is not printed; 228 fact: omitted by the selected fact set; 8 truncation: labels clipped to 80 characters; 279 action: action cap 32 reached\nFIELDS: 'business'\nDATA:\n- e27 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e132 r2 N\u0112RO Boutique Hotel: \u20ac268\n- e133 r2 Leman Locke: \u20ac225\n- e134 r2 Oriente Palace Madrid: \u20ac72\n- e135 r2 Flora Chiado Apartments: \u20ac297\n- e136 r2 7Seasons Apartments Budapest: \u20ac283\n- e137 r2 Cheval Three Quays at The Tower of London: \u20ac793\n- e138 r2 The Apartments by The Sloane Club: \u20ac653\n- e139 r2 Luxury Apartments Villa Klara: \u20ac115\n- e140 r2 Zoku Amsterdam: \u20ac207\n- e0 r0 Privacy Notice: Privacy Notice\n- e8 r1 List your property: List your property\nCONTROLS:\n- e22 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible",
+   "prompt_chars": 3840,
+   "observation_chars": 3560,
+   "decision": {
+    "decision": "act",
+    "action": 16
+   },
+   "text": "{\"decision\":\"act\",\"action\":16}",
+   "tokens": 3221,
+   "turn_tokens": {
+    "input": 1191,
+    "output": 11,
+    "reasoning": 19,
+    "cache_read": 1920
+   },
+   "actions": 2,
+   "action": {
+    "id": 16,
+    "kind": "click",
+    "role": "option",
+    "name": "Ginza Tokyo, Tokyo-to, Japan",
+    "region": null,
+    "entity": 18
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 3,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 3; actions used 3/1000; 997 actions remain; elapsed 57s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 0 dialog Manage cookie settings; 2 landmark Find deals for any season; 3 landmark Support\nACTIONS:\n#0 e4 r1 click link \"Booking.com\" disabled=\"unknown\"\n#1 e5 r1 click button \"Prices in Euro EUR\"\n#2 e6 r1 click button \"Language: English (US)\"\n#3 e7 r1 click link \"Customer support\" disabled=\"unknown\"\n#4 e8 r1 click link \"List your property\" disabled=\"unknown\"\n#5 e9 r1 click link \"Register an account\" disabled=\"unknown\"\n#6 e10 r1 click link \"Sign in\" disabled=\"unknown\"\n#7 e11 r1 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e12 r1 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e13 r1 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e17 r1 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r1 (state_expand region=1)\n#14 e18 r2 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza, Tokyo, Tokyo-to, Japan\"\n#15 e19 r2 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e20 r2 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e21 r2 click tab \"Calendar\" disabled=\"unknown\"\n#18 e22 r2 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e23 r2 click button \"Next month\"\n#20 e25 r2 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e25 r2 click checkbox \"Saturday, December 5, 2026\"\n#22 e26 r2 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e27 r2 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r2 (state_expand region=2)\nOMITTED: 3 action: 3 more menuitem actions in r1; 8 action: 8 more checkbox actions in r2; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 341 action: action cap 32 reached\nFIELDS: 'Ginza, Tokyo, Tokyo-to, Japan'; 'business'; '1'\nDATA:\n- e53 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e158 r2 N\u0112RO Boutique Hotel: \u20ac268\n- e159 r2 Leman Locke: \u20ac225\n- e160 r2 Oriente Palace Madrid: \u20ac72\n- e161 r2 Flora Chiado Apartments: \u20ac297\n- e162 r2 7Seasons Apartments Budapest: \u20ac283\n- e163 r2 Cheval Three Quays at The Tower of London: \u20ac793\n- e164 r2 The Apartments by The Sloane Club: \u20ac653\n- e165 r2 Luxury Apartments Villa Klara: \u20ac115\n- e166 r2 Zoku Amsterdam: \u20ac207\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Ginza, Tokyo, Tokyo-to, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox 'Your results will be shown on the map.' value='1' selected=True disabled=False visibility=visible\n- e48 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 3921,
+   "observation_chars": 3641,
+   "decision": {
+    "decision": "expand",
+    "region": 2
+   },
+   "text": "{\"decision\":\"expand\",\"region\":2}",
+   "tokens": 4715,
+   "turn_tokens": {
+    "input": 1310,
+    "output": 11,
+    "reasoning": 173,
+    "cache_read": 3072
+   },
+   "actions": 3
+  },
+  {
+   "turn": 4,
+   "prompt": "ese Mountains\" labels=\"Chubu \u2022 Douou \u2022 Douhoku and more\" price=\"unknown\"\n#99 e66 r2 click link \"Carpathians and Tatras Tatras \u2022 Sudetes Mountain Range \u2022 Beskid Mountains and more\" disabled=\"unknown\" label=\"Carpathians and Tatras\" labels=\"Tatras \u2022 Sudetes Mountain Range \u2022 Beskid Mountains and more\" price=\"unknown\"\n#100 e67 r2 click link \"Pyrenees and Iberia Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" disabled=\"unknown\" label=\"Pyrenees and Iberia\" labels=\"Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" price=\"unknown\"\n#101 e68 r2 click link \"European Mid-Mountains Harz \u2022 Black Forest \u2022 North Hessen and more\" disabled=\"unknown\" label=\"European Mid-Mountains\" labels=\"Harz \u2022 Black Forest \u2022 North Hessen and more\" price=\"unknown\"\n#102 e69 r2 click link \"Nordics and Lapland Svealand \u2022 Oppland \u2022 Saariselka Ski and more\" disabled=\"unknown\" label=\"Nordics and Lapland\" labels=\"Svealand \u2022 Oppland \u2022 Saariselka Ski and more\" price=\"unknown\"\n#103 e70 r2 click link \"Apennines and Balkans Pirin Mountains \u2022 Kopaonik Region \u2022 Rila Mountains and more\" disabled=\"unknown\" label=\"Apennines and Balkans\" labels=\"Pirin Mountains \u2022 Kopaonik Region \u2022 Rila Mountains and more\" price=\"unknown\"\n#104 e71 r2 click link \"Southern Andes Patagonia \u2022 Villarrica National Park \u2022 Nevados de Chillan and more\" disabled=\"unknown\" label=\"Southern Andes\" price=\"unknown\"\n#105 e74 r2 click link \"Southeast Asia Bali \u2022 Phuket Province \u2022 Boracay Island and more\" disabled=\"unknown\" label=\"Southeast Asia\" labels=\"Bali \u2022 Phuket Province \u2022 Boracay Island and more\" price=\"unknown\"\n#106 e75 r2 click link \"Indian Ocean Islands Maldives \u2022 Mauritius \u2022 Seychelles and more\" disabled=\"unknown\" label=\"Indian Ocean Islands\" labels=\"Maldives \u2022 Mauritius \u2022 Seychelles and more\" price=\"unknown\"\n#107 e76 r2 click link \"Caribbean Bahamas \u2022 Jamaica \u2022 Aruba and more\" disabled=\"unknown\" label=\"Caribbean\" labels=\"Bahamas \u2022 Jamaica \u2022 Aruba and more\" price=\"unknown\"\n#108 e77 r2 click link \"Central America Costa Rica \u2022 Belize \u2022 Mexico and more\" disabled=\"unknown\" label=\"Central America\" labels=\"Costa Rica \u2022 Belize \u2022 Mexico and more\" price=\"unknown\"\n#109 e78 r2 click link \"Oceania and the Pacific Islands Bora Bora \u2022 Fiji \u2022 French Polynesia and more\" disabled=\"unknown\" label=\"Oceania and the Pacific Islands\" labels=\"Bora Bora \u2022 Fiji \u2022 French Polynesia and more\" price=\"unknown\"\n#110 e79 r2 click link \"Mediterranean Europe Greek Islands \u2022 Majorca \u2022 Sicily and more\" disabled=\"unknown\" label=\"Mediterranean Europe\" labels=\"Greek Islands \u2022 Majorca \u2022 Sicily and more\" price=\"unknown\"\n#111 e80 r2 click link \"Atlantic Islands and Coast Tenerife \u2022 Madeira Archipelago \u2022 Cape Verde and more\" disabled=\"unknown\" label=\"Atlantic Islands and Coast\" labels=\"Tenerife \u2022 Madeira Archipelago \u2022 Cape Verde and more\" price=\"unknown\"\n#112 e83 r2 click link \"Hotels\" disabled=\"unknown\"\n#113 e84 r2 click link \"Apartments\" disabled=\"unknown\"\n#114 e85 r2 click link \"Resorts\" disabled=\"unknown\"\n#115 e86 r2 click link \"Villas\" disabled=\"unknown\"\n#116 e87 r2 click link \"Cabins\" disabled=\"unknown\"\n#117 e88 r2 click link \"Cottages\" disabled=\"unknown\"\n#118 e89 r2 click link \"Glamping Sites\" disabled=\"unknown\"\n#119 e90 r2 click link \"Serviced apartments\" disabled=\"unknown\"\n#120 e91 r2 click link \"Vacation Homes\" disabled=\"unknown\"\n#121 e92 r2 click link \"Guest Houses\" disabled=\"unknown\"\n#122 e93 r2 click link \"Hostels\" disabled=\"unknown\"\n#123 e94 r2 click link \"Motels\" disabled=\"unknown\"\n#124 e95 r2 click link \"B&Bs\" disabled=\"unknown\"\n#125 e96 r2 click link \"Ryokans\" disabled=\"unknown\"\n#126 e97 r2 click link \"Riads\" disabled=\"unknown\"\n#127 e98 r2 click link \"Resort Villages\" disabled=\"unknown\"\n#128 e99 r2 click link \"Homestays\" disabled=\"unknown\"\n#129 e100 r2 click link \"Campgrounds\" disabled=\"unknown\"\n#130 e101 r2 click link \"Country Houses\" disabled=\"unknown\"\n#131 e102 r2 click link \"Farm stays\" disabled=\"unknown\"\n#132 e103 r2 click link \"Boats\" disabled=\"unknown\"\n#133 e104 r2 click link \"Luxury Tents\" disabled=\"unknown\"",
+   "prompt_chars": 14431,
+   "observation_chars": 14151,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 9401,
+   "turn_tokens": {
+    "input": 4629,
+    "output": 11,
+    "reasoning": 46,
+    "cache_read": 4352
+   },
+   "actions": 3,
+   "action": {
+    "id": 23,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 26
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 5,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 5; actions used 4/1000; 996 actions remain; elapsed 66s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 0 dialog Manage cookie settings; 2 landmark Find deals for any season; 3 landmark Support\nACTIONS:\n#0 e4 r1 click link \"Booking.com\" disabled=\"unknown\"\n#1 e5 r1 click button \"Prices in Euro EUR\"\n#2 e6 r1 click button \"Language: English (US)\"\n#3 e7 r1 click link \"Customer support\" disabled=\"unknown\"\n#4 e8 r1 click link \"List your property\" disabled=\"unknown\"\n#5 e9 r1 click link \"Register an account\" disabled=\"unknown\"\n#6 e10 r1 click link \"Sign in\" disabled=\"unknown\"\n#7 e11 r1 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e12 r1 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e13 r1 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e17 r1 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r1 (state_expand region=1)\n#14 e18 r2 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza, Tokyo, Tokyo-to, Japan\"\n#15 e19 r2 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e20 r2 click button \"Select dates Mon, Dec 7 \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e21 r2 click tab \"Calendar\" disabled=\"unknown\"\n#18 e22 r2 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e23 r2 click button \"Next month\"\n#20 e25 r2 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e25 r2 click checkbox \"Saturday, December 5, 2026\"\n#22 e26 r2 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e27 r2 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r2 (state_expand region=2)\nOMITTED: 3 action: 3 more menuitem actions in r1; 8 action: 8 more checkbox actions in r2; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 341 action: action cap 32 reached\nFIELDS: 'Ginza, Tokyo, Tokyo-to, Japan'; 'business'; '1'\nDATA:\n- e53 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e158 r2 N\u0112RO Boutique Hotel: \u20ac268\n- e159 r2 Leman Locke: \u20ac225\n- e160 r2 Oriente Palace Madrid: \u20ac72\n- e161 r2 Flora Chiado Apartments: \u20ac297\n- e162 r2 7Seasons Apartments Budapest: \u20ac283\n- e163 r2 Cheval Three Quays at The Tower of London: \u20ac793\n- e164 r2 The Apartments by The Sloane Club: \u20ac653\n- e165 r2 Luxury Apartments Villa Klara: \u20ac115\n- e166 r2 Zoku Amsterdam: \u20ac207\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Ginza, Tokyo, Tokyo-to, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox 'Your results will be shown on the map.' value='1' selected=True disabled=False visibility=visible\n- e48 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 3915,
+   "observation_chars": 3635,
+   "decision": {
+    "decision": "act",
+    "action": 37
+   },
+   "text": "{\"decision\":\"act\",\"action\":37}",
+   "tokens": 10749,
+   "turn_tokens": {
+    "input": 1296,
+    "output": 11,
+    "reasoning": 41,
+    "cache_read": 8960
+   },
+   "actions": 4
+  },
+  {
+   "turn": 6,
+   "prompt": " next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 6; actions used 4/1000; 996 actions remain; elapsed 68s.\nReply with exactly one JSON decision.\nPrevious action failed: action 37 is not in the current observation; expand the region or choose a listed action\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 0 dialog Manage cookie settings; 2 landmark Find deals for any season; 3 landmark Support\nACTIONS:\n#0 e4 r1 click link \"Booking.com\" disabled=\"unknown\"\n#1 e5 r1 click button \"Prices in Euro EUR\"\n#2 e6 r1 click button \"Language: English (US)\"\n#3 e7 r1 click link \"Customer support\" disabled=\"unknown\"\n#4 e8 r1 click link \"List your property\" disabled=\"unknown\"\n#5 e9 r1 click link \"Register an account\" disabled=\"unknown\"\n#6 e10 r1 click link \"Sign in\" disabled=\"unknown\"\n#7 e11 r1 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e12 r1 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e13 r1 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e17 r1 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r1 (state_expand region=1)\n#14 e18 r2 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza, Tokyo, Tokyo-to, Japan\"\n#15 e19 r2 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e20 r2 click button \"Select dates Mon, Dec 7 \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e21 r2 click tab \"Calendar\" disabled=\"unknown\"\n#18 e22 r2 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e23 r2 click button \"Next month\"\n#20 e25 r2 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e25 r2 click checkbox \"Saturday, December 5, 2026\"\n#22 e26 r2 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e27 r2 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r2 (state_expand region=2)\nOMITTED: 3 action: 3 more menuitem actions in r1; 8 action: 8 more checkbox actions in r2; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 341 action: action cap 32 reached\nFIELDS: 'Ginza, Tokyo, Tokyo-to, Japan'; 'business'; '1'\nDATA:\n- e53 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e158 r2 N\u0112RO Boutique Hotel: \u20ac268\n- e159 r2 Leman Locke: \u20ac225\n- e160 r2 Oriente Palace Madrid: \u20ac72\n- e161 r2 Flora Chiado Apartments: \u20ac297\n- e162 r2 7Seasons Apartments Budapest: \u20ac283\n- e163 r2 Cheval Three Quays at The Tower of London: \u20ac793\n- e164 r2 The Apartments by The Sloane Club: \u20ac653\n- e165 r2 Luxury Apartments Villa Klara: \u20ac115\n- e166 r2 Zoku Amsterdam: \u20ac207\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Ginza, Tokyo, Tokyo-to, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox 'Your results will be shown on the map.' value='1' selected=True disabled=False visibility=visible\n- e48 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 4028,
+   "observation_chars": 3635,
+   "decision": {
+    "decision": "expand",
+    "region": 2
+   },
+   "text": "{\"decision\":\"expand\",\"region\":2}",
+   "tokens": 12117,
+   "turn_tokens": {
+    "input": 1314,
+    "output": 11,
+    "reasoning": 43,
+    "cache_read": 10240
+   },
+   "actions": 4
+  },
+  {
+   "turn": 7,
+   "prompt": "ese Mountains\" labels=\"Chubu \u2022 Douou \u2022 Douhoku and more\" price=\"unknown\"\n#99 e66 r2 click link \"Carpathians and Tatras Tatras \u2022 Sudetes Mountain Range \u2022 Beskid Mountains and more\" disabled=\"unknown\" label=\"Carpathians and Tatras\" labels=\"Tatras \u2022 Sudetes Mountain Range \u2022 Beskid Mountains and more\" price=\"unknown\"\n#100 e67 r2 click link \"Pyrenees and Iberia Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" disabled=\"unknown\" label=\"Pyrenees and Iberia\" labels=\"Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" price=\"unknown\"\n#101 e68 r2 click link \"European Mid-Mountains Harz \u2022 Black Forest \u2022 North Hessen and more\" disabled=\"unknown\" label=\"European Mid-Mountains\" labels=\"Harz \u2022 Black Forest \u2022 North Hessen and more\" price=\"unknown\"\n#102 e69 r2 click link \"Nordics and Lapland Svealand \u2022 Oppland \u2022 Saariselka Ski and more\" disabled=\"unknown\" label=\"Nordics and Lapland\" labels=\"Svealand \u2022 Oppland \u2022 Saariselka Ski and more\" price=\"unknown\"\n#103 e70 r2 click link \"Apennines and Balkans Pirin Mountains \u2022 Kopaonik Region \u2022 Rila Mountains and more\" disabled=\"unknown\" label=\"Apennines and Balkans\" labels=\"Pirin Mountains \u2022 Kopaonik Region \u2022 Rila Mountains and more\" price=\"unknown\"\n#104 e71 r2 click link \"Southern Andes Patagonia \u2022 Villarrica National Park \u2022 Nevados de Chillan and more\" disabled=\"unknown\" label=\"Southern Andes\" price=\"unknown\"\n#105 e74 r2 click link \"Southeast Asia Bali \u2022 Phuket Province \u2022 Boracay Island and more\" disabled=\"unknown\" label=\"Southeast Asia\" labels=\"Bali \u2022 Phuket Province \u2022 Boracay Island and more\" price=\"unknown\"\n#106 e75 r2 click link \"Indian Ocean Islands Maldives \u2022 Mauritius \u2022 Seychelles and more\" disabled=\"unknown\" label=\"Indian Ocean Islands\" labels=\"Maldives \u2022 Mauritius \u2022 Seychelles and more\" price=\"unknown\"\n#107 e76 r2 click link \"Caribbean Bahamas \u2022 Jamaica \u2022 Aruba and more\" disabled=\"unknown\" label=\"Caribbean\" labels=\"Bahamas \u2022 Jamaica \u2022 Aruba and more\" price=\"unknown\"\n#108 e77 r2 click link \"Central America Costa Rica \u2022 Belize \u2022 Mexico and more\" disabled=\"unknown\" label=\"Central America\" labels=\"Costa Rica \u2022 Belize \u2022 Mexico and more\" price=\"unknown\"\n#109 e78 r2 click link \"Oceania and the Pacific Islands Bora Bora \u2022 Fiji \u2022 French Polynesia and more\" disabled=\"unknown\" label=\"Oceania and the Pacific Islands\" labels=\"Bora Bora \u2022 Fiji \u2022 French Polynesia and more\" price=\"unknown\"\n#110 e79 r2 click link \"Mediterranean Europe Greek Islands \u2022 Majorca \u2022 Sicily and more\" disabled=\"unknown\" label=\"Mediterranean Europe\" labels=\"Greek Islands \u2022 Majorca \u2022 Sicily and more\" price=\"unknown\"\n#111 e80 r2 click link \"Atlantic Islands and Coast Tenerife \u2022 Madeira Archipelago \u2022 Cape Verde and more\" disabled=\"unknown\" label=\"Atlantic Islands and Coast\" labels=\"Tenerife \u2022 Madeira Archipelago \u2022 Cape Verde and more\" price=\"unknown\"\n#112 e83 r2 click link \"Hotels\" disabled=\"unknown\"\n#113 e84 r2 click link \"Apartments\" disabled=\"unknown\"\n#114 e85 r2 click link \"Resorts\" disabled=\"unknown\"\n#115 e86 r2 click link \"Villas\" disabled=\"unknown\"\n#116 e87 r2 click link \"Cabins\" disabled=\"unknown\"\n#117 e88 r2 click link \"Cottages\" disabled=\"unknown\"\n#118 e89 r2 click link \"Glamping Sites\" disabled=\"unknown\"\n#119 e90 r2 click link \"Serviced apartments\" disabled=\"unknown\"\n#120 e91 r2 click link \"Vacation Homes\" disabled=\"unknown\"\n#121 e92 r2 click link \"Guest Houses\" disabled=\"unknown\"\n#122 e93 r2 click link \"Hostels\" disabled=\"unknown\"\n#123 e94 r2 click link \"Motels\" disabled=\"unknown\"\n#124 e95 r2 click link \"B&Bs\" disabled=\"unknown\"\n#125 e96 r2 click link \"Ryokans\" disabled=\"unknown\"\n#126 e97 r2 click link \"Riads\" disabled=\"unknown\"\n#127 e98 r2 click link \"Resort Villages\" disabled=\"unknown\"\n#128 e99 r2 click link \"Homestays\" disabled=\"unknown\"\n#129 e100 r2 click link \"Campgrounds\" disabled=\"unknown\"\n#130 e101 r2 click link \"Country Houses\" disabled=\"unknown\"\n#131 e102 r2 click link \"Farm stays\" disabled=\"unknown\"\n#132 e103 r2 click link \"Boats\" disabled=\"unknown\"\n#133 e104 r2 click link \"Luxury Tents\" disabled=\"unknown\"",
+   "prompt_chars": 14437,
+   "observation_chars": 14157,
+   "decision": {
+    "decision": "act",
+    "action": 37
+   },
+   "text": "{\"decision\":\"act\",\"action\":37}",
+   "tokens": 16844,
+   "turn_tokens": {
+    "input": 4643,
+    "output": 11,
+    "reasoning": 73,
+    "cache_read": 11520
+   },
+   "actions": 4,
+   "action": {
+    "id": 37,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 21, 2026",
+    "region": null,
+    "entity": 28
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 8,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 8; actions used 5/1000; 995 actions remain; elapsed 76s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 0 dialog Manage cookie settings; 2 landmark Find deals for any season; 3 landmark Support\nACTIONS:\n#0 e4 r1 click link \"Booking.com\" disabled=\"unknown\"\n#1 e5 r1 click button \"Prices in Euro EUR\"\n#2 e6 r1 click button \"Language: English (US)\"\n#3 e7 r1 click link \"Customer support\" disabled=\"unknown\"\n#4 e8 r1 click link \"List your property\" disabled=\"unknown\"\n#5 e9 r1 click link \"Register an account\" disabled=\"unknown\"\n#6 e10 r1 click link \"Sign in\" disabled=\"unknown\"\n#7 e11 r1 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e12 r1 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e13 r1 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e17 r1 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r1 (state_expand region=1)\n#14 e18 r2 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza, Tokyo, Tokyo-to, Japan\"\n#15 e19 r2 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e20 r2 click button \"Select dates Mon, Dec 7 \u2014 Mon, Dec 21\" aria-expanded=\"true\"\n#17 e21 r2 click tab \"Calendar\" disabled=\"unknown\"\n#18 e22 r2 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e23 r2 click button \"Next month\"\n#20 e25 r2 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e25 r2 click checkbox \"Saturday, December 5, 2026\"\n#22 e26 r2 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e27 r2 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r2 (state_expand region=2)\nOMITTED: 3 action: 3 more menuitem actions in r1; 8 action: 8 more checkbox actions in r2; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 341 action: action cap 32 reached\nFIELDS: 'Ginza, Tokyo, Tokyo-to, Japan'; 'business'; '1'\nDATA:\n- e53 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e158 r2 N\u0112RO Boutique Hotel: \u20ac268\n- e159 r2 Leman Locke: \u20ac225\n- e160 r2 Oriente Palace Madrid: \u20ac72\n- e161 r2 Flora Chiado Apartments: \u20ac297\n- e162 r2 7Seasons Apartments Budapest: \u20ac283\n- e163 r2 Cheval Three Quays at The Tower of London: \u20ac793\n- e164 r2 The Apartments by The Sloane Club: \u20ac653\n- e165 r2 Luxury Apartments Villa Klara: \u20ac115\n- e166 r2 Zoku Amsterdam: \u20ac207\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Ginza, Tokyo, Tokyo-to, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Mon, Dec 7 \u2014 Mon, Dec 21' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox 'Your results will be shown on the map.' value='1' selected=True disabled=False visibility=visible\n- e48 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 3909,
+   "observation_chars": 3629,
+   "decision": {
+    "decision": "expand",
+    "region": 2
+   },
+   "text": "{\"decision\":\"expand\",\"region\":2}",
+   "tokens": 18241,
+   "turn_tokens": {
+    "input": 1314,
+    "output": 11,
+    "reasoning": 72,
+    "cache_read": 16128
+   },
+   "actions": 5
+  },
+  {
+   "turn": 9,
+   "prompt": "ese Mountains\" labels=\"Chubu \u2022 Douou \u2022 Douhoku and more\" price=\"unknown\"\n#99 e66 r2 click link \"Carpathians and Tatras Tatras \u2022 Sudetes Mountain Range \u2022 Beskid Mountains and more\" disabled=\"unknown\" label=\"Carpathians and Tatras\" labels=\"Tatras \u2022 Sudetes Mountain Range \u2022 Beskid Mountains and more\" price=\"unknown\"\n#100 e67 r2 click link \"Pyrenees and Iberia Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" disabled=\"unknown\" label=\"Pyrenees and Iberia\" labels=\"Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" price=\"unknown\"\n#101 e68 r2 click link \"European Mid-Mountains Harz \u2022 Black Forest \u2022 North Hessen and more\" disabled=\"unknown\" label=\"European Mid-Mountains\" labels=\"Harz \u2022 Black Forest \u2022 North Hessen and more\" price=\"unknown\"\n#102 e69 r2 click link \"Nordics and Lapland Svealand \u2022 Oppland \u2022 Saariselka Ski and more\" disabled=\"unknown\" label=\"Nordics and Lapland\" labels=\"Svealand \u2022 Oppland \u2022 Saariselka Ski and more\" price=\"unknown\"\n#103 e70 r2 click link \"Apennines and Balkans Pirin Mountains \u2022 Kopaonik Region \u2022 Rila Mountains and more\" disabled=\"unknown\" label=\"Apennines and Balkans\" labels=\"Pirin Mountains \u2022 Kopaonik Region \u2022 Rila Mountains and more\" price=\"unknown\"\n#104 e71 r2 click link \"Southern Andes Patagonia \u2022 Villarrica National Park \u2022 Nevados de Chillan and more\" disabled=\"unknown\" label=\"Southern Andes\" price=\"unknown\"\n#105 e74 r2 click link \"Southeast Asia Bali \u2022 Phuket Province \u2022 Boracay Island and more\" disabled=\"unknown\" label=\"Southeast Asia\" labels=\"Bali \u2022 Phuket Province \u2022 Boracay Island and more\" price=\"unknown\"\n#106 e75 r2 click link \"Indian Ocean Islands Maldives \u2022 Mauritius \u2022 Seychelles and more\" disabled=\"unknown\" label=\"Indian Ocean Islands\" labels=\"Maldives \u2022 Mauritius \u2022 Seychelles and more\" price=\"unknown\"\n#107 e76 r2 click link \"Caribbean Bahamas \u2022 Jamaica \u2022 Aruba and more\" disabled=\"unknown\" label=\"Caribbean\" labels=\"Bahamas \u2022 Jamaica \u2022 Aruba and more\" price=\"unknown\"\n#108 e77 r2 click link \"Central America Costa Rica \u2022 Belize \u2022 Mexico and more\" disabled=\"unknown\" label=\"Central America\" labels=\"Costa Rica \u2022 Belize \u2022 Mexico and more\" price=\"unknown\"\n#109 e78 r2 click link \"Oceania and the Pacific Islands Bora Bora \u2022 Fiji \u2022 French Polynesia and more\" disabled=\"unknown\" label=\"Oceania and the Pacific Islands\" labels=\"Bora Bora \u2022 Fiji \u2022 French Polynesia and more\" price=\"unknown\"\n#110 e79 r2 click link \"Mediterranean Europe Greek Islands \u2022 Majorca \u2022 Sicily and more\" disabled=\"unknown\" label=\"Mediterranean Europe\" labels=\"Greek Islands \u2022 Majorca \u2022 Sicily and more\" price=\"unknown\"\n#111 e80 r2 click link \"Atlantic Islands and Coast Tenerife \u2022 Madeira Archipelago \u2022 Cape Verde and more\" disabled=\"unknown\" label=\"Atlantic Islands and Coast\" labels=\"Tenerife \u2022 Madeira Archipelago \u2022 Cape Verde and more\" price=\"unknown\"\n#112 e83 r2 click link \"Hotels\" disabled=\"unknown\"\n#113 e84 r2 click link \"Apartments\" disabled=\"unknown\"\n#114 e85 r2 click link \"Resorts\" disabled=\"unknown\"\n#115 e86 r2 click link \"Villas\" disabled=\"unknown\"\n#116 e87 r2 click link \"Cabins\" disabled=\"unknown\"\n#117 e88 r2 click link \"Cottages\" disabled=\"unknown\"\n#118 e89 r2 click link \"Glamping Sites\" disabled=\"unknown\"\n#119 e90 r2 click link \"Serviced apartments\" disabled=\"unknown\"\n#120 e91 r2 click link \"Vacation Homes\" disabled=\"unknown\"\n#121 e92 r2 click link \"Guest Houses\" disabled=\"unknown\"\n#122 e93 r2 click link \"Hostels\" disabled=\"unknown\"\n#123 e94 r2 click link \"Motels\" disabled=\"unknown\"\n#124 e95 r2 click link \"B&Bs\" disabled=\"unknown\"\n#125 e96 r2 click link \"Ryokans\" disabled=\"unknown\"\n#126 e97 r2 click link \"Riads\" disabled=\"unknown\"\n#127 e98 r2 click link \"Resort Villages\" disabled=\"unknown\"\n#128 e99 r2 click link \"Homestays\" disabled=\"unknown\"\n#129 e100 r2 click link \"Campgrounds\" disabled=\"unknown\"\n#130 e101 r2 click link \"Country Houses\" disabled=\"unknown\"\n#131 e102 r2 click link \"Farm stays\" disabled=\"unknown\"\n#132 e103 r2 click link \"Boats\" disabled=\"unknown\"\n#133 e104 r2 click link \"Luxury Tents\" disabled=\"unknown\"",
+   "prompt_chars": 14444,
+   "observation_chars": 14164,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 22932,
+   "turn_tokens": {
+    "input": 4653,
+    "output": 11,
+    "reasoning": 27,
+    "cache_read": 17408
+   },
+   "actions": 5,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 45
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 10,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 10; actions used 6/1000; 994 actions remain; elapsed 90s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3620,
+   "observation_chars": 3339,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 24471,
+   "turn_tokens": {
+    "input": 1284,
+    "output": 11,
+    "reasoning": 244,
+    "cache_read": 22016
+   },
+   "actions": 6
+  },
+  {
+   "turn": 11,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 11; actions used 6/1000; 994 actions remain; elapsed 93s.\nReply with exactly one JSON decision.\nPrevious action failed: action 23 is not in the current observation; expand the region or choose a listed action\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3733,
+   "observation_chars": 3339,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 25828,
+   "turn_tokens": {
+    "input": 1266,
+    "output": 11,
+    "reasoning": 80,
+    "cache_read": 23296
+   },
+   "actions": 6
+  },
+  {
+   "turn": 12,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13177,
+   "observation_chars": 12896,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 30642,
+   "turn_tokens": {
+    "input": 4629,
+    "output": 11,
+    "reasoning": 174,
+    "cache_read": 24448
+   },
+   "actions": 6,
+   "action": {
+    "id": 23,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 22
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 13,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 13; actions used 7/1000; 993 actions remain; elapsed 102s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Mon, Dec 7 \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3615,
+   "observation_chars": 3333,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 31941,
+   "turn_tokens": {
+    "input": 1264,
+    "output": 11,
+    "reasoning": 24,
+    "cache_read": 29056
+   },
+   "actions": 7
+  },
+  {
+   "turn": 14,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13184,
+   "observation_chars": 12902,
+   "decision": {
+    "decision": "act",
+    "action": 37
+   },
+   "text": "{\"decision\":\"act\",\"action\":37}",
+   "tokens": 36620,
+   "turn_tokens": {
+    "input": 4637,
+    "output": 11,
+    "reasoning": 31,
+    "cache_read": 30208
+   },
+   "actions": 7,
+   "action": {
+    "id": 37,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 21, 2026",
+    "region": null,
+    "entity": 24
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 15,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 15; actions used 8/1000; 992 actions remain; elapsed 109s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Mon, Dec 7 \u2014 Mon, Dec 21\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Mon, Dec 21' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3609,
+   "observation_chars": 3327,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 37934,
+   "turn_tokens": {
+    "input": 1276,
+    "output": 11,
+    "reasoning": 27,
+    "cache_read": 34816
+   },
+   "actions": 8
+  },
+  {
+   "turn": 16,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13191,
+   "observation_chars": 12909,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 42682,
+   "turn_tokens": {
+    "input": 4659,
+    "output": 11,
+    "reasoning": 78,
+    "cache_read": 35968
+   },
+   "actions": 8,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 41
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 17,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 17; actions used 9/1000; 991 actions remain; elapsed 134s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3621,
+   "observation_chars": 3339,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 44109,
+   "turn_tokens": {
+    "input": 1290,
+    "output": 11,
+    "reasoning": 126,
+    "cache_read": 40576
+   },
+   "actions": 9
+  },
+  {
+   "turn": 18,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13178,
+   "observation_chars": 12896,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 48689,
+   "turn_tokens": {
+    "input": 4525,
+    "output": 11,
+    "reasoning": 44,
+    "cache_read": 41856
+   },
+   "actions": 9,
+   "action": {
+    "id": 23,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 22
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 19,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 19; actions used 10/1000; 990 actions remain; elapsed 144s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Mon, Dec 7 \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3616,
+   "observation_chars": 3333,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 50115,
+   "turn_tokens": {
+    "input": 1288,
+    "output": 11,
+    "reasoning": 127,
+    "cache_read": 46336
+   },
+   "actions": 10
+  },
+  {
+   "turn": 20,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13185,
+   "observation_chars": 12902,
+   "decision": {
+    "decision": "act",
+    "action": 37
+   },
+   "text": "{\"decision\":\"act\",\"action\":37}",
+   "tokens": 55532,
+   "turn_tokens": {
+    "input": 4533,
+    "output": 11,
+    "reasoning": 873,
+    "cache_read": 47616
+   },
+   "actions": 10,
+   "action": {
+    "id": 37,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 21, 2026",
+    "region": null,
+    "entity": 24
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 21,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 21; actions used 11/1000; 989 actions remain; elapsed 159s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Mon, Dec 7 \u2014 Mon, Dec 21\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Mon, Dec 21' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3610,
+   "observation_chars": 3327,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 56952,
+   "turn_tokens": {
+    "input": 1300,
+    "output": 11,
+    "reasoning": 109,
+    "cache_read": 52096
+   },
+   "actions": 11
+  },
+  {
+   "turn": 22,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 22; actions used 11/1000; 989 actions remain; elapsed 161s.\nReply with exactly one JSON decision.\nPrevious action failed: action 85 is not in the current observation; expand the region or choose a listed action\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Mon, Dec 7 \u2014 Mon, Dec 21\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Mon, Dec 21' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3723,
+   "observation_chars": 3327,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 58339,
+   "turn_tokens": {
+    "input": 1290,
+    "output": 11,
+    "reasoning": 86,
+    "cache_read": 53376
+   },
+   "actions": 11
+  },
+  {
+   "turn": 23,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13192,
+   "observation_chars": 12909,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 62945,
+   "turn_tokens": {
+    "input": 4545,
+    "output": 11,
+    "reasoning": 50,
+    "cache_read": 54656
+   },
+   "actions": 11,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 41
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/district/jp/tokyo/ginza.html"
+   }
+  },
+  {
+   "turn": 24,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 24; actions used 12/1000; 988 actions remain; elapsed 186s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/district/jp/tokyo/ginza.html\nTITLE: The best hotels in Ginza, Tokyo, Japan\nREGIONS: 1 landmark Hotels in Ginza, Tokyo; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\" value=\"Ginza\"\n#15 e15 r1 click button \"\" label=\"unknown\" text=\"unknown\"\n#16 e16 r1 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"true\"\n#17 e17 r1 click tab \"Calendar\" disabled=\"unknown\"\n#18 e18 r1 click tab \"I'm flexible\" disabled=\"unknown\"\n#19 e19 r1 click button \"Next month\"\n#20 e21 r1 click checkbox \"Friday, December 4, 2026\" cells=\"1 | 2 | 3 | 4 | 5\" disabled=\"unknown\" key=\"unknown\" label=\"1 2 3 4 5\"\n#21 e21 r1 click checkbox \"Saturday, December 5, 2026\"\n#22 e22 r1 click checkbox \"Sunday, December 6, 2026\" cells=\"6 | 7 | 8 | 9 | 10 | 11 | 12\" disabled=\"unknown\" key=\"6\" label=\"6 7 8 9 10 11 12\"\n#31 e23 r1 click checkbox \"Tuesday, December 15, 2026\" cells=\"13 | 14 | 15 | 16 | 17 | 18 | 19\" disabled=\"unknown\" key=\"13\" label=\"13 14 15 16 17 18 19\"\n  \u2026 8 more checkbox actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 8 action: 8 more checkbox actions in r1; 6 fact: false value is not printed; 223 fact: omitted by the selected fact set; 222 action: action cap 32 reached\nFIELDS: 'Ginza'\nDATA:\n- e65 r1 MUJI HOTEL GINZA: \u20ac417.64\n- e66 r1 THE BLOSSOM HIBIYA: \u20ac358.35\n- e67 r1 Imperial Hotel Tokyo: \u20ac494.98\n- e68 r1 Dai-ichi Hotel Tokyo: \u20ac301.59\n- e69 r1 karaksa hotel premier Tokyo Ginza: \u20ac306.42\n- e70 r1 Mitsui Garden Hotel Ginza Tsukiji: \u20ac310.72\n- e71 r1 Hotel Ginnan: \u20ac102.19\n- e72 r1 WAYPOINT TSUKIJI Tokyo: \u20ac238.91\n- e73 r1 Section L Tsukiji: \u20ac390.89\n- e74 r1 The Tokyo EDITION, Ginza: \u20ac1,808.14\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Ginza' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Ginza' disabled=False\n- e43 r1 textbox '' value='Ginza' disabled=False\n- e44 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 3622,
+   "observation_chars": 3339,
+   "decision": {
+    "decision": "expand",
+    "region": 1
+   },
+   "text": "{\"decision\":\"expand\",\"region\":1}",
+   "tokens": 64389,
+   "turn_tokens": {
+    "input": 1304,
+    "output": 11,
+    "reasoning": 129,
+    "cache_read": 59136
+   },
+   "actions": 12
+  },
+  {
+   "turn": 25,
+   "prompt": "r1 click link \"Very Good: 8+\" disabled=\"unknown\"\n#99 e59 r1 click link \"Good: 7+\" disabled=\"unknown\"\n#100 e60 r1 click link \"Pleasant: 6+\" disabled=\"unknown\"\n#101 e61 r1 click button \"Our top picks\" aria-current=\"true\"\n#102 e62 r1 click button \"Lowest Price First\" aria-current=\"false\"\n#103 e63 r1 click button \"Star rating and price\" aria-current=\"false\"\n#104 e64 r1 click button \"Top reviewed\" aria-current=\"false\"\n#105 e65 r1 click link \"MUJI HOTEL GINZA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"MUJI HOTEL GINZA\" labels=\"Benjamin | From | Germany | Show less | Scored out of 10, guest rating 9.1 | 9.1\" price=\"\u20ac417.64\"\n#106 e65 r1 click button \"Show less\" label=\"MUJI HOTEL GINZA\"\n#107 e65 r1 click link \"Check availability\" label=\"MUJI HOTEL GINZA\"\n#108 e66 r1 click link \"THE BLOSSOM HIBIYA Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"THE BLOSSOM HIBIYA\" labels=\"veronica | From | Ecuador | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac358.35\"\n#109 e66 r1 click button \"Show less\" label=\"THE BLOSSOM HIBIYA\"\n#110 e66 r1 click link \"Check availability\" label=\"THE BLOSSOM HIBIYA\"\n#111 e67 r1 click link \"Imperial Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Imperial Hotel Tokyo\" labels=\"Verena | From | Brazil | Show less | Scored out of 10, guest rating 9.2 | 9.2 |\" price=\"\u20ac494.98\"\n#112 e67 r1 click button \"Show less\" label=\"Imperial Hotel Tokyo\"\n#113 e67 r1 click link \"Check availability\" label=\"Imperial Hotel Tokyo\"\n#114 e68 r1 click link \"Dai-ichi Hotel Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Dai-ichi Hotel Tokyo\" labels=\"Andrew | From | Australia | Show less | Scored out of 10, guest rating 9.0 | 9.0\" price=\"\u20ac301.59\"\n#115 e68 r1 click button \"Show less\" label=\"Dai-ichi Hotel Tokyo\"\n#116 e68 r1 click link \"Check availability\" label=\"Dai-ichi Hotel Tokyo\"\n#117 e69 r1 click link \"karaksa hotel premier Tokyo Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"karaksa hotel premier Tokyo Ginza\" labels=\"Lim | From | Malaysia | Show less | Scored out of 10, guest rating 9.0 | 9.0 | W\" price=\"\u20ac306.42\"\n#118 e69 r1 click button \"Show less\" label=\"karaksa hotel premier Tokyo Ginza\"\n#119 e69 r1 click link \"Check availability\" label=\"karaksa hotel premier Tokyo Ginza\"\n#120 e70 r1 click link \"Mitsui Garden Hotel Ginza Tsukiji Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Mitsui Garden Hotel Ginza Tsukiji\" labels=\"Lea | From | Belgium | Show less | Scored out of 10, guest rating 9.0 | 9.0 | Wo\" price=\"\u20ac310.72\"\n#121 e70 r1 click button \"Show less\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#122 e70 r1 click link \"Check availability\" label=\"Mitsui Garden Hotel Ginza Tsukiji\"\n#123 e71 r1 click link \"Hotel Ginnan Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"Hotel Ginnan\" labels=\"Islambek | From | Kazakhstan | Show less | Scored out of 10, guest rating 9.1 |\" price=\"\u20ac102.19\"\n#124 e71 r1 click button \"Show less\" label=\"Hotel Ginnan\"\n#125 e71 r1 click link \"Check availability\" label=\"Hotel Ginnan\"\n#126 e72 r1 click link \"WAYPOINT TSUKIJI Tokyo Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"WAYPOINT TSUKIJI Tokyo\" labels=\"Emma | From | New Zealand | Show less | Scored out of 10, guest rating 9.4 | 9.4\" price=\"\u20ac238.91\"\n#127 e72 r1 click button \"Show less\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#128 e72 r1 click link \"Check availability\" label=\"WAYPOINT TSUKIJI Tokyo\"\n#129 e73 r1 click link \"Section L Tsukiji Ginza, Tokyo\" disabled=\"unknown\" label=\"Section L Tsukiji\" labels=\"Rowena | From | Philippines | Show less | Scored out of 10, guest rating 9.2 | 9\" price=\"\u20ac390.89\"\n#130 e73 r1 click button \"Show less\" label=\"Section L Tsukiji\"\n#131 e73 r1 click link \"Check availability\" label=\"Section L Tsukiji\"\n#132 e74 r1 click link \"The Tokyo EDITION, Ginza Hotel in Ginza, Tokyo\" disabled=\"unknown\" label=\"The Tokyo EDITION, Ginza\" labels=\"Tal | From | Israel | Show less | Scored out of 10, guest rating 9.4 | 9.4 | Won\" price=\"\u20ac1,808.14\"\n#133 e74 r1 click button \"Show less\" label=\"The Tokyo EDITION, Ginza\"",
+   "prompt_chars": 13179,
+   "observation_chars": 12896,
+   "decision": {
+    "decision": "act",
+    "action": 0
+   },
+   "text": "{\"decision\":\"act\",\"action\":0}",
+   "tokens": 70505,
+   "turn_tokens": {
+    "input": 4539,
+    "output": 11,
+    "reasoning": 1566,
+    "cache_read": 60416
+   },
+   "actions": 12,
+   "action": {
+    "id": 0,
+    "kind": "click",
+    "role": "link",
+    "name": "Booking.com",
+    "region": null,
+    "entity": 0
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 26,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 26; actions used 13/1000; 987 actions remain; elapsed 214s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 1 landmark Find deals for any season; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" aria-expanded=\"false\"\n#15 e15 r1 click button \"Select dates Check-in date \u2014 Check-out date\" aria-expanded=\"false\"\n#16 e16 r1 click button \"Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room\" aria-expanded=\"false\"\n#17 e17 r1 click button \"Search\"\n#18 e18 r1 click textbox \"I'm traveling for work\" value=\"business\"\n#19 e23 r1 click link \"Learn more about the card\" label=\"Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae\" disabled=\"unknown\" labels=\"Learn more\" price=\"$150\"\n#20 e24 r1 click link \"Search deals \u2013 Search stays with at least 15% savings\" label=\"15% or more off end-of-year stays\" disabled=\"unknown\" labels=\"Late Escape Deal | Search deals\" price=\"unknown\"\n#21 e25 r1 click link \"Explore deals \u2013 Search for stays with 15% off or more\" label=\"15% or more off stays\" disabled=\"unknown\" labels=\"Early 2027 Deals | Explore deals\" price=\"unknown\"\n#31 e37 r1 click link \"Pyrenees and Iberia Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" disabled=\"unknown\" label=\"Pyrenees and Iberia\" labels=\"Pyr\u00e9n\u00e9es \u2022 South of France \u2022 Granada Province and more\" price=\"unknown\"\n  \u2026 9 more link actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 9 action: 9 more link actions in r1; 1 fact: duplicates the price fact; 1 fact: empty text is not a value; 7 fact: false value is not printed; 235 fact: omitted by the selected fact set; 272 action: action cap 32 reached\nFIELDS: 'business'\nDATA:\n- e23 r1 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e128 r1 N\u0112RO Boutique Hotel: \u20ac268\n- e129 r1 Leman Locke: \u20ac225\n- e130 r1 Oriente Palace Madrid: \u20ac72\n- e131 r1 Flora Chiado Apartments: \u20ac297\n- e132 r1 7Seasons Apartments Budapest: \u20ac283\n- e133 r1 Cheval Three Quays at The Tower of London: \u20ac793\n- e134 r1 The Apartments by The Sloane Club: \u20ac653\n- e135 r1 Luxury Apartments Villa Klara: \u20ac115\n- e136 r1 Zoku Amsterdam: \u20ac207\n- e4 r0 List your property: List your property\n- e5 r0 Register an account: Register\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' disabled=False visibility=visible\n- e15 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e16 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e18 r1 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible",
+   "prompt_chars": 3613,
+   "observation_chars": 3330,
+   "decision": {
+    "decision": "act",
+    "action": 14,
+    "value": "Ginza, Tokyo"
+   },
+   "text": "{\"decision\":\"act\",\"action\":14,\"value\":\"Ginza, Tokyo\"}",
+   "tokens": 71702,
+   "turn_tokens": {
+    "input": 1134,
+    "output": 19,
+    "reasoning": 44,
+    "cache_read": 64896
+   },
+   "actions": 13,
+   "action": {
+    "id": 14,
+    "kind": "fill",
+    "role": "combobox",
+    "name": "Search in your own words",
+    "region": null,
+    "entity": 14
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 27,
+   "prompt": "Task: Hotel in Ginza, Tokyo, next Monday, 14 nights, 2 adults. Report three hotel names with their total prices.\nCheck-in 2026-12-07, check-out 2026-12-21, 2 adults.\nTurn 27; actions used 14/1000; 986 actions remain; elapsed 232s.\nReply with exactly one JSON decision.\n\nObservation:\nURL: https://www.booking.com/\nTITLE: Booking.com | Official site | The best hotels, flights, car rentals & accommodations\nREGIONS: 1 landmark Find deals for any season; 2 landmark Support\nACTIONS:\n#0 e0 r0 click link \"Booking.com\" disabled=\"unknown\"\n#1 e1 r0 click button \"Prices in Euro EUR\"\n#2 e2 r0 click button \"Language: English (US)\"\n#3 e3 r0 click link \"Customer support\" disabled=\"unknown\"\n#4 e4 r0 click link \"List your property\" disabled=\"unknown\"\n#5 e5 r0 click link \"Register an account\" disabled=\"unknown\"\n#6 e6 r0 click link \"Sign in\" disabled=\"unknown\"\n#7 e7 r0 click menuitem \"Stays\" disabled=\"unknown\"\n#8 e8 r0 click menuitem \"Flights\" disabled=\"unknown\"\n#9 e9 r0 click menuitem \"Flight + Hotel\" disabled=\"unknown\"\n#13 e13 r0 click menuitem \"Airport transfers\" disabled=\"unknown\"\n  \u2026 3 more menuitem actions in r0 (state_expand region=0)\n#14 e14 r1 fill combobox \"Search in your own words\" disabled=\"unknown\" labels=\"Ginza | Tokyo, Tokyo-to, Japan | Ginza Station | Agora Tokyo Ginza | Fufu Tokyo\" price=\"unknown\"\n#15 e14 r1 click button \"\" label=\"Search in your own words\"\n#16 e14 r1 click option \"Ginza Tokyo, Tokyo-to, Japan\"\n#17 e14 r1 click option \"Ginza Station Tokyo, Tokyo-to, Japan\"\n#18 e14 r1 click option \"Agora Tokyo Ginza Tokyo, Tokyo-to, Japan\"\n#21 e14 r1 click option \"Ginza, Tokyo Search with AI\"\n  \u2026 2 more option actions in r1 (state_expand region=1)\n#22 e15 r1 click button \"Select dates Check-in date \u2014 Check-out date\" disabled=\"unknown\" label=\"Select dates\" labels=\"Check-in date | Check-out date\" price=\"unknown\"\n#23 e16 r1 click button \"Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room\" label=\"Select occupancy\" disabled=\"unknown\" labels=\"2 adults \u00b7 0 children \u00b7 1 room\" price=\"unknown\"\n#24 e17 r1 click button \"Search\"\n#25 e18 r1 click textbox \"I'm traveling for work\" value=\"business\"\n#26 e23 r1 click link \"Learn more about the card\" label=\"Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae\" disabled=\"unknown\" labels=\"Learn more\" price=\"$150\"\n#27 e24 r1 click link \"Search deals \u2013 Search stays with at least 15% savings\" label=\"15% or more off end-of-year stays\" disabled=\"unknown\" labels=\"Late Escape Deal | Search deals\" price=\"unknown\"\n#28 e25 r1 click link \"Explore deals \u2013 Search for stays with 15% off or more\" label=\"15% or more off stays\" disabled=\"unknown\" labels=\"Early 2027 Deals | Explore deals\" price=\"unknown\"\n#31 e30 r1 click link \"New York, United States\" disabled=\"unknown\"\n  \u2026 2 more link actions in r1 (state_expand region=1)\nOMITTED: 3 action: 3 more menuitem actions in r0; 2 action: 2 more option actions in r1; 2 action: 2 more link actions in r1; 1 fact: duplicates the price fact; 4 fact: false value is not printed; 228 fact: omitted by the selected fact set; 8 truncation: labels clipped to 80 characters; 279 action: action cap 32 reached\nFIELDS: 'business'\nDATA:\n- e23 r1 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e128 r1 N\u0112RO Boutique Hotel: \u20ac268\n- e129 r1 Leman Locke: \u20ac225\n- e130 r1 Oriente Palace Madrid: \u20ac72\n- e131 r1 Flora Chiado Apartments: \u20ac297\n- e132 r1 7Seasons Apartments Budapest: \u20ac283\n- e133 r1 Cheval Three Quays at The Tower of London: \u20ac793\n- e134 r1 The Apartments by The Sloane Club: \u20ac653\n- e135 r1 Luxury Apartments Villa Klara: \u20ac115\n- e136 r1 Zoku Amsterdam: \u20ac207\n- e4 r0 List your property: List your property\n- e5 r0 Register an account: Register\nCONTROLS:\n- e18 r1 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible",
+   "prompt_chars": 3805,
+   "observation_chars": 3522,
+   "decision": {
+    "decision": "act",
+    "action": 16
+   },
+   "text": "{\"decision\":\"act\",\"action\":16}",
+   "tokens": 72995,
+   "turn_tokens": {
+    "input": 1269,
+    "output": 11,
+    "reasoning": 13,
+    "cache_read": 65920
+   },
+   "actions": 14,
+   "action": {
+    "id": 16,
+    "kind": "click",
+    "role": "option",
+    "name": "Ginza Tokyo, Tokyo-to, Japan",
+    "region": null,
+    "entity": 14
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  }
+ ]
+}
