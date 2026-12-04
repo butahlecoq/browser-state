@@ -192,6 +192,7 @@ product scope.
 - [ ] [#83 S6.53 Add an independent answer verifier](https://github.com/butahlecoq/browser-state/issues/83) — `area/eval`, `type/feature`; verifier layer; B1 600 s success with dates retained; see `docs/reports/verifier-2026-12-04.md`
 - [ ] [#84 S6.54 Delegate the coverage plan to the verifier](https://github.com/butahlecoq/browser-state/issues/84) — `area/eval`, `type/feature`; plan/verify works, checkout action fails; see `docs/reports/plan-verifier-2026-12-04.md`
 - [ ] [#85 S6.55 Analyze the 200k B1 token spend and reduce per-turn observation](https://github.com/butahlecoq/browser-state/issues/85) — `area/eval`, `type/spike`; auto-expand dominates, on-demand 117k/40 turns still no answer; see `docs/reports/token-spend-2026-12-04.md`
+- [ ] [#86 S6.56 Research context management in browse, Browser Use, and Claude](https://github.com/butahlecoq/browser-state/issues/86) — `area/eval`, `type/spike`; observation shaping + compaction + memory; see `docs/reports/context-management-research-2026-12-04.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
