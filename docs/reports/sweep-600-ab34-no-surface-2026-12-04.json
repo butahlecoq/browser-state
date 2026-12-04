@@ -1,0 +1,206 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB3",
+      "site": "ftp.ensembl.org",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "fresh-temporary",
+        "reset": "fresh profile"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "no_browser_surface",
+      "shortcut": true,
+      "used_surface": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": null,
+      "page_title": "",
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 7983,
+      "token_detail": {
+        "input": 4982,
+        "output": 204,
+        "reasoning": 2797,
+        "cache_read": 11776
+      },
+      "steps": 4,
+      "timed_out": false,
+      "actions": 0,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_994f7ac6c3194698953eb011",
+          "tool": "read",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB3-0"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_29a61146b7a14f8299c3bf34",
+          "tool": "read",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB3-0/state.json"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_74876a5f4f7d41aeb8332e58",
+          "tool": "read",
+          "input": {
+            "path": "/home/butahlecoq/.cache/opencode-tmp/opencode"
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 104345,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "AB4",
+      "site": "apple.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "fresh-temporary",
+        "reset": "fresh profile"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "no_browser_surface",
+      "shortcut": true,
+      "used_surface": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": null,
+      "page_title": "",
+      "answer": {
+        "answer": [
+          "Ronald D. Sugar",
+          "Susan L. Wagner",
+          "Wanda M. Austin"
+        ]
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 13664,
+      "token_detail": {
+        "input": 6995,
+        "output": 271,
+        "reasoning": 6398,
+        "cache_read": 16256
+      },
+      "steps": 6,
+      "timed_out": false,
+      "actions": 0,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_fb924cf8258c4a8fb7347891",
+          "tool": "read",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB4-0"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_f88a6b2550ba4471b8515123",
+          "tool": "read",
+          "input": {
+            "path": "/home/butahlecoq/.cache/opencode-tmp/opencode",
+            "limit": 20
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_3fbfea0972de40269b480823",
+          "tool": "read",
+          "input": {
+            "path": "https://www.apple.com/leadership/"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d66e026c1205436580eba521",
+          "tool": "read",
+          "input": {
+            "path": "."
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_6244d6e27eb94f1d9e16dad8",
+          "tool": "read",
+          "input": {
+            "path": "/proc/self/environ"
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 147122,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 2,
+    "by_backend": {
+      "state": {
+        "attempts": 2,
+        "success": 0,
+        "shortcuts": 2,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 21647,
+        "median_tokens": 13664,
+        "median_ms": 147122,
+        "failures": [
+          "no_browser_surface"
+        ],
+        "pass_at_k": {
+          "k": 1,
+          "passed": 0,
+          "complete": 2,
+          "total": 2,
+          "tasks": {
+            "state:AB3": {
+              "backend": "state",
+              "task_id": "AB3",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            },
+            "state:AB4": {
+              "backend": "state",
+              "task_id": "AB4",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

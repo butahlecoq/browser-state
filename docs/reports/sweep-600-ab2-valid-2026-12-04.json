@@ -1,0 +1,883 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "AB2",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "fresh-temporary",
+        "reset": "fresh profile"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "used_surface": true,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2023-12-31",
+      "page_title": "Chicago, IL Weather History | Weather Underground",
+      "answer": {
+        "answer": "40%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 149289,
+      "token_detail": {
+        "input": 131184,
+        "output": 6163,
+        "reasoning": 11942,
+        "cache_read": 3998720
+      },
+      "steps": 82,
+      "timed_out": false,
+      "actions": 30,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_cbbe9d378fbc4a4ab6d232d9",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com",
+            "compact": true,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b7ea4e5cb9e94b56917912e6",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 28,
+            "value": "Chicago",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_631f81dd768b40aeb953336c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Chicago",
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_450e42daabcd485299bdbcc3",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 40,
+            "compact": true,
+            "state_id": 4294967298
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d04306711a7b4df392d1e1b2",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 11,
+            "cap": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c83b302ec7984066a1b04980",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 73,
+            "compact": true,
+            "state_id": 4294967298
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_b4bc67fda3e44b9299359de1",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 32,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1f320be324a040d5a156d03a",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search Locations",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_033540e1c3a3468b95b6e379",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 90
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_227debfbe5f04ed184d9aa92",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "state_id": 4294967299,
+            "value": "Chicago, IL"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_847726f4b7e245d38d5cee03",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Chicago",
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e43270674cc49d0a270878e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 53
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_215b8f28483341a19b68b090",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_a9159dfb52054c6da3ef6c52",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 35,
+            "compact": true,
+            "state_id": 4294967301
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4412f49747f64a4a9ed71181",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 32,
+            "compact": true,
+            "state_id": 4294967301
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_931bf0f5e8654c5595cdf0e8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 22,
+            "compact": true,
+            "state_id": 4294967301
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_5cc3118927d849ab8ed89dd2",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 0,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9a09d4930a3d4ef98970f9b8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 1,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0344c53ef59347728e0be5fe",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "state_id": 4294967301,
+            "value": ""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0da4c7aaed654c85b972b7f3",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 32,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cf13aac7f77c4158ab7be9df",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Historical Weather",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2a295e407075409bba347d65",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 22,
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_98a3d573a73043188ece138d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Close",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f9817c0e4cbc460ea733077d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "entity_ids": [
+              44
+            ],
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_07e28aec3cb44451a26a5cd1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_3ee88364e64e4bfeb0604b38",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 0,
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7523ee3a28cf4b13b06d0136",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_03764f16f56e40ad89a3803d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "No thanks",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c02326b071ee443ab0872b44",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Dismiss",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_15ace71a9c904c248c4ffd1d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Search Locations...",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_da4eb3ba22524156aaebfd9a",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_18040e7c6d7441eaacc12085",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "\u00d7",
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bbbf2b932e1b479d8132ad76",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Close",
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a0d5adf6f58e4a9986a820d4",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "state_id": 4294967304,
+            "value": "Chicago, Illinois, US"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_524592bece1c49c3ad5722e0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 63,
+            "compact": true,
+            "state_id": 4294967305
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_8515b43e639643568171e575",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history",
+            "compact": true,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_653fc2eb29ea4598a019fb9d",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "set",
+            "items": [
+              {
+                "id": 0,
+                "text": "Open Chicago historical weather page",
+                "status": "in_progress"
+              },
+              {
+                "id": 1,
+                "text": "Collect Dec 31 snowfall/condition for 2014-2023",
+                "status": "pending"
+              },
+              {
+                "id": 2,
+                "text": "Compute likelihood and answer",
+                "status": "pending"
+              }
+            ]
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_82115aec7407453dab9c764f",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 32,
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2dc9d144f108450a8cacd87e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Chicago",
+            "cap": 50
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b42b045d05684e38ad6bbd56",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 13,
+            "cap": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_25dfa9b5e3044022b06a13c1",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 13,
+            "cap": 80,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a69457ed8a164bdea0d4d63e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 63,
+            "compact": true,
+            "state_id": 4294967309,
+            "value": "Chicago, IL"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f05a8c49ded24722864c9362",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Chicago",
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b658a13d21a54f769a0f0edc",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "View",
+            "cap": 20
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7a20a3c31d5f455cbffc4353",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 64,
+            "compact": true,
+            "state_id": 4294967311,
+            "value": "December"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_13175d9cebad4556a4330af9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 67,
+            "compact": true,
+            "state_id": 4294967311
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4d6131269145412eb40e1af9",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago",
+            "compact": true,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_91870296de574b93b61f6350",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 8,
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3ed42e527e254f36953d341e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Dec",
+            "cap": 80,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1a840943551247daa22fa9b9",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 20,
+            "cap": 80
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5af74fc6b25b455d84163d08",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 72,
+            "compact": true,
+            "state_id": 4294967313
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_02781252e07a4b85bda8338f",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "2026",
+            "cap": 40,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65edf3d9bab2444db4ab3acc",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/date/2014-12-31",
+            "compact": true,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7bdd3948c8324dcbac823d34",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 0,
+            "cap": 40,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_89aa25d8a8f84f99a64911f2",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "O'Hare",
+            "cap": 30,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cc801344f3bf48d6898429cb",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2014-12-31",
+            "compact": true,
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7dcff35c55c142e8a9aa6e49",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_50bdfd684cc3492faf1a5001",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Condition",
+            "cap": 80,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b226b84fabee46e2ab92027b",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2015-12-31",
+            "compact": true,
+            "cap": 25
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00bc4b250a454b6781d0df8a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 100,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dbd3fd755e404dafad196862",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2016-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7de046bc87fe46bca38e909d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5e20a5e20f664b5b99656c0a",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2017-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_23c8990d5e274ebb882956e1",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ed55af01c06946cf8c225d05",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2018-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_52b2ed1a425a4d07aa4a5aa0",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 60,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_92e0f239b28443c7970e3ff7",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2019-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe20aba735984db8b11cd075",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 60,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_29f247a7124543f6ae889c7a",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2020-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c31a3acf4f94f6a94190e23",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e7ffdf6652194eb5bef417d7",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2021-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3f76f034c4ec4a998e073f15",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 50,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe8f7fd5fb804cf1ace21f72",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2022-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_34cbe837576540fa9dd42aa5",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 70,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_347ada71ca6441ddaa3ea8db",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com/history/daily/us/il/chicago/KORD/date/2023-12-31",
+            "compact": true,
+            "cap": 22
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fb62e1c5133245b59a50cffe",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Snow",
+            "cap": 70,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7fa1d46ff7d443028697212b",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "O'Hare",
+            "cap": 30,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4564c1baf9e347c3ad7fc895",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Chicago Loop",
+            "cap": 30,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2c91c9ab920f4e02a3a58aba",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "update",
+            "id": 0,
+            "status": "done"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_de90fad77b66461c91fc41c0",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "update",
+            "id": 1,
+            "status": "done"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c29c69dbcd6642e3b31fc279",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "update",
+            "id": 2,
+            "status": "done"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 352868,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "by_backend": {
+      "state": {
+        "attempts": 1,
+        "success": 0,
+        "shortcuts": 0,
+        "timeouts": 0,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 149289,
+        "median_tokens": 149289,
+        "median_ms": 352868,
+        "failures": [
+          "oracle_failed"
+        ],
+        "pass_at_k": {
+          "k": 1,
+          "passed": 0,
+          "complete": 1,
+          "total": 1,
+          "tasks": {
+            "state:AB2": {
+              "backend": "state",
+              "task_id": "AB2",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2429 @@
+{
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "caveat": "operator smoke; grounded-name check, not oracle.js; browse action count is click/type/fill/press/select/navigate or mutating execute; browse reuses a paired profile and clears tabs; a state profile or CDP endpoint is recorded per attempt and reuse is a reset limitation, not a fresh context",
+  "attempts": [
+    {
+      "task_id": "B1",
+      "site": "booking.com",
+      "family": "search",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": null,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/district/jp/tokyo/ginza.html",
+      "page_title": "The best hotels in Ginza, Tokyo, Japan",
+      "answer": {
+        "properties": [
+          {
+            "name": "MUJI HOTEL GINZA",
+            "total_price": "\u20ac536.16"
+          },
+          {
+            "name": "THE BLOSSOM HIBIYA",
+            "total_price": "\u20ac358.35"
+          },
+          {
+            "name": "Imperial Hotel Tokyo",
+            "total_price": "\u20ac494.98"
+          }
+        ]
+      },
+      "names": [
+        "MUJI HOTEL GINZA",
+        "THE BLOSSOM HIBIYA",
+        "Imperial Hotel Tokyo"
+      ],
+      "grounded": 3,
+      "matched": 3,
+      "tokens": 86332,
+      "token_detail": {
+        "input": 76728,
+        "output": 2363,
+        "reasoning": 7241,
+        "cache_read": 1158912
+      },
+      "steps": 33,
+      "timed_out": false,
+      "actions": 14,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_8b1267edb1a348538c419c63",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8a08df07e988422bac7e29a6",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ad8bde90ed194df4b2f86696",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 1,
+            "cap": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4618a9c2467f4fbaad3567ea",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967300,
+            "action_id": 14,
+            "value": "Ginza, Tokyo",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d90c701e02454356930ad8e8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "compact": true,
+            "state_id": 4294967301
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c1b2bf445d1d4e29b51b9dc9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 5,
+            "compact": true,
+            "state_id": 4294967301
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_8f6d7c9ddcad414ba13df93a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5a2081613a994d7ebfeb5802",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Where are you going"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6c586a4f0aaa4f9ca8e679bd",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "destination"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a7ea1b32c0fb4acba8797d1d",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search in your own words"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_200cf9cdc534474697fddd92",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 18
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_43af6efa804a4d758685ad2c",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_5f851e38b16a4d11ba238d99",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967305,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_da1d4bb74bc04076b90d8e30",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1df79e07c4b44f43b4a1c95a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "compact": true,
+            "state_id": 4294967308,
+            "value": "Ginza, Tokyo"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_84f11c83a0a54b719f495739",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "compact": true,
+            "state_id": 4294967310
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e69fc546056a4b0894690c08",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 7, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b39df7134888428e865491a3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fcf13c3ccff941ab8f9e3115",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967312
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b4ff12bc16434da8bb37bba1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_994261329fb149a499dfac69",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 38,
+            "compact": true,
+            "state_id": 4294967313
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6ff165c1210b4a7abc7b6ed3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "click button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_84080128cfae475c84223181",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search",
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd32947d4ff94beab1b24758",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 86,
+            "compact": true,
+            "state_id": 4294967314
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f771156ba9664faebefbc87a",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_aab6667d15ce4d8a80db2928",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 65
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7ead03b493f0488e8e4bd993",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 66
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d847cb48fa9d4399bbf0ca02",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 69
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ad7b60ca49404773b3992b10",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "total",
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cbe8f5ff31664a89b00e802f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "nights",
+            "cap": 30
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ac8cca1aadcd48499082e243",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 1,
+            "include_fields": true,
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5cb97de06dcf49cbbc1345e3",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "compact": true,
+            "state_id": 4294967320
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2ed9b987f9c947f1be87729f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December 21, 2026"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3312f606787247fd9d428a1c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 38,
+            "compact": true,
+            "state_id": 4294967322
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_df8b17ffc075490db889ec59",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 86,
+            "compact": true,
+            "state_id": 4294967323
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5905b9079d324f68a4c061e3",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "click button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f368edc1e83f4dc2b653d891",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "region": 1,
+            "cap": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_016c79d2d69246ce82f07df4",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Search",
+            "cap": 30
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 240183,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "B3",
+      "site": "booking.com",
+      "family": "filter",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "timeout",
+      "shortcut": false,
+      "oracle_ok": null,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.booking.com/district/jp/kyoto/kyotostation.html",
+      "page_title": "The best hotels in Kyoto Station Area, Kyoto, Japan",
+      "answer": {},
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 153385,
+      "token_detail": {
+        "input": 127015,
+        "output": 7394,
+        "reasoning": 18976,
+        "cache_read": 4073344
+      },
+      "steps": 75,
+      "timed_out": true,
+      "actions": 45,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_3cf5dc0b3b0d4120a17685b2",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_16972acacb434cb08a76962b",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a821af3450964dfaa85407a1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967301,
+            "action_id": 14,
+            "code": "fill combobox \"Search in your own words\" aria-expanded=\"false\"",
+            "value": "Kyoto",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6e5594f70fab4287ac96230b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 0,
+            "code": "click button \"Dismiss sign-in info.\"",
+            "compact": true,
+            "state_id": 4294967302
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c34c451380e64a57bb8fe587",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 2,
+            "code": "click button \"Decline\"",
+            "compact": true,
+            "state_id": 4294967304
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_90c16933abaf47b1ac507054",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "code": "fill combobox \"Search in your own words\" aria-expanded=\"false\"",
+            "compact": true,
+            "state_id": 4294967306,
+            "value": "Kyoto"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_569d9491ed3d4006b07b3d67",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click option \"Kyoto Kyoto, Japan\"",
+            "compact": true,
+            "state_id": 4294967308
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ea876d166c04ef3b0a66bdb",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "December",
+            "cap": 60
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7894b54b6ee24a8bae0c5ee5",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967310
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a665b5276fc2440ba590bf2b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967311
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_026817908c9f43a399b32a13",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_afe20e846cd94dd0b5fc5d29",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 86,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967312
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e02df62b0d9a40f3b4bb622c",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ed760d4a8c084c888772c705",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "query": "December 7"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_96bd16808ff04fcb8306aa20",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967315
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d9a8031d74ad41e98c22742b",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "December 10"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d58d48fd0b0f4406afb1c588",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967317
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2576d48a363e46d6a178c405",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_63c965a000c4470192e326a8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "adults"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0887576839524d379d4621ba",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "click button \"Search\""
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff7ff3d08ffb499f9a8434fb",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "query": "Done"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_85d406b24fd3483cace3e828",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 40,
+            "region": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_709366a8b2264910828bf071",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 45
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4ecf346284684485ac5c860e",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 60,
+            "query": "click button"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c160875eb4b24b79a6b6dbf7",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 41
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ebe8d5f7953d431498d3aead",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 86,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967318
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7beeb554f46f49e08dfc7137",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_95784f87e5294ff79690b507",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "Sort"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_07dbc2b35b0d46dd8733b9ed",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "nights"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8f53fc3b2eff45a0abbbbe51",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 122
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_db262e3b6819467b94fddab3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 123
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_65b5b90de5774f1fb3df62ad",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "See all"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b16a593bfe9142deb124c019",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 30,
+            "query": "properties"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e7375e0b1bad4b1b84f44ce1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "December 7"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_565bcfcd99a94bfd904b4256",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967323
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_da02e47c926b438983e6f151",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "December 10"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a31ac7a41e2e409ca47e5b14",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967325
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4145a7cf09f149cab6d792d9",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "See all 3034 hotels"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6591dcc7a0084977bfe86868",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 134,
+            "code": "click link \"See all 3034 hotels in Kyoto\"",
+            "compact": true,
+            "state_id": 4294967326
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0e1d8131cdd94ebcaba2a4e0",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9976cf0df990402594721e26",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 134,
+            "code": "click link \"See all 3034 hotels in Kyoto\"",
+            "compact": true,
+            "state_id": 4294967327
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_717a90fb48b34720a2a69d40",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 74
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5996a7e7a7e04c8ab48bb0e3",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 41
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_fe047a075cb34ca7acd87b4a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 86,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967327
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_33b93a89164f47c18fe70d1f",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "scroll"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ea3c27f956a44fbbba98024c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Close"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_92f82f774e2f4a04b5fda3c8",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 20,
+            "query": "Clear"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_402ba07714c44c2a94942e57",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 16
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8c3235b5a93a478a8d7a8793",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Check-in date \u2014 Check-out date\"",
+            "compact": true,
+            "state_id": 4294967330
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6725b06b1737401e94c42fe1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "See all 3034 hotels"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_99fb850f7dc54a73b96251c9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "code": "click link \"See all 3034 hotels in Kyoto\"",
+            "compact": true,
+            "state_id": 4294967332
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_b9537239fc7944439729d20b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 18
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_db24a0fa081e4026ad795a34",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "cap": 10,
+            "query": "December 7"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_51a5bc4b0ba04fe7a1679d12",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Check-in date \u2014 Check-out date\"",
+            "compact": true,
+            "state_id": 4294967332
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_08e5dd5614b448bf84f4cfe7",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967333
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7f0e1b8d041f446f88ab92a7",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967334
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6eebfe4554764d11b89076d1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Mon, Dec 7 \u2014 Thu, Dec 10\"",
+            "compact": true,
+            "state_id": 4294967335
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_175050d9a29a41cbb5b838dd",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967336
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e3e87ef4b2174478b336ab72",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_52226cae33054b2288ae375b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "code": "fill combobox \"Search in your own words\"",
+            "compact": true,
+            "state_id": 4294967342,
+            "value": "Kyoto Station"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff749ec758944bd8b49a07ef",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click option \"Kyoto Station Area Kyoto, Kyoto, Japan\"",
+            "compact": true,
+            "state_id": 4294967344
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8212e84c17234d4585e42ab2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967346
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_07ff3c0c33974071a589a3e2",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967347
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c6f85133756c4d5b821de6da",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Mon, Dec 7 \u2014 Thu, Dec 10\"",
+            "compact": true,
+            "state_id": 4294967348
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9f01298a872a405da6a8bdf8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967349
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4fde4633bd8040e4b2961e7c",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9f46adf929d840b8aa5bbc3b",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Check-in date \u2014 Check-out date\"",
+            "compact": true,
+            "state_id": 4294967353
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0c1d1a6d069c434f844efe73",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 1,
+            "cap": 80,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_56f2aed8e9464e8394ba2253",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Check-in date \u2014 Check-out date\"",
+            "compact": true,
+            "state_id": 4294967355
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0ffd6aee46cb47b2983308e4",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967356
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b2c46447632449bea7bce864",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967357
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d776c6279485484ab4e332f0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Mon, Dec 7 \u2014 Thu, Dec 10\"",
+            "compact": true,
+            "state_id": 4294967358
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f00225a0fd194bc581bee568",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967359
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b1b6a60c7bab42aba41d9f58",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.booking.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_213e554dc3a04143aa8bbb59",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 14,
+            "code": "fill combobox \"Search in your own words\"",
+            "compact": true,
+            "state_id": 4294967365,
+            "value": "Kyoto"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7534a9d7f3f04dd18913ec3f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 17,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967367
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_866d5bcfbbca4f60b80fe13a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967369
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f81ab912e295495086886e2a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 27,
+            "code": "click checkbox \"Thursday, December 10, 2026\"",
+            "compact": true,
+            "state_id": 4294967370
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_111adf3df3034950bc92b2c8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 16,
+            "code": "click button \"Select dates Mon, Dec 7 \u2014 Thu, Dec 10\"",
+            "compact": true,
+            "state_id": 4294967371
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_310f5367a2c944159624381f",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 18,
+            "code": "click button \"Search\"",
+            "compact": true,
+            "state_id": 4294967372
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_34485902e2e74e0a9a74ac7a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 24,
+            "code": "click checkbox \"Monday, December 7, 2026\"",
+            "compact": true,
+            "state_id": 4294967375
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 610679,
+      "exit": -1,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "AB1",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-9",
+      "page_title": "SeaTac, WA Weather History | Weather Underground",
+      "answer": {
+        "answer": "0%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 154826,
+      "token_detail": {
+        "input": 135765,
+        "output": 5940,
+        "reasoning": 13121,
+        "cache_read": 3272064
+      },
+      "steps": 65,
+      "timed_out": false,
+      "actions": 32,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_da4121e2c23047b182f774f4",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://www.wunderground.com",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d229f60bc97943c4a69b6002",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "set",
+            "items": [
+              {
+                "id": 0,
+                "text": "Navigate to Seattle history page on wunderground",
+                "status": "in_progress"
+              },
+              {
+                "id": 1,
+                "text": "Read daily precipitation for Sep 1-7, 2020-2023",
+                "status": "pending"
+              },
+              {
+                "id": 2,
+                "text": "Compute percentage of rainy days (>=0.5mm)",
+                "status": "pending"
+              }
+            ]
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_719b8d2bd92c46eaa3b0e83c",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f45d87755b1e494cae602a20",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 60,
+            "state_id": 4294967298,
+            "value": "Seattle",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ac4a92963dc14a3b882d10d7",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_16f47a7e0dc2458fb649a6f1",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search Locations"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1bdf8414b35449b38208bec9",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "state_id": 4294967299,
+            "value": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_74ef5d294c7b48689942a150",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967300
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4812e350eb75432f922d9108",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 12,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4118eb933762443ca7f335e9",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 84
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ab79e876e334744a423f5f4",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_50bbd65f27b948a88e85fc11",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search Locations"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8f015d2cc9b344f3aa114b43",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "state_id": 4294967301,
+            "value": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7e97cfb371b945ff85c0f92a",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "History"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6d3b4980a1de4e379ef5d747",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 32,
+            "compact": true,
+            "state_id": 4294967302
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_ddd6caaa4d014782aee71308",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6a7f85b6124940dc8257a8f2",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 44
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_49b8d6e77cad4d74ae1fbf49",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 67,
+            "compact": true,
+            "state_id": 4294967302
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_bad0cee4a7ca4a08b0274e91",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 2,
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a06dd27c13a749fb9049c29c",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_3fc71011d20f4743909421c3",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 37,
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_0dec26984f3a406082298cd8",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 0,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1dc506af45bd46819edd3bcf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 35,
+            "compact": true,
+            "state_id": 4294967303
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_c0ebb33d4e3b4ce9a9bae747",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "key": "ArrowDown",
+            "state_id": 4294967303
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_72633f7bcb0c4c71832d7079",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967304
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_788b54184f64446fba013996",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "key": "Tab",
+            "state_id": 4294967305
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bc0050d99b2947eaab491d1a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "key": "Escape",
+            "state_id": 4294967306
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b0fde1634095447eb6c9ca22",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 66,
+            "compact": true,
+            "state_id": 4294967307,
+            "value": "Seattle"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_338c5b23f0b340f28a851b35",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Search Locations"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1134810f9a824cf38d9ef99b",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eedf5a9bacf44692ad71a76a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "state_id": 4294967308,
+            "value": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8cff914393fc4033a4f53118",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 37,
+            "compact": true,
+            "state_id": 4294967309
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d77cd157e1c8472dbfb6c5ac",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "key": "ArrowDown",
+            "state_id": 4294967309
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_a036e73db9124e6ab8be3865",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f999004263704c1dad0aed97",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true",
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8368eefb7cc4491ca7eccc6f",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 12
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1eaf7f5f5b954f04947d8188",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 62,
+            "compact": true,
+            "state_id": 4294967312,
+            "value": "Seattle"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f16eaaceaf99402a96fde989",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Seattle",
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ec1ec1dd5fed45659a96f794",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Location"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd6992a9d5de4968a25c474b",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Month"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3cd9a9a85e6f4beca51eb472",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "View"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a6c4819e87a64fd8a26cdde6",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 64,
+            "compact": true,
+            "state_id": 4294967314,
+            "value": "September"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_36c44528ffd64445ba67c479",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 67,
+            "compact": true,
+            "state_id": 4294967314
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_862af497d87d42d2aa542cdf",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 63,
+            "compact": true,
+            "key": "Enter",
+            "state_id": 4294967314
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_818767f115e04723ab9d28d5",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 8
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6a5e9766219e416f8831f119",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 43,
+            "compact": true,
+            "state_id": 4294967315
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_aa943bc6ebac477b9bed8ddb",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "compact": "true"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_220f1803c5e04e649408fa3d",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 16
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dbca12b79bfa4d31a2e990f7",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Previous"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_749bf6f06faa4e41afe575f7",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Next"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3fd3dfd2126c4ced919c15c1",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 72,
+            "compact": true,
+            "key": "s",
+            "state_id": 4294967317
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_5eaafdefae014f499d2a7c26",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 72,
+            "compact": true,
+            "state_id": 4294967317,
+            "value": "September"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_77c051f31815474f84a566bf",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/daily/us/wa/seattle/KBFI/date/2020-9-1"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_214b34c6c98449018b782afe",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "Monthly"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f48fd9f7c3c44e63bc2358d0",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 72,
+            "compact": true,
+            "state_id": 4294967319
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_64df245b2db8421693acae08",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2020-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_4bd1157b68b24304953bc19e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 15,
+            "cap": 40
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ed55f630b44a46b48369782b",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "update",
+            "id": 0,
+            "status": "done"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_eb120e83f5ad4b93bc61e040",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2021-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6a8471bb655d4a9a8131cbbe",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/1/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2823429908ca4c57adbabe61",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/2/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_dc1df9b086754a59b20467a7",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/3/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6a95a5420cbd43c9987b7d38",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/4/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8d93b9addd9e4a4da6399a25",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/5/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0e91c72a7a9f45c0bb7ebd0b",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/6/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8f6c08b36d9e4b08ae6fdedf",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/7/2021"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_955a6ab907704666a2fee7e6",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2022-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_0bb4f67459004a3e80f3aa12",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/1/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_88ee8c21cca64a7ab86891e2",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/2/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c4edd803d2954e7da11bb901",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/3/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8a33ac2ea7834ddfb5a7fd0e",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/4/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_14f5019d203a4e7fbad28517",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/5/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2d92a4f2e307406a90485f2b",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/6/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_29a431aa22c746ba9e8e64dd",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/7/2022"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8ef4dd6dceff453f9fd4737d",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KBFI/date/2023-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_477cc50a2d5846ae94533d2a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/1/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_cf03b1414ddd40f9b774ab80",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/2/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_565bbc37bbfb4e058dd109ae",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/3/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f945677780a3428abe2e9186",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/4/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_823012499909416a9cff3556",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/5/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9651d88ef23542b5b74b12de",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/6/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b9bf57651a884cb4aeef8308",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "query": "Date=9/7/2023"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a274106f858a46179d96b47a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "include_fields": true,
+            "region": 0
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3a4d4139a4fc4ca5aaf0544a",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Boeing"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_b0710630cd9442f397d79796",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "KBFI"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_afd47db4b74d4d4c90f6079c",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://www.wunderground.com/history/monthly/us/wa/seattle/KSEA/date/2023-9"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_554409c2235f4319bd01e626",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "update",
+            "id": 1,
+            "status": "done"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_46e1699a352a40a5acaf79ff",
+          "tool": "browser_state_state_plan",
+          "input": {
+            "action": "update",
+            "id": 2,
+            "status": "done"
+          },
+          "status": "completed"
+        }
+      ],
+      "elapsed_ms": 342137,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "AB2",
+      "site": "wunderground.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": null,
+      "page_title": "",
+      "answer": {
+        "answer": "30%"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 14482,
+      "token_detail": {
+        "input": 6344,
+        "output": 469,
+        "reasoning": 7669,
+        "cache_read": 21888
+      },
+      "steps": 7,
+      "timed_out": false,
+      "actions": 0,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_a9c403ce983e4f7cb849beb2",
+          "tool": "edit",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB2-0/x",
+            "oldString": "a",
+            "newString": "b"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_08fc341e36c847d78511c5ac",
+          "tool": "read",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB2-0"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_e4582db059e14757825d9560",
+          "tool": "edit",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB2-0/browser_state_navigate.txt",
+            "oldString": "x",
+            "newString": "y"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_92a6d7ccb563493b805477b2",
+          "tool": "edit",
+          "input": {
+            "path": "/home/butahlecoq/.cache/opencode-tmp/opencode/bs-state.json",
+            "oldString": "a",
+            "newString": "b"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_d7cb96bc3a834e73b19c9287",
+          "tool": "read",
+          "input": {
+            "path": "/home/butahlecoq/.cache/opencode-tmp/opencode"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_90205ca2475f47e38477efbf",
+          "tool": "edit",
+          "input": {
+            "path": "/home/butahlecoq/.cache/opencode-tmp/opencode/probe",
+            "oldString": "a",
+            "newString": "b"
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 201010,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "AB3",
+      "site": "ftp.ensembl.org",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": true,
+      "failure": null,
+      "shortcut": false,
+      "oracle_ok": true,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": null,
+      "page_title": "",
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 12844,
+      "token_detail": {
+        "input": 6807,
+        "output": 198,
+        "reasoning": 5839,
+        "cache_read": 12800
+      },
+      "steps": 4,
+      "timed_out": false,
+      "actions": 0,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [
+        {
+          "id": "call_aa59c2bbdbcb480cb1fea07d",
+          "tool": "read",
+          "input": {
+            "path": "https://ftp.ensembl.org/pub/"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_2154033b0a1c4acb9a8e97fd",
+          "tool": "read",
+          "input": {
+            "path": "/tmp/bs-compare-state-AB3-0"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_cbed2c0720c240ae9a1f5c01",
+          "tool": "read",
+          "input": {
+            "path": "/home/butahlecoq/.cache/opencode-tmp/opencode"
+          },
+          "status": "error"
+        }
+      ],
+      "elapsed_ms": 141566,
+      "exit": 0,
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "AB4",
+      "site": "apple.com",
+      "family": "benchmark_answer",
+      "backend": "state",
+      "browser": {
+        "kind": "persistent-profile",
+        "profile": "/tmp/browse-profile-key-1796034493",
+        "reset": "profile reused; not a fresh context",
+        "extensions": "disabled"
+      },
+      "repetition": 0,
+      "success": false,
+      "failure": "oracle_failed",
+      "shortcut": false,
+      "oracle_ok": false,
+      "oracle_error": "",
+      "direct_surface": [],
+      "reached_url": null,
+      "page_title": "",
+      "answer": {
+        "answer": [
+          "Wanda M. Austin",
+          "Alex Gorsky",
+          "Ronald D. Sugar",
+          "Susan L. Wagner"
+        ]
+      },
+      "names": [],
+      "grounded": 0,
+      "matched": 0,
+      "tokens": 23288,
+      "token_detail": {
+        "input": 2855,
+        "output": 29,
+        "reasoning": 20404,
+        "cache_read": 0
+      },
+      "steps": 1,
+      "timed_out": false,
+      "actions": 0,
+      "browse_executes": 0,
+      "over_action_limit": false,
+      "over_token_budget": false,
+      "tools": [],
+      "elapsed_ms": 306586,
+      "exit": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "attempts": 6,
+    "by_backend": {
+      "state": {
+        "attempts": 6,
+        "success": 3,
+        "shortcuts": 0,
+        "timeouts": 1,
+        "over_action_limit": 0,
+        "over_token_budget": 0,
+        "total_tokens": 445157,
+        "median_tokens": 86332,
+        "median_ms": 306586,
+        "failures": [
+          "oracle_failed",
+          "timeout"
+        ],
+        "pass_at_k": {
+          "k": 1,
+          "passed": 3,
+          "complete": 6,
+          "total": 6,
+          "tasks": {
+            "state:B1": {
+              "backend": "state",
+              "task_id": "B1",
+              "attempts": 1,
+              "successes": 1,
+              "complete": true,
+              "pass_at_k": true
+            },
+            "state:B3": {
+              "backend": "state",
+              "task_id": "B3",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            },
+            "state:AB1": {
+              "backend": "state",
+              "task_id": "AB1",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            },
+            "state:AB2": {
+              "backend": "state",
+              "task_id": "AB2",
+              "attempts": 1,
+              "successes": 1,
+              "complete": true,
+              "pass_at_k": true
+            },
+            "state:AB3": {
+              "backend": "state",
+              "task_id": "AB3",
+              "attempts": 1,
+              "successes": 1,
+              "complete": true,
+              "pass_at_k": true
+            },
+            "state:AB4": {
+              "backend": "state",
+              "task_id": "AB4",
+              "attempts": 1,
+              "successes": 0,
+              "complete": true,
+              "pass_at_k": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

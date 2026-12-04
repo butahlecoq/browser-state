@@ -47,6 +47,24 @@ TASKS: dict[str, dict[str, Any]] = {
             "Report three hotel names with their total prices."
         ),
     },
+    "Q1": {
+        "root": "https://www.booking.com",
+        "destination": "Ginza, Tokyo",
+        "checkin": "2026-12-07",
+        "checkout": "2026-12-21",
+        "goal": (
+            "Guided QA diagnostic: hotel in Ginza, Tokyo, 14 nights starting "
+            "2026-12-07, 2 adults. Follow the ideal path and report the first "
+            "mismatch instead of inventing. Steps: (1) click the destination "
+            "field and type Ginza, Tokyo; (2) choose the plain Ginza, Tokyo "
+            "suggestion; (3) click the dates control once; (4) choose the "
+            "December 7, 2026 check-in day; (5) choose the December 21, 2026 "
+            "check-out day; (6) click Search in the same region as the form; "
+            "(7) on the district results page, read three property cards with "
+            "their total prices and answer. Expected: a district page with both "
+            "dates set and at least three priced properties."
+        ),
+    },
     "T1": {
         "root": "https://us.trip.com",
         "destination": "Ginza, Tokyo",

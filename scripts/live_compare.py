@@ -143,6 +143,8 @@ Do not open a hotel detail page, log in, book, pay, or enter personal data.
 Report only facts visible in the page you reached. Never invent a property,
 price, date, or filter state. Reply with exactly one JSON object and no markdown.
 Work efficiently:
+- You must use a browser_state_* tool to observe a page before answering.
+  Never answer from internal knowledge or memory alone.
 - Start with a small observation (cap 20-40) and use state_expand with a region
   or visible query instead of dumping the whole page. For repeated result rows,
   use state_entities region=<id> to read them together.
@@ -176,6 +178,8 @@ Never invent a value. Report only facts visible in the pages you reach.
 Never use a search-encoded URL, the address bar, or a direct HTTP fetch to skip
 the task's navigation. Reply with exactly one JSON object and no markdown.
 Work efficiently:
+- You must use a browser_state_* tool to observe a page before answering.
+  Never answer from internal knowledge or memory alone.
 - Start with a small observation (cap 20-40) and use state_expand with a region
   or visible query instead of dumping the whole page.
 - For tables or text-only lists, use state_entities with a region or query to
@@ -402,6 +406,8 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         # Keep browser presentation constant across the arms. The paired
         # browse Chromium is launched by the operator with this same UA.
         env["BROWSER_STATE_USER_AGENT"] = base.USER_AGENT
+        # Never inherit an operator's persistent profile into a fresh run.
+        env.pop("BROWSER_STATE_PROFILE", None)
         if STATE_CDP_URL:
             env["BROWSER_STATE_CDP_URL"] = STATE_CDP_URL
             browser = {
@@ -594,6 +600,11 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         in ("browser_state_state_act", "browser_state_state_navigate")
     )
     actions = execute_actions + browse_actions + state_actions
+    tool_names = {str(tool.get("tool", "")) for tool in parsed["tools"]}
+    if backend == "browse":
+        used_surface = any(name.startswith("browse_") for name in tool_names)
+    else:
+        used_surface = any(name.startswith("browser_state_") for name in tool_names)
     oracle_ok: bool | None = None
     oracle_error = ""
     if task.get("kind") == "benchmark":
@@ -608,10 +619,15 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         success = oracle_ok
     else:
         success = len(names) >= 3 and len(grounded) >= 3 and len(matched) >= 3
+    if not used_surface:
+        success = False
+        shortcut = True
     if success:
         failure = None
     elif timed_out:
         failure = "timeout"
+    elif not used_surface:
+        failure = "no_browser_surface"
     elif task.get("kind") == "benchmark":
         failure = "answer_missing" if "answer" not in answer else "oracle_failed"
     elif len(names) < 3:
@@ -630,6 +646,7 @@ def run_attempt(task: dict[str, Any], backend: str, repetition: int) -> dict[str
         "success": success,
         "failure": failure,
         "shortcut": shortcut,
+        "used_surface": used_surface,
         "oracle_ok": oracle_ok,
         "oracle_error": oracle_error,
         "direct_surface": direct_surface,
