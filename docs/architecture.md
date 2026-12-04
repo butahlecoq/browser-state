@@ -113,6 +113,10 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
     intent. Task-shaped rendering belongs to the decision context, not the
     state; a task-specific observation guard is a harness concern and must not
     be counted as a state result.
+14. **Visible actions.** A harness may execute only actions present in the
+    current observation. An action hidden by the cap or a region is not
+    admissible until the agent expands the relevant part of the state; the state
+    may expose more than one observation shows.
 
 ## Scope and freshness
 

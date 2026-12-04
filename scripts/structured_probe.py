@@ -103,12 +103,12 @@ How to search:
 The observation is generic: URL, TITLE, REGIONS, ACTIONS, OMITTED, raw field
 values, and a DATA preview ranked by structured facts. It does not contain
 task-specific FORM, CALENDAR, or PRICED sections. Use the actions and the page
-state to complete the task. If the task asks for N priced items and DATA shows
-at least N prices on the expected result page, answer instead of acting again.
-You may answer only when the URL is a search-results, district, or landmark
-results page, both dates are set, and at least three priced properties are
-visible. Otherwise keep acting: set the missing field, then click Search. An
-answer before that is rejected."""
+state to complete the task. You own the stop condition: answer when you believe
+the task is satisfied, or give_up with a concrete reason. The harness will not
+guess whether the page is “ready”; the oracle is checked after the attempt.
+If an action produced no visible change, choose a different action, expand a
+different region, answer, or give_up. Do not repeat the exact same no-effect
+action."""
 
 
 def write_workspace(workspace: Path) -> None:
@@ -348,7 +348,9 @@ def form_region(snapshot: dict[str, Any]) -> int | None:
 
 
 def resolve_action(
-    snapshot: dict[str, Any], decision: dict[str, Any]
+    snapshot: dict[str, Any],
+    decision: dict[str, Any],
+    visible_ids: set[int],
 ) -> dict[str, Any] | None:
     """Resolve a decision against the current observation.
 
@@ -357,6 +359,8 @@ def resolve_action(
     """
     action_id = decision.get("action")
     if action_id is not None:
+        if action_id not in visible_ids:
+            return None
         for action in snapshot.get("actions", []):
             if action["id"] == action_id:
                 return action
@@ -377,7 +381,8 @@ def resolve_action(
         [
             a
             for a in snapshot.get("actions", [])
-            if str(a.get("name") or "").strip().lower() == name
+            if a["id"] in visible_ids
+            and str(a.get("name") or "").strip().lower() == name
         ]
     )
     if len(exact) == 1:
@@ -386,7 +391,8 @@ def resolve_action(
         [
             a
             for a in snapshot.get("actions", [])
-            if name in str(a.get("name") or "").strip().lower()
+            if a["id"] in visible_ids
+            and name in str(a.get("name") or "").strip().lower()
         ]
     )
     return partial[0] if len(partial) == 1 else None
@@ -558,6 +564,7 @@ def main() -> int:
     session: str | None = None
     turns: list[dict[str, Any]] = []
     extra_lines: list[str] = []
+    no_effect_action: int | None = None
     snapshot: dict[str, Any] | None = None
     error = None
     try:
@@ -599,8 +606,13 @@ def main() -> int:
             )
             if error:
                 prompt += f"Previous action failed: {error}\n"
-            prompt += "\nObservation:\n" + observation(client, snapshot, extra_lines)
+            observation_text = observation(client, snapshot, extra_lines)
             extra_lines = []
+            visible_ids = {
+                int(match.group(1))
+                for match in re.finditer(r"^#(\d+) ", observation_text, re.MULTILINE)
+            }
+            prompt += "\nObservation:\n" + observation_text
             parsed, session_id = ask(workspace, session, prompt, 90)
             session = session or session_id
             tokens += (
@@ -625,10 +637,9 @@ def main() -> int:
                 continue
             kind = decision.get("decision")
             if kind == "answer":
-                rejection = results_ready(client, snapshot)
-                if rejection:
-                    error = rejection
-                    continue
+                # The model owns the stop condition. The oracle is evaluated
+                # after the attempt; the harness does not inject task-specific
+                # page guards into the decision.
                 answer = decision
                 break
             if kind == "give_up":
@@ -669,7 +680,20 @@ def main() -> int:
             if kind != "act":
                 error = "unknown_decision"
                 continue
-            action = resolve_action(snapshot, decision)
+            action = resolve_action(snapshot, decision, visible_ids)
+            if action is None and decision.get("action") is not None:
+                error = (
+                    f"action {decision.get('action')} is not in the current observation; "
+                    "expand the region or choose a listed action"
+                )
+                continue
+            if action is not None and no_effect_action == action["id"]:
+                error = (
+                    f"action {action['id']} produced no visible change; "
+                    "choose a different action or answer/give_up"
+                )
+                no_effect_action = None
+                continue
             if action is None:
                 label = decision.get("name") or decision.get("action")
                 error = f"action {label!r} is not in the current observation"
@@ -726,11 +750,13 @@ def main() -> int:
                 nav_expected,
             )
             if action["kind"] == "click" and fingerprint(snapshot) == before:
+                no_effect_action = action_id
                 error = (
                     f"action {action_id} produced no visible change; "
-                    "do not choose it again"
+                    "choose a different action or answer"
                 )
             else:
+                no_effect_action = None
                 error = None
         result = {
             "task": args.task,
