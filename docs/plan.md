@@ -186,6 +186,7 @@ product scope.
 - [ ] [#77 S6.47 Run the generic decision harness at a 240 s cap](https://github.com/butahlecoq/browser-state/issues/77) — `area/eval`, `type/test`; B1 pass@3 3/3 at 240 s; see `docs/reports/b1-240s-2026-12-04.md`
 - [ ] [#78 S6.48 600 s diversity sweep and a guided QA scenario](https://github.com/butahlecoq/browser-state/issues/78) — `area/eval`, `type/test`; valid state 1/4 at 600 s; AB3/AB4 no-surface excluded; Q1 guided found date-control ambiguity; see `docs/reports/sweep-600-diversity-2026-12-04.md`
 - [ ] [#79 S6.49 Expose form-control visibility and validate Q1](https://github.com/butahlecoq/browser-state/issues/79) — `area/api`, `area/eval`, `type/feature`; district page loses dates, B1 total-price success suspect; see `docs/reports/form-controls-2026-12-04.md`
+- [ ] [#80 S6.50 Fix the B1 total-price gate after the district page loses dates](https://github.com/butahlecoq/browser-state/issues/80) — `area/eval`, `bug`; B1 district page loses visible dates; see `docs/reports/form-controls-2026-12-04.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`
