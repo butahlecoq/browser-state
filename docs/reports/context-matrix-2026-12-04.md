@@ -20,6 +20,11 @@ visible-action contract. `full` = 120 action lines + form expand 220;
 | ondemand_verify | 32/0 | yes | no | **yes** | 170.9 s | 10 | 47,007 | 20 |
 | ondemand_plan_verify | 32/0 | yes | yes | no (exit 1) | 259.2 s | — | — | — |
 
+**Superseded:** the capture change in #80 (requesting `display`/`visibility`)
+removes hidden actions and changes every observation, so these cells no longer
+describe the current delivery. Rerun the matrix before using it to choose a
+default.
+
 Raw cells: `docs/reports/context-matrix-cells/`.
 Summary: `docs/reports/context-matrix-2026-12-04.json`.
 

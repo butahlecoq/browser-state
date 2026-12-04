@@ -224,30 +224,98 @@ def field_values(client: Client, snapshot: dict[str, Any]) -> dict[int, str]:
     return values
 
 
-def form_state(snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Summarize the search form from action names alone.
+def active_region(controls: list[dict[str, Any]]) -> int | None:
+    """Region that owns the active destination field.
 
-    Booking renders more than one date control (hero, sticky header, district
-    form). A hidden or secondary control can still say ``Check-in date`` after
-    the visible one is set, so a field counts as set when any control shows a
-    date.
+    A page can keep more than one search form (a hero form plus a sticky or
+    district form). The form the user can still edit is the one whose
+    destination field is delivered; its region is the only one whose dates
+    describe the search that produced this page.
     """
-    state: dict[str, Any] = {"check_in": False, "check_out": False, "guests": False}
-    for action in snapshot.get("actions", []):
-        name = str(action.get("name") or "")
-        low = name.lower()
-        if "—" in name or " – " in name:
-            left, right = re.split(r"\s+[—–]\s+", name, maxsplit=1)
-            state["check_in"] = state["check_in"] or (
-                bool(re.search(r"\d", left)) and "check-in date" not in left.lower()
-            )
-            state["check_out"] = state["check_out"] or (
-                bool(re.search(r"\d", right)) and "check-out date" not in right.lower()
-            )
+    for control in controls:
+        role = str(control.get("role") or "").lower()
+        if role in ("combobox", "searchbox"):
+            return control.get("region")
+    for control in controls:
+        if str(control.get("role") or "").lower() == "textbox":
+            return control.get("region")
+    return None
+
+
+def active_controls(controls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Controls in the active search form, in document order."""
+    region = active_region(controls)
+    if region is None:
+        return []
+    return [control for control in controls if control.get("region") == region]
+
+
+def date_texts(control: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Read one date control's check-in/check-out text.
+
+    An unset side still says ``Check-in date`` or ``Check-out date``; that is
+    an empty value, not a retained date. A hidden lookalike control never counts
+    because the caller only passes controls from the active form region.
+    """
+    name = str(control.get("name") or "")
+    parts = re.split(r"\s+[—–]\s+", name, maxsplit=1)
+    if len(parts) != 2:
+        return None, None
+    left, right = parts
+    left = re.sub(r"^select dates\s*", "", left, flags=re.IGNORECASE).strip()
+    right = right.strip()
+    if "check-in date" in left.lower() or not re.search(r"\d", left):
+        left = ""
+    if "check-out date" in right.lower() or not re.search(r"\d", right):
+        right = ""
+    return left or None, right or None
+
+
+def form_state(controls: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize the active search form from delivered control previews.
+
+    `state_observe.controls` is the generic evidence layer; action names alone
+    can mix a stale hidden form with the form that is actually on screen.
+    """
+    state: dict[str, Any] = {
+        "check_in": None,
+        "check_out": None,
+        "guests": False,
+        "destination": None,
+    }
+    for control in active_controls(controls):
+        low = str(control.get("name") or "").lower()
+        role = str(control.get("role") or "").lower()
+        if role in ("combobox", "searchbox", "textbox") and not state["destination"]:
+            state["destination"] = control.get("value")
+        if not state["check_in"] or not state["check_out"]:
+            check_in, check_out = date_texts(control)
+            if check_in:
+                state["check_in"] = check_in
+            if check_out:
+                state["check_out"] = check_out
         if "traveler" in low or "traveller" in low or "guest" in low:
             if re.search(r"\b2\s+(adult|guest)", low):
                 state["guests"] = True
     return state
+
+
+MONTH_DAY = re.compile(r"\b([A-Z][a-z]{2})\w*\s+(\d{1,2})\b")
+
+
+def matches_requested_date(text: str | None, iso: str) -> bool:
+    """Whether a delivered date says the requested month and day."""
+    if not text:
+        return False
+    match = MONTH_DAY.search(text)
+    if match is None:
+        return False
+    try:
+        requested = time.strptime(iso, "%Y-%m-%d")
+    except ValueError:
+        return False
+    month = time.strftime("%b", requested)
+    return match.group(1) == month and int(match.group(2)) == requested.tm_mday
 
 
 # Booking currently routes a district or landmark selection to its own
@@ -258,14 +326,38 @@ def form_state(snapshot: dict[str, Any]) -> dict[str, Any]:
 RESULT_PAGE_MARKERS = ("searchresults", "/hotels/list", "/district/", "/landmark/")
 
 
-def results_ready(client: Client, snapshot: dict[str, Any]) -> str | None:
-    """Gate for accepting an answer. Returns None when the page is valid."""
+def results_ready(
+    client: Client, snapshot: dict[str, Any], task: dict[str, Any]
+) -> str | None:
+    """Gate for accepting an answer. Returns None when the page is valid.
+
+    The gate reads the delivered control previews, so a stale hidden date
+    control cannot stand in for the visible one. It also requires the dates the
+    task asked for; presence alone is not enough.
+    """
     url = str(snapshot.get("url") or "")
     if not any(marker in url for marker in RESULT_PAGE_MARKERS):
         return "answer rejected: this is not a search-results page"
-    form = form_state(snapshot)
+    observed = client.tool("state_observe", {"cap": 32, "refresh": False})
+    form = form_state(observed.get("controls") or [])
     if not form["check_in"] or not form["check_out"]:
-        return "answer rejected: check-in/check-out are not set in the form"
+        return "answer rejected: the visible date control does not show both dates"
+    if not matches_requested_date(form["check_in"], task["checkin"]):
+        return (
+            "answer rejected: the visible check-in is "
+            f"{form['check_in']!r}, not {task['checkin']}"
+        )
+    if not matches_requested_date(form["check_out"], task["checkout"]):
+        return (
+            "answer rejected: the visible check-out is "
+            f"{form['check_out']!r}, not {task['checkout']}"
+        )
+    district = str(task["destination"]).split(",", 1)[0].strip().lower()
+    where = " ".join(
+        str(part or "") for part in (form["destination"], url)
+    ).lower()
+    if district and district not in where:
+        return f"answer rejected: the active search form does not show {district!r}"
     if len(read_cards(client, snapshot)) < 3:
         return "answer rejected: fewer than three priced properties are visible"
     return None
@@ -275,7 +367,8 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     """Build the bundle oracle's `page` object from the final observation.
 
     This mirrors the shapes in docs/live/tasks/README.md. It is used after the
-    attempt, never inside the agent prompt.
+    attempt, never inside the agent prompt. Dates come from the active control,
+    so the oracle cannot accept a stale hidden value.
     """
     cards = []
     for line in read_cards(client, snapshot):
@@ -285,22 +378,14 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
         price = price.strip()
         if name and price:
             cards.append({"name": name, "price": price})
-    dates = {"check_in": None, "check_out": None}
-    for action in snapshot.get("actions", []):
-        name = str(action.get("name") or "")
-        if "—" not in name and " – " not in name:
-            continue
-        left, right = re.split(r"\s+[—–]\s+", name, maxsplit=1)
-        if re.search(r"\d", left) and "check-in date" not in left.lower():
-            dates["check_in"] = re.sub(
-                r"^select dates\s*", "", left, flags=re.IGNORECASE
-            ).strip()
-            dates["check_out"] = right.strip()
-            break
-    form = form_state(snapshot)
+    observed = client.tool("state_observe", {"cap": 32, "refresh": False})
+    form = form_state(observed.get("controls") or [])
     return {
         "location": snapshot.get("url"),
-        "dates": dates,
+        "dates": {
+            "check_in": form["check_in"],
+            "check_out": form["check_out"],
+        },
         "guests": 2 if form["guests"] else None,
         "cards": cards,
     }
@@ -789,8 +874,15 @@ def main() -> int:
                 continue
             kind = decision.get("decision")
             if kind == "answer":
-                # The model owns the stop condition. An optional independent
-                # verifier checks the answer against the current observation.
+                # The local gate reads the visible control surface before an
+                # answer can be accepted, so a lost date cannot pass on a
+                # stale hidden control. The optional verifier then checks that
+                # the reported properties actually support the answer.
+                rejected = results_ready(client, snapshot, task)
+                turns[-1]["gate"] = rejected
+                if rejected:
+                    error = rejected
+                    continue
                 if args.verify_answer:
                     verdict, verify_tokens = verify_answer(
                         workspace, task, observation_text, decision, coverage_plan
@@ -950,11 +1042,7 @@ def main() -> int:
         )
         return 0
     finally:
-        client.process.terminate()
-        try:
-            client.process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            client.process.kill()
+        client.close()
 
 
 if __name__ == "__main__":

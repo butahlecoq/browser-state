@@ -72,6 +72,21 @@ class Client:
             raise SystemExit(f"{name} failed: {result}")
         return json.loads(result["content"][0]["text"])
 
+    def close(self) -> None:
+        """Stop the bridge without orphaning its browser.
+
+        EOF is the bridge's clean shutdown path: it returns from the stdio loop
+        and drops the browser process. SIGTERM skips destructors, so a browser
+        whose parent was terminated would be left running forever.
+        """
+        if self.process.stdin is not None and not self.process.stdin.closed:
+            self.process.stdin.close()
+        try:
+            self.process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()

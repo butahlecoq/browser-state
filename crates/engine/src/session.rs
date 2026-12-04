@@ -67,6 +67,23 @@ pub enum DirtyPolicy {
     BestEffort,
 }
 
+/// Computed styles the projector needs to exclude hidden nodes from delivery.
+///
+/// Without them a control that is `display:none` still carries layout and an
+/// action, so the model can pick a date cell from a closed calendar or a stale
+/// hidden search form.
+const CAPTURE_STYLES: [&str; 2] = ["display", "visibility"];
+
+fn capture_request(target: Option<TargetId>) -> adapter_api::CaptureRequest {
+    let mut request = adapter_api::CaptureRequest::initial();
+    request.targets = target.map(|target| vec![target]);
+    request.computed_styles = CAPTURE_STYLES
+        .iter()
+        .map(|style| (*style).to_owned())
+        .collect();
+    request
+}
+
 /// Owns one builder and resync coordinator for a live run.
 #[derive(Debug)]
 pub struct CaptureSession {
@@ -207,8 +224,7 @@ impl CaptureSession {
             checkpoint_required |= self.drain(adapter, &mut events, &mut invalidations);
 
             self.generation = self.generation.saturating_add(1);
-            let mut request = adapter_api::CaptureRequest::initial();
-            request.targets = self.target.map(|target| vec![target]);
+            let request = capture_request(self.target);
             let capture = adapter.capture(&request)?;
 
             // Events that arrived during the capture are part of the race
@@ -469,5 +485,12 @@ mod tests {
             "a full invalidation is not downgraded: {:?}",
             observed.invalidations
         );
+    }
+
+    #[test]
+    fn capture_requests_visibility_styles() {
+        let request = capture_request(Some(TargetId::new(1)));
+        assert_eq!(request.computed_styles, vec!["display", "visibility"]);
+        assert_eq!(request.targets, Some(vec![TargetId::new(1)]));
     }
 }

@@ -145,7 +145,11 @@ different facts, not one boolean. Each entity records `visibility`, `viewport`,
 `disabled`, `ax`, `attached`, and `detached` separately; a missing observation
 stays `unknown`, so an absent viewport is not reported as offscreen. A control
 that is hidden by itself or an ancestor, or has no layout box, keeps its facts
-but gets no action. A disabled control keeps its reason and also gets no action.
+but gets no action. Live capture always requests the `display` and `visibility`
+computed styles so that rule is enforceable; without them a `display:none`
+control still carries a layout box and an action, and a model can act on a
+closed calendar or a stale hidden form. A disabled control keeps its reason and
+also gets no action.
 Canonical geometry keeps `layout: None` distinct from a zero-area box; a missing
 field is not rendered as "hidden". An `aria-labelledby` name is the text content
 of the referenced element, including descendants, not only a direct text-node
