@@ -16,7 +16,7 @@ use state_core::api::{Envelope, ReadBinding, ReadContext, ReadRegistry};
 use state_core::bounded::{
     self, ActionDelivery, BoundedError, BoundedObservation, RegionDelivery, Selection,
 };
-use state_core::delivery::FactPolicy;
+use state_core::delivery::{FactPolicy, display_fact};
 use state_core::projection::Projection;
 
 use crate::session::{EntitySummary, ObservedState, RegionView, SnapshotView, action_view};
@@ -32,6 +32,19 @@ const MAX_RUN: usize = 4;
 
 /// A region summary in a compact observation.
 pub type RegionSummary = RegionDelivery;
+
+/// One readable, non-action fact preview.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct DataPreview {
+    /// Owning entity.
+    pub entity: u32,
+    /// Owning region.
+    pub region: u32,
+    /// Entity label, when known.
+    pub label: Option<String>,
+    /// Short readable value: cells, price, or text.
+    pub text: String,
+}
 
 /// One explicit omission from the delivered surface.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
@@ -63,6 +76,8 @@ pub struct ObserveView {
     pub total_actions: usize,
     /// Regions in document order.
     pub regions: Vec<RegionSummary>,
+    /// A bounded preview of entities carrying readable data.
+    pub data: Vec<DataPreview>,
     /// Page-order action lines. Newlines separate entries.
     pub surface: String,
     /// Explicit capture gaps.
@@ -168,6 +183,7 @@ pub fn observe(
     add_cap_omission(&bounded, &mut omissions);
     let mut envelope = bounded.envelope;
     mark_collapsed(&mut envelope, collapsed > 0);
+    let data = data_previews(projection);
     let hint = if bounded.total_actions > bounded.shown {
         "Use state_expand with region=<id> or query=<visible text> to see more. \
          Use state_entities for text-only table/list rows, and state_read \
@@ -187,6 +203,7 @@ pub fn observe(
         shown,
         total_actions: bounded.total_actions,
         regions: bounded.regions,
+        data,
         surface,
         issues: observed.issues.clone(),
         dirty_scopes: observed.dirty_scopes.clone(),
@@ -297,6 +314,58 @@ pub fn expand(
         omissions,
         hint,
     })
+}
+
+fn data_previews(projection: &Projection) -> Vec<DataPreview> {
+    const LIMIT: usize = 12;
+    let mut previews = Vec::new();
+    for entity in &projection.entities {
+        if matches!(
+            entity.role.as_str(),
+            "button" | "textbox" | "checkbox" | "radio" | "combobox" | "select" | "option"
+        ) {
+            continue;
+        }
+        let rank = if entity.facts.contains_key("price") || entity.facts.contains_key("prices") {
+            0
+        } else if entity.facts.contains_key("cells") {
+            1
+        } else if entity.facts.contains_key("text") {
+            2
+        } else {
+            continue;
+        };
+        let value = ["price", "prices", "cells", "text"]
+            .iter()
+            .find_map(|name| {
+                entity
+                    .facts
+                    .get(*name)
+                    .and_then(|fact| display_fact(&fact.value))
+            });
+        let Some(text) = value else {
+            continue;
+        };
+        let text = text.trim();
+        if text.is_empty() || text == "unknown" {
+            continue;
+        }
+        previews.push((
+            rank,
+            DataPreview {
+                entity: entity.id.get(),
+                region: entity.region.get(),
+                label: entity.label.clone(),
+                text: clip(text, 160),
+            },
+        ));
+    }
+    previews.sort_by_key(|(rank, _)| *rank);
+    previews
+        .into_iter()
+        .take(LIMIT)
+        .map(|(_, preview)| preview)
+        .collect()
 }
 
 fn mark_collapsed(envelope: &mut Envelope, collapsed: bool) {
@@ -618,6 +687,7 @@ mod tests {
             name: None,
             entities: 0,
             actions: 0,
+            data_entities: 0,
             omitted_facts: vec![FactOmission {
                 name: "ax".to_owned(),
                 reason: "omitted by the selected fact set".to_owned(),

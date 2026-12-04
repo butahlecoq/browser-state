@@ -71,6 +71,8 @@ in the observation. Never invent a property, price, date, or filter state.
 Decisions:
 {"decision":"act","action":12,"value":"Ginza, Tokyo"}
 {"decision":"act","role":"option","name":"Ginza Tokyo, Tokyo-to, Japan"}
+{"decision":"entities","region":12,"include_fields":true}
+{"decision":"expand","region":12}
 {"decision":"answer","properties":[{"name":"...","total_price":"..."}]}
 {"decision":"give_up","reason":"..."}
 
@@ -98,9 +100,11 @@ How to search:
 - Do not change language, currency, filters, or sort unless the task asks.
 - Never repeat an action that changed nothing; use the new observation.
 
-The observation is generic: URL, TITLE, REGIONS, ACTIONS, OMITTED, an expanded
-region, and raw field values. It does not contain task-specific FORM, CALENDAR,
-or PRICED sections. Use the actions and the page state to complete the task.
+The observation is generic: URL, TITLE, REGIONS, ACTIONS, OMITTED, raw field
+values, and a DATA preview ranked by structured facts. It does not contain
+task-specific FORM, CALENDAR, or PRICED sections. Use the actions and the page
+state to complete the task. If the task asks for N priced items and DATA shows
+at least N prices on the expected result page, answer instead of acting again.
 You may answer only when the URL is a search-results, district, or landmark
 results page, both dates are set, and at least three priced properties are
 visible. Otherwise keep acting: set the missing field, then click Search. An
@@ -267,7 +271,7 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def observation(client: Client, snapshot: dict[str, Any]) -> str:
+def observation(client: Client, snapshot: dict[str, Any], extra: list[str] | None = None) -> str:
     """Build the model observation from the shared bounded delivery.
 
     The action surface comes from ``state_observe`` and, for the search form,
@@ -310,6 +314,16 @@ def observation(client: Client, snapshot: dict[str, Any]) -> str:
             lines.append(expanded["surface"])
     if values:
         lines.append("FIELDS: " + "; ".join(f"{value!r}" for value in values.values()))
+    data = observed.get("data") or []
+    if data:
+        lines.append("DATA:")
+        for item in data:
+            label = item.get("label") or ""
+            lines.append(
+                f"- e{item.get('entity')} r{item.get('region')} {label}: {item.get('text')}"
+            )
+    if extra:
+        lines.extend(extra)
     return "\n".join(lines)
 
 
@@ -543,6 +557,7 @@ def main() -> int:
     actions = 0
     session: str | None = None
     turns: list[dict[str, Any]] = []
+    extra_lines: list[str] = []
     snapshot: dict[str, Any] | None = None
     error = None
     try:
@@ -584,7 +599,8 @@ def main() -> int:
             )
             if error:
                 prompt += f"Previous action failed: {error}\n"
-            prompt += "\nObservation:\n" + observation(client, snapshot)
+            prompt += "\nObservation:\n" + observation(client, snapshot, extra_lines)
+            extra_lines = []
             parsed, session_id = ask(workspace, session, prompt, 90)
             session = session or session_id
             tokens += (
@@ -618,6 +634,38 @@ def main() -> int:
             if kind == "give_up":
                 error = "give_up: " + str(decision.get("reason"))
                 break
+            if kind in ("entities", "expand"):
+                try:
+                    if kind == "entities":
+                        request = {
+                            key: decision[key]
+                            for key in ("region", "query", "entity_ids", "include_fields", "cap")
+                            if key in decision
+                        }
+                        result = client.tool("state_entities", request)
+                        extra_lines = ["DATA VIEW:"]
+                        for entity in result.get("entities", []):
+                            facts = entity.get("facts", {})
+                            def fact(name: str) -> str:
+                                value = facts.get(name) or {}
+                                return str(value.get("value") or "")
+                            text = fact("cells") or fact("text") or fact("price") or fact("prices")
+                            extra_lines.append(
+                                f"- e{entity.get('id')} r{entity.get('region')} "
+                                f"{entity.get('label') or ''}: {text}"
+                            )
+                    else:
+                        request = {
+                            key: decision[key]
+                            for key in ("region", "query", "cursor", "cap")
+                            if key in decision
+                        }
+                        result = client.tool("state_expand", request)
+                        extra_lines = ["EXPANDED VIEW:", result.get("surface") or ""]
+                    error = None
+                except SystemExit as exc:
+                    error = f"{kind} failed: {exc}"
+                continue
             if kind != "act":
                 error = "unknown_decision"
                 continue

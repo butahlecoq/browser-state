@@ -181,6 +181,7 @@ product scope.
 - [ ] [#71 S6.41 Block direct-fetch shell bypass in the state arm](https://github.com/butahlecoq/browser-state/issues/71) — `area/eval`, `bug`; clean AB1 reruns and opt-in fields; see `docs/reports/ab1-key-2026-12-03.md`
 - [ ] [#72 S6.42 Add an opt-in harness checklist and test AB1](https://github.com/butahlecoq/browser-state/issues/72) — `area/api`, `area/eval`, `type/feature`; soft checklist ignored on AB1; see `docs/reports/checklist-harness-2026-12-03.md`
 - [ ] [#74 S6.44 Remove task-shaped guards from the decision observation](https://github.com/butahlecoq/browser-state/issues/74) — `area/eval`, `type/spike`; generic B1 observation reaches the result page but does not answer; see `docs/reports/generic-observation-2026-12-04.md`
+- [ ] [#75 S6.45 Add a generic data preview to compact observations](https://github.com/butahlecoq/browser-state/issues/75) — `area/api`, `area/projection`, `type/feature`; B1 sees cards/prices but still loops; see `docs/reports/data-preview-2026-12-04.md`
 - [x] [#34 S6.5 Structural holdout and no-site-specific guard](https://github.com/butahlecoq/browser-state/issues/34) — `area/core`, `area/projection`, `type/test`
 - [x] [#35 S6.6 Record live protocol, glossary, and harness ADR](https://github.com/butahlecoq/browser-state/issues/35) — `area/docs`, `type/feature`
 - [x] [#36 S6.7 Minimal MCP tool bridge over canonical state and CDP](https://github.com/butahlecoq/browser-state/issues/36) — `area/eval`, `type/feature`

@@ -71,6 +71,8 @@ pub struct RegionDelivery {
     pub entities: usize,
     /// Number of actions owned by entities in the region.
     pub actions: usize,
+    /// Number of entities carrying readable data facts.
+    pub data_entities: usize,
     /// Region facts omitted before delivery, each with a reason.
     pub omitted_facts: Vec<FactOmission>,
 }
@@ -460,6 +462,16 @@ fn region_deliveries(
                 name: region.name.clone(),
                 entities: region.entities.len(),
                 actions: counts.get(&region.id.get()).copied().unwrap_or(0),
+                data_entities: region
+                    .entities
+                    .iter()
+                    .filter_map(|id| entities.get(&id.get()))
+                    .filter(|entity| {
+                        ["text", "cells", "price", "prices"]
+                            .iter()
+                            .any(|name| entity.facts.contains_key(*name))
+                    })
+                    .count(),
                 omitted_facts,
             }
         })

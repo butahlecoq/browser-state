@@ -47,8 +47,11 @@ other.
 
 The state exposes two surfaces: an **action surface** of admissible actions and
 a **data surface** of readable facts such as text, labels, values, and table
-cells. Execution capability (CDP, JavaScript, input dispatch) is broader than
-the action surface; an exposed action is a candidate, not a guarantee.
+cells. Compact observations carry a bounded data preview ranked by structured
+facts (price/prices, then cells, then text), plus per-region data counts, so
+readable cards and rows are visible without a task-specific section. Execution
+capability (CDP, JavaScript, input dispatch) is broader than the action surface;
+an exposed action is a candidate, not a guarantee.
 
 Observation, inference, and plan are different epistemic statuses. Evidence is
 what the page supports; inference is a conclusion or prediction drawn from it;
