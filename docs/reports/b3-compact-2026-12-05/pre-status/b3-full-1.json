@@ -1,0 +1,500 @@
+{
+ "task": "B3",
+ "answer": null,
+ "coverage_plan": [],
+ "plan_tokens": 0,
+ "error": "timeout",
+ "actions": 14,
+ "tokens": 141847,
+ "elapsed_ms": 248872,
+ "reached_url": "https://www.booking.com/city/jp/kyoto.html",
+ "consent_seed": null,
+ "page": {
+  "location": "https://www.booking.com/city/jp/kyoto.html",
+  "dates": {
+   "check_in": null,
+   "check_out": null
+  },
+  "guests": 2,
+  "sort": "price_asc",
+  "cards": [
+   {
+    "name": "Banyan Tree Higashiyama Kyoto",
+    "price": "\u20ac2,432.93"
+   },
+   {
+    "name": "Momoyama Onsen Tsukimikan",
+    "price": "\u20ac908.45"
+   },
+   {
+    "name": "Spa & Hotel Suishun Matsuiyamate",
+    "price": "\u20ac135.82"
+   },
+   {
+    "name": "How much does it cost to stay in a hotel in Kyoto?",
+    "price": "\u20ac112.90 | \u20ac180.81 | \u20ac337.60"
+   },
+   {
+    "name": "How much is a hotel in Kyoto for this weekend?",
+    "price": "\u20ac170.22 | \u20ac277.44 | \u20ac654.01"
+   },
+   {
+    "name": "How much is a hotel in Kyoto for tonight?",
+    "price": "\u20ac227.31 | \u20ac323.42 | \u20ac1,054.27"
+   }
+  ]
+ },
+ "turns": [
+  {
+   "turn": 1,
+   "prompt": "bel=\"Phoenix hotels Arizona\" disabled=\"unknown\"\n#204 e188 r2 click link \"Savannah hotels\" label=\"Savannah hotels Georgia\" disabled=\"unknown\"\n#205 e189 r2 click link \"Boston hotels\" label=\"Boston hotels Massachusetts\" disabled=\"unknown\"\n#206 e190 r2 click link \"Charlotte hotels\" label=\"Charlotte hotels North Carolina\" disabled=\"unknown\"\n#207 e191 r2 click link \"Pigeon Forge hotels\" label=\"Pigeon Forge hotels Tennessee\" disabled=\"unknown\"\n#208 e192 r2 click link \"Nashville hotels\" label=\"Nashville hotels Tennessee\" disabled=\"unknown\"\n#209 e193 r2 click link \"San Antonio hotels\" label=\"San Antonio hotels Texas\" disabled=\"unknown\"\n#210 e194 r2 click link \"Austin hotels\" label=\"Austin hotels Texas\" disabled=\"unknown\"\n#211 e195 r2 click link \"Panama City Beach hotels\" label=\"Panama City Beach hotels Florida\" disabled=\"unknown\"\n#212 e196 r2 click link \"Santa Cruz hotels\" label=\"Santa Cruz hotels California\" disabled=\"unknown\"\n#213 e197 r2 click link \"Bakersfield hotels\" label=\"Bakersfield hotels California\" disabled=\"unknown\"\n#214 e198 r2 click link \"Reno hotels\" label=\"Reno hotels Nevada\" disabled=\"unknown\"\n#215 e199 r2 click link \"Brooklyn hotels\" label=\"Brooklyn hotels New York\" disabled=\"unknown\"\n#216 e200 r2 click link \"Oklahoma City hotels\" label=\"Oklahoma City hotels Oklahoma\" disabled=\"unknown\"\n#217 e201 r2 click link \"Portland hotels\" label=\"Portland hotels Oregon\" disabled=\"unknown\"\n#218 e202 r2 click link \"Fort Worth hotels\" label=\"Fort Worth hotels Texas\" disabled=\"unknown\"\n#219 e203 r2 click link \"Tucson hotels\" label=\"Tucson hotels Arizona\" disabled=\"unknown\"\n#220 e204 r2 click link \"Miami Beach hotels\" label=\"Miami Beach hotels Florida\" disabled=\"unknown\"\n#221 e205 r2 click link \"Springfield hotels\" label=\"Springfield hotels Missouri\" disabled=\"unknown\"\n#222 e206 r2 click link \"Gatlinburg hotels\" label=\"Gatlinburg hotels Tennessee\" disabled=\"unknown\"\n#223 e207 r2 click link \"Amarillo hotels\" label=\"Amarillo hotels Texas\" disabled=\"unknown\"\n#224 e208 r2 click link \"Jacksonville hotels\" label=\"Jacksonville hotels Florida\" disabled=\"unknown\"\n#225 e209 r2 click link \"Sorrento hotels\" label=\"Sorrento hotels California\" disabled=\"unknown\"\n#226 e210 r2 click link \"Detroit hotels\" label=\"Detroit hotels Michigan\" disabled=\"unknown\"\n#227 e211 r2 click link \"Ocean City hotels\" label=\"Ocean City hotels Maryland\" disabled=\"unknown\"\n#228 e212 r2 click link \"Saint Louis hotels\" label=\"Saint Louis hotels Missouri\" disabled=\"unknown\"\n#229 e213 r2 click link \"Raleigh hotels\" label=\"Raleigh hotels North Carolina\" disabled=\"unknown\"\n#230 e214 r2 click link \"Galveston hotels\" label=\"Galveston hotels Texas\" disabled=\"unknown\"\n#231 e215 r2 click link \"Kissimmee hotels\" label=\"Kissimmee hotels Florida\" disabled=\"unknown\"\n#232 e216 r2 click link \"Riverside hotels\" label=\"Riverside hotels California\" disabled=\"unknown\"\n#233 e217 r2 click link \"Mammoth Lakes hotels\" label=\"Mammoth Lakes hotels California\" disabled=\"unknown\"\nFIELDS: 'business'\nDATA:\n- e29 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e134 r2 N\u0112RO Boutique Hotel: \u20ac205\n- e135 r2 Flora Chiado Apartments: \u20ac297\n- e136 r2 Numa Florence Vita: \u20ac269\n- e137 r2 Luxury Apartments Villa Klara: \u20ac115\n- e138 r2 Zoku Amsterdam: \u20ac242\n- e0 r0 Privacy Notice: Privacy Notice\n- e8 r1 List your property: List your property\n- e9 r1 Register an account: Register\n- e10 r1 Sign in: Sign in\n- e11 r1 Stays: Stays\n- e12 r1 Flights: Flights\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' disabled=False visibility=visible\n- e19 r2 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e20 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e22 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e23 r2 textbox '' value='mkt123sc-ed56ed47-2dde-48a1-9921-507417ea2ebb' disabled=False\n- e24 r2 textbox '' value='304142' disabled=False",
+   "prompt_chars": 29816,
+   "observation_chars": 29478,
+   "decision": {
+    "decision": "act",
+    "action": 14,
+    "value": "Kyoto"
+   },
+   "text": "{\"decision\":\"act\",\"action\":14,\"value\":\"Kyoto\"}",
+   "tokens": 9580,
+   "turn_tokens": {
+    "input": 9432,
+    "output": 16,
+    "reasoning": 132,
+    "cache_read": 0
+   },
+   "actions": 1,
+   "action": {
+    "id": 14,
+    "kind": "fill",
+    "role": "combobox",
+    "name": "Search in your own words",
+    "region": null,
+    "entity": 18
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 2,
+   "prompt": " label=\"Atlanta hotels Georgia\" disabled=\"unknown\"\n#201 e178 r2 click link \"Denver hotels\" label=\"Denver hotels Colorado\" disabled=\"unknown\"\n#202 e179 r2 click link \"New Orleans hotels\" label=\"New Orleans hotels Louisiana\" disabled=\"unknown\"\n#203 e180 r2 click link \"Chicago hotels\" label=\"Chicago hotels Illinois\" disabled=\"unknown\"\n#204 e181 r2 click link \"Washington, D.C. hotels\" label=\"Washington, D.C. hotels District Of Columbia\" disabled=\"unknown\"\n#205 e182 r2 click link \"Columbus hotels\" label=\"Columbus hotels Ohio\" disabled=\"unknown\"\n#206 e183 r2 click link \"Seattle hotels\" label=\"Seattle hotels Washington\" disabled=\"unknown\"\n#207 e184 r2 click link \"Myrtle Beach hotels\" label=\"Myrtle Beach hotels South Carolina\" disabled=\"unknown\"\n#208 e185 r2 click link \"Daytona Beach hotels\" label=\"Daytona Beach hotels Florida\" disabled=\"unknown\"\n#209 e186 r2 click link \"St. Augustine hotels\" label=\"St. Augustine hotels Florida\" disabled=\"unknown\"\n#210 e187 r2 click link \"Phoenix hotels\" label=\"Phoenix hotels Arizona\" disabled=\"unknown\"\n#211 e188 r2 click link \"Savannah hotels\" label=\"Savannah hotels Georgia\" disabled=\"unknown\"\n#212 e189 r2 click link \"Boston hotels\" label=\"Boston hotels Massachusetts\" disabled=\"unknown\"\n#213 e190 r2 click link \"Charlotte hotels\" label=\"Charlotte hotels North Carolina\" disabled=\"unknown\"\n#214 e191 r2 click link \"Pigeon Forge hotels\" label=\"Pigeon Forge hotels Tennessee\" disabled=\"unknown\"\n#215 e192 r2 click link \"Nashville hotels\" label=\"Nashville hotels Tennessee\" disabled=\"unknown\"\n#216 e193 r2 click link \"San Antonio hotels\" label=\"San Antonio hotels Texas\" disabled=\"unknown\"\n#217 e194 r2 click link \"Austin hotels\" label=\"Austin hotels Texas\" disabled=\"unknown\"\n#218 e195 r2 click link \"Panama City Beach hotels\" label=\"Panama City Beach hotels Florida\" disabled=\"unknown\"\n#219 e196 r2 click link \"Santa Cruz hotels\" label=\"Santa Cruz hotels California\" disabled=\"unknown\"\n#220 e197 r2 click link \"Bakersfield hotels\" label=\"Bakersfield hotels California\" disabled=\"unknown\"\n#221 e198 r2 click link \"Reno hotels\" label=\"Reno hotels Nevada\" disabled=\"unknown\"\n#222 e199 r2 click link \"Brooklyn hotels\" label=\"Brooklyn hotels New York\" disabled=\"unknown\"\n#223 e200 r2 click link \"Oklahoma City hotels\" label=\"Oklahoma City hotels Oklahoma\" disabled=\"unknown\"\n#224 e201 r2 click link \"Portland hotels\" label=\"Portland hotels Oregon\" disabled=\"unknown\"\n#225 e202 r2 click link \"Fort Worth hotels\" label=\"Fort Worth hotels Texas\" disabled=\"unknown\"\n#226 e203 r2 click link \"Tucson hotels\" label=\"Tucson hotels Arizona\" disabled=\"unknown\"\n#227 e204 r2 click link \"Miami Beach hotels\" label=\"Miami Beach hotels Florida\" disabled=\"unknown\"\n#228 e205 r2 click link \"Springfield hotels\" label=\"Springfield hotels Missouri\" disabled=\"unknown\"\n#229 e206 r2 click link \"Gatlinburg hotels\" label=\"Gatlinburg hotels Tennessee\" disabled=\"unknown\"\n#230 e207 r2 click link \"Amarillo hotels\" label=\"Amarillo hotels Texas\" disabled=\"unknown\"\n#231 e208 r2 click link \"Jacksonville hotels\" label=\"Jacksonville hotels Florida\" disabled=\"unknown\"\n#232 e209 r2 click link \"Sorrento hotels\" label=\"Sorrento hotels California\" disabled=\"unknown\"\n#233 e210 r2 click link \"Detroit hotels\" label=\"Detroit hotels Michigan\" disabled=\"unknown\"\nFIELDS: 'business'\nDATA:\n- e29 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e134 r2 N\u0112RO Boutique Hotel: \u20ac205\n- e135 r2 Flora Chiado Apartments: \u20ac297\n- e136 r2 Numa Florence Vita: \u20ac269\n- e137 r2 Luxury Apartments Villa Klara: \u20ac115\n- e138 r2 Zoku Amsterdam: \u20ac242\n- e0 r0 Privacy Notice: Privacy Notice\n- e8 r1 List your property: List your property\n- e9 r1 Register an account: Register\n- e10 r1 Sign in: Sign in\n- e11 r1 Stays: Stays\n- e12 r1 Flights: Flights\nCONTROLS:\n- e22 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e23 r2 textbox '' value='mkt123sc-ed56ed47-2dde-48a1-9921-507417ea2ebb' disabled=False\n- e24 r2 textbox '' value='304142' disabled=False",
+   "prompt_chars": 29938,
+   "observation_chars": 29600,
+   "decision": {
+    "decision": "act",
+    "action": 16
+   },
+   "text": "{\"decision\":\"act\",\"action\":16}",
+   "tokens": 18330,
+   "turn_tokens": {
+    "input": 8716,
+    "output": 11,
+    "reasoning": 23,
+    "cache_read": 9344
+   },
+   "actions": 2,
+   "action": {
+    "id": 16,
+    "kind": "click",
+    "role": "option",
+    "name": "Kyoto Kyoto, Japan",
+    "region": null,
+    "entity": 18
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 3,
+   "prompt": "e172 r2 click link \"Hotel B Ocean Resort Fort Lauderdale Beach Fort Lauderdale, United States 7.1 7.1 Good 2,001 reviews\" disabled=\"unknown\" label=\"B Ocean Resort Fort Lauderdale Beach\" labels=\"Hotel | Fort Lauderdale, United States | 7.1 | Good | 2,001 reviews\" price=\"unknown\"\n#218 e172 r2 click button \"Save B Ocean Resort Fort Lauderdale Beach to a list\"\n#219 e172 r2 click button \"\" label=\"B Ocean Resort Fort Lauderdale Beach\"\n#220 e173 r2 click link \"Hotel Anaheim Majestic Garden Hotel Anaheim, United States 8.1 8.1 Very Good 5,646 reviews\" disabled=\"unknown\" label=\"Anaheim Majestic Garden Hotel\" labels=\"Hotel | Anaheim, United States | 8.1 | Very Good | 5,646 reviews\" price=\"unknown\"\n#221 e173 r2 click button \"Save Anaheim Majestic Garden Hotel to a list\"\n#222 e173 r2 click button \"\" label=\"Anaheim Majestic Garden Hotel\"\n#223 e174 r2 click link \"Resort The Venetian\u00ae Resort Las Vegas Las Vegas, United States 9.0 9.0 Wonderful 9,638 reviews\" disabled=\"unknown\" label=\"The Venetian\u00ae Resort Las Vegas\" labels=\"Resort | Las Vegas, United States | 9.0 | Wonderful | 9,638 reviews\" price=\"unknown\"\n#224 e174 r2 click button \"Save The Venetian\u00ae Resort Las Vegas to a list\"\n#225 e175 r2 click link \"Guesthouse Cambria Pines Lodge Cambria, United States 8.4 8.4 Very Good 1,152 reviews\" disabled=\"unknown\" label=\"Cambria Pines Lodge\" labels=\"Guesthouse | Cambria, United States | 8.4 | Very Good | 1,152 reviews\" price=\"unknown\"\n#226 e175 r2 click button \"Save Cambria Pines Lodge to a list\"\n#227 e175 r2 click button \"\" label=\"Cambria Pines Lodge\"\n#228 e176 r2 click link \"Hotel The Box House Hotel Brooklyn, United States 8.4 8.4 Very Good 3,184 reviews\" disabled=\"unknown\" label=\"The Box House Hotel\" labels=\"Hotel | Brooklyn, United States | 8.4 | Very Good | 3,184 reviews\" price=\"unknown\"\n#229 e176 r2 click button \"Save The Box House Hotel to a list\"\n#230 e176 r2 click button \"\" label=\"The Box House Hotel\"\n#231 e177 r2 click link \"Hotel The Hotel Chalet at The Choo Choo Chattanooga, United States 9.1 9.1 Wonderful 2,221 reviews\" disabled=\"unknown\" label=\"The Hotel Chalet at The Choo Choo\" labels=\"Hotel | Chattanooga, United States | 9.1 | Wonderful | 2,221 reviews\" price=\"unknown\"\n#232 e177 r2 click button \"Save The Hotel Chalet at The Choo Choo to a list\"\n#233 e177 r2 click button \"\" label=\"The Hotel Chalet at The Choo Choo\"\nFIELDS: 'Kyoto, Kyoto, Japan'; 'business'\nDATA:\n- e54 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e159 r2 N\u0112RO Boutique Hotel: \u20ac205\n- e160 r2 Flora Chiado Apartments: \u20ac297\n- e161 r2 Numa Florence Vita: \u20ac269\n- e162 r2 Luxury Apartments Villa Klara: \u20ac115\n- e163 r2 Zoku Amsterdam: \u20ac242\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e26 r2 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e27 r2 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\n- e28 r2 20 21 22 23 24 25 26: 20 | 21 | 22 | 23 | 24 | 25 | 26\n- e29 r2 27 28 29 30 31: 27 | 28 | 29 | 30 | 31\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Kyoto, Kyoto, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox '' value='mkt123sc-ed56ed47-2dde-48a1-9921-507417ea2ebb' disabled=False\n- e48 r2 textbox '' value='304142' disabled=False\n- e49 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 28118,
+   "observation_chars": 27780,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 27185,
+   "turn_tokens": {
+    "input": 8792,
+    "output": 11,
+    "reasoning": 52,
+    "cache_read": 18048
+   },
+   "actions": 3,
+   "action": {
+    "id": 23,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 26
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 4,
+   "prompt": "17 e172 r2 click link \"Hotel B Ocean Resort Fort Lauderdale Beach Fort Lauderdale, United States 7.1 7.1 Good 2,001 reviews\" disabled=\"unknown\" label=\"B Ocean Resort Fort Lauderdale Beach\" labels=\"Hotel | Fort Lauderdale, United States | 7.1 | Good | 2,001 reviews\" price=\"unknown\"\n#218 e172 r2 click button \"Save B Ocean Resort Fort Lauderdale Beach to a list\"\n#219 e172 r2 click button \"\" label=\"B Ocean Resort Fort Lauderdale Beach\"\n#220 e173 r2 click link \"Hotel Anaheim Majestic Garden Hotel Anaheim, United States 8.1 8.1 Very Good 5,646 reviews\" disabled=\"unknown\" label=\"Anaheim Majestic Garden Hotel\" labels=\"Hotel | Anaheim, United States | 8.1 | Very Good | 5,646 reviews\" price=\"unknown\"\n#221 e173 r2 click button \"Save Anaheim Majestic Garden Hotel to a list\"\n#222 e173 r2 click button \"\" label=\"Anaheim Majestic Garden Hotel\"\n#223 e174 r2 click link \"Resort The Venetian\u00ae Resort Las Vegas Las Vegas, United States 9.0 9.0 Wonderful 9,638 reviews\" disabled=\"unknown\" label=\"The Venetian\u00ae Resort Las Vegas\" labels=\"Resort | Las Vegas, United States | 9.0 | Wonderful | 9,638 reviews\" price=\"unknown\"\n#224 e174 r2 click button \"Save The Venetian\u00ae Resort Las Vegas to a list\"\n#225 e175 r2 click link \"Guesthouse Cambria Pines Lodge Cambria, United States 8.4 8.4 Very Good 1,152 reviews\" disabled=\"unknown\" label=\"Cambria Pines Lodge\" labels=\"Guesthouse | Cambria, United States | 8.4 | Very Good | 1,152 reviews\" price=\"unknown\"\n#226 e175 r2 click button \"Save Cambria Pines Lodge to a list\"\n#227 e175 r2 click button \"\" label=\"Cambria Pines Lodge\"\n#228 e176 r2 click link \"Hotel The Box House Hotel Brooklyn, United States 8.4 8.4 Very Good 3,184 reviews\" disabled=\"unknown\" label=\"The Box House Hotel\" labels=\"Hotel | Brooklyn, United States | 8.4 | Very Good | 3,184 reviews\" price=\"unknown\"\n#229 e176 r2 click button \"Save The Box House Hotel to a list\"\n#230 e176 r2 click button \"\" label=\"The Box House Hotel\"\n#231 e177 r2 click link \"Hotel The Hotel Chalet at The Choo Choo Chattanooga, United States 9.1 9.1 Wonderful 2,221 reviews\" disabled=\"unknown\" label=\"The Hotel Chalet at The Choo Choo\" labels=\"Hotel | Chattanooga, United States | 9.1 | Wonderful | 2,221 reviews\" price=\"unknown\"\n#232 e177 r2 click button \"Save The Hotel Chalet at The Choo Choo to a list\"\n#233 e177 r2 click button \"\" label=\"The Hotel Chalet at The Choo Choo\"\nFIELDS: 'Kyoto, Kyoto, Japan'; 'business'\nDATA:\n- e54 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e159 r2 N\u0112RO Boutique Hotel: \u20ac205\n- e160 r2 Flora Chiado Apartments: \u20ac297\n- e161 r2 Numa Florence Vita: \u20ac269\n- e162 r2 Luxury Apartments Villa Klara: \u20ac115\n- e163 r2 Zoku Amsterdam: \u20ac242\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e26 r2 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e27 r2 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\n- e28 r2 20 21 22 23 24 25 26: 20 | 21 | 22 | 23 | 24 | 25 | 26\n- e29 r2 27 28 29 30 31: 27 | 28 | 29 | 30 | 31\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Kyoto, Kyoto, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox '' value='mkt123sc-ed56ed47-2dde-48a1-9921-507417ea2ebb' disabled=False\n- e48 r2 textbox '' value='304142' disabled=False\n- e49 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 28124,
+   "observation_chars": 27786,
+   "decision": {
+    "decision": "act",
+    "action": 26
+   },
+   "text": "{\"decision\":\"act\",\"action\":26}",
+   "tokens": 36094,
+   "turn_tokens": {
+    "input": 8878,
+    "output": 11,
+    "reasoning": 20,
+    "cache_read": 26752
+   },
+   "actions": 4,
+   "action": {
+    "id": 26,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Thursday, December 10, 2026",
+    "region": null,
+    "entity": 26
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/"
+   }
+  },
+  {
+   "turn": 5,
+   "prompt": "\n#217 e172 r2 click link \"Hotel B Ocean Resort Fort Lauderdale Beach Fort Lauderdale, United States 7.1 7.1 Good 2,001 reviews\" disabled=\"unknown\" label=\"B Ocean Resort Fort Lauderdale Beach\" labels=\"Hotel | Fort Lauderdale, United States | 7.1 | Good | 2,001 reviews\" price=\"unknown\"\n#218 e172 r2 click button \"Save B Ocean Resort Fort Lauderdale Beach to a list\"\n#219 e172 r2 click button \"\" label=\"B Ocean Resort Fort Lauderdale Beach\"\n#220 e173 r2 click link \"Hotel Anaheim Majestic Garden Hotel Anaheim, United States 8.1 8.1 Very Good 5,646 reviews\" disabled=\"unknown\" label=\"Anaheim Majestic Garden Hotel\" labels=\"Hotel | Anaheim, United States | 8.1 | Very Good | 5,646 reviews\" price=\"unknown\"\n#221 e173 r2 click button \"Save Anaheim Majestic Garden Hotel to a list\"\n#222 e173 r2 click button \"\" label=\"Anaheim Majestic Garden Hotel\"\n#223 e174 r2 click link \"Resort The Venetian\u00ae Resort Las Vegas Las Vegas, United States 9.0 9.0 Wonderful 9,638 reviews\" disabled=\"unknown\" label=\"The Venetian\u00ae Resort Las Vegas\" labels=\"Resort | Las Vegas, United States | 9.0 | Wonderful | 9,638 reviews\" price=\"unknown\"\n#224 e174 r2 click button \"Save The Venetian\u00ae Resort Las Vegas to a list\"\n#225 e175 r2 click link \"Guesthouse Cambria Pines Lodge Cambria, United States 8.4 8.4 Very Good 1,152 reviews\" disabled=\"unknown\" label=\"Cambria Pines Lodge\" labels=\"Guesthouse | Cambria, United States | 8.4 | Very Good | 1,152 reviews\" price=\"unknown\"\n#226 e175 r2 click button \"Save Cambria Pines Lodge to a list\"\n#227 e175 r2 click button \"\" label=\"Cambria Pines Lodge\"\n#228 e176 r2 click link \"Hotel The Box House Hotel Brooklyn, United States 8.4 8.4 Very Good 3,184 reviews\" disabled=\"unknown\" label=\"The Box House Hotel\" labels=\"Hotel | Brooklyn, United States | 8.4 | Very Good | 3,184 reviews\" price=\"unknown\"\n#229 e176 r2 click button \"Save The Box House Hotel to a list\"\n#230 e176 r2 click button \"\" label=\"The Box House Hotel\"\n#231 e177 r2 click link \"Hotel The Hotel Chalet at The Choo Choo Chattanooga, United States 9.1 9.1 Wonderful 2,221 reviews\" disabled=\"unknown\" label=\"The Hotel Chalet at The Choo Choo\" labels=\"Hotel | Chattanooga, United States | 9.1 | Wonderful | 2,221 reviews\" price=\"unknown\"\n#232 e177 r2 click button \"Save The Hotel Chalet at The Choo Choo to a list\"\n#233 e177 r2 click button \"\" label=\"The Hotel Chalet at The Choo Choo\"\nFIELDS: 'Kyoto, Kyoto, Japan'; 'business'\nDATA:\n- e54 r2 Earn 6% in Travel Credits on stays with the Genius Rewards Visa\u00ae: $150\n- e159 r2 N\u0112RO Boutique Hotel: \u20ac205\n- e160 r2 Flora Chiado Apartments: \u20ac297\n- e161 r2 Numa Florence Vita: \u20ac269\n- e162 r2 Luxury Apartments Villa Klara: \u20ac115\n- e163 r2 Zoku Amsterdam: \u20ac242\n- e24 r2 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e25 r2 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e26 r2 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e27 r2 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\n- e28 r2 20 21 22 23 24 25 26: 20 | 21 | 22 | 23 | 24 | 25 | 26\n- e29 r2 27 28 29 30 31: 27 | 28 | 29 | 30 | 31\nCONTROLS:\n- e18 r2 combobox 'Search in your own words' value='Kyoto, Kyoto, Japan' disabled=False visibility=visible\n- e20 r2 button 'Select dates Mon, Dec 7 \u2014 Thu, Dec 10' disabled=False visibility=visible\n- e37 r2 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e38 r2 radio '1 day' value='1' disabled=False visibility=visible\n- e39 r2 radio '2 days' value='2' disabled=False visibility=visible\n- e40 r2 radio '3 days' value='3' disabled=False visibility=visible\n- e41 r2 radio '7 days' value='7' disabled=False visibility=visible\n- e44 r2 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e46 r2 textbox \"I'm traveling for work\" value='business' disabled=False visibility=visible\n- e47 r2 textbox '' value='mkt123sc-ed56ed47-2dde-48a1-9921-507417ea2ebb' disabled=False\n- e48 r2 textbox '' value='304142' disabled=False\n- e49 r2 textbox '' value='1' disabled=False",
+   "prompt_chars": 28131,
+   "observation_chars": 27793,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 44973,
+   "turn_tokens": {
+    "input": 8846,
+    "output": 11,
+    "reasoning": 22,
+    "cache_read": 35584
+   },
+   "actions": 5,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 45
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 6,
+   "prompt": "hborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Hotels in Japan\" label=\"Hotels in Japan Want to explore more of Japan? Find hotels throughout the country!\" disabled=\"unknown\"\n#226 e170 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\n#228 e172 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a popular destination just outside Kyoto.\"\n#229 e173 r1 click link \"Hotels near Toei Kyoto Studio Park\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a popular destination just outside Kyoto.\"\n#230 e174 r1 click link \"When to visit Japan\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time t\u2026\" disabled=\"unknown\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time to visit Japan.\"\n#231 e175 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#233 e177 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-6d2da724-7238-4dac-9835-764ea0ac54d2' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33806,
+   "observation_chars": 33468,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 55425,
+   "turn_tokens": {
+    "input": 10260,
+    "output": 11,
+    "reasoning": 181,
+    "cache_read": 44416
+   },
+   "actions": 6,
+   "action": {
+    "id": 23,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 22
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 7,
+   "prompt": "eighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Hotels in Japan\" label=\"Hotels in Japan Want to explore more of Japan? Find hotels throughout the country!\" disabled=\"unknown\"\n#226 e170 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\n#228 e172 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a popular destination just outside Kyoto.\"\n#229 e173 r1 click link \"Hotels near Toei Kyoto Studio Park\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a popular destination just outside Kyoto.\"\n#230 e174 r1 click link \"When to visit Japan\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time t\u2026\" disabled=\"unknown\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time to visit Japan.\"\n#231 e175 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#233 e177 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-6d2da724-7238-4dac-9835-764ea0ac54d2' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33813,
+   "observation_chars": 33474,
+   "decision": {
+    "decision": "act",
+    "action": 26
+   },
+   "text": "{\"decision\":\"act\",\"action\":26}",
+   "tokens": 65749,
+   "turn_tokens": {
+    "input": 10276,
+    "output": 11,
+    "reasoning": 37,
+    "cache_read": 54656
+   },
+   "actions": 7,
+   "action": {
+    "id": 26,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Thursday, December 10, 2026",
+    "region": null,
+    "entity": 22
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 8,
+   "prompt": "r neighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Hotels in Japan\" label=\"Hotels in Japan Want to explore more of Japan? Find hotels throughout the country!\" disabled=\"unknown\"\n#226 e170 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\n#228 e172 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a popular destination just outside Kyoto.\"\n#229 e173 r1 click link \"Hotels near Toei Kyoto Studio Park\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a popular destination just outside Kyoto.\"\n#230 e174 r1 click link \"When to visit Japan\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time t\u2026\" disabled=\"unknown\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time to visit Japan.\"\n#231 e175 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#233 e177 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Thu, Dec 10' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-6d2da724-7238-4dac-9835-764ea0ac54d2' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33820,
+   "observation_chars": 33481,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 76062,
+   "turn_tokens": {
+    "input": 10302,
+    "output": 11,
+    "reasoning": 0,
+    "cache_read": 64896
+   },
+   "actions": 8,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 41
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 9,
+   "prompt": "hborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Hotels in Japan\" label=\"Hotels in Japan Want to explore more of Japan? Find hotels throughout the country!\" disabled=\"unknown\"\n#226 e170 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\n#228 e172 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a popular destination just outside Kyoto.\"\n#229 e173 r1 click link \"Hotels near Toei Kyoto Studio Park\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a popular destination just outside Kyoto.\"\n#230 e174 r1 click link \"When to visit Japan\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time t\u2026\" disabled=\"unknown\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time to visit Japan.\"\n#231 e175 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#233 e177 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-34a4a88c-1834-4fe7-8837-c807c0be160b' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33807,
+   "observation_chars": 33468,
+   "decision": {
+    "decision": "act",
+    "action": 23
+   },
+   "text": "{\"decision\":\"act\",\"action\":23}",
+   "tokens": 86603,
+   "turn_tokens": {
+    "input": 10308,
+    "output": 11,
+    "reasoning": 222,
+    "cache_read": 75136
+   },
+   "actions": 9,
+   "action": {
+    "id": 23,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Monday, December 7, 2026",
+    "region": null,
+    "entity": 22
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 10,
+   "prompt": "eighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Hotels in Japan\" label=\"Hotels in Japan Want to explore more of Japan? Find hotels throughout the country!\" disabled=\"unknown\"\n#226 e170 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\n#228 e172 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a popular destination just outside Kyoto.\"\n#229 e173 r1 click link \"Hotels near Toei Kyoto Studio Park\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a popular destination just outside Kyoto.\"\n#230 e174 r1 click link \"When to visit Japan\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time t\u2026\" disabled=\"unknown\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time to visit Japan.\"\n#231 e175 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#233 e177 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-34a4a88c-1834-4fe7-8837-c807c0be160b' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33815,
+   "observation_chars": 33474,
+   "decision": {
+    "decision": "act",
+    "action": 26
+   },
+   "text": "{\"decision\":\"act\",\"action\":26}",
+   "tokens": 97009,
+   "turn_tokens": {
+    "input": 10324,
+    "output": 11,
+    "reasoning": 71,
+    "cache_read": 85376
+   },
+   "actions": 10,
+   "action": {
+    "id": 26,
+    "kind": "click",
+    "role": "checkbox",
+    "name": "Thursday, December 10, 2026",
+    "region": null,
+    "entity": 22
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 11,
+   "prompt": "r neighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Hotels in Japan\" label=\"Hotels in Japan Want to explore more of Japan? Find hotels throughout the country!\" disabled=\"unknown\"\n#226 e170 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\n#228 e172 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Search and compare hotels close to Nishi Hongan-ji Temple, a popular destination just outside Kyoto.\"\n#229 e173 r1 click link \"Hotels near Toei Kyoto Studio Park\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a pop\u2026\" disabled=\"unknown\" label=\"Hotels near Toei Kyoto Studio Park Search and compare hotels close to Toei Kyoto Studio Park, a popular destination just outside Kyoto.\"\n#230 e174 r1 click link \"When to visit Japan\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time t\u2026\" disabled=\"unknown\" label=\"When to visit Japan Events, prices, the weather \u2013 everything you need to know about the best time to visit Japan.\"\n#231 e175 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#233 e177 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Mon, Dec 7 \u2014 Thu, Dec 10' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-34a4a88c-1834-4fe7-8837-c807c0be160b' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33822,
+   "observation_chars": 33481,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 107501,
+   "turn_tokens": {
+    "input": 10350,
+    "output": 11,
+    "reasoning": 131,
+    "cache_read": 95616
+   },
+   "actions": 11,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 41
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  },
+  {
+   "turn": 12,
+   "prompt": "nd Kyoto and discover more of Kyoto.\" disabled=\"unknown\"\n#223 e167 r1 click link \"Hotels in Gion, Higashiyama\" label=\"Hotels in Gion, Higashiyama Explore Kyoto while getting to know one of the city's most popular neig\u2026\" disabled=\"unknown\" label=\"Hotels in Gion, Higashiyama Explore Kyoto while getting to know one of the city's most popular neighborhoods.\"\n#224 e168 r1 click link \"Hotels in Gion\" label=\"Hotels in Gion Explore Kyoto while getting to know one of the city's most popular neighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#226 e170 r1 click link \"Hotels in Tokyo\" label=\"Hotels in Tokyo Take a look at hotels in Tokyo and explore more of Japan.\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels in Osaka\" label=\"Hotels in Osaka Take a look at hotels in Osaka and explore more of Japan.\" disabled=\"unknown\"\n#228 e172 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#229 e173 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#230 e174 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\n#231 e175 r1 click link \"Homestays in Kyoto\" label=\"Homestays in Kyoto Explore more great accommodation options in Kyoto, starting with homestays.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Apartments in Kyoto\" label=\"Apartments in Kyoto Explore more great accommodation options in Kyoto, starting with apartments.\" disabled=\"unknown\"\n#233 e177 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-49053cf5-f931-47ee-b23f-fbc0628bb377' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33325,
+   "observation_chars": 32984,
+   "decision": {
+    "decision": "act",
+    "action": 134
+   },
+   "text": "{\"decision\":\"act\",\"action\":134}",
+   "tokens": 120205,
+   "turn_tokens": {
+    "input": 10215,
+    "output": 11,
+    "reasoning": 2478,
+    "cache_read": 105856
+   },
+   "actions": 12,
+   "action": {
+    "id": 134,
+    "kind": "click",
+    "role": "link",
+    "name": "See all 3029 hotels in Kyoto",
+    "region": null,
+    "entity": 76
+   }
+  },
+  {
+   "turn": 13,
+   "prompt": "nd Kyoto and discover more of Kyoto.\" disabled=\"unknown\"\n#223 e167 r1 click link \"Hotels in Gion, Higashiyama\" label=\"Hotels in Gion, Higashiyama Explore Kyoto while getting to know one of the city's most popular neig\u2026\" disabled=\"unknown\" label=\"Hotels in Gion, Higashiyama Explore Kyoto while getting to know one of the city's most popular neighborhoods.\"\n#224 e168 r1 click link \"Hotels in Gion\" label=\"Hotels in Gion Explore Kyoto while getting to know one of the city's most popular neighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#226 e170 r1 click link \"Hotels in Tokyo\" label=\"Hotels in Tokyo Take a look at hotels in Tokyo and explore more of Japan.\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels in Osaka\" label=\"Hotels in Osaka Take a look at hotels in Osaka and explore more of Japan.\" disabled=\"unknown\"\n#228 e172 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#229 e173 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#230 e174 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\n#231 e175 r1 click link \"Homestays in Kyoto\" label=\"Homestays in Kyoto Explore more great accommodation options in Kyoto, starting with homestays.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Apartments in Kyoto\" label=\"Apartments in Kyoto Explore more great accommodation options in Kyoto, starting with apartments.\" disabled=\"unknown\"\n#233 e177 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-49053cf5-f931-47ee-b23f-fbc0628bb377' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33584,
+   "observation_chars": 32984,
+   "decision": {
+    "decision": "act",
+    "action": 101
+   },
+   "text": "{\"decision\":\"act\",\"action\":101}",
+   "tokens": 131259,
+   "turn_tokens": {
+    "input": 10270,
+    "output": 11,
+    "reasoning": 773,
+    "cache_read": 115968
+   },
+   "actions": 13,
+   "action": {
+    "id": 101,
+    "kind": "click",
+    "role": "button",
+    "name": "Lowest Price First",
+    "region": null,
+    "entity": 63
+   }
+  },
+  {
+   "turn": 14,
+   "prompt": "nd Kyoto and discover more of Kyoto.\" disabled=\"unknown\"\n#223 e167 r1 click link \"Hotels in Gion, Higashiyama\" label=\"Hotels in Gion, Higashiyama Explore Kyoto while getting to know one of the city's most popular neig\u2026\" disabled=\"unknown\" label=\"Hotels in Gion, Higashiyama Explore Kyoto while getting to know one of the city's most popular neighborhoods.\"\n#224 e168 r1 click link \"Hotels in Gion\" label=\"Hotels in Gion Explore Kyoto while getting to know one of the city's most popular neighborhoods.\" disabled=\"unknown\"\n#225 e169 r1 click link \"Things to do in Kyoto\" label=\"Things to do in Kyoto Attractions, tours, and more \u2013 how will you spend your time in Kyoto?\" disabled=\"unknown\"\n#226 e170 r1 click link \"Hotels in Tokyo\" label=\"Hotels in Tokyo Take a look at hotels in Tokyo and explore more of Japan.\" disabled=\"unknown\"\n#227 e171 r1 click link \"Hotels in Osaka\" label=\"Hotels in Osaka Take a look at hotels in Osaka and explore more of Japan.\" disabled=\"unknown\"\n#228 e172 r1 click link \"Ryokans in Kyoto\" label=\"Ryokans in Kyoto Explore more great accommodation options in Kyoto, starting with ryokans.\" disabled=\"unknown\"\n#229 e173 r1 click link \"Properties with Onsen in Kyoto\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with pro\u2026\" disabled=\"unknown\" label=\"Properties with Onsen in Kyoto Explore more great accommodation options in Kyoto, starting with properties with onsen.\"\n#230 e174 r1 click link \"Capsule Hotels in Kyoto\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule ho\u2026\" disabled=\"unknown\" label=\"Capsule Hotels in Kyoto Explore more great accommodation options in Kyoto, starting with capsule hotels.\"\n#231 e175 r1 click link \"Homestays in Kyoto\" label=\"Homestays in Kyoto Explore more great accommodation options in Kyoto, starting with homestays.\" disabled=\"unknown\"\n#232 e176 r1 click link \"Apartments in Kyoto\" label=\"Apartments in Kyoto Explore more great accommodation options in Kyoto, starting with apartments.\" disabled=\"unknown\"\n#233 e177 r1 click link \"Hotels near Nishi Hongan-ji Temple\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple righ\u2026\" disabled=\"unknown\" label=\"Hotels near Nishi Hongan-ji Temple Find the perfect hotel in Kyoto with Nishi Hongan-ji Temple right at your doorstep.\"\nFIELDS: 'Kyoto'\nDATA:\n- e78 r1 Banyan Tree Higashiyama Kyoto: \u20ac2,432.93\n- e80 r1 Momoyama Onsen Tsukimikan: \u20ac908.45\n- e83 r1 Spa & Hotel Suishun Matsuiyamate: \u20ac135.82\n- e154 r1 Marufukuro: \u20ac573.94\n- e155 r1 Hotel Forza Kyoto Shijo Kawaramachi: \u20ac95.37\n- e156 r1 THE THOUSAND KYOTO: \u20ac1,121.28\n- e157 r1 Hotel Resol Kyoto Kawaramachi Sanjo: \u20ac111.46\n- e158 r1 Hotel Vischio Kyoto by GRANVIA: \u20ac149.95\n- e20 r1 Sun Mon Tue Wed Thu Fri Sat: Sun | Mon | Tue | Wed | Thu | Fri | Sat\n- e21 r1 1 2 3 4 5: 1 | 2 | 3 | 4 | 5\n- e22 r1 6 7 8 9 10 11 12: 6 | 7 | 8 | 9 | 10 | 11 | 12\n- e23 r1 13 14 15 16 17 18 19: 13 | 14 | 15 | 16 | 17 | 18 | 19\nCONTROLS:\n- e14 r1 combobox 'Search in your own words' value='Kyoto' disabled=False visibility=visible\n- e16 r1 button 'Select dates Check-in date \u2014 Check-out date' disabled=False visibility=visible\n- e33 r1 radio 'Exact dates' value='exact' selected=True disabled=False visibility=visible\n- e34 r1 radio '1 day' value='1' disabled=False visibility=visible\n- e35 r1 radio '2 days' value='2' disabled=False visibility=visible\n- e36 r1 radio '3 days' value='3' disabled=False visibility=visible\n- e37 r1 radio '7 days' value='7' disabled=False visibility=visible\n- e40 r1 button 'Number of travelers and rooms. Currently selected: 2 adults \u00b7 0 children \u00b7 1 room' disabled=False visibility=visible\n- e42 r1 textbox '' value='Kyoto' disabled=False\n- e43 r1 textbox '' value='Kyoto' disabled=False\n- e44 r1 textbox '' value='mkt123sc-49053cf5-f931-47ee-b23f-fbc0628bb377' disabled=False\n- e45 r1 textbox '' value='304142' disabled=False\n- e46 r1 textbox '' value='1' disabled=False",
+   "prompt_chars": 33428,
+   "observation_chars": 32984,
+   "decision": {
+    "decision": "act",
+    "action": 85
+   },
+   "text": "{\"decision\":\"act\",\"action\":85}",
+   "tokens": 141847,
+   "turn_tokens": {
+    "input": 10158,
+    "output": 11,
+    "reasoning": 419,
+    "cache_read": 126208
+   },
+   "actions": 13,
+   "action": {
+    "id": 85,
+    "kind": "click",
+    "role": "button",
+    "name": "Search",
+    "region": null,
+    "entity": 41
+   },
+   "result": {
+    "dispatch": "acknowledged",
+    "effect": "inconclusive",
+    "detail": null,
+    "url": "https://www.booking.com/city/jp/kyoto.html"
+   }
+  }
+ ]
+}

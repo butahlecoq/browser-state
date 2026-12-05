@@ -47,6 +47,18 @@ TASKS: dict[str, dict[str, Any]] = {
             "Report three hotel names with their total prices."
         ),
     },
+    "B3": {
+        "root": "https://www.booking.com",
+        "destination": "Kyoto",
+        "checkin": "2026-12-07",
+        "checkout": "2026-12-10",
+        "sort": "price_asc",
+        "goal": (
+            "Hotel in Kyoto, 3 nights starting next Monday, 2 adults. "
+            "Sort by lowest total price. Report three hotel names with their "
+            "total prices from the current results list."
+        ),
+    },
     "Q1": {
         "root": "https://www.booking.com",
         "destination": "Ginza, Tokyo",
@@ -109,12 +121,16 @@ How to search:
   check-out once, then click the day cells named with the full date. When the
   day cells are already listed, the calendar is open: do not click the date
   control again.
+- If the date control already shows both requested dates, do not click it or a
+  day cell; the dates are set. Apply the requested sort once and answer from
+  the results. Never repeat a Search that already produced the requested dates.
 - Click Search only after both dates are chosen, and only on the Search in the
   same region as the destination and date controls. The page repeats control
   names in other sections; the region tag (`r2`, `r4`) tells them apart.
-- Booking may route a district or landmark selection to `/district/...` or
-  `/landmark/...` instead of `/searchresults`. That page is the result surface
-  when it shows both dates and three or more priced properties: answer there.
+- Booking may route a city, district, or landmark selection to `/city/...`,
+  `/district/...`, or `/landmark/...` instead of `/searchresults`. That page is
+  the result surface when it shows both dates and three or more priced
+  properties: answer there.
 - Do not change language, currency, filters, or sort unless the task asks.
 - Never repeat an action that changed nothing; use the new observation.
 
@@ -171,40 +187,22 @@ def fact_text(fact: Any) -> str | None:
     return None
 
 
-def fact_notes(detail: dict[str, Any], name: str) -> list[str]:
-    """Reasons state_read already recorded for one delivered or hidden fact."""
-    notes: list[str] = []
-    for key in ("truncated_facts", "omitted_facts"):
-        for note in detail.get(key, []):
-            if note.get("name") == name and note.get("reason"):
-                notes.append(str(note["reason"]))
-    return notes
+PRICE_TEXT = re.compile(r"[€$£¥]\s?\d")
 
 
-def read_cards(client: Client, snapshot: dict[str, Any], limit: int = 120) -> list[str]:
-    rows: list[str] = []
-    checked = 0
-    for entity in snapshot.get("entities", []):
-        if checked >= limit or len(rows) >= 20:
-            break
-        if not entity.get("actions"):
-            continue
-        checked += 1
-        try:
-            detail = client.tool("state_read", {"entity_id": entity["id"]})
-        except SystemExit:
-            continue
-        facts = detail.get("facts", {})
-        price_name = "price"
-        price = fact_text(facts.get("price"))
-        if price is None:
-            price_name = "prices"
-            price = fact_text(facts.get("prices"))
-        label = (entity.get("label") or "").strip()
-        if price and label:
-            notes = fact_notes(detail, price_name)
-            suffix = f" ({'; '.join(notes)})" if notes else ""
-            rows.append(f"- {label} | price {price}{suffix}")
+def priced_rows(observed: dict[str, Any]) -> list[dict[str, str]]:
+    """Priced rows from the same DATA preview the model sees.
+
+    A result card can be a container with no action, and an FAQ row can carry a
+    price-like string; reading the delivered preview keeps the oracle tied to
+    the visible evidence instead of every readable entity in the state.
+    """
+    rows: list[dict[str, str]] = []
+    for item in observed.get("data", []):
+        label = str(item.get("label") or "").strip()
+        text = str(item.get("text") or "").strip()
+        if label and PRICE_TEXT.search(text):
+            rows.append({"name": label, "price": text})
     return rows
 
 
@@ -300,6 +298,33 @@ def form_state(controls: list[dict[str, Any]]) -> dict[str, Any]:
     return state
 
 
+def sort_state(
+    snapshot: dict[str, Any], controls: list[dict[str, Any]]
+) -> str | None:
+    """Read the delivered sort state from controls and visible actions.
+
+    A task that asks for price order must prove it from the page, not from the
+    reported card order. The check looks for a sort control whose text names
+    price ascending; a missing or unrelated sort stays `None`.
+    """
+    texts = [
+        text
+        for control in controls
+        for text in (control.get("name"), control.get("value"))
+    ]
+    texts.extend(action.get("name") for action in snapshot.get("actions", []))
+    for text in texts:
+        low = str(text or "").lower()
+        if "sort" not in low and "lowest" not in low:
+            continue
+        if "price" in low and any(
+            hint in low
+            for hint in ("lowest", "ascending", "low to high", "price (lowest")
+        ):
+            return "price_asc"
+    return None
+
+
 MONTH_DAY = re.compile(r"\b([A-Z][a-z]{2})\w*\s+(\d{1,2})\b")
 
 
@@ -318,12 +343,18 @@ def matches_requested_date(text: str | None, iso: str) -> bool:
     return match.group(1) == month and int(match.group(2)) == requested.tm_mday
 
 
-# Booking currently routes a district or landmark selection to its own
-# date-filtered result page (`/district/...`, `/landmark/...`) instead of
-# `/searchresults`. The page carries the same dates and priced property cards,
-# so it counts as the result surface for this task. Hotel detail pages do not:
-# they are a single property, not a result set.
-RESULT_PAGE_MARKERS = ("searchresults", "/hotels/list", "/district/", "/landmark/")
+# Booking currently routes a place selection to its own date-filtered landing
+# page (`/city/...`, `/district/...`, `/landmark/...`) instead of
+# `/searchresults`. Those pages carry the same dates and priced property cards,
+# so they count as the result surface for these tasks. Hotel detail pages do
+# not: they are a single property, not a result set.
+RESULT_PAGE_MARKERS = (
+    "searchresults",
+    "/hotels/list",
+    "/city/",
+    "/district/",
+    "/landmark/",
+)
 
 
 def results_ready(
@@ -358,7 +389,9 @@ def results_ready(
     ).lower()
     if district and district not in where:
         return f"answer rejected: the active search form does not show {district!r}"
-    if len(read_cards(client, snapshot)) < 3:
+    if task.get("sort") and sort_state(snapshot, observed.get("controls") or []) != task["sort"]:
+        return "answer rejected: the results are not sorted by lowest price"
+    if len(priced_rows(observed)) < 3:
         return "answer rejected: fewer than three priced properties are visible"
     return None
 
@@ -370,15 +403,8 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     attempt, never inside the agent prompt. Dates come from the active control,
     so the oracle cannot accept a stale hidden value.
     """
-    cards = []
-    for line in read_cards(client, snapshot):
-        text = line[2:] if line.startswith("- ") else line
-        name, _, price = text.partition(" | price ")
-        name = name.strip()
-        price = price.strip()
-        if name and price:
-            cards.append({"name": name, "price": price})
     observed = client.tool("state_observe", {"cap": 32, "refresh": False})
+    cards = priced_rows(observed)
     form = form_state(observed.get("controls") or [])
     return {
         "location": snapshot.get("url"),
@@ -387,8 +413,41 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
             "check_out": form["check_out"],
         },
         "guests": 2 if form["guests"] else None,
+        "sort": sort_state(snapshot, observed.get("controls") or []),
         "cards": cards,
     }
+
+
+def result_status(
+    snapshot: dict[str, Any],
+    controls: list[dict[str, Any]],
+    task: dict[str, Any],
+) -> str | None:
+    """Summarize whether the current result page satisfies the request.
+
+    It repeats only visible evidence (dates and sort) so an open calendar or a
+    truncated action surface cannot make a ready page look incomplete. It never
+    contains hotel names or prices.
+    """
+    url = str(snapshot.get("url") or "")
+    if not any(marker in url for marker in RESULT_PAGE_MARKERS):
+        return None
+    form = form_state(controls)
+    dates_ok = bool(
+        form["check_in"]
+        and form["check_out"]
+        and matches_requested_date(form["check_in"], task["checkin"])
+        and matches_requested_date(form["check_out"], task["checkout"])
+    )
+    parts = [f"dates={'set' if dates_ok else 'missing'}"]
+    ready = dates_ok
+    if task.get("sort"):
+        sort = sort_state(snapshot, controls)
+        parts.append(f"sort={sort or 'missing'}")
+        ready = ready and sort == task["sort"]
+    if ready:
+        parts.append("READY: answer from the priced rows; do not search again")
+    return "RESULT STATUS: " + "; ".join(parts)
 
 
 def observation(
@@ -397,6 +456,7 @@ def observation(
     extra: list[str] | None = None,
     cap: int = 32,
     expand_cap: int = 40,
+    task: dict[str, Any] | None = None,
 ) -> str:
     """Build the model observation from the shared bounded delivery.
 
@@ -418,6 +478,10 @@ def observation(
     ]
     if regions:
         lines.append("REGIONS: " + "; ".join(regions[:12]))
+    if task is not None:
+        status = result_status(snapshot, observed.get("controls") or [], task)
+        if status:
+            lines.append(status)
     lines.append("ACTIONS:")
     lines.append(observed.get("surface") or "(no actions captured)")
     omissions = observed.get("omissions") or []
@@ -835,7 +899,12 @@ def main() -> int:
             if error:
                 prompt += f"Previous action failed: {error}\n"
             observation_text = observation(
-                client, snapshot, extra_lines, args.observe_cap, args.expand_cap
+                client,
+                snapshot,
+                extra_lines,
+                args.observe_cap,
+                args.expand_cap,
+                task,
             )
             extra_lines = []
             visible_ids = {

@@ -129,5 +129,110 @@ class ActiveFormTests(unittest.TestCase):
         self.assertEqual(form["destination"], "Ginza, Tokyo, Tokyo-to, Japan")
 
 
+B3_DATES = [
+    {
+        "entity": 18,
+        "region": 2,
+        "role": "combobox",
+        "name": "Search in your own words",
+        "value": "Kyoto",
+    },
+    {
+        "entity": 20,
+        "region": 2,
+        "role": "button",
+        "name": "Select dates Mon, Dec 7 — Thu, Dec 10",
+    },
+    {
+        "entity": 44,
+        "region": 2,
+        "role": "button",
+        "name": "Number of travelers and rooms. Currently selected: 2 adults · 0 children · 1 room",
+    },
+]
+
+
+class PricedRowsTests(unittest.TestCase):
+    def test_keeps_priced_rows_and_skips_calendar_text(self) -> None:
+        observed = {
+            "data": [
+                {"label": "Hotel Forza", "text": "€95.37"},
+                {"label": "Sun Mon Tue", "text": "Sun | Mon | Tue"},
+                {"label": "No price", "text": "unknown"},
+            ]
+        }
+        self.assertEqual(
+            probe.priced_rows(observed),
+            [{"name": "Hotel Forza", "price": "€95.37"}],
+        )
+
+
+class ResultStatusTests(unittest.TestCase):
+    TASK = {"checkin": "2026-12-07", "checkout": "2026-12-10", "sort": "price_asc"}
+
+    def test_set_dates_with_missing_sort_are_not_ready(self) -> None:
+        status = probe.result_status(
+            {"url": "https://example.test/city/jp/kyoto.html", "actions": []},
+            B3_DATES,
+            self.TASK,
+        )
+        self.assertIsNotNone(status)
+        self.assertIn("dates=set", status)
+        self.assertIn("sort=missing", status)
+        self.assertNotIn("READY", status)
+
+    def test_set_dates_and_price_sort_are_ready(self) -> None:
+        status = probe.result_status(
+            {
+                "url": "https://example.test/city/jp/kyoto.html",
+                "actions": [{"name": "Lowest Price First"}],
+            },
+            B3_DATES,
+            self.TASK,
+        )
+        self.assertIsNotNone(status)
+        self.assertIn("sort=price_asc", status)
+        self.assertIn("READY", status)
+
+    def test_missing_dates_are_not_ready(self) -> None:
+        status = probe.result_status(
+            {"url": "https://example.test/city/jp/kyoto.html", "actions": []},
+            AFTER_SEARCH,
+            self.TASK,
+        )
+        self.assertIsNotNone(status)
+        self.assertIn("dates=missing", status)
+        self.assertNotIn("READY", status)
+
+    def test_non_result_page_has_no_status(self) -> None:
+        self.assertIsNone(
+            probe.result_status(
+                {"url": "https://example.test/", "actions": []},
+                B3_DATES,
+                self.TASK,
+            )
+        )
+
+
+class SortStateTests(unittest.TestCase):
+    def test_price_ascending_is_read_from_a_control(self) -> None:
+        controls = [
+            {"name": "Sort by: Recommended", "value": None},
+            {"name": "Sort by: Price (lowest first)", "value": None},
+        ]
+        self.assertEqual(probe.sort_state({}, controls), "price_asc")
+
+    def test_recommended_sort_is_not_price_order(self) -> None:
+        controls = [{"name": "Sort by: Recommended", "value": "recommended"}]
+        self.assertIsNone(probe.sort_state({}, controls))
+
+    def test_price_order_can_come_from_a_delivered_action(self) -> None:
+        snapshot = {"actions": [{"name": "Price (lowest first)"}]}
+        self.assertEqual(probe.sort_state(snapshot, []), "price_asc")
+
+    def test_missing_sort_stays_unknown(self) -> None:
+        self.assertIsNone(probe.sort_state({"actions": []}, []))
+
+
 if __name__ == "__main__":
     unittest.main()
