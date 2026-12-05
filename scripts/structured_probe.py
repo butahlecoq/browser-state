@@ -470,6 +470,42 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+DATE_CELL = re.compile(
+    r'click (?:checkbox|option|gridcell) "([^"]+)"', re.IGNORECASE
+)
+
+
+def collapse_set_dates(
+    surface: str, controls: list[dict[str, Any]], task: dict[str, Any]
+) -> tuple[str, int]:
+    """Hide day-cell actions when both requested dates are already visible.
+
+    An open picker keeps dozens of day checkboxes in the surface after the
+    dates are set. They consume the action budget and invite the model to
+    re-click a date that is already correct. The control remains; only the
+    redundant grid lines go.
+    """
+    form = form_state(controls)
+    if not (
+        form["check_in"]
+        and form["check_out"]
+        and matches_requested_date(form["check_in"], task["checkin"])
+        and matches_requested_date(form["check_out"], task["checkout"])
+    ):
+        return surface, 0
+    kept: list[str] = []
+    hidden = 0
+    for line in surface.splitlines():
+        match = DATE_CELL.search(line)
+        if match is not None and DATE_TEXT.search(match.group(1)):
+            hidden += 1
+            continue
+        kept.append(line)
+    if hidden == 0:
+        return surface, 0
+    return "\n".join(kept), hidden
+
+
 def result_status(
     snapshot: dict[str, Any],
     controls: list[dict[str, Any]],
@@ -535,7 +571,16 @@ def observation(
         if status:
             lines.append(status)
     lines.append("ACTIONS:")
-    lines.append(observed.get("surface") or "(no actions captured)")
+    surface = observed.get("surface") or "(no actions captured)"
+    if task is not None:
+        surface, hidden_dates = collapse_set_dates(
+            surface, observed.get("controls") or [], task
+        )
+        if hidden_dates:
+            lines.append(
+                f"CALENDAR: {hidden_dates} day cells hidden; dates already set"
+            )
+    lines.append(surface)
     omissions = observed.get("omissions") or []
     if omissions:
         lines.append(
@@ -552,8 +597,18 @@ def observation(
         except SystemExit:
             expanded = {}
         if expanded.get("surface"):
+            expanded_surface = expanded["surface"]
+            if task is not None:
+                expanded_surface, hidden_dates = collapse_set_dates(
+                    expanded_surface, observed.get("controls") or [], task
+                )
+                if hidden_dates:
+                    lines.append(
+                        f"CALENDAR: {hidden_dates} day cells hidden in the "
+                        "expanded form; dates already set"
+                    )
             lines.append(f"EXPANDED REGION {region}:")
-            lines.append(expanded["surface"])
+            lines.append(expanded_surface)
     if (
         task is not None
         and task.get("sort")

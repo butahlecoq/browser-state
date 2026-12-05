@@ -224,6 +224,35 @@ class SplitDateTests(unittest.TestCase):
         self.assertIn("dates=missing", status)
 
 
+class CollapseSetDatesTests(unittest.TestCase):
+    TASK = {"checkin": "2026-12-07", "checkout": "2026-12-10"}
+
+    def test_set_dates_hide_the_day_grid_but_keep_the_control(self) -> None:
+        surface = "\n".join(
+            [
+                '#1 e1 r1 click button "Select dates Mon, Dec 7 — Thu, Dec 10"',
+                '#2 e2 r1 click checkbox "Monday, December 7, 2026"',
+                '#3 e2 r1 click checkbox "Thursday, December 10, 2026"',
+                '#4 e3 r1 click button "Search"',
+            ]
+        )
+        collapsed, hidden = probe.collapse_set_dates(
+            surface, B3_DATES, self.TASK
+        )
+        self.assertEqual(hidden, 2)
+        self.assertIn("Select dates", collapsed)
+        self.assertIn('"Search"', collapsed)
+        self.assertNotIn("December 7", collapsed)
+
+    def test_wrong_dates_leave_the_grid_visible(self) -> None:
+        surface = '#2 e2 r1 click checkbox "Monday, December 7, 2026"'
+        collapsed, hidden = probe.collapse_set_dates(
+            surface, AFTER_SEARCH, self.TASK
+        )
+        self.assertEqual(hidden, 0)
+        self.assertEqual(collapsed, surface)
+
+
 class PricedRowsTests(unittest.TestCase):
     def test_keeps_priced_rows_and_skips_calendar_text(self) -> None:
         observed = {
