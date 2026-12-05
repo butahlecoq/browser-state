@@ -152,6 +152,78 @@ B3_DATES = [
 ]
 
 
+SPLIT_DATES = [
+    {
+        "entity": 236,
+        "region": 29,
+        "role": "textbox",
+        "name": "Ask me anything about travel",
+        "visibility": "hidden",
+    },
+    {
+        "entity": 243,
+        "region": 31,
+        "role": "textbox",
+        "name": "Destination, attraction, hotel, etc",
+        "value": "Ginza, Tokyo",
+        "visibility": "visible",
+    },
+    {
+        "entity": 252,
+        "region": 31,
+        "role": "textbox",
+        "name": "Select date",
+        "value": "Mon, Dec 7",
+        "visibility": "visible",
+    },
+    {
+        "entity": 253,
+        "region": 31,
+        "role": "textbox",
+        "name": "Select date",
+        "value": "Thu, Dec 10",
+        "visibility": "visible",
+    },
+]
+
+
+class SplitDateTests(unittest.TestCase):
+    TASK = {"checkin": "2026-12-07", "checkout": "2026-12-10"}
+
+    def test_two_date_textboxes_fill_both_sides(self) -> None:
+        form = probe.form_state(
+            SPLIT_DATES,
+            'click button "" text="1 room, 2 adults, 0 children"',
+        )
+        self.assertEqual(form["check_in"], "Mon, Dec 7")
+        self.assertEqual(form["check_out"], "Thu, Dec 10")
+        self.assertEqual(form["destination"], "Ginza, Tokyo")
+        self.assertTrue(form["guests"])
+
+    def test_hidden_assistant_box_does_not_own_the_form(self) -> None:
+        self.assertEqual(probe.active_region(SPLIT_DATES), 31)
+
+    def test_guests_can_come_from_the_submitted_url(self) -> None:
+        form = probe.form_state(
+            SPLIT_DATES,
+            "",
+            "https://example.test/hotels/list?checkin=2026-12-07&adult=2",
+        )
+        self.assertTrue(form["guests"])
+
+    def test_unset_default_pair_is_not_the_requested_dates(self) -> None:
+        controls = [dict(control) for control in SPLIT_DATES]
+        controls[2]["value"] = "Sat, Dec 5"
+        controls[3]["value"] = "Sun, Dec 6"
+        status = probe.result_status(
+            {"url": "https://example.test/hotels/", "actions": []},
+            controls,
+            self.TASK,
+        )
+        self.assertIsNotNone(status)
+        self.assertIn("dates=missing", status)
+
+
 class PricedRowsTests(unittest.TestCase):
     def test_keeps_priced_rows_and_skips_calendar_text(self) -> None:
         observed = {
@@ -185,7 +257,7 @@ class ResultStatusTests(unittest.TestCase):
         status = probe.result_status(
             {
                 "url": "https://example.test/city/jp/kyoto.html",
-                "actions": [{"name": "Lowest Price First"}],
+                "actions": [{"name": "Sort by: Price (lowest first)"}],
             },
             B3_DATES,
             self.TASK,
@@ -227,8 +299,12 @@ class SortStateTests(unittest.TestCase):
         self.assertIsNone(probe.sort_state({}, controls))
 
     def test_price_order_can_come_from_a_delivered_action(self) -> None:
-        snapshot = {"actions": [{"name": "Price (lowest first)"}]}
+        snapshot = {"actions": [{"name": "Sort by: Price (lowest first)"}]}
         self.assertEqual(probe.sort_state(snapshot, []), "price_asc")
+
+    def test_an_unselected_price_option_is_not_a_sort(self) -> None:
+        snapshot = {"actions": [{"name": "Price (lowest first)"}]}
+        self.assertIsNone(probe.sort_state(snapshot, []))
 
     def test_missing_sort_stays_unknown(self) -> None:
         self.assertIsNone(probe.sort_state({"actions": []}, []))

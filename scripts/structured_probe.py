@@ -222,19 +222,37 @@ def field_values(client: Client, snapshot: dict[str, Any]) -> dict[int, str]:
     return values
 
 
+def shown(control: dict[str, Any]) -> bool:
+    """Whether a control preview is visible, not just present in the state."""
+    return str(control.get("visibility") or "").lower() != "hidden"
+
+
+def control_text(control: dict[str, Any]) -> str:
+    return " ".join(
+        str(control.get(field) or "") for field in ("name", "value")
+    ).lower()
+
+
 def active_region(controls: list[dict[str, Any]]) -> int | None:
-    """Region that owns the active destination field.
+    """Region that owns the visible destination field.
 
     A page can keep more than one search form (a hero form plus a sticky or
-    district form). The form the user can still edit is the one whose
-    destination field is delivered; its region is the only one whose dates
-    describe the search that produced this page.
+    city form), and a hidden assistant box can appear before the real form.
+    The active form is the region of the visible destination field whose name
+    says destination/where/search, falling back to the first visible textbox.
     """
-    for control in controls:
-        role = str(control.get("role") or "").lower()
-        if role in ("combobox", "searchbox"):
+    visible = [control for control in controls if shown(control)]
+    for control in visible:
+        if str(control.get("role") or "").lower() in ("combobox", "searchbox"):
             return control.get("region")
-    for control in controls:
+    for control in visible:
+        role = str(control.get("role") or "").lower()
+        text = control_text(control)
+        if role == "textbox" and any(
+            hint in text for hint in ("destination", "where", "search", "location")
+        ):
+            return control.get("region")
+    for control in visible:
         if str(control.get("role") or "").lower() == "textbox":
             return control.get("region")
     return None
@@ -269,11 +287,22 @@ def date_texts(control: dict[str, Any]) -> tuple[str | None, str | None]:
     return left or None, right or None
 
 
-def form_state(controls: list[dict[str, Any]]) -> dict[str, Any]:
+DATE_TEXT = re.compile(r"\b([A-Z][a-z]{2})\w*\s+(\d{1,2})\b")
+
+
+def looks_like_date(value: Any) -> bool:
+    return DATE_TEXT.search(str(value or "")) is not None
+
+
+def form_state(
+    controls: list[dict[str, Any]], surface: str = "", url: str = ""
+) -> dict[str, Any]:
     """Summarize the active search form from delivered control previews.
 
     `state_observe.controls` is the generic evidence layer; action names alone
-    can mix a stale hidden form with the form that is actually on screen.
+    can mix a stale hidden form with the form that is actually on screen. Dates
+    come either from one combined `check-in — check-out` control or from two
+    separate date controls in document order.
     """
     state: dict[str, Any] = {
         "check_in": None,
@@ -281,20 +310,37 @@ def form_state(controls: list[dict[str, Any]]) -> dict[str, Any]:
         "guests": False,
         "destination": None,
     }
+    split_dates: list[str] = []
     for control in active_controls(controls):
+        if not shown(control):
+            continue
         low = str(control.get("name") or "").lower()
         role = str(control.get("role") or "").lower()
         if role in ("combobox", "searchbox", "textbox") and not state["destination"]:
             state["destination"] = control.get("value")
-        if not state["check_in"] or not state["check_out"]:
-            check_in, check_out = date_texts(control)
-            if check_in:
-                state["check_in"] = check_in
-            if check_out:
-                state["check_out"] = check_out
+        check_in, check_out = date_texts(control)
+        if check_in and not state["check_in"]:
+            state["check_in"] = check_in
+        if check_out and not state["check_out"]:
+            state["check_out"] = check_out
+        if not check_in and not check_out and role in ("textbox", "combobox"):
+            value = control.get("value")
+            if ("date" in low or looks_like_date(value)) and looks_like_date(value):
+                if value not in split_dates:
+                    split_dates.append(str(value))
         if "traveler" in low or "traveller" in low or "guest" in low:
             if re.search(r"\b2\s+(adult|guest)", low):
                 state["guests"] = True
+    if not state["check_in"] and len(split_dates) >= 1:
+        state["check_in"] = split_dates[0]
+    if not state["check_out"] and len(split_dates) >= 2:
+        state["check_out"] = split_dates[1]
+    if not state["guests"] and re.search(r"\b2\s+adults?\b", surface.lower()):
+        state["guests"] = True
+    if not state["guests"]:
+        adults = re.search(r"[?&]adult=(\d+)", url)
+        if adults is not None and adults.group(1) == "2":
+            state["guests"] = True
     return state
 
 
@@ -315,7 +361,7 @@ def sort_state(
     texts.extend(action.get("name") for action in snapshot.get("actions", []))
     for text in texts:
         low = str(text or "").lower()
-        if "sort" not in low and "lowest" not in low:
+        if "sort" not in low:
             continue
         if "price" in low and any(
             hint in low
@@ -325,14 +371,11 @@ def sort_state(
     return None
 
 
-MONTH_DAY = re.compile(r"\b([A-Z][a-z]{2})\w*\s+(\d{1,2})\b")
-
-
 def matches_requested_date(text: str | None, iso: str) -> bool:
     """Whether a delivered date says the requested month and day."""
     if not text:
         return False
-    match = MONTH_DAY.search(text)
+    match = DATE_TEXT.search(text)
     if match is None:
         return False
     try:
@@ -350,6 +393,7 @@ def matches_requested_date(text: str | None, iso: str) -> bool:
 # not: they are a single property, not a result set.
 RESULT_PAGE_MARKERS = (
     "searchresults",
+    "/hotels/",
     "/hotels/list",
     "/city/",
     "/district/",
@@ -370,7 +414,11 @@ def results_ready(
     if not any(marker in url for marker in RESULT_PAGE_MARKERS):
         return "answer rejected: this is not a search-results page"
     observed = client.tool("state_observe", {"cap": 32, "refresh": False})
-    form = form_state(observed.get("controls") or [])
+    form = form_state(
+        observed.get("controls") or [],
+        observed.get("surface") or "",
+        url,
+    )
     if not form["check_in"] or not form["check_out"]:
         return "answer rejected: the visible date control does not show both dates"
     if not matches_requested_date(form["check_in"], task["checkin"]):
@@ -405,7 +453,11 @@ def page_view(client: Client, snapshot: dict[str, Any]) -> dict[str, Any]:
     """
     observed = client.tool("state_observe", {"cap": 32, "refresh": False})
     cards = priced_rows(observed)
-    form = form_state(observed.get("controls") or [])
+    form = form_state(
+        observed.get("controls") or [],
+        observed.get("surface") or "",
+        str(snapshot.get("url") or ""),
+    )
     return {
         "location": snapshot.get("url"),
         "dates": {
@@ -502,6 +554,23 @@ def observation(
         if expanded.get("surface"):
             lines.append(f"EXPANDED REGION {region}:")
             lines.append(expanded["surface"])
+    if (
+        task is not None
+        and task.get("sort")
+        and any(
+            marker in str(snapshot.get("url") or "")
+            for marker in RESULT_PAGE_MARKERS
+        )
+    ):
+        try:
+            sort_view = client.tool(
+                "state_expand", {"query": "Sort by", "cap": 10}
+            )
+        except SystemExit:
+            sort_view = {}
+        if sort_view.get("surface"):
+            lines.append("SORT CONTROLS:")
+            lines.append(sort_view["surface"])
     if values:
         lines.append("FIELDS: " + "; ".join(f"{value!r}" for value in values.values()))
     data = observed.get("data") or []

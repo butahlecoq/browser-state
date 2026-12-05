@@ -67,9 +67,9 @@ cell is not a win.
 - Keep `--observe-cap 32 --expand-cap 40` as the default.
 - Do not add the verifier or delegated plan to the default path for B1; keep
   them available for tasks whose answers need coverage checks.
-- Next evidence should be cross-task, not more B1 cells. The first such run is
-  `docs/reports/b3-compact-2026-12-05.md`: B3 is 3/3 at 106–114 s after the
-  result-status line was added; compact alone (these cells) timed out on B3.
+- Next evidence should be cross-task, not more B1 cells. B3 was attempted in
+  `docs/reports/b3-compact-2026-12-05.md`; its first 3/3 was a sort-gate false
+  positive and the corrected result is 0/3. Compact alone also timed out on B3.
 - The next delivery lever is viewport/main-first plus an offscreen index only
   if it beats 3/3 on a second task. The current data does not justify the
   added machinery.

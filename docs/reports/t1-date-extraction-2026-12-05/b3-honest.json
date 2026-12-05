@@ -1,0 +1,55 @@
+{
+  "rows": [
+    {
+      "task": "B3",
+      "variant": "compact",
+      "repetition": 0,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 250932,
+      "actions": 23,
+      "tokens": 64721,
+      "turns": 25,
+      "answer": null,
+      "reached_url": "https://www.booking.com/city/jp/kyoto.html"
+    },
+    {
+      "task": "B3",
+      "variant": "compact",
+      "repetition": 1,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 251828,
+      "actions": 18,
+      "tokens": 63812,
+      "turns": 22,
+      "answer": null,
+      "reached_url": "https://www.booking.com/searchresults.html"
+    },
+    {
+      "task": "B3",
+      "variant": "compact",
+      "repetition": 2,
+      "observe_cap": 32,
+      "expand_cap": 40,
+      "verify": false,
+      "plan": [],
+      "success": false,
+      "reported_error": "timeout",
+      "wall_ms": 245469,
+      "actions": 20,
+      "tokens": 47231,
+      "turns": 20,
+      "answer": null,
+      "reached_url": "https://www.booking.com/city/jp/kyoto.html"
+    }
+  ]
+}
