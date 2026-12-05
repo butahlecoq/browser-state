@@ -118,6 +118,11 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
     admissible until the agent expands the relevant part of the state; the state
     may expose more than one observation shows.
 
+Scroll is a viewport operation, not a DOM action. `state_scroll` dispatches a
+wheel event, recaptures, and returns a new observation and `state_id`; it does
+not consume an action id or change the semantic state. The caller acts on an id
+from the new observation, so a viewport move cannot make an old id look valid.
+
 ## Scope and freshness
 
 `ScopeStatus` carries a status per data kind (DOM, accessibility, layout,

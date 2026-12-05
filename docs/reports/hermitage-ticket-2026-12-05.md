@@ -83,3 +83,16 @@ created. The probe stopped at the ticket list and the date dialog.
 
 Until then the honest answer is: the current state can identify the right
 Hermitage ticket and date, but it cannot select the date or open the order page.
+
+## Follow-up: `state_scroll` added
+
+The first parity primitive is now in the bridge (`state_scroll`). It dispatches
+a wheel event, recaptures, and returns a new observation/`state_id`. Retrying
+the Staff purchase button while scrolling down changes the failure from “no
+hit-testable point” to, once, “point is covered by a different node”, then back
+to offscreen. Page-level scrolling is not enough: the ticket card sits in a
+layout where the button stays covered or outside the viewport, and there is
+still no click-by-ref-with-scroll-into-view or press action.
+
+This confirms the direction in #93: parity needs element-level scroll-into-view
+and a general click path, not just a page scroll delta.

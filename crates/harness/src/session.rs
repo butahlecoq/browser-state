@@ -4,7 +4,7 @@
 //! only read the projected state and act through an opaque action id. No tool
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
-use adapter_api::{BrowserAdapter, TargetInfo, TargetKind, WaitPredicate};
+use adapter_api::{BrowserAdapter, DispatchRequest, Input, TargetInfo, TargetKind, WaitPredicate};
 use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
@@ -429,6 +429,36 @@ impl BrowserSession {
             return Err(SessionError::StaleObservation(observed.observation_id));
         }
         Ok(())
+    }
+
+    /// Scrolls the page viewport and returns the recaptured state.
+    ///
+    /// Scrolling changes the viewport, not the document, so it is not an
+    /// action id. The caller keeps the same semantic state and can act on a
+    /// target that was previously offscreen.
+    pub fn scroll(
+        &mut self,
+        state_id: u64,
+        delta_x: f64,
+        delta_y: f64,
+    ) -> Result<ObservedState, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        if projection.state_id.get() != state_id {
+            return Err(SessionError::UnknownState(state_id));
+        }
+        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
+        let root = state
+            .documents()
+            .first()
+            .and_then(|document| document.nodes().first())
+            .ok_or(SessionError::NoState)?;
+        self.adapter.dispatch(&DispatchRequest {
+            node_ref: root.node_ref,
+            input: Input::Scroll { delta_x, delta_y },
+            request_id: format!("tool:scroll:{state_id}:{delta_x}:{delta_y}"),
+        })?;
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        self.observe_state()
     }
 
     /// Navigates and returns the full compatibility snapshot.

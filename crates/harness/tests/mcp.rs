@@ -249,6 +249,7 @@ fn initialize_ping_and_tools_list() {
             "state_navigate",
             "state_snapshot",
             "state_observe",
+            "state_scroll",
             "state_expand",
             "state_entities",
             "state_plan",
@@ -321,6 +322,45 @@ fn compact_navigation_reports_the_navigation_error() {
     assert_eq!(view["url"], "https://example.test/landing");
     assert_eq!(view["navigation_error"], "navigation did not complete");
     assert!(view["surface"].is_string());
+}
+
+#[test]
+fn scroll_recaptures_without_changing_the_state_contract() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let navigation = call(
+        &mut server,
+        1,
+        "state_navigate",
+        &json!({ "url": "https://example.test/" }),
+    );
+    let state_id = content_json(&navigation)["state_id"]
+        .as_u64()
+        .expect("state id");
+    let response = call(
+        &mut server,
+        2,
+        "state_scroll",
+        &json!({ "state_id": state_id, "delta_y": 400 }),
+    );
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["url"], "https://example.test/");
+    assert!(
+        view["observation_id"].as_u64().is_some_and(|id| id > 0),
+        "scroll returns a fresh observation"
+    );
+
+    let stale = call(
+        &mut server,
+        3,
+        "state_scroll",
+        &json!({ "state_id": state_id, "delta_y": 400 }),
+    );
+    assert_eq!(stale["result"]["isError"], true);
+    assert!(
+        content_text(&stale).contains("not the current state"),
+        "{stale}"
+    );
 }
 
 #[test]
