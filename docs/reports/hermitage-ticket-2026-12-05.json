@@ -1,0 +1,212 @@
+{
+ "listing": {
+  "url": "https://tickets.hermitagemuseum.org/?id=3&sid=1",
+  "title": "Государственный Эрмитаж - Онлайн - билеты - Афиша",
+  "actions": 64,
+  "entities": 36,
+  "surface": "#0 e0 r0 click link \"\" attached=\"true\" ax=\"included\" disabled=\"unknown\" href=\"https://www.hermitagemuseum.org\" label=\"unknown\" text=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#1 e2 r0 click link \"Посетителям\" attached=\"true\" ax=\"included\" disabled=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#2 e3 r0 click link \"Выставки и события\" attached=\"true\" ax=\"included\" disabled=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#6 e7 r0 click link \"О музее\" attached=\"true\" ax=\"included\" disabled=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n  … 3 more link actions in r0 (state_expand region=0)\n#7 e13 r1 fill textbox \"Название лекции, концерта, экскурсии...\" attached=\"true\" ax=\"included\" placeholder=\"Название лекции, концерта, экскурсии...\" text=\"unknown\" type=\"text\" viewport=\"unknown\" visibility=\"visible\"\n#8 e14 r1 click textbox \"Выбрать дату\" attached=\"true\" ax=\"included\" placeholder=\"Выбрать дату\" readonly=\"readonly\" text=\"unknown\" type=\"text\" viewport=\"unknown\" visibility=\"visible\"\n#9 e15 r1 click button \"\" attached=\"true\" ax=\"included\" text=\"unknown\" type=\"button\" viewport=\"unknown\" visibility=\"visible\"\n#10 e16 r1 click textbox \"\" attached=\"true\" ax=\"included\" label=\"unknown\" name=\"in_stock\" text=\"unknown\" type=\"checkbox\" viewport=\"unknown\" visibility=\"visible\"\n#11 e17 r1 click checkbox \"\" attached=\"true\" ax=\"included\" disabled=\"unknown\" label=\"unknown\" role=\"checkbox\" text=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#12 e18 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 5 декабря - 31 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс. Вход со стороны Иорданской лестницы Входной билет даёт возможность самосто\" viewport=\"unknown\" visibility=\"visible\"\n#13 e18 r1 click link \"\"\n#14 e18 r1 click link \"Подробнее\"\n#15 e18 r1 click button \"\"\n#16 e18 r1 click button \"Купить\"\n#17 e19 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 5 декабря - 31 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс. Вход со стороны Церковной лестницы Входной билет даёт возможность самостоя\" viewport=\"unknown\" visibility=\"visible\"\n#18 e19 r1 click link \"\"\n#19 e19 r1 click link \"Подробнее\"\n#20 e19 r1 click button \"\"\n#21 e19 r1 click button \"Купить\"\n#22 e20 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 6 декабря - 19 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс, действительный на один проход в течение трех дней Билет дает право однокра\" viewport=\"unknown\" visibility=\"visible\"\n#23 e20 r1 click link \"Подробнее\"\n#24 e20 r1 click button \"\"\n#25 e20 r1 click button \"Купить\"\n#26 e21 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 8 декабря - 31 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс по программе \\\"Пушкинская карта\\\" Входной билет даёт возможность самостоятель\" viewport=\"unknown\" visibility=\"visible\"\n#27 e21 r1 click link \"\"\n#28 e21 r1 click link \"Подробнее\"\n#29 e21 r1 click button \"\"\n#30 e21 r1 click button \"Купить\"\n#31 e22 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Входной билет в Главный Штаб | Подробнее | 5 декабря - 31 декабря | Дворцовая пл\" price=\"unknown\" text=\"0+ Входной билет в Главный Штаб Входной билет даёт возможность самостоятельного осмотра постоянных экспозиций и временны\" viewport=\"unknown\" visibility=\"visible\""
+ },
+ "filtered": {
+  "url": "https://tickets.hermitagemuseum.org/?id=3&sid=1",
+  "actions": 64,
+  "surface": "#0 e0 r0 click link \"\" attached=\"true\" ax=\"included\" disabled=\"unknown\" href=\"https://www.hermitagemuseum.org\" label=\"unknown\" text=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#1 e2 r0 click link \"Посетителям\" attached=\"true\" ax=\"included\" disabled=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#2 e3 r0 click link \"Выставки и события\" attached=\"true\" ax=\"included\" disabled=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#6 e7 r0 click link \"О музее\" attached=\"true\" ax=\"included\" disabled=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n  … 3 more link actions in r0 (state_expand region=0)\n#7 e13 r1 fill textbox \"Название лекции, концерта, экскурсии...\" attached=\"true\" ax=\"included\" placeholder=\"Название лекции, концерта, экскурсии...\" text=\"unknown\" type=\"text\" viewport=\"unknown\" visibility=\"visible\"\n#8 e14 r1 click textbox \"Выбрать дату\" attached=\"true\" ax=\"included\" placeholder=\"Выбрать дату\" readonly=\"readonly\" text=\"unknown\" type=\"text\" viewport=\"unknown\" visibility=\"visible\"\n#9 e15 r1 click button \"\" attached=\"true\" ax=\"included\" text=\"unknown\" type=\"button\" viewport=\"unknown\" visibility=\"visible\"\n#10 e16 r1 click textbox \"\" attached=\"true\" ax=\"included\" label=\"unknown\" name=\"in_stock\" text=\"unknown\" type=\"checkbox\" viewport=\"unknown\" visibility=\"visible\"\n#11 e17 r1 click checkbox \"\" attached=\"true\" ax=\"included\" disabled=\"unknown\" label=\"unknown\" role=\"checkbox\" text=\"unknown\" viewport=\"unknown\" visibility=\"visible\"\n#12 e18 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 5 декабря - 31 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс. Вход со стороны Иорданской лестницы Входной билет даёт возможность самосто\" viewport=\"unknown\" visibility=\"visible\"\n#13 e18 r1 click link \"\"\n#14 e18 r1 click link \"Подробнее\"\n#15 e18 r1 click button \"\"\n#16 e18 r1 click button \"Купить\"\n#17 e19 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 5 декабря - 31 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс. Вход со стороны Церковной лестницы Входной билет даёт возможность самостоя\" viewport=\"unknown\" visibility=\"visible\"\n#18 e19 r1 click link \"\"\n#19 e19 r1 click link \"Подробнее\"\n#20 e19 r1 click button \"\"\n#21 e19 r1 click button \"Купить\"\n#22 e20 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 6 декабря - 19 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс, действительный на один проход в течение трех дней Билет дает право однокра\" viewport=\"unknown\" visibility=\"visible\"\n#23 e20 r1 click link \"Подробнее\"\n#24 e20 r1 click button \"\"\n#25 e20 r1 click button \"Купить\"\n#26 e21 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Подробнее | 8 декабря - 31 декабря | Дворцовая пл., 2 | 999 билетов | Купить\" price=\"unknown\" text=\"0+ Входной билет в Главный музейный комплекс по программе \\\"Пушкинская карта\\\" Входной билет даёт возможность самостоятель\" viewport=\"unknown\" visibility=\"visible\"\n#27 e21 r1 click link \"\"\n#28 e21 r1 click link \"Подробнее\"\n#29 e21 r1 click button \"\"\n#30 e21 r1 click button \"Купить\"\n#31 e22 r1 click link \"0+\" attached=\"true\" ax=\"ignored\" card=\"true\" disabled=\"unknown\" labels=\"Входной билет в Главный Штаб | Подробнее | 5 декабря - 31 декабря | Дворцовая пл\" price=\"unknown\" text=\"0+ Входной билет в Главный Штаб Входной билет даёт возможность самостоятельного осмотра постоянных экспозиций и временны\" viewport=\"unknown\" visibility=\"visible\""
+ },
+ "buy_actions": [
+  {
+   "entity": 18,
+   "id": 16,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 19,
+   "id": 21,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 20,
+   "id": 25,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 21,
+   "id": 30,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 22,
+   "id": 34,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 23,
+   "id": 38,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 24,
+   "id": 43,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 25,
+   "id": 48,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 26,
+   "id": 52,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  },
+  {
+   "entity": 27,
+   "id": 57,
+   "kind": "click",
+   "name": "Купить",
+   "role": "button"
+  }
+ ],
+ "buy_error": "state_act failed: {'content': [{'text': 'observation needed for geometry: the target has no hit-testable point in the current viewport; capture again after scrolling it into view', 'type': 'text'}], 'isError': True}",
+ "buy_result": null,
+ "date_dialog": {
+  "surface": "#0 e0 r0 click button \"\" attached=\"true\" ax=\"included\" label=\"unknown\" text=\"unknown\" type=\"button\" viewport=\"unknown\" visibility=\"visible\"\n#1 e1 r0 click button \"\" attached=\"true\" ax=\"included\" label=\"unknown\" text=\"unknown\" type=\"button\" viewport=\"unknown\" visibility=\"visible\"\n#2 e8 r0 click button \"Выбрать\" attached=\"true\" ax=\"included\" viewport=\"unknown\" visibility=\"visible\"",
+  "data": [
+   {
+    "entity": 2,
+    "label": "Пн Вт Ср Чт Пт Сб Вс",
+    "region": 0,
+    "text": "Пн | Вт | Ср | Чт | Пт | Сб | Вс"
+   },
+   {
+    "entity": 3,
+    "label": "30 1 2 3 4 5 6",
+    "region": 0,
+    "text": "30 | 1 | 2 | 3 | 4 | 5 | 6"
+   },
+   {
+    "entity": 4,
+    "label": "7 8 9 10 11 12 13",
+    "region": 0,
+    "text": "7 | 8 | 9 | 10 | 11 | 12 | 13"
+   },
+   {
+    "entity": 5,
+    "label": "14 15 16 17 18 19 20",
+    "region": 0,
+    "text": "14 | 15 | 16 | 17 | 18 | 19 | 20"
+   },
+   {
+    "entity": 6,
+    "label": "21 22 23 24 25 26 27",
+    "region": 0,
+    "text": "21 | 22 | 23 | 24 | 25 | 26 | 27"
+   },
+   {
+    "entity": 7,
+    "label": "28 29 30 31 1 2 3",
+    "region": 0,
+    "text": "28 | 29 | 30 | 31 | 1 | 2 | 3"
+   },
+   {
+    "entity": 11,
+    "label": "Посетителям",
+    "region": 1,
+    "text": "Посетителям"
+   },
+   {
+    "entity": 12,
+    "label": "Выставки и события",
+    "region": 1,
+    "text": "Выставки и события"
+   },
+   {
+    "entity": 13,
+    "label": "Программы",
+    "region": 1,
+    "text": "Программы"
+   },
+   {
+    "entity": 14,
+    "label": "Виртуальный визит",
+    "region": 1,
+    "text": "Виртуальный визит"
+   },
+   {
+    "entity": 15,
+    "label": "Поддержка музея",
+    "region": 1,
+    "text": "Поддержка музея"
+   },
+   {
+    "entity": 16,
+    "label": "О музее",
+    "region": 1,
+    "text": "О музее"
+   }
+  ],
+  "regions": [
+   {
+    "actions": 3,
+    "data_entities": 9,
+    "entities": 9,
+    "id": 0,
+    "kind": "dialog",
+    "name": null,
+    "omitted_facts": []
+   },
+   {
+    "actions": 7,
+    "data_entities": 8,
+    "entities": 8,
+    "id": 1,
+    "kind": "landmark",
+    "name": null,
+    "omitted_facts": []
+   },
+   {
+    "actions": 51,
+    "data_entities": 21,
+    "entities": 21,
+    "id": 2,
+    "kind": "landmark",
+    "name": "Входные билеты",
+    "omitted_facts": []
+   },
+   {
+    "actions": 6,
+    "data_entities": 6,
+    "entities": 6,
+    "id": 3,
+    "kind": "landmark",
+    "name": null,
+    "omitted_facts": []
+   },
+   {
+    "actions": 0,
+    "data_entities": 1,
+    "entities": 1,
+    "id": 4,
+    "kind": "residual",
+    "name": null,
+    "omitted_facts": []
+   }
+  ]
+ }
+}
