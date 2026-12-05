@@ -21,6 +21,13 @@ Data flow: adapter → `StateBuilder` → `CanonicalState` → (`QueryEngine`,
 `SemanticProjector`) → `ObservationStore` → state API → agent → `Executor` →
 adapter. `TraceRecorder` observes every boundary.
 
+The repository ships the **state bridge**, not an agent harness. The bridge
+never calls a model, owns a prompt, or knows a task; it exposes state and
+validated actions to any external harness (Claude Code, OpenCode, a custom
+agent, or a test runner). `scripts/structured_probe.py` and the B1/B3/T1 tasks
+are evaluation tools kept outside `crates/`; they must not define the tool
+contract.
+
 ## State, observation, and context
 
 The word "state" is overloaded. The project keeps four layers distinct:
