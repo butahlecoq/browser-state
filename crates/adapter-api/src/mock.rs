@@ -25,6 +25,8 @@ pub struct MockAdapter {
     capture_events: Vec<AdapterEvent>,
     capture_events_once: Vec<AdapterEvent>,
     validations: VecDeque<TargetValidation>,
+    click_points: VecDeque<crate::LiveClickPoint>,
+    click_point_calls: usize,
     dispatches: Vec<DispatchRequest>,
     scrolls: Vec<NodeRef>,
     dispatch_error: Option<AdapterError>,
@@ -66,6 +68,8 @@ impl MockAdapter {
             capture_events: Vec::new(),
             capture_events_once: Vec::new(),
             validations: VecDeque::new(),
+            click_points: VecDeque::new(),
+            click_point_calls: 0,
             dispatches: Vec::new(),
             scrolls: Vec::new(),
             dispatch_error: None,
@@ -123,6 +127,17 @@ impl MockAdapter {
     /// Queues a validation result.
     pub fn push_validation(&mut self, validation: TargetValidation) {
         self.validations.push_back(validation);
+    }
+
+    /// Queues a live geometry observation; an empty queue is unsupported.
+    pub fn push_click_point(&mut self, point: crate::LiveClickPoint) {
+        self.click_points.push_back(point);
+    }
+
+    /// Number of live geometry samples requested.
+    #[must_use]
+    pub const fn click_point_calls(&self) -> usize {
+        self.click_point_calls
     }
 
     /// Makes the next capture fail with this adapter error.
@@ -251,6 +266,17 @@ impl BrowserAdapter for MockAdapter {
                 operation: format!("validate {}", node_ref.backend_node_id()),
                 reason: "mock has no validation queued".to_owned(),
             })
+    }
+
+    fn live_click_point(
+        &mut self,
+        _node_ref: NodeRef,
+    ) -> Result<crate::LiveClickPoint, AdapterError> {
+        self.click_point_calls += 1;
+        Ok(self
+            .click_points
+            .pop_front()
+            .unwrap_or(crate::LiveClickPoint::Unsupported))
     }
 
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {

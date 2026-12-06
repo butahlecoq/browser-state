@@ -5,9 +5,11 @@
 //! and effect as independent axes.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use adapter_api::{
-    AdapterError, BrowserAdapter, Capability, DispatchRequest, Input, MouseButton, WaitPredicate,
+    AdapterError, BrowserAdapter, Capability, DispatchRequest, Input, LiveClickPoint, MouseButton,
+    TargetValidation, WaitPredicate,
 };
 use state_core::ids::{ActionRef, ActionRevision, BindingRevision, EntityRef, NodeRef, StateId};
 use state_core::projection::{ActionId, ProjectedAction, Projection, ProjectionActionKind};
@@ -711,70 +713,11 @@ impl Executor {
 
         let hit_point = if matches!(descriptor.kind, ActionKind::Click { .. }) {
             adapter.capabilities().require(Capability::HitTest)?;
-            match adapter.live_click_point(descriptor.node_ref)? {
-                Some(point) => Some(point),
-                None => click_point(descriptor, node)?,
-            }
+            Some(prepare_click(adapter, state, descriptor, node, &current)?)
         } else {
+            validate_target(adapter, descriptor, &current, None)?;
             None
         };
-        let validation = adapter.validate(descriptor.node_ref, hit_point)?;
-        if !validation.exists || !validation.route_matches || !validation.attached {
-            return Err(ActionError::StaleTarget {
-                node: descriptor.node_ref,
-                reason: "adapter validation failed for the route or node".to_owned(),
-            });
-        }
-        if validation.material.disabled == Some(true) {
-            return Err(ActionError::NotActionable {
-                node: descriptor.node_ref,
-                reason: "control is disabled in the current page".to_owned(),
-            });
-        }
-        let validated_material = MaterialContext {
-            role: validation
-                .material
-                .role
-                .clone()
-                .or_else(|| current.role.clone()),
-            name: validation
-                .material
-                .name
-                .clone()
-                .or_else(|| current.name.clone()),
-            entity: current.entity,
-            field: validation
-                .material
-                .field
-                .clone()
-                .or_else(|| current.field.clone()),
-            value: validation
-                .material
-                .value
-                .clone()
-                .or_else(|| current.value.clone()),
-        };
-        compare_material(descriptor, &validated_material)?;
-
-        if hit_point.is_some() {
-            let Some(hit) = validation.hit else {
-                return Err(ActionError::NeedsObservation {
-                    scope: "geometry".to_owned(),
-                    reason: "the target has no hit-testable point in the current viewport; \
-                             capture again after scrolling it into view"
-                        .to_owned(),
-                });
-            };
-            if !is_same_or_descendant(state, descriptor.node_ref, hit) {
-                return Err(ActionError::NotActionable {
-                    node: descriptor.node_ref,
-                    reason: format!(
-                        "point is covered by a different node ({} backend id)",
-                        hit.backend_node_id()
-                    ),
-                });
-            }
-        }
 
         let input = input_for(descriptor, node, hit_point)?;
         let receipt = match adapter.dispatch(&DispatchRequest {
@@ -1039,6 +982,151 @@ fn click_point(
     )))
 }
 
+fn validate_target(
+    adapter: &mut dyn BrowserAdapter,
+    descriptor: &ActionDescriptor,
+    current: &MaterialContext,
+    point: Option<(f64, f64)>,
+) -> Result<TargetValidation, ActionError> {
+    let validation = adapter.validate(descriptor.node_ref, point)?;
+    if !validation.exists || !validation.route_matches || !validation.attached {
+        return Err(ActionError::StaleTarget {
+            node: descriptor.node_ref,
+            reason: "adapter validation failed for the route or node".to_owned(),
+        });
+    }
+    if validation.material.disabled == Some(true) {
+        return Err(ActionError::NotActionable {
+            node: descriptor.node_ref,
+            reason: "control is disabled in the current page".to_owned(),
+        });
+    }
+    compare_material(
+        descriptor,
+        &MaterialContext {
+            role: validation
+                .material
+                .role
+                .clone()
+                .or_else(|| current.role.clone()),
+            name: validation
+                .material
+                .name
+                .clone()
+                .or_else(|| current.name.clone()),
+            entity: current.entity,
+            field: validation
+                .material
+                .field
+                .clone()
+                .or_else(|| current.field.clone()),
+            value: validation
+                .material
+                .value
+                .clone()
+                .or_else(|| current.value.clone()),
+        },
+    )?;
+    Ok(validation)
+}
+
+fn check_hit(
+    state: &CanonicalState,
+    descriptor: &ActionDescriptor,
+    validation: &TargetValidation,
+) -> Result<(), ActionError> {
+    let Some(hit) = validation.hit else {
+        return Err(ActionError::NeedsObservation {
+            scope: "geometry".to_owned(),
+            reason: "the target has no hit-testable point in the current viewport".to_owned(),
+        });
+    };
+    if !is_same_or_descendant(state, descriptor.node_ref, hit) {
+        return Err(ActionError::NotActionable {
+            node: descriptor.node_ref,
+            reason: format!(
+                "point is covered by a different node ({} backend id)",
+                hit.backend_node_id()
+            ),
+        });
+    }
+    Ok(())
+}
+
+const CLICK_PREPARATION_ATTEMPTS: usize = 3;
+const CLICK_PREPARATION_INTERVAL: Duration = Duration::from_millis(50);
+
+fn prepare_click(
+    adapter: &mut dyn BrowserAdapter,
+    state: &CanonicalState,
+    descriptor: &ActionDescriptor,
+    node: &DomNode,
+    current: &MaterialContext,
+) -> Result<(f64, f64), ActionError> {
+    if adapter.live_click_point(descriptor.node_ref)? == LiveClickPoint::Unsupported {
+        let point = click_point(descriptor, node)?.expect("click descriptor has a point");
+        let validation = validate_target(adapter, descriptor, current, Some(point))?;
+        check_hit(state, descriptor, &validation)?;
+        return Ok(point);
+    }
+
+    // Validate before preparation can scroll/lazy-load the page, then repeat
+    // after each preparation. Material/route failures are never retried.
+    validate_target(adapter, descriptor, current, None)?;
+    let mut previous: Option<(f64, f64)> = None;
+    let mut last_error = ActionError::NeedsObservation {
+        scope: "geometry".to_owned(),
+        reason: "click preparation did not produce a live point".to_owned(),
+    };
+    for attempt in 0..CLICK_PREPARATION_ATTEMPTS {
+        adapter.scroll_into_view(descriptor.node_ref)?;
+        let sample = adapter.live_click_point(descriptor.node_ref)?;
+        let point = match &sample {
+            LiveClickPoint::Ready { x, y } if x.is_finite() && y.is_finite() => Some((*x, *y)),
+            _ => None,
+        };
+        let validation = validate_target(adapter, descriptor, current, point)?;
+        if let Some(point) = point {
+            let hit = check_hit(state, descriptor, &validation);
+            let stable = previous.is_some_and(|previous| {
+                (point.0 - previous.0).abs() <= 0.5 && (point.1 - previous.1).abs() <= 0.5
+            });
+            if stable && hit.is_ok() {
+                return Ok(point);
+            }
+            last_error = hit.err().unwrap_or_else(|| ActionError::NotActionable {
+                node: descriptor.node_ref,
+                reason: "live click point has not stabilized".to_owned(),
+            });
+            previous = Some(point);
+        } else {
+            last_error = ActionError::NeedsObservation {
+                scope: "geometry".to_owned(),
+                reason: match sample {
+                    LiveClickPoint::NotReady { reason } => reason,
+                    _ => {
+                        "adapter did not provide finite live geometry during preparation".to_owned()
+                    }
+                },
+            };
+            previous = None;
+        }
+        if attempt + 1 < CLICK_PREPARATION_ATTEMPTS {
+            std::thread::sleep(CLICK_PREPARATION_INTERVAL);
+        }
+    }
+    match &mut last_error {
+        ActionError::NeedsObservation { reason, .. }
+        | ActionError::NotActionable { reason, .. } => {
+            *reason = format!(
+                "{reason}; exhausted {CLICK_PREPARATION_ATTEMPTS} pre-dispatch preparation attempts"
+            );
+        }
+        _ => {}
+    }
+    Err(last_error)
+}
+
 fn input_for(
     descriptor: &ActionDescriptor,
     node: &DomNode,
@@ -1266,6 +1354,237 @@ mod tests {
     }
 
     use adapter_api::ValidatedMaterial;
+
+    fn live_validation(hit: Option<NodeRef>) -> TargetValidation {
+        TargetValidation {
+            material: ValidatedMaterial::default(),
+            exists: true,
+            route_matches: true,
+            attached: true,
+            hit,
+            checked_at: Timestamp::from_millis(3),
+        }
+    }
+
+    fn live_adapter(
+        points: Vec<LiveClickPoint>,
+        validations: Vec<TargetValidation>,
+    ) -> MockAdapter {
+        let mut adapter = MockAdapter::new();
+        for point in points {
+            adapter.push_click_point(point);
+        }
+        for validation in validations {
+            adapter.push_validation(validation);
+        }
+        adapter
+    }
+
+    fn live_point() -> LiveClickPoint {
+        LiveClickPoint::Ready { x: 60.0, y: 40.0 }
+    }
+
+    #[test]
+    fn live_click_retries_a_transient_cover_before_sending_once() {
+        let (state, node) = demo_state();
+        let cover = NodeRef::new(node.target(), node.frame(), node.document_epoch(), 999);
+        let mut adapter = live_adapter(
+            vec![live_point(); 3],
+            vec![
+                live_validation(None),
+                live_validation(Some(cover)),
+                live_validation(Some(node)),
+            ],
+        );
+        let outcome = Executor::new()
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(node),
+                "transient-cover",
+            )
+            .expect("cover clears before dispatch");
+        assert_eq!(outcome.dispatch, DispatchStatus::Acknowledged);
+        assert_eq!(outcome.effect, EffectStatus::Inconclusive);
+        assert_eq!(adapter.dispatches().len(), 1);
+        assert_eq!(adapter.scrolls().len(), 2);
+        assert_eq!(adapter.click_point_calls(), 3);
+    }
+
+    #[test]
+    fn live_click_exhausts_cover_or_missing_geometry_without_captured_fallback() {
+        let (state, node) = demo_state();
+        let cover = NodeRef::new(node.target(), node.frame(), node.document_epoch(), 999);
+        for missing in [false, true] {
+            let sample = if missing {
+                LiveClickPoint::NotReady {
+                    reason: "zero visible area".to_owned(),
+                }
+            } else {
+                live_point()
+            };
+            let mut adapter = live_adapter(vec![sample; 4], vec![live_validation(Some(cover)); 4]);
+            let error = Executor::new()
+                .execute(
+                    &mut adapter,
+                    &state,
+                    &catalog(),
+                    &descriptor(node),
+                    "permanent-block",
+                )
+                .expect_err("no dispatch");
+            if missing {
+                assert!(
+                    matches!(error, ActionError::NeedsObservation { ref reason, .. } if reason.contains("zero visible area") && reason.contains("3 pre-dispatch"))
+                );
+            } else {
+                assert!(
+                    matches!(error, ActionError::NotActionable { ref reason, .. } if reason.contains("999 backend id"))
+                );
+            }
+            assert_eq!(adapter.dispatches(), []);
+            assert_eq!(adapter.scrolls().len(), 3);
+            assert_eq!(adapter.click_point_calls(), 4);
+        }
+    }
+
+    #[test]
+    fn live_click_waits_for_missing_geometry_then_uses_the_live_point() {
+        let (state, node) = demo_state();
+        let recovered = LiveClickPoint::Ready { x: 80.0, y: 45.0 };
+        let mut adapter = live_adapter(
+            vec![
+                LiveClickPoint::NotReady {
+                    reason: "no live area".to_owned(),
+                },
+                LiveClickPoint::NotReady {
+                    reason: "no live area".to_owned(),
+                },
+                recovered.clone(),
+                recovered,
+            ],
+            vec![live_validation(Some(node)); 4],
+        );
+        Executor::new()
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(node),
+                "recovered-geometry",
+            )
+            .expect("geometry recovers and stabilizes");
+        assert_eq!(adapter.dispatches().len(), 1);
+        assert!(matches!(
+            adapter.dispatches()[0].input,
+            Input::Click {
+                x: 80.0,
+                y: 45.0,
+                ..
+            }
+        ));
+        assert_eq!(adapter.click_point_calls(), 4);
+    }
+
+    #[test]
+    fn live_click_does_not_dispatch_a_point_that_keeps_moving() {
+        let (state, node) = demo_state();
+        let points = (0..4)
+            .map(|offset| LiveClickPoint::Ready {
+                x: 60.0 + f64::from(offset) * 10.0,
+                y: 40.0,
+            })
+            .collect();
+        let mut adapter = live_adapter(points, vec![live_validation(Some(node)); 4]);
+        let error = Executor::new()
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(node),
+                "moving-target",
+            )
+            .expect_err("unstable target");
+        assert!(
+            matches!(error, ActionError::NotActionable { ref reason, .. } if reason.contains("stabilized"))
+        );
+        assert_eq!(adapter.dispatches(), []);
+        assert_eq!(adapter.click_point_calls(), 4);
+    }
+
+    #[test]
+    fn live_click_aborts_changed_material_route_or_disabled_state_without_retry() {
+        let (state, node) = demo_state();
+        let mut renamed = live_validation(Some(node));
+        renamed.material.name = Some("Different operation".to_owned());
+        let mut disabled = live_validation(Some(node));
+        disabled.material.disabled = Some(true);
+        let mut wrong_route = live_validation(Some(node));
+        wrong_route.route_matches = false;
+        for (index, changed) in [renamed, disabled, wrong_route].into_iter().enumerate() {
+            for before_scroll in [true, false] {
+                let validations = if before_scroll {
+                    vec![changed.clone()]
+                } else {
+                    vec![live_validation(None), changed.clone()]
+                };
+                let mut adapter = live_adapter(vec![live_point(); 4], validations);
+                let error = Executor::new()
+                    .execute(
+                        &mut adapter,
+                        &state,
+                        &catalog(),
+                        &descriptor(node),
+                        "changed-target",
+                    )
+                    .expect_err("material or route changed");
+                assert!(
+                    match index {
+                        0 => matches!(error, ActionError::BindingChanged { .. }),
+                        1 => matches!(error, ActionError::NotActionable { .. }),
+                        _ => matches!(error, ActionError::StaleTarget { .. }),
+                    },
+                    "{error}"
+                );
+                assert_eq!(adapter.dispatches(), []);
+                assert_eq!(adapter.scrolls().len(), usize::from(!before_scroll));
+            }
+        }
+    }
+
+    #[test]
+    fn live_click_never_reprepares_after_a_possible_send() {
+        let (state, node) = demo_state();
+        let mut adapter = live_adapter(vec![live_point(); 3], vec![live_validation(Some(node)); 3])
+            .with_dispatch_error(AdapterError::Timeout {
+                operation: "mouse release".to_owned(),
+            });
+        let mut executor = Executor::new();
+        let first = executor
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(node),
+                "lost-live-click",
+            )
+            .expect("unknown outcome");
+        let retried = executor
+            .execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(node),
+                "lost-live-click",
+            )
+            .expect("journaled outcome");
+        assert_eq!(first, retried);
+        assert_eq!(first.dispatch, DispatchStatus::Unknown);
+        assert_eq!(adapter.click_point_calls(), 3);
+        assert_eq!(adapter.scrolls().len(), 2);
+        assert_eq!(adapter.dispatches(), []);
+    }
 
     #[test]
     fn prepare_action_rejects_an_unknown_id() {

@@ -163,6 +163,43 @@ Press keys, per-character key-event typing, unexposed targets, contenteditable
 discovery, and arbitrary caret positioning are not implemented here. No new
 external task run establishes a success-rate or token-cost improvement.
 
+## Update: bounded live click preparation
+
+The executor now separates geometry support from geometry readiness. Unsupported
+adapters retain validated captured fallback; a live adapter reporting no usable
+point cannot silently reuse the captured center. `live_click_point` no longer
+scrolls: scroll is explicit preparation after a route/material preflight, and
+validation runs again after each preparation attempt.
+
+Live preparation allows at most three attempts with 50ms between unsuccessful
+attempts. It requires two consecutive points within 0.5 CSS px per axis and a
+current hit on the target or a captured descendant. Missing geometry, point
+motion and occlusion can recover before dispatch; stale route, changed binding,
+disabled state and protocol failures abort rather than being retried. Exhaustion
+retains the specific reason and attempt count. Once dispatch may have occurred,
+neither preparation nor input is automatically repeated.
+
+CDP clips the largest client rect to the visible viewport and samples its center
+plus four inset quadrants, preferring a DOM hit on the target/descendant before
+independent CDP validation. This handles partially visible oversized controls
+and exposed parts of center-covered controls without clicking or dismissing the
+cover. All-covered candidates retain the center for the normal blocker report.
+Nested-frame points are explicitly not ready until frame-chain coordinate
+conversion is implemented; no child-local point is treated as top-level.
+
+Local Chromium/MCP fixtures verify an offscreen note control after a
+scroll-triggered temporary cover, a fixed oversized preview toolbar, a
+partially center-covered disclosure, a permanent blocking dialog, and geometry
+lost during scroll. Executor mocks pin the exact attempt limit, missing-geometry
+recovery, motion exhaustion, pre/post-scroll binding/route/disabled rejection,
+and response-loss journaling without re-preparation. Adapter checks cover
+read-only offscreen sampling and the explicit nested-frame limitation.
+
+These are capability regressions, not external task-success or cost evidence.
+The attempt policy is not a hard aggregate wall-time limit; individual protocol
+deadlines still apply. JavaScript races, unobserved descendants, rotated shapes,
+multiple disjoint client rects and frame chains are not fully solved.
+
 ## Acceptance
 
 - The Hermitage guided-tour order page is one test.

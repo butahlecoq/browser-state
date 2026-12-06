@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use adapter_api::{
     AdapterEventKind, BrowserAdapter, Capability, CaptureRequest, DispatchRequest, Input,
-    MouseButton, Support, TargetKind, WaitPredicate,
+    LiveClickPoint, MouseButton, Support, TargetKind, WaitPredicate,
 };
 use adapter_cdp::CdpAdapter;
 use state_core::builder::{CaptureEnvelope, StateBuilder};
@@ -138,10 +138,14 @@ document.getElementById('swatch').addEventListener('click',()=>window.color='blu
     );
     assert_eq!(projection.actions.len(), 2);
     for action in &projection.actions {
-        let point = adapter
+        adapter.scroll_into_view(action.node_ref).expect("scroll");
+        let LiveClickPoint::Ready { x, y } = adapter
             .live_click_point(action.node_ref)
             .expect("live geometry")
-            .expect("point");
+        else {
+            panic!("no live point");
+        };
+        let point = (x, y);
         let validation = adapter
             .validate(action.node_ref, Some(point))
             .expect("validate");
@@ -188,6 +192,37 @@ fn cdp_adapter_dispatches_input() {
 }
 
 #[test]
+fn cdp_adapter_reports_nested_click_coordinates_instead_of_guessing() {
+    if !Path::new(CHROMIUM).exists() {
+        eprintln!("skipping nested click test: {CHROMIUM} is not installed");
+        return;
+    }
+    let mut adapter = launch_adapter();
+    let target = wait_for_page(&mut adapter);
+    let capture = navigate_and_capture(&mut adapter, target, FIXTURE, "fixture");
+    let document = capture
+        .documents
+        .iter()
+        .find(|document| document.title == "child")
+        .expect("child document");
+    let button = document
+        .nodes
+        .iter()
+        .find(|node| node.node_name.eq_ignore_ascii_case("button"))
+        .expect("child button");
+    let node_ref = NodeRef::new(
+        document.target,
+        document.frame,
+        document.document_epoch,
+        button.backend_node_id,
+    );
+    let sample = adapter.live_click_point(node_ref).expect("sample");
+    assert!(
+        matches!(sample, LiveClickPoint::NotReady { ref reason } if reason.contains("nested-frame"))
+    );
+}
+
+#[test]
 fn cdp_adapter_reaches_an_offscreen_target() {
     if !Path::new(CHROMIUM).exists() {
         eprintln!("skipping cdp_adapter_reaches_an_offscreen_target: {CHROMIUM} is not installed");
@@ -210,10 +245,20 @@ fn cdp_adapter_reaches_an_offscreen_target() {
         deep.backend_node_id,
     );
 
-    let point = adapter
+    assert!(matches!(
+        adapter
+            .live_click_point(node_ref)
+            .expect("offscreen sample"),
+        LiveClickPoint::NotReady { .. }
+    ));
+    adapter.scroll_into_view(node_ref).expect("scroll target");
+    let LiveClickPoint::Ready { x, y } = adapter
         .live_click_point(node_ref)
         .expect("live click point")
-        .expect("offscreen target has a live point");
+    else {
+        panic!("offscreen target has no live point after scrolling");
+    };
+    let point = (x, y);
     let validation = adapter
         .validate(node_ref, Some(point))
         .expect("validate live point");

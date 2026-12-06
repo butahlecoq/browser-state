@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 
 use adapter_api::{
     AdapterError, AdapterEvent, AdapterEventKind, BrowserAdapter, Capabilities, Capability,
-    CaptureRequest, DispatchReceipt, DispatchRequest, FrameInfo, Input, MouseButton, Support,
-    TargetInfo, TargetKind, TargetValidation, ValidatedMaterial, WaitOutcome, WaitPredicate,
+    CaptureRequest, DispatchReceipt, DispatchRequest, FrameInfo, Input, LiveClickPoint,
+    MouseButton, Support, TargetInfo, TargetKind, TargetValidation, ValidatedMaterial, WaitOutcome,
+    WaitPredicate,
 };
 use serde_json::{Value, json};
 use state_core::capture::{
@@ -1462,6 +1463,43 @@ impl CdpAdapter {
     }
 }
 
+// No scrolling or input here: the executor owns preparation and retries.
+// Nested-frame points are not silently treated as top-level coordinates.
+const CLICK_POINT_FUNCTION: &str = r#"function() {
+  if (!this.isConnected) return {reason: "target is detached"};
+  if (window !== window.top) return {reason: "nested-frame click coordinates are not supported"};
+  const style = getComputedStyle(this);
+  if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse")
+    return {reason: "target is hidden"};
+  if (style.pointerEvents === "none") return {reason: "target does not receive pointer events"};
+  const viewport = window.visualViewport;
+  const left = viewport ? viewport.offsetLeft : 0;
+  const top = viewport ? viewport.offsetTop : 0;
+  const right = Math.min(document.documentElement.clientWidth, viewport ? left + viewport.width : innerWidth);
+  const bottom = Math.min(innerHeight, viewport ? top + viewport.height : innerHeight);
+  let best = null, bestArea = 0;
+  for (const rect of this.getClientRects()) {
+    const x1 = Math.max(left, rect.left), y1 = Math.max(top, rect.top);
+    const x2 = Math.min(right, rect.right), y2 = Math.min(bottom, rect.bottom);
+    if (x2 - x1 < 1 || y2 - y1 < 1) continue;
+    const area = (x2 - x1) * (y2 - y1);
+    if (area > bestArea) {
+      bestArea = area;
+      best = {x1, y1, x2, y2};
+    }
+  }
+  if (!best) return {reason: "target has no positive visible client rectangle"};
+  const root = this.getRootNode();
+  for (const [fx, fy] of [[.5,.5], [.25,.25], [.75,.25], [.25,.75], [.75,.75]]) {
+    const x = best.x1 + (best.x2 - best.x1) * fx;
+    const y = best.y1 + (best.y2 - best.y1) * fy;
+    const hit = root.elementFromPoint(x, y);
+    if (hit && (hit === this || this.contains(hit))) return {x: x + scrollX, y: y + scrollY};
+  }
+  // Keep the blocked center for the independent CDP hit test and diagnostic.
+  return {x: (best.x1 + best.x2) / 2 + scrollX, y: (best.y1 + best.y2) / 2 + scrollY};
+}"#;
+
 /// The DOM facts read at dispatch time.
 ///
 /// The name cascade mirrors the projection's `computed_name` so a node is not
@@ -1849,7 +1887,11 @@ impl BrowserAdapter for CdpAdapter {
         Ok(TargetValidation {
             material,
             exists: true,
-            route_matches: true,
+            route_matches: self.frames.get(&node_ref.frame()).is_some_and(|frame| {
+                frame.target == target
+                    && !frame.detached
+                    && frame.epoch == node_ref.document_epoch()
+            }),
             attached: true,
             hit,
             checked_at,
@@ -1867,42 +1909,67 @@ impl BrowserAdapter for CdpAdapter {
         Ok(())
     }
 
-    fn live_click_point(&mut self, node_ref: NodeRef) -> Result<Option<(f64, f64)>, AdapterError> {
+    fn live_click_point(&mut self, node_ref: NodeRef) -> Result<LiveClickPoint, AdapterError> {
         self.capabilities.require(Capability::HitTest)?;
         let session = self.ensure_session(node_ref.target())?;
-        self.call(
-            Some(&session),
-            "DOM.scrollIntoViewIfNeeded",
-            json!({ "backendNodeId": node_ref.backend_node_id() }),
-        )?;
-        let resolved = self.call(
+        let resolved = match self.call(
             Some(&session),
             "DOM.resolveNode",
             json!({ "backendNodeId": node_ref.backend_node_id() }),
-        )?;
+        ) {
+            Ok(value) => value,
+            Err(AdapterError::Protocol { message, .. }) if is_missing_node(&message) => {
+                return Ok(LiveClickPoint::NotReady {
+                    reason: "target no longer resolves".to_owned(),
+                });
+            }
+            Err(error) => return Err(error),
+        };
         let Some(object_id) = resolved
             .get("object")
             .and_then(|object| object.get("objectId"))
             .and_then(Value::as_str)
         else {
-            return Ok(None);
+            return Ok(LiveClickPoint::NotReady {
+                reason: "target has no live object".to_owned(),
+            });
         };
         let value = self.call(
             Some(&session),
             "Runtime.callFunctionOn",
             json!({
                 "objectId": object_id,
-                "functionDeclaration": "function() { const r = this.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return null; return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 }; }",
+                "functionDeclaration": CLICK_POINT_FUNCTION,
                 "returnByValue": true,
                 "silent": true,
             }),
-        )?;
+        );
+        let _ = self.call(
+            Some(&session),
+            "Runtime.releaseObject",
+            json!({ "objectId": object_id }),
+        );
+        let value = value?;
         let Some(point) = value.get("result").and_then(|result| result.get("value")) else {
-            return Ok(None);
+            return Ok(LiveClickPoint::NotReady {
+                reason: "live geometry could not be read".to_owned(),
+            });
         };
+        if let Some(reason) = point.get("reason").and_then(Value::as_str) {
+            return Ok(LiveClickPoint::NotReady {
+                reason: reason.to_owned(),
+            });
+        }
         let x = point.get("x").and_then(Value::as_f64);
         let y = point.get("y").and_then(Value::as_f64);
-        Ok(x.zip(y))
+        Ok(
+            match x.zip(y).filter(|(x, y)| x.is_finite() && y.is_finite()) {
+                Some((x, y)) => LiveClickPoint::Ready { x, y },
+                None => LiveClickPoint::NotReady {
+                    reason: "live geometry has no finite point".to_owned(),
+                },
+            },
+        )
     }
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {

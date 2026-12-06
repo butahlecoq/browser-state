@@ -286,6 +286,25 @@ pub struct TargetValidation {
     pub checked_at: Timestamp,
 }
 
+/// Live click geometry, kept distinct from unsupported observation.
+#[derive(Clone, PartialEq, Debug)]
+pub enum LiveClickPoint {
+    /// The adapter cannot sample live geometry; captured fallback is permitted.
+    Unsupported,
+    /// A finite, viewport-clipped point in document CSS coordinates.
+    Ready {
+        /// Document X.
+        x: f64,
+        /// Document Y.
+        y: f64,
+    },
+    /// Geometry was sampled but no usable point is currently known.
+    NotReady {
+        /// Observable reason; never authorizes captured-coordinate fallback.
+        reason: String,
+    },
+}
+
 /// A low-level input to dispatch.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Input {
@@ -414,17 +433,17 @@ pub trait BrowserAdapter {
         hit_point: Option<(f64, f64)>,
     ) -> Result<TargetValidation, AdapterError>;
 
-    /// Scrolls one node into the viewport without changing the document.
+    /// Scrolls one node into view as explicit preparation. Page scroll handlers
+    /// may change the document, so callers must validate again afterwards.
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;
 
-    /// Scrolls a click target into view and returns its live page point.
+    /// Samples a click target's live page point without scrolling or input.
     ///
     /// The point is read from the current layout, not from the capture. A
-    /// `None` means the adapter has no live geometry; the caller may fall back
-    /// to the captured layout.
-    fn live_click_point(&mut self, node_ref: NodeRef) -> Result<Option<(f64, f64)>, AdapterError> {
+    /// `Unsupported` permits captured fallback; `NotReady` never does.
+    fn live_click_point(&mut self, node_ref: NodeRef) -> Result<LiveClickPoint, AdapterError> {
         let _ = node_ref;
-        Ok(None)
+        Ok(LiveClickPoint::Unsupported)
     }
 
     /// Sends low-level input. The caller must have validated the target.

@@ -327,11 +327,35 @@ it, and the click is how a date or autocomplete picker opens.
 Every page target is attached with a pinned `1440x900` viewport
 (`Emulation.setDeviceMetricsOverride`, scale factor 1). Geometry, hit-testing,
 and token counts therefore do not depend on the window manager, and the live
-protocol records one viewport instead of inheriting a default. Point actions
-still require the target's box to be inside that viewport; an offscreen target
-is reported as needing observation rather than clicked at a stale point. A
+protocol records one viewport instead of inheriting a default. Click preparation
+scrolls a target explicitly and samples the visible part of its client rect,
+rather than requiring its entire box or captured center inside the viewport. A
 point with no hit-testable node is `NEEDS_OBSERVATION` for `geometry`; only a
 different node actually returned by hit-testing is "covered".
+
+`BrowserAdapter::live_click_point` is a read-only geometry sample and returns
+`LiveClickPoint::{Unsupported, Ready, NotReady}`. Only Unsupported permits the
+legacy captured-point fallback with hit validation. Known missing/hidden geometry
+never falls back to stale coordinates. For live adapters the executor validates
+route, attachment, disabled and material context before scroll; then it allows
+at most three preparation attempts, 50ms apart. Each attempt scrolls, resamples,
+and validates again. Two consecutive points within 0.5 CSS px on each axis plus
+a current successful hit test permit dispatch. Only point readiness/stability
+and occlusion are retried; material, route and adapter errors abort immediately.
+Exhaustion names the geometry/cover/motion reason and the attempt limit.
+This bounds attempts, not the combined wall time of adapter command deadlines.
+
+The CDP sample clips client rects to the visual viewport, chooses the largest
+visible area, and tests its center plus four inset quadrant points against the
+DOM target/descendants. The selected point is still independently checked by
+CDP and the executor; this is neither a JS click nor cover dismissal. When all
+candidates are covered, the center is kept for the actual blocker diagnostic.
+Hidden, pointer-events:none, zero-area and offscreen geometry return NotReady.
+Nested-frame coordinates explicitly return NotReady until frame-chain conversion
+is implemented; child-local coordinates are not passed off as top-level points.
+Validation rechecks its frame epoch after live protocol reads as well.
+The dispatch call remains outside the preparation loop, and a possible-send
+failure is journaled as unknown without either re-preparation or redispatch.
 
 ## Resync
 
