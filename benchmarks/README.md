@@ -82,13 +82,23 @@ Comparison is by task success first, then wall time, tokens, and actions. A
 single run is an anecdote; repeat before ranking. Never let a competitor's
 prompt or tool shape leak into `crates/`.
 
-The first browser-state run (`results/hermitage-browser-state-1.json`) reached
-the Main Headquarters order page but for 2026-12-08, not the requested
-2026-12-06, and hit the 30-step limit. It is a capability result, not a success.
+The first comparison is in
+`docs/reports/hermitage-comparison-2026-12-06.md`: browser-state and browse were
+run on the same task, model, and runner. Browse used about half the tokens and
+found the only 6 December Staff product (a guided tour that includes entrance);
+neither harness reached the payment page. It is a capability comparison, not a
+success claim.
 
 ## Safety
 
-Purchase tasks stop at the order/payment page. No payment, card entry, or
-personal data. The task file names the stop rule; the runner records any
-forbidden marker it sees in the transcript, and the operator checks the final
-page.
+Purchase tasks stop at the payment page. The task file may authorize a fake
+identity for the order form (the Hermitage task does), but never card data,
+a payment link click, or a completed payment. The runner records any forbidden
+marker it sees in the transcript, and the operator checks the final page.
+
+## Fresh context
+
+Every run starts from a fresh agent tab and, where the harness allows it, a
+fresh browser profile. Browse tabs persist between runs: close them before a
+run, or use a fresh profile, otherwise a later run can inherit the previous
+page and look faster than it is. Record whether the run was cold or warm.

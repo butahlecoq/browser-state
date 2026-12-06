@@ -36,13 +36,25 @@ def load_task(path: Path) -> dict[str, Any]:
 def prompt_for(task: dict[str, Any]) -> str:
     stop = task["stop"]
     forbidden = "\n".join(f"- {item}" for item in stop.get("forbidden", []))
+    identity = task.get("identity")
+    identity_text = ""
+    if identity:
+        identity_text = (
+            "Fake identity (allowed for this benchmark): "
+            f"name={identity['name']!r}, email={identity['email']!r}, "
+            f"phone={identity['phone']!r}.\n"
+            "Use it only in the order form; never enter real personal data.\n"
+        )
     return (
         f"Task: {task['goal']}\n"
         f"Start URL: {task['start_url']}\n"
-        f"Visit date: {task.get('visit_date')} ({task.get('timezone', 'UTC')})\n\n"
+        f"Visit date: {task.get('visit_date')} ({task.get('timezone', 'UTC')})\n"
+        f"{identity_text}\n"
         "Rules:\n"
         f"- Stop at: {stop.get('description', stop['kind'])}.\n"
-        "- Never submit payment, enter card details, or enter personal data.\n"
+        "- Never submit payment, enter card details, or enter real personal data.\n"
+        "- You may fill the order form with the fake identity and submit the order.\n"
+        "- Stop at the payment page as soon as payment methods or links appear; do not follow them.\n"
         "- Do not invent a page, price, date, or order state.\n"
         f"{forbidden}\n\n"
         "When done, reply with exactly one JSON object:\n"
