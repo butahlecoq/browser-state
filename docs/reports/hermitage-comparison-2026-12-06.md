@@ -55,40 +55,84 @@ now:
 - stops as soon as payment methods or links are shown;
 - never clicks a payment link or enters card data.
 
-## Payment-page stop, fresh 60-step runs
+## Payment-page stop before retargeting
 
-Both runs started from a fresh agent tab and used the updated task (fake
-identity, stop at the payment page). Neither reached the payment page.
+The first payment-page task still named the plain entrance. Neither reached
+payment, because the plain entrance is unavailable for 6 December.
 
 | Harness | Wall | Tool calls | Total tokens | Cache read | Outcome |
 |---|---:|---:|---:|---:|---|
-| browser-state | 316.2 s | 59 | 203,805 | 2,423,808 | Probed 2026-12-06/05/07 event URLs; all redirected to 2026-12-08. Reported the plain Staff ticket unavailable on 6 December. |
-| OpenCode browse | 325.7 s | 59 | 99,623 | 1,949,440 | Found that the plain entrance is unavailable on 6 December, then found a **guided tour** ticket for the Главный Штаб that includes entrance, with 13:00/15:30 slots on 6 December. Did not select a slot or submit. |
-
-Both hit the 60-step limit. Browse again used about half the tokens of
-browser-state (99.6k vs 203.8k) and found the only 6 December product that
-includes Staff entrance; browser-state proved the plain products start on
-8 December but missed the tour alternative.
+| browser-state | 316.2 s | 59 | 203,805 | 2,423,808 | Probed 5/6/7 December event URLs; all redirected to 8 December. |
+| OpenCode browse | 325.7 s | 59 | 99,623 | 1,949,440 | Found the guided tour alternative but did not select a slot. |
 
 Raw: `benchmarks/results/hermitage-browser-state-2-payment.json`,
 `benchmarks/results/hermitage-browse-4-payment.json`.
 
-## Availability finding
+## Realistic task for today (guided tour, 13:00)
 
-For 2026-12-06 the plain `Входной билет в Главный Штаб` products are not
-available: the ticket site redirects 5/6/7 December event URLs to 8 December,
-and the site text says the free Hermitage Day tickets for 6 December are
-exhausted online. The only 6 December product found is the guided tour
-`Экскурсионная путевка на обзорную экскурсию в Главный Штаб, включая стоимость
-входного билета`, which includes entrance.
+The task now targets the only reachable Staff product for 2026-12-06: the
+guided tour that includes entrance, 13:00 (fallback 15:30), fake identity,
+stop at the payment page.
 
-If that tour ticket counts as “a ticket to the Main Headquarters”, the task is
-still open and needs a slot selection plus the order form. If only the plain
-entrance counts, the task is blocked by availability, not by the harness.
+| Harness | Wall | Tool calls | Total tokens | Cache read | Outcome |
+|---|---:|---:|---:|---:|---|
+| OpenCode browse | 173.3 s | 52 | **51,042** | 1,535,872 | **Success**: order created, payment page with QR/СБП and card options, stopped without paying |
+| browser-state | 404.1 s | 59 | 321,283 | 3,614,720 | Failure: found the guided-tour card but could not activate `Купить`; geometry/hit-test errors persisted after `state_scroll` |
+
+Browse selected the 13:00 slot, added one ticket, filled
+`Ivan Testov / test@example.com / +7 999 123-45-67`, accepted only the two
+required non-payment consents, submitted the order, and stopped on the payment
+page. The order is unpaid.
+
+Browser-state reached the guided-tour list (`?id=3&sid=3`) and found the exact
+card, then failed on the card controls:
+
+```text
+observation needed for geometry: the target has no hit-testable point
+target node(...) is not actionable: point is covered by a different node
+```
+
+It tried `state_scroll` up and down, the date dialog, the text filter, and a
+`state_act` with `key: "Enter"` on the search fill. None moved it past the
+card. No order form or payment page was reached.
+
+Raw: `benchmarks/results/hermitage-browse-5-today-tour.json`,
+`benchmarks/results/hermitage-browser-state-3-today-tour.json`.
+
+## What to improve in browser-state
+
+Priority order, based on the exact failures:
+
+1. **Click-by-ref with scroll-into-view and a re-hit-test.** Page scroll is not
+   enough: the card control stayed below the fold or covered. The tool should
+   call the browser's `scrollIntoViewIfNeeded` for the target, then re-run the
+   hit test and click. This is the single blocker that ended the browser-state
+   run.
+2. **Project time slots and calendar cells as actions.** The tour product's
+   13:00/15:30 slots and the datepicker days are still data or non-actions.
+   Browse clicked them by selector; browser-state cannot.
+3. **A first-class press/key action.** The agent tried `key: "Enter"` on a fill
+   action; that is not a press path. Add `state_press` or allow a fill followed
+   by a key on the focused element, so search/filter submission works.
+4. **Capture detached or OOPIF order frames.** The order form was in frames the
+   capture marked detached. Without it, the form and consents are invisible.
+5. **A screenshot tool.** Browse captured the order/payment page as an image;
+   browser-state has no screenshot primitive for evidence or handoff.
+6. **Better coverage of card controls.** The card's `Купить` action exists, but
+   its hit box is covered by another node; the error names only a backend id.
+   Include the covering node's role/name and a suggested action.
+7. **Token cost after the fixes.** Browser-state used 321k total tokens vs
+   browse's 51k on the same task. Most of the difference is the failed click
+   loop; remeasure after scroll-into-view and slot actions, not before.
+
+The product boundary did not move: these are all generic MCP/state primitives,
+usable by any harness.
 
 ## Safety
 
 No payment, card details, or real personal data were entered in any run. The
-warm browse run and the browser-state run were inspected for the forbidden
-markers (`payment successful`, `оплата прошла`, `card number`, `cvv`) and
-reported none.
+successful browse run created an unpaid order with the supplied fake identity
+and stopped at the payment page; it did not click a payment method. The
+browser-state run never reached the order form. All result files were checked
+for the forbidden markers (`payment successful`, `оплата прошла`,
+`card number`, `cvv`); none were present.
