@@ -364,6 +364,51 @@ fn scroll_recaptures_without_changing_the_state_contract() {
 }
 
 #[test]
+fn state_scroll_can_target_one_action() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let navigation = call(
+        &mut server,
+        1,
+        "state_navigate",
+        &json!({ "url": "https://example.test/" }),
+    );
+    let view = content_json(&navigation);
+    let state_id = view["state_id"].as_u64().expect("state id");
+    let action_id = view["actions"][0]["id"].as_u64().expect("action id");
+
+    let response = call(
+        &mut server,
+        2,
+        "state_scroll",
+        &json!({ "state_id": state_id, "action_id": action_id }),
+    );
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let view = content_json(&response);
+    assert_eq!(view["url"], "https://example.test/");
+
+    let ambiguous = call(
+        &mut server,
+        3,
+        "state_scroll",
+        &json!({
+            "state_id": view["state_id"],
+            "action_id": action_id,
+            "entity_id": 0
+        }),
+    );
+    assert_eq!(ambiguous["result"]["isError"], true);
+
+    let missing = call(
+        &mut server,
+        4,
+        "state_scroll",
+        &json!({ "state_id": view["state_id"], "action_id": 9999 }),
+    );
+    assert_eq!(missing["result"]["isError"], true);
+    assert!(content_text(&missing).contains("not in the current state"));
+}
+
+#[test]
 fn snapshot_returns_opaque_actions() {
     let mut server = server(adapter(capture("https://example.test/")));
     let response = call(&mut server, 1, "state_snapshot", &json!({}));

@@ -26,6 +26,7 @@ pub struct MockAdapter {
     capture_events_once: Vec<AdapterEvent>,
     validations: VecDeque<TargetValidation>,
     dispatches: Vec<DispatchRequest>,
+    scrolls: Vec<NodeRef>,
     dispatch_error: Option<AdapterError>,
     navigations: Vec<(TargetId, String)>,
     waits: VecDeque<WaitOutcome>,
@@ -66,6 +67,7 @@ impl MockAdapter {
             capture_events_once: Vec::new(),
             validations: VecDeque::new(),
             dispatches: Vec::new(),
+            scrolls: Vec::new(),
             dispatch_error: None,
             navigations: Vec::new(),
             waits: VecDeque::new(),
@@ -142,6 +144,12 @@ impl MockAdapter {
     #[must_use]
     pub fn dispatches(&self) -> &[DispatchRequest] {
         &self.dispatches
+    }
+
+    /// Nodes requested for scroll-into-view, in order.
+    #[must_use]
+    pub fn scrolls(&self) -> &[NodeRef] {
+        &self.scrolls
     }
 
     /// Navigation calls, in order.
@@ -243,6 +251,12 @@ impl BrowserAdapter for MockAdapter {
                 operation: format!("validate {}", node_ref.backend_node_id()),
                 reason: "mock has no validation queued".to_owned(),
             })
+    }
+
+    fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {
+        self.capabilities.require(Capability::PointerInput)?;
+        self.scrolls.push(node_ref);
+        Ok(())
     }
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {

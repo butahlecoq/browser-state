@@ -206,14 +206,21 @@ impl ToolServer {
             }
             "state_scroll" => {
                 let state_id = required_u64(arguments, "state_id")?;
+                let action_id = optional_u32(arguments, "action_id")?;
+                let entity_id = optional_u32(arguments, "entity_id")?;
                 let delta_x = optional_f64(arguments, "delta_x")?.unwrap_or(0.0);
                 let delta_y = optional_f64(arguments, "delta_y")?.unwrap_or(600.0);
                 let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
                 let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let observed = self
-                    .session
-                    .scroll(state_id, delta_x, delta_y)
-                    .map_err(|error| session_error(&error))?;
+                let observed = if action_id.is_some() || entity_id.is_some() {
+                    self.session
+                        .scroll_to(state_id, action_id, entity_id)
+                        .map_err(|error| session_error(&error))?
+                } else {
+                    self.session
+                        .scroll(state_id, delta_x, delta_y)
+                        .map_err(|error| session_error(&error))?
+                };
                 self.render(&observed, compact, cap)
             }
             "state_expand" => {
@@ -358,11 +365,13 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_scroll",
-            "description": "Scroll the page viewport and return the recaptured state. Use this to bring an offscreen target into view, then act with an id from the new observation. Positive delta_y scrolls down.",
+            "description": "Scroll a specific action or entity into the viewport, or scroll the page by delta. Returns the recaptured state; act with an id from the new observation. Pass action_id or entity_id for element scrolling, or delta_x/delta_y for a page scroll.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "state_id": { "type": "integer", "minimum": 0 },
+                    "action_id": { "type": "integer", "minimum": 0 },
+                    "entity_id": { "type": "integer", "minimum": 0 },
                     "delta_x": { "type": "number" },
                     "delta_y": { "type": "number" },
                     "compact": { "type": "boolean" },

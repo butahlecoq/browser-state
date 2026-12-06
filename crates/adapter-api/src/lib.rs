@@ -414,6 +414,9 @@ pub trait BrowserAdapter {
         hit_point: Option<(f64, f64)>,
     ) -> Result<TargetValidation, AdapterError>;
 
+    /// Scrolls one node into the viewport without changing the document.
+    fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;
+
     /// Sends low-level input. The caller must have validated the target.
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError>;
 

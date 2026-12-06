@@ -461,6 +461,38 @@ impl BrowserSession {
         self.observe_state()
     }
 
+    /// Scrolls one action or entity into the viewport and recaptures.
+    pub fn scroll_to(
+        &mut self,
+        state_id: u64,
+        action_id: Option<u32>,
+        entity_id: Option<u32>,
+    ) -> Result<ObservedState, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        if projection.state_id.get() != state_id {
+            return Err(SessionError::UnknownState(state_id));
+        }
+        let node_ref = match (action_id, entity_id) {
+            (Some(action_id), None) => projection
+                .action(ActionId::new(action_id))
+                .map(|action| action.node_ref)
+                .ok_or(SessionError::UnknownAction(action_id))?,
+            (None, Some(entity_id)) => projection
+                .entity(EntityId::new(entity_id))
+                .map(|entity| entity.node_ref)
+                .ok_or(SessionError::UnknownEntity(entity_id))?,
+            _ => {
+                return Err(SessionError::Expand(
+                    "state_scroll needs exactly one of action_id or entity_id, or neither for a page scroll"
+                        .to_owned(),
+                ));
+            }
+        };
+        self.adapter.scroll_into_view(node_ref)?;
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        self.observe_state()
+    }
+
     /// Navigates and returns the full compatibility snapshot.
     pub fn navigate(&mut self, url: &str) -> Result<SnapshotView, SessionError> {
         let observed = self.navigate_state(url)?;

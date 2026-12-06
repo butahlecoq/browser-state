@@ -1809,6 +1809,17 @@ impl BrowserAdapter for CdpAdapter {
         })
     }
 
+    fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {
+        self.capabilities.require(Capability::PointerInput)?;
+        let session = self.ensure_session(node_ref.target())?;
+        self.call(
+            Some(&session),
+            "DOM.scrollIntoViewIfNeeded",
+            json!({ "backendNodeId": node_ref.backend_node_id() }),
+        )?;
+        Ok(())
+    }
+
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
         let capability = match request.input {
             Input::Text(_) | Input::Fill(_) | Input::Key { .. } => Capability::KeyboardInput,
