@@ -19,7 +19,7 @@ use state_core::ids::{ConnectionEpoch, DocumentEpoch, NodeRef, TargetId};
 const CHROMIUM: &str = "/usr/bin/chromium";
 const FIXTURE: &str = r#"data:text/html,<title>fixture</title><style>dialog{position:static;margin:0}</style><button aria-label="Confirm" style="width:160px;height:40px">OK</button><form aria-label="Profile"><label for="name">Name</label><input id="name" name="name"></form><div id="host"></div><script>document.getElementById('host').attachShadow({mode:'open'}).innerHTML='<button>Shadow</button>'</script><iframe srcdoc="<title>child</title><button>Child</button>"></iframe><dialog open><p>Dialog</p><button>Close</button></dialog>"#;
 const SECOND: &str = "data:text/html,<title>second</title><button>Next</button>";
-const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-label="Go" style="width:160px;height:40px" onclick="window.__clicked='yes';this.remove()">Go</button><input aria-label="Name" value="old" onkeydown="window.__input_key=event.key" style="width:200px;height:30px"><div style="height:3000px"></div><script>window.__key=null;window.__input_key=null;addEventListener('keydown',event=>window.__key=event.key)</script>"#;
+const INPUT_FIXTURE: &str = r#"data:text/html,<title>input</title><button aria-label="Go" style="width:160px;height:40px" onclick="window.__clicked='yes';this.remove()">Go</button><input aria-label="Name" value="old" onkeydown="window.__input_key=event.key" style="width:200px;height:30px"><div style="height:3000px"></div><button aria-label="Deep" style="width:160px;height:40px">Deep</button><script>window.__key=null;window.__input_key=null;addEventListener('keydown',event=>window.__key=event.key)</script>"#;
 const TARGET_DEADLINE: Duration = Duration::from_secs(10);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
 
@@ -106,6 +106,50 @@ fn cdp_adapter_dispatches_input() {
     assert_fill(&mut adapter, target, input_ref);
     assert_key(&mut adapter, target, input_ref);
     assert_scroll(&mut adapter, target, input_ref);
+}
+
+#[test]
+fn cdp_adapter_reaches_an_offscreen_target() {
+    if !Path::new(CHROMIUM).exists() {
+        eprintln!("skipping cdp_adapter_reaches_an_offscreen_target: {CHROMIUM} is not installed");
+        return;
+    }
+
+    let mut adapter = launch_adapter();
+    let target = wait_for_page(&mut adapter);
+    let capture = navigate_and_capture(&mut adapter, target, INPUT_FIXTURE, "input");
+    let document = main_document(&capture, "input");
+    let deep = document
+        .nodes
+        .iter()
+        .find(|node| node.attributes.get("aria-label").map(String::as_str) == Some("Deep"))
+        .expect("deep button");
+    let node_ref = NodeRef::new(
+        document.target,
+        document.frame,
+        document.document_epoch,
+        deep.backend_node_id,
+    );
+
+    let point = adapter
+        .live_click_point(node_ref)
+        .expect("live click point")
+        .expect("offscreen target has a live point");
+    let validation = adapter
+        .validate(node_ref, Some(point))
+        .expect("validate live point");
+    assert_eq!(
+        validation.hit.map(NodeRef::backend_node_id),
+        Some(node_ref.backend_node_id()),
+        "the live point hits the target after scrolling"
+    );
+    assert_wait(
+        &mut adapter,
+        target,
+        "window.scrollY > 0",
+        None,
+        "scroll into view",
+    );
 }
 
 fn input_fixture(adapter: &mut CdpAdapter, target: TargetId) -> (NodeRef, NodeRef, (f64, f64)) {

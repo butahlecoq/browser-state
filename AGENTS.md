@@ -4,6 +4,8 @@ Guidance for contributors and coding agents working in this repository.
 
 ## Sources of truth
 
+0. `CREED.md` — the primary rule. One general solution for any site; better
+   through state work, not site-specific tools or task branches.
 1. `docs/spec-v0.1.ru.md` — the specification. Do not silently change its
    contracts; update it deliberately or record the decision in an issue.
 2. `docs/architecture.md` — component boundaries and invariants derived from

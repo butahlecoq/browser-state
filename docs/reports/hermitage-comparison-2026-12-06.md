@@ -84,46 +84,53 @@ Browse selected the 13:00 slot, added one ticket, filled
 required non-payment consents, submitted the order, and stopped on the payment
 page. The order is unpaid.
 
-Browser-state reached the guided-tour list (`?id=3&sid=3`) and found the exact
-card, then failed on the card controls:
+Browser-state first reached the guided-tour list (`?id=3&sid=3`) and found the
+exact card, then failed on the card controls:
 
 ```text
 observation needed for geometry: the target has no hit-testable point
 target node(...) is not actionable: point is covered by a different node
 ```
 
-It tried `state_scroll` up and down, the date dialog, the text filter, and a
-`state_act` with `key: "Enter"` on the search fill. None moved it past the
-card. No order form or payment page was reached.
+The root cause was general: `DOM.getNodeForLocation` takes document
+coordinates, but the adapter subtracted the scroll offset first, so every hit
+test on a scrolled page missed. After the coordinate fix and live
+`getBoundingClientRect`, browser-state reran the same task:
+
+- 309.3 s, 59 tool calls, 233,209 input + 4,308 output + 15,594 reasoning
+  tokens;
+- clicked the guided-tour card and reached
+  `/event/977BD075.../2026-12-06/15:30` (13:00 redirected to 15:30);
+- stopped at the quantity widget: its `+` is a `<div>` with no role, tabindex,
+  or onclick, so the projection exposes no action for it;
+- no order form or payment page.
 
 Raw: `benchmarks/results/hermitage-browse-5-today-tour.json`,
-`benchmarks/results/hermitage-browser-state-3-today-tour.json`.
+`benchmarks/results/hermitage-browser-state-3-today-tour.json`,
+`benchmarks/results/hermitage-browser-state-5-livehit.json`.
 
 ## What to improve in browser-state
 
-Priority order, based on the exact failures:
+The hit-test coordinate bug and the live click point are fixed. Priority now:
 
-1. **Click-by-ref with scroll-into-view and a re-hit-test.** Page scroll is not
-   enough: the card control stayed below the fold or covered. The tool should
-   call the browser's `scrollIntoViewIfNeeded` for the target, then re-run the
-   hit test and click. This is the single blocker that ended the browser-state
-   run.
-2. **Project time slots and calendar cells as actions.** The tour product's
-   13:00/15:30 slots and the datepicker days are still data or non-actions.
-   Browse clicked them by selector; browser-state cannot.
-3. **A first-class press/key action.** The agent tried `key: "Enter"` on a fill
+1. **Project interactive non-semantic elements.** The quantity `+` is a
+   `<div>` with a Vue click listener, no role, tabindex, or onclick. Pointer
+   cursor, tabindex, contenteditable, role, and label association should yield
+   a click action with a usable name (aria-label/title/text/child image alt or
+   file name). This also covers calendar cells and time slots.
+2. **A first-class press/key action.** The agent tried `key: "Enter"` on a fill
    action; that is not a press path. Add `state_press` or allow a fill followed
-   by a key on the focused element, so search/filter submission works.
-4. **Capture detached or OOPIF order frames.** The order form was in frames the
+   by a key on the focused element.
+3. **Capture detached or OOPIF order frames.** The order form was in frames the
    capture marked detached. Without it, the form and consents are invisible.
-5. **A screenshot tool.** Browse captured the order/payment page as an image;
+4. **A screenshot tool.** Browse captured the order/payment page as an image;
    browser-state has no screenshot primitive for evidence or handoff.
-6. **Better coverage of card controls.** The card's `Купить` action exists, but
-   its hit box is covered by another node; the error names only a backend id.
-   Include the covering node's role/name and a suggested action.
-7. **Token cost after the fixes.** Browser-state used 321k total tokens vs
-   browse's 51k on the same task. Most of the difference is the failed click
-   loop; remeasure after scroll-into-view and slot actions, not before.
+5. **Cover detail and bounded retry.** The hit test is correct now, but a
+   covered point still reports only a backend id. Include the covering node's
+   role/name and a dismissal hint.
+6. **Token cost after the fixes.** Browser-state used 321k total tokens vs
+   browse's 51k on the earlier task. Remeasure after interactive projection,
+   not before.
 
 The product boundary did not move: these are all generic MCP/state primitives,
 usable by any harness.

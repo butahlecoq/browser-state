@@ -417,6 +417,16 @@ pub trait BrowserAdapter {
     /// Scrolls one node into the viewport without changing the document.
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;
 
+    /// Scrolls a click target into view and returns its live page point.
+    ///
+    /// The point is read from the current layout, not from the capture. A
+    /// `None` means the adapter has no live geometry; the caller may fall back
+    /// to the captured layout.
+    fn live_click_point(&mut self, node_ref: NodeRef) -> Result<Option<(f64, f64)>, AdapterError> {
+        let _ = node_ref;
+        Ok(None)
+    }
+
     /// Sends low-level input. The caller must have validated the target.
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError>;
 

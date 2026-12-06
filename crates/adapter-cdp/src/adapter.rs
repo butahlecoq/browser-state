@@ -1771,13 +1771,15 @@ impl BrowserAdapter for CdpAdapter {
         }
 
         let hit = if let Some((x, y)) = hit_point {
-            let (page_x, page_y) = self.viewport_offset(&session)?;
+            // DOM.getNodeForLocation takes document coordinates. Mouse input
+            // takes viewport coordinates, so only dispatch subtracts the
+            // scroll offset.
             match self.call(
                 Some(&session),
                 "DOM.getNodeForLocation",
                 json!({
-                    "x": coordinate(x - page_x),
-                    "y": coordinate(y - page_y),
+                    "x": coordinate(x),
+                    "y": coordinate(y),
                 }),
             ) {
                 Ok(value) => value
@@ -1818,6 +1820,44 @@ impl BrowserAdapter for CdpAdapter {
             json!({ "backendNodeId": node_ref.backend_node_id() }),
         )?;
         Ok(())
+    }
+
+    fn live_click_point(&mut self, node_ref: NodeRef) -> Result<Option<(f64, f64)>, AdapterError> {
+        self.capabilities.require(Capability::HitTest)?;
+        let session = self.ensure_session(node_ref.target())?;
+        self.call(
+            Some(&session),
+            "DOM.scrollIntoViewIfNeeded",
+            json!({ "backendNodeId": node_ref.backend_node_id() }),
+        )?;
+        let resolved = self.call(
+            Some(&session),
+            "DOM.resolveNode",
+            json!({ "backendNodeId": node_ref.backend_node_id() }),
+        )?;
+        let Some(object_id) = resolved
+            .get("object")
+            .and_then(|object| object.get("objectId"))
+            .and_then(Value::as_str)
+        else {
+            return Ok(None);
+        };
+        let value = self.call(
+            Some(&session),
+            "Runtime.callFunctionOn",
+            json!({
+                "objectId": object_id,
+                "functionDeclaration": "function() { const r = this.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return null; return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 }; }",
+                "returnByValue": true,
+                "silent": true,
+            }),
+        )?;
+        let Some(point) = value.get("result").and_then(|result| result.get("value")) else {
+            return Ok(None);
+        };
+        let x = point.get("x").and_then(Value::as_f64);
+        let y = point.get("y").and_then(Value::as_f64);
+        Ok(x.zip(y))
     }
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {

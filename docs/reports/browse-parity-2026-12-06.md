@@ -95,6 +95,34 @@ point, not a live reach. Adding a "Hermitage card" rule would hide the real bug.
 - No agent loop inside the bridge; the harness stays external.
 - Do not change the task to make a weak primitive look successful.
 
+## Update: the hit test was in the wrong coordinate space
+
+The first concrete fix was not a new reach pipeline: `DOM.getNodeForLocation`
+takes document coordinates, but `validate` was subtracting the scroll offset
+first. Any hit test on a scrolled page therefore missed. `validate` now passes
+the captured/live page point unchanged; only mouse dispatch converts to
+viewport coordinates.
+
+A second general piece is now in place: `live_click_point` scrolls the node
+into view and reads its current `getBoundingClientRect`, so dispatch no longer
+depends only on captured layout. The adapter test
+`cdp_adapter_reaches_an_offscreen_target` covers a button 3000 px down.
+
+Effect on the real task: browser-state now clicks the guided-tour card that
+previously failed with “no hit-testable point” and reaches the correct
+`2026-12-06 / 15:30` event page. The run then stops at the quantity widget:
+its `+` is a `<div class="minus-plus__btn--plus">` with no role, tabindex, or
+onclick, so the projection has no action for it.
+
+## Next gap: interactive divs
+
+The quantity control is the generic case of a clickable element with no
+semantic role. The next projection change should expose elements that are
+visually and behaviourally interactive — pointer cursor, tabindex,
+contenteditable, role, label association — with a usable name from
+aria-label/title/text/child image alt or file name. That is a general
+interactive-element rule, not a Hermitage or quantity rule.
+
 ## Acceptance
 
 - The Hermitage guided-tour order page is one test.

@@ -94,6 +94,7 @@ def main() -> int:
     command = [
         "opencode",
         "run",
+        "--standalone",
         "--archived",
         "--format",
         "json",

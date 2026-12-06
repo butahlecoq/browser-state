@@ -616,10 +616,15 @@ impl Executor {
             }
         }
 
-        let hit_point = click_point(descriptor, node)?;
-        if hit_point.is_some() {
+        let hit_point = if matches!(descriptor.kind, ActionKind::Click { .. }) {
             adapter.capabilities().require(Capability::HitTest)?;
-        }
+            match adapter.live_click_point(descriptor.node_ref)? {
+                Some(point) => Some(point),
+                None => click_point(descriptor, node)?,
+            }
+        } else {
+            None
+        };
         let validation = adapter.validate(descriptor.node_ref, hit_point)?;
         if !validation.exists || !validation.route_matches || !validation.attached {
             return Err(ActionError::StaleTarget {

@@ -15,6 +15,10 @@ success and lower total cost for an agent?** Succinct trees, deltas, and lazy
 observation are independently testable changes, not assumed wins. A negative
 result is a completed experiment.
 
+The rule that governs the repository is in [`CREED.md`](CREED.md): one general
+solution for any site, better than other browser agents through deliberate state
+work, never through site-specific branches or task-shaped rules.
+
 ## What this is not
 
 - Not a Playwright wrapper. It targets Chromium over CDP, with one adapter at a
