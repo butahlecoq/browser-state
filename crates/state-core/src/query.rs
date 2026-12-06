@@ -267,6 +267,7 @@ mod tests {
                 height: 10.0,
             }),
             computed_style: BTreeMap::new(),
+            click_listener: None,
         }
     }
 

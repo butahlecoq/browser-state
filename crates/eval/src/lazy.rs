@@ -645,6 +645,7 @@ mod tests {
                 height: 10.0,
             }),
             computed_style: BTreeMap::new(),
+            click_listener: None,
         };
         let capture = PageCapture {
             connection_epoch: ConnectionEpoch::new(1),

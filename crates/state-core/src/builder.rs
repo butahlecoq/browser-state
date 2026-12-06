@@ -556,6 +556,7 @@ fn build_document(capture: &DocumentCapture) -> Result<DocumentState, BuildError
             ax_node_id: node.ax_node_id.clone(),
             layout: node.layout,
             computed_style: node.computed_style.clone(),
+            click_listener: node.click_listener,
         })
         .collect();
 
@@ -729,6 +730,7 @@ mod tests {
                 height: 20.0,
             }),
             computed_style: BTreeMap::new(),
+            click_listener: None,
         }
     }
 

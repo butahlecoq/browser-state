@@ -424,6 +424,7 @@ mod tests {
                     ax_node_id: None,
                     layout: None,
                     computed_style: BTreeMap::new(),
+                    click_listener: None,
                 }],
             }],
             ax_nodes: Vec::new(),

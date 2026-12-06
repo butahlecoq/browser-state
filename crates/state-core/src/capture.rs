@@ -70,6 +70,10 @@ pub struct DomNodeCapture {
     pub layout: Option<Rect>,
     /// Selected computed styles, when the capture profile requests them.
     pub computed_style: BTreeMap<String, String>,
+    /// Adapter-observed click-handler evidence. `None` means not captured,
+    /// not non-interactive; `true` does not guarantee actionability.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub click_listener: Option<bool>,
 }
 
 /// One captured document/frame.

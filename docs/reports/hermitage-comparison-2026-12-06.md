@@ -113,16 +113,19 @@ Raw: `benchmarks/results/hermitage-browse-5-today-tour.json`,
 
 The hit-test coordinate bug and the live click point are fixed. Priority now:
 
-1. **Project interactive non-semantic elements.** The quantity `+` is a
-   `<div>` with a Vue click listener, no role, tabindex, or onclick. Pointer
-   cursor, tabindex, contenteditable, role, and label association should yield
-   a click action with a usable name (aria-label/title/text/child image alt or
-   file name). This also covers calendar cells and time slots.
+1. **Project observed interactive non-semantic elements.** The quantity `+`
+   is a `<div>` with a Vue listener, no role, tabindex, or onclick. The new
+   general increment preserves CDP `isClickable` evidence and projects Click
+   candidates, verified on local disclosure and swatch fixtures. Cursor,
+   tabindex, classes, and filenames are not proof of behavior or names.
+   The external task has not been rerun for this increment; usable context
+   for unnamed controls and delegated handlers remains an open gap.
 2. **A first-class press/key action.** The agent tried `key: "Enter"` on a fill
    action; that is not a press path. Add `state_press` or allow a fill followed
    by a key on the focused element.
-3. **Capture detached or OOPIF order frames.** The order form was in frames the
-   capture marked detached. Without it, the form and consents are invisible.
+3. **Diagnose frame capture gaps.** Earlier captures reported detached frames;
+   this does not establish that the order form lived in those frames or that
+   OOPIF was the cause. Establish the missing content and route before fixing.
 4. **A screenshot tool.** Browse captured the order/payment page as an image;
    browser-state has no screenshot primitive for evidence or handoff.
 5. **Cover detail and bounded retry.** The hit test is correct now, but a

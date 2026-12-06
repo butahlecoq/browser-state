@@ -66,6 +66,16 @@ fn parse_document(
     let node_value = integers(nodes, "nodeValue");
     let backend_node_id = integers(nodes, "backendNodeId");
     let attributes = integer_matrices(nodes, "attributes");
+    let clickable = nodes
+        .get("isClickable")
+        .and_then(|value| value.get("index"))
+        .and_then(Value::as_array)
+        .map(|indices| {
+            indices
+                .iter()
+                .filter_map(Value::as_u64)
+                .collect::<BTreeSet<_>>()
+        });
 
     let count = node_type
         .len()
@@ -100,6 +110,9 @@ fn parse_document(
             ax_node_id: None,
             layout: layout.get(&index).copied(),
             computed_style: computed.get(&index).cloned().unwrap_or_default(),
+            click_listener: clickable
+                .as_ref()
+                .map(|indices| indices.contains(&(index as u64))),
         });
     }
 
@@ -451,7 +464,8 @@ mod tests {
                     "nodeName": [0, 1, 2, 3],
                     "nodeValue": [-1, -1, -1, -1],
                     "backendNodeId": [10, 11, 12, 13],
-                    "attributes": [[], [], [], [4, 5]]
+                    "attributes": [[], [], [], [4, 5]],
+                    "isClickable": {"index": [3]}
                 },
                 "layout": {
                     "nodeIndex": [3],
@@ -468,6 +482,8 @@ mod tests {
         assert_eq!(document.nodes.len(), 4);
         assert_eq!(document.nodes[0].node_type, NodeType::Document);
         assert_eq!(document.nodes[3].node_name, "BUTTON");
+        assert_eq!(document.nodes[3].click_listener, Some(true));
+        assert_eq!(document.nodes[2].click_listener, Some(false));
         assert_eq!(
             document.nodes[3]
                 .attributes
@@ -519,6 +535,7 @@ mod tests {
         });
         let documents = parse_snapshot(&value, &[]).expect("parse");
         let attributes = &documents[0].nodes[1].attributes;
+        assert_eq!(documents[0].nodes[1].click_listener, None);
         assert_eq!(attributes.get("readonly").map(String::as_str), Some(""));
         assert_eq!(attributes.get("disabled").map(String::as_str), Some(""));
         assert_eq!(attributes.get("value").map(String::as_str), Some("old"));

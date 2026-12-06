@@ -906,6 +906,15 @@ impl Builder {
         );
         let (visibility, visibility_provenance) = visibility_fact(node);
         facts.insert(
+            "click_listener".to_owned(),
+            Fact {
+                value: node
+                    .click_listener
+                    .map_or(FactValue::Unknown, FactValue::Bool),
+                provenance: Provenance::Rule("adapter-observed-click-listener".to_owned()),
+            },
+        );
+        facts.insert(
             "visibility".to_owned(),
             Fact {
                 value: visibility,
@@ -2184,7 +2193,10 @@ fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
     {
         return Some(ProjectionActionKind::Click);
     }
-    kind
+    kind.or_else(|| {
+        (node.node_type == NodeType::Element && node.click_listener == Some(true))
+            .then_some(ProjectionActionKind::Click)
+    })
 }
 
 fn is_form_control(node: &DomNode) -> bool {
@@ -2375,6 +2387,7 @@ mod tests {
                 height: 20.0,
             }),
             computed_style: BTreeMap::new(),
+            click_listener: None,
         }
     }
 
@@ -2751,6 +2764,76 @@ mod tests {
         ));
         let (label, _) = named(&projection, 2);
         assert_eq!(label.as_deref(), Some("Visible"));
+    }
+
+    #[test]
+    fn observed_click_listeners_are_candidates_not_invented_semantics() {
+        let mut nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(
+                2,
+                Some(0),
+                NodeType::Element,
+                "DIV",
+                &[("aria-label", "Expand details")],
+            ),
+            node(
+                3,
+                Some(0),
+                NodeType::Element,
+                "SPAN",
+                &[("aria-label", "Choose swatch")],
+            ),
+            node(4, Some(0), NodeType::Element, "DIV", &[("tabindex", "0")]),
+            node(5, Some(0), NodeType::Element, "DIV", &[]),
+            node(
+                6,
+                Some(0),
+                NodeType::Element,
+                "DIV",
+                &[("aria-disabled", "true")],
+            ),
+            node(7, Some(0), NodeType::Element, "DIV", &[("hidden", "")]),
+            node(8, Some(0), NodeType::Element, "DIV", &[]),
+            node(9, Some(0), NodeType::Element, "DIV", &[]),
+        ];
+        for index in [1, 2, 5, 6, 7, 8] {
+            nodes[index].click_listener = Some(true);
+        }
+        nodes[4].click_listener = Some(false);
+        nodes[4]
+            .computed_style
+            .insert("cursor".to_owned(), "pointer".to_owned());
+        nodes[7].layout = None;
+        let state = state_from(nodes, Vec::new());
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        let actions = flat
+            .actions
+            .iter()
+            .map(|action| {
+                assert_eq!(action.kind, ProjectionActionKind::Click);
+                assert_eq!(action.role, "generic");
+                (action.node_ref.backend_node_id(), action.name.as_str())
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            actions,
+            vec![(2, "Expand details"), (3, "Choose swatch"), (9, "")]
+        );
+        let entity = flat
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("click entity");
+        assert_eq!(entity.facts["click_listener"].value, FactValue::Bool(true));
+        assert_eq!(
+            entity.facts["click_listener"].provenance,
+            Provenance::Rule("adapter-observed-click-listener".to_owned())
+        );
     }
 
     #[test]

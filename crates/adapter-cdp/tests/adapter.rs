@@ -13,8 +13,10 @@ use adapter_api::{
     MouseButton, Support, TargetKind, WaitPredicate,
 };
 use adapter_cdp::CdpAdapter;
+use state_core::builder::{CaptureEnvelope, StateBuilder};
 use state_core::capture::{DocumentCapture, PageCapture};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, NodeRef, TargetId};
+use state_core::projection::{SemanticProjector, TopologyBackend};
 
 const CHROMIUM: &str = "/usr/bin/chromium";
 const FIXTURE: &str = r#"data:text/html,<title>fixture</title><style>dialog{position:static;margin:0}</style><button aria-label="Confirm" style="width:160px;height:40px">OK</button><form aria-label="Profile"><label for="name">Name</label><input id="name" name="name"></form><div id="host"></div><script>document.getElementById('host').attachShadow({mode:'open'}).innerHTML='<button>Shadow</button>'</script><iframe srcdoc="<title>child</title><button>Child</button>"></iframe><dialog open><p>Dialog</p><button>Close</button></dialog>"#;
@@ -86,6 +88,83 @@ fn capture_rejects_a_missing_requested_target_instead_of_falling_back() {
             .any(|issue| issue.reason.contains("were not reported")),
         "missing target was not explicit: {:?}",
         capture.issues
+    );
+}
+
+#[test]
+fn cdp_observes_nonsemantic_handlers_without_cursor_heuristics() {
+    if !Path::new(CHROMIUM).exists() {
+        eprintln!("skipping handler test: {CHROMIUM} is not installed");
+        return;
+    }
+    let mut adapter = launch_adapter();
+    let target = wait_for_page(&mut adapter);
+    // Two unrelated behaviors: a disclosure and a color choice. No native
+    // control, role, tabindex, inline handler, class, or cursor hint.
+    let fixture = r#"data:text/html,<title>handlers</title>
+<div id="disclosure" aria-label="Expand details">Details</div>
+<span id="swatch" title="Choose blue">Blue</span>
+<div id="decoration" style="cursor:pointer">Decoration</div>
+<script>
+window.expanded=false;window.color='';
+document.getElementById('disclosure').addEventListener('click',()=>window.expanded=true);
+document.getElementById('swatch').addEventListener('click',()=>window.color='blue');
+</script>"#;
+    let capture = navigate_and_capture(&mut adapter, target, fixture, "handlers");
+    let document = main_document(&capture, "handlers");
+    for (id, expected) in [
+        ("disclosure", true),
+        ("swatch", true),
+        ("decoration", false),
+    ] {
+        let node = document
+            .nodes
+            .iter()
+            .find(|node| node.attributes.get("id").is_some_and(|value| value == id))
+            .expect("fixture node");
+        assert_eq!(node.click_listener, Some(expected), "{id}");
+    }
+    let state = StateBuilder::new(capture.connection_epoch)
+        .accept(&CaptureEnvelope {
+            generation: 1,
+            capture,
+        })
+        .expect("canonical state")
+        .state;
+    let projection = SemanticProjector::flat(&state);
+    assert_eq!(
+        projection,
+        SemanticProjector::project(&state, TopologyBackend::Bp)
+    );
+    assert_eq!(projection.actions.len(), 2);
+    for action in &projection.actions {
+        let point = adapter
+            .live_click_point(action.node_ref)
+            .expect("live geometry")
+            .expect("point");
+        let validation = adapter
+            .validate(action.node_ref, Some(point))
+            .expect("validate");
+        assert_eq!(validation.hit, Some(action.node_ref));
+        adapter
+            .dispatch(&DispatchRequest {
+                node_ref: action.node_ref,
+                input: Input::Click {
+                    x: point.0,
+                    y: point.1,
+                    button: MouseButton::Left,
+                    count: 1,
+                },
+                request_id: format!("handler-{}", action.id),
+            })
+            .expect("dispatch");
+    }
+    assert_wait(
+        &mut adapter,
+        target,
+        "window.expanded && window.color === 'blue'",
+        None,
+        "both widget effects",
     );
 }
 

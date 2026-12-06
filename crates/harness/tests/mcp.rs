@@ -49,6 +49,7 @@ fn node(
             height: 30.0,
         }),
         computed_style: BTreeMap::new(),
+        click_listener: None,
     }
 }
 

@@ -1046,6 +1046,7 @@ mod tests {
                 height: 40.0,
             }),
             computed_style: BTreeMap::new(),
+            click_listener: None,
         };
         button
             .attributes
@@ -1072,6 +1073,7 @@ mod tests {
                         ax_node_id: None,
                         layout: None,
                         computed_style: BTreeMap::new(),
+                        click_listener: None,
                     },
                     button,
                     DomNodeCapture {
@@ -1095,6 +1097,7 @@ mod tests {
                             height: 20.0,
                         }),
                         computed_style: BTreeMap::new(),
+                        click_listener: None,
                     },
                 ],
             }],

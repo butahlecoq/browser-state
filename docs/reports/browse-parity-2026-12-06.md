@@ -117,11 +117,21 @@ onclick, so the projection has no action for it.
 ## Next gap: interactive divs
 
 The quantity control is the generic case of a clickable element with no
-semantic role. The next projection change should expose elements that are
-visually and behaviourally interactive — pointer cursor, tabindex,
-contenteditable, role, label association — with a usable name from
-aria-label/title/text/child image alt or file name. That is a general
-interactive-element rule, not a Hermitage or quantity rule.
+semantic role. The implemented increment preserves CDP's already captured
+`nodes.isClickable` as optional `click_listener` evidence in canonical nodes.
+Positive evidence adds a Click candidate under the ordinary hidden, disabled,
+and layout guards, without inventing role or name. Missing evidence is unknown.
+Cursor, tabindex, classes, and image filenames are not used as proof of
+interactivity or as invented names; this supersedes the earlier heuristic
+proposal.
+
+Local regression fixtures exercise an event-listener disclosure and color
+swatch, compare Flat/BP projections, validate live hit points, dispatch clicks,
+and verify both effects. Negatives cover cursor-only decoration, unknown/false
+evidence, disabled, hidden, and missing layout. Delegated handlers are not
+automatically mapped to child controls; unnamed controls remain unnamed.
+No new external benchmark run has yet established task-success or cost gains
+from this increment.
 
 ## Acceptance
 

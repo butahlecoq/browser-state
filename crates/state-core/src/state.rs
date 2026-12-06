@@ -29,6 +29,8 @@ pub struct DomNode {
     pub layout: Option<Rect>,
     /// Selected computed styles.
     pub computed_style: BTreeMap<String, String>,
+    /// Adapter-observed click-handler evidence, or unknown when not captured.
+    pub click_listener: Option<bool>,
 }
 
 /// One document/frame in the canonical forest.

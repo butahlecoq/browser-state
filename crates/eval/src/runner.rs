@@ -973,6 +973,7 @@ mod tests {
                         ax_node_id: None,
                         layout: None,
                         computed_style: BTreeMap::new(),
+                        click_listener: None,
                     },
                     DomNodeCapture {
                         backend_node_id: 2,
@@ -991,6 +992,7 @@ mod tests {
                             height: 30.0,
                         }),
                         computed_style: BTreeMap::new(),
+                        click_listener: None,
                     },
                 ],
             }],

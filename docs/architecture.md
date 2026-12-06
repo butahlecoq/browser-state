@@ -162,6 +162,20 @@ computed styles so that rule is enforceable; without them a `display:none`
 control still carries a layout box and an action, and a model can act on a
 closed calendar or a stale hidden form. A disabled control keeps its reason and
 also gets no action.
+Adapter-observed click-handler evidence is separate from semantic role:
+`DomNodeCapture.click_listener: Option<bool>` passes unchanged into canonical
+nodes. CDP decodes the sparse `nodes.isClickable` table; an absent table stays
+unknown, while an index absent from a captured table is false for that signal
+only (delegated handlers are not ruled out). Projection exposes the evidence
+as a fact with `adapter-observed-click-listener` provenance. A positive signal
+adds a Click candidate only when no native/role action already exists, under
+the same layout, hidden, and disabled guards. It invents neither a button role
+nor a name from classes or image filenames. Cursor and tabindex alone do not
+add click actions. Live validation and dispatch/effect separation are unchanged;
+a handler signal is not proof of reachability or an eventual effect.
+Chromium also marks native activation labels with this signal: their Click
+and the associated input's Fill are distinct actions even if their names match.
+Consumers must use action kind and opaque identity, not name uniqueness.
 Canonical geometry keeps `layout: None` distinct from a zero-area box; a missing
 field is not rendered as "hidden". An `aria-labelledby` name is the text content
 of the referenced element, including descendants, not only a direct text-node

@@ -141,7 +141,7 @@ fn check_variant(adapter: &mut CdpAdapter, target: TargetId, variant: &Variant) 
     let destination = flat
         .actions
         .iter()
-        .find(|action| action.name == "Destination")
+        .find(|action| action.name == "Destination" && action.kind == ProjectionActionKind::Fill)
         .expect("destination action");
     assert_eq!(destination.kind, ProjectionActionKind::Fill);
     assert_eq!(destination.role, "textbox");
