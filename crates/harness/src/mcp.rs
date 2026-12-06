@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 
 use state_core::projection::FactSet;
+use state_engine::action::ActionOperation;
 
 use crate::session::{ActRequest, BrowserSession, ObservedState, PlanView, SessionError};
 use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP, MAX_OBSERVE_CAP};
@@ -290,9 +291,35 @@ impl ToolServer {
                 Ok(self.attach_plan(to_value(&view)?))
             }
             "state_act" => {
+                if let Some(fields) = arguments.as_object() {
+                    for field in fields.keys() {
+                        if ![
+                            "state_id",
+                            "action_id",
+                            "operation",
+                            "value",
+                            "key",
+                            "code",
+                            "compact",
+                            "cap",
+                        ]
+                        .contains(&field.as_str())
+                        {
+                            return Err(format!("unknown state_act argument {field}"));
+                        }
+                    }
+                }
                 let state_id = required_u64(arguments, "state_id")?;
                 let action_id = required_u32(arguments, "action_id")?;
                 let request = ActRequest {
+                    operation: match optional_string(arguments, "operation")?.as_deref() {
+                        None | Some("default") => ActionOperation::Default,
+                        Some("press") => ActionOperation::Press,
+                        Some("type") => ActionOperation::Type,
+                        Some(_) => {
+                            return Err("operation must be default, press, or type".to_owned());
+                        }
+                    },
                     state_id,
                     action_id,
                     value: optional_string(arguments, "value")?,
@@ -452,10 +479,11 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_act",
-            "description": "Validate and execute one opaque action id from the current state, then return the new state. Set compact=true for the bounded structural view.",
+            "description": "Validate and execute an opaque action from the current state, then capture the next state. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Set compact=true for bounded output.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
+                    "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
                     "state_id": { "type": "integer", "minimum": 0 },
                     "action_id": { "type": "integer", "minimum": 0 },
                     "value": { "type": "string" },

@@ -120,9 +120,12 @@ The hit-test coordinate bug and the live click point are fixed. Priority now:
    tabindex, classes, and filenames are not proof of behavior or names.
    The external task has not been rerun for this increment; usable context
    for unnamed controls and delegated handlers remains an open gap.
-2. **A first-class press/key action.** The agent tried `key: "Enter"` on a fill
-   action; that is not a press path. Add `state_press` or allow a fill followed
-   by a key on the focused element.
+2. **Explicit keyboard operation.** `state_act` now supports `operation=press`
+   and `operation=type`, with native form/editor tests and redirected-focus
+   protection. The earlier claim that no press path existed was too broad:
+   a key-only Fill fallback already existed, but key together with value was
+   silently ignored. That combination now fails explicitly. This task has not
+   been rerun with the keyboard increment.
 3. **Diagnose frame capture gaps.** Earlier captures reported detached frames;
    this does not establish that the order form lived in those frames or that
    OOPIF was the cause. Establish the missing content and route before fixing.

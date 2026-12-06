@@ -20,7 +20,7 @@ use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
 use state_core::projection::FactSet;
 use state_harness::session::BrowserSession;
-use state_harness::{ActRequest, ToolServer};
+use state_harness::{ActRequest, ActionOperation, ToolServer};
 
 const STATE_ONE: u64 = (1 << 32) | 1;
 
@@ -298,6 +298,92 @@ fn failed_navigation_returns_the_reached_state_and_reason() {
             .is_some_and(|entities| !entities.is_empty()),
         "the reached page is still described"
     );
+}
+
+#[test]
+fn state_act_exposes_keyboard_operations_and_rejects_bad_arguments() {
+    for (operation, input) in [
+        ("press", json!({ "key": "Enter" })),
+        ("type", json!({ "value": "insert" })),
+    ] {
+        let mut adapter = adapter(capture("https://example.test/"));
+        adapter.push_validation(TargetValidation {
+            material: ValidatedMaterial::default(),
+            exists: true,
+            route_matches: true,
+            attached: true,
+            hit: None,
+            checked_at: Timestamp::from_millis(3),
+        });
+        let mut server = server(adapter);
+        let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let fill = view["actions"]
+            .as_array()
+            .expect("actions")
+            .iter()
+            .find(|action| action["kind"] == "fill")
+            .expect("Fill");
+        let click = view["actions"]
+            .as_array()
+            .expect("actions")
+            .iter()
+            .find(|action| action["kind"] == "click")
+            .expect("Click");
+        let base = json!({
+            "state_id": view["state_id"],
+            "action_id": fill["id"],
+            "operation": operation
+        });
+        for (changes, expected) in [
+            (json!({ "operation": "unknown" }), "operation must be"),
+            (
+                json!({ "key": "Enter", "value": "x" }),
+                "cannot be combined",
+            ),
+            (
+                json!({ "operation": "press", "key": "Ctrl+A" }),
+                "unsupported command key",
+            ),
+            (json!({ "operation": "press" }), "needs key"),
+            (json!({ "operation": "type" }), "needs value"),
+            (
+                json!({ "operation": "type", "action_id": click["id"], "value": "x" }),
+                "editable Fill",
+            ),
+            (
+                json!({ "operation": "press", "key": "Tab", "modifiers": 8 }),
+                "unknown state_act argument",
+            ),
+            (json!({ "action_id": 99999 }), "not in the current state"),
+        ] {
+            let mut arguments = base.clone();
+            arguments
+                .as_object_mut()
+                .expect("object")
+                .extend(changes.as_object().expect("object").clone());
+            let response = call(&mut server, 2, "state_act", &arguments);
+            assert_eq!(response["result"]["isError"], true, "{response}");
+            assert!(
+                content_text(&response).contains(expected),
+                "{expected}: {response}"
+            );
+        }
+        let mut arguments = base.clone();
+        arguments
+            .as_object_mut()
+            .expect("object")
+            .extend(input.as_object().expect("object").clone());
+        let result = content_json(&call(&mut server, 3, "state_act", &arguments));
+        assert_eq!(result["dispatch"], "acknowledged", "{result}");
+        assert_eq!(result["effect"], "inconclusive");
+        assert_ne!(result["next"]["state_id"], view["state_id"]);
+        let stale = call(&mut server, 4, "state_act", &arguments);
+        assert_eq!(stale["result"]["isError"], true, "{stale}");
+        assert!(
+            content_text(&stale).contains("not the current state"),
+            "{stale}"
+        );
+    }
 }
 
 #[test]
@@ -1360,6 +1446,7 @@ fn one_action_outcome_renders_both_forms() {
         .expect("search action");
     let result = session
         .act(&ActRequest {
+            operation: ActionOperation::Default,
             state_id: snapshot.state_id,
             action_id: action.id,
             value: None,

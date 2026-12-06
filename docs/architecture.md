@@ -532,7 +532,7 @@ event stream required by Stage 1 without modifying browse itself. `eval` is the
 local harness for the Stage 1 gate.
 
 `harness` is the MCP surface. It owns one adapter, one capture session, and one
-executor, and advertises eight tools: `state_navigate`, `state_snapshot`,
+executor, and advertises nine tools: `state_navigate`, `state_snapshot`, `state_scroll`,
 `state_observe`, `state_expand`, `state_entities`, `state_plan`, `state_read`,
 and `state_act`. A snapshot
 carries an opaque `state_id` and opaque action ids. `state_core::bounded` owns
@@ -586,6 +586,32 @@ navigation that does not reach a complete document still returns the reached
 URL, the captured state, and `navigation_error`, so a caller can inspect the
 page instead of losing it. The bridge exposes no selector and no raw CDP
 command. `docs/live/opencode-mcp.json` shows the local MCP entry.
+
+Keyboard operations use that same preparation and executor, not a bypass:
+`state_act.operation` defaults to the projected kind, `press` focuses an
+existing action's target and sends a supported command key, and `type` inserts
+`value` at the current selection on a Fill target. `ActionOperation` is resolved
+inside engine preparation; `ActionKind::Type` maps to adapter `Input::Text`,
+whereas Fill maps to `Input::Fill`. No extra tool, selector, global focused-node
+shortcut, or agent loop is introduced. Mixed value/key/code arguments and
+incompatible operations fail before dispatch instead of silently ignoring input.
+The key-only Fill fallback remains compatible. Request ids distinguish
+operation as well as state, action, and supplied arguments. Both operations
+retain material validation, the executor journal, and separate dispatch/effect
+statuses; observed fixture effects do not turn into a built-in success oracle.
+
+CDP activates the page before focusing a keyboard target, then checks that the
+attached node is the active element in its own document/shadow root and that
+the document has focus. Without page activation a focus handler can be deferred
+until input, redirecting text after a misleading activeElement-only check.
+Detected redirection sends no keyboard input and returns a conservative unknown
+outcome because focus preparation itself can have effects. This is not atomic
+with page JavaScript. Command-key dispatch supplies native virtual key codes
+and Enter/Space text where needed, rather than only satisfying JS key listeners.
+Modifier chords and printable key presses are deliberately unsupported by the
+MCP operation; Type inserts Unicode text but does not synthesize per-character
+key events. Contenteditable discovery, unexposed focus targets, and arbitrary
+caret positioning remain separate work.
 
 `StateBuilder` rejects a capture from another `connection_epoch`, an inverted
 or overlapping capture interval, an older generation, and a regressed document

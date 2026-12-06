@@ -12,4 +12,5 @@ pub use mcp::ToolServer;
 pub use session::{
     ActRequest, ActResult, BrowserSession, EntityView, ObservedState, SessionError, SnapshotView,
 };
+pub use state_engine::action::ActionOperation;
 pub use surface::{ExpandView, ObserveView, RegionSummary};

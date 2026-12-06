@@ -133,6 +133,36 @@ automatically mapped to child controls; unnamed controls remain unnamed.
 No new external benchmark run has yet established task-success or cost gains
 from this increment.
 
+## Update: explicit keyboard operations
+
+`state_act` now accepts `operation=press|type` in addition to its default
+projected action. Press addresses the target of an existing opaque action;
+Type inserts Unicode text at the current selection of a Fill target, while
+default Fill replaces the whole value. Ambiguous value+key inputs now fail
+instead of silently dropping the key. The earlier key-only Fill fallback did
+exist; the previous claim of no press path was too broad.
+
+Real Chromium tests through MCP exercise native form submission by Enter,
+Tab focus traversal, Space checkbox activation, text-range insertion, Unicode,
+Backspace, and textarea newlines. Native key codes matter: keydown-listener
+success alone is not evidence that the browser's default action happened.
+Additional negatives cover stale refs, unsupported commands/chords,
+incompatible targets, missing/conflicting arguments, and lost-response
+journaling without redispatch.
+
+A redirected-focus regression exposed a further issue: an inactive page
+reported the requested activeElement while `document.hasFocus()` was false;
+its focus handler ran only when keyboard input activated the page, redirecting
+input to another field. The adapter now activates the page first, focuses the
+node, and checks attached-node and document/shadow-root focus before sending.
+Type, Press, and Fill all stop on detected redirection. The outcome remains
+conservatively unknown, since focus preparation can itself have effects.
+
+This is not full browse keyboard parity: modifier chords, arbitrary printable
+Press keys, per-character key-event typing, unexposed targets, contenteditable
+discovery, and arbitrary caret positioning are not implemented here. No new
+external task run establishes a success-rate or token-cost improvement.
+
 ## Acceptance
 
 - The Hermitage guided-tour order page is one test.

@@ -27,6 +27,11 @@ pub enum ActionKind {
         /// Text to enter.
         text: String,
     },
+    /// Insert text at the current selection without replacing the whole value.
+    Type {
+        /// Text to insert; does not synthesize per-character key events.
+        text: String,
+    },
     /// Press a key.
     Press {
         /// Key value.
@@ -199,6 +204,14 @@ pub struct ExecutionOutcome {
 /// Why an action was rejected or could not be sent.
 #[derive(Clone, Debug, Error)]
 pub enum ActionError {
+    /// Arguments conflict with the requested operation or target.
+    #[error("invalid input for action {action_id}: {reason}")]
+    InvalidInput {
+        /// Projected action id.
+        action_id: u32,
+        /// Why preparation was rejected before dispatch.
+        reason: String,
+    },
     /// The target no longer exists in the observed route.
     #[error("stale target {node}: {reason}")]
     StaleTarget {
@@ -314,9 +327,23 @@ pub enum ActionError {
     Adapter(#[from] AdapterError),
 }
 
+/// How to use the target of an opaque projected action.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ActionOperation {
+    /// Execute the projected action kind.
+    #[default]
+    Default,
+    /// Press a command key on the action's target.
+    Press,
+    /// Insert text on an editable action's target.
+    Type,
+}
+
 /// Caller-supplied arguments for one projected action.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct ActionInput {
+    /// Explicit operation; defaults to the projected action kind.
+    pub operation: ActionOperation,
     /// Value for a fill or select.
     pub value: Option<String>,
     /// Key for a press.
@@ -360,35 +387,7 @@ pub fn prepare_action(
     let action = projection
         .action(ActionId::new(action_id))
         .ok_or(ActionError::UnknownProjectedAction { action_id })?;
-    let (kind, preconditions) = match action.kind {
-        ProjectionActionKind::Click => (
-            ActionKind::Click { count: 1 },
-            vec![Precondition::NodeExists, Precondition::HasLayout],
-        ),
-        ProjectionActionKind::Select => (
-            ActionKind::Select {
-                value: input.value.ok_or_else(|| missing_input(action, "value"))?,
-            },
-            vec![Precondition::NodeExists],
-        ),
-        ProjectionActionKind::Press => {
-            let key = input
-                .key
-                .or(input.value)
-                .ok_or_else(|| missing_input(action, "key"))?;
-            (press_kind(key, input.code), vec![Precondition::NodeExists])
-        }
-        ProjectionActionKind::Fill => {
-            let Some(value) = input.value else {
-                let key = input.key.ok_or_else(|| missing_input(action, "value"))?;
-                return Ok(prepared_press(projection, action, key, input.code));
-            };
-            (
-                ActionKind::Fill { text: value },
-                vec![Precondition::NodeExists],
-            )
-        }
-    };
+    let (kind, preconditions) = prepare_kind(action, input)?;
     let current = current_action(action);
     let descriptor = ActionDescriptor {
         action_ref: current.action_ref,
@@ -411,39 +410,133 @@ pub fn prepare_action(
     })
 }
 
-fn prepared_press(
-    projection: &Projection,
+fn prepare_kind(
+    action: &ProjectedAction,
+    input: ActionInput,
+) -> Result<(ActionKind, Vec<Precondition>), ActionError> {
+    let invalid = |reason: &str| ActionError::InvalidInput {
+        action_id: action.id.get(),
+        reason: reason.to_owned(),
+    };
+    if input.value.is_some() && (input.key.is_some() || input.code.is_some()) {
+        return Err(invalid(
+            "value cannot be combined with key/code; use separate actions",
+        ));
+    }
+    if input.operation == ActionOperation::Press {
+        if input.value.is_some() {
+            return Err(invalid("press requires key, not value"));
+        }
+        let key = input.key.ok_or_else(|| missing_input(action, "key"))?;
+        return Ok((
+            press_kind(action, key, input.code)?,
+            vec![Precondition::NodeExists],
+        ));
+    }
+    if input.operation == ActionOperation::Type {
+        if action.kind != ProjectionActionKind::Fill || input.key.is_some() || input.code.is_some()
+        {
+            return Err(invalid(
+                "type requires an editable Fill action and value only",
+            ));
+        }
+        return Ok((
+            ActionKind::Type {
+                text: input.value.ok_or_else(|| missing_input(action, "value"))?,
+            },
+            vec![Precondition::NodeExists],
+        ));
+    }
+    if input.code.is_some() && input.key.is_none() && action.kind != ProjectionActionKind::Press {
+        return Err(invalid("code requires key"));
+    }
+    if matches!(
+        action.kind,
+        ProjectionActionKind::Click | ProjectionActionKind::Select
+    ) && (input.key.is_some()
+        || input.code.is_some()
+        || (action.kind == ProjectionActionKind::Click && input.value.is_some()))
+    {
+        return Err(invalid(
+            "arguments do not match projected action; use operation=press for a key",
+        ));
+    }
+    Ok(match action.kind {
+        ProjectionActionKind::Click => (
+            ActionKind::Click { count: 1 },
+            vec![Precondition::NodeExists, Precondition::HasLayout],
+        ),
+        ProjectionActionKind::Select => (
+            ActionKind::Select {
+                value: input.value.ok_or_else(|| missing_input(action, "value"))?,
+            },
+            vec![Precondition::NodeExists],
+        ),
+        ProjectionActionKind::Press => {
+            let key = input
+                .key
+                .or(input.value)
+                .ok_or_else(|| missing_input(action, "key"))?;
+            (
+                press_kind(action, key, input.code)?,
+                vec![Precondition::NodeExists],
+            )
+        }
+        ProjectionActionKind::Fill => {
+            let Some(value) = input.value else {
+                let key = input.key.ok_or_else(|| missing_input(action, "value"))?;
+                return Ok((
+                    press_kind(action, key, input.code)?,
+                    vec![Precondition::NodeExists],
+                ));
+            };
+            (
+                ActionKind::Fill { text: value },
+                vec![Precondition::NodeExists],
+            )
+        }
+    })
+}
+
+fn press_kind(
     action: &ProjectedAction,
     key: String,
     code: Option<String>,
-) -> PreparedAction {
-    let current = current_action(action);
-    PreparedAction {
-        state_id: projection.state_id,
-        descriptor: ActionDescriptor {
-            action_ref: current.action_ref,
-            action_revision: current.action_revision,
-            node_ref: action.node_ref,
-            entity_ref: current.entity_ref,
-            binding_revision: current.binding_revision,
-            kind: press_kind(key, code),
-            material: MaterialContext {
-                role: Some(action.role.clone()),
-                name: Some(action.name.clone()),
-                ..MaterialContext::default()
-            },
-            preconditions: vec![Precondition::NodeExists],
-            postcondition: None,
-        },
+) -> Result<ActionKind, ActionError> {
+    if !matches!(
+        key.as_str(),
+        "Enter"
+            | "Escape"
+            | "Tab"
+            | "Backspace"
+            | "Delete"
+            | "ArrowLeft"
+            | "ArrowRight"
+            | "ArrowUp"
+            | "ArrowDown"
+            | "Home"
+            | "End"
+            | "PageUp"
+            | "PageDown"
+            | "Space"
+            | " "
+    ) || code.as_ref().is_some_and(String::is_empty)
+    {
+        return Err(ActionError::InvalidInput {
+            action_id: action.id.get(),
+            reason: "unsupported command key or empty code; use type for text (modifier chords are not supported)".to_owned(),
+        });
     }
-}
-
-fn press_kind(key: String, code: Option<String>) -> ActionKind {
-    ActionKind::Press {
-        code: code.unwrap_or_else(|| key.clone()),
-        key,
+    let default_code = if key == " " {
+        "Space".to_owned()
+    } else {
+        key.clone()
+    };
+    Ok(ActionKind::Press {
+        code: code.unwrap_or(default_code),
+        key: if key == "Space" { " ".to_owned() } else { key },
         modifiers: 0,
-    }
+    })
 }
 
 fn current_action(action: &ProjectedAction) -> CurrentAction {
@@ -965,6 +1058,7 @@ fn input_for(
             })
         }
         ActionKind::Fill { text } => Ok(Input::Fill(text.clone())),
+        ActionKind::Type { text } => Ok(Input::Text(text.clone())),
         ActionKind::Press {
             key,
             code,
@@ -1218,7 +1312,7 @@ mod tests {
         .expect("press from fill");
         assert!(matches!(press.descriptor().kind, ActionKind::Press { .. }));
 
-        let fill = prepare_action(
+        let error = prepare_action(
             &projection,
             fill.id.get(),
             ActionInput {
@@ -1227,11 +1321,163 @@ mod tests {
                 ..ActionInput::default()
             },
         )
-        .expect("value wins over key");
-        assert!(matches!(
-            fill.descriptor().kind,
-            ActionKind::Fill { ref text } if text == "Tokyo"
-        ));
+        .expect_err("ambiguous fill and key are rejected");
+        assert!(matches!(error, ActionError::InvalidInput { .. }));
+    }
+
+    #[test]
+    fn explicit_keyboard_operations_preserve_target_and_reject_ambiguous_input() {
+        let (state, _) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let fill = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Fill)
+            .expect("Fill");
+        let click = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Click)
+            .expect("Click");
+        let typed = prepare_action(
+            &projection,
+            fill.id.get(),
+            ActionInput {
+                operation: ActionOperation::Type,
+                value: Some("λ".to_owned()),
+                ..ActionInput::default()
+            },
+        )
+        .expect("type");
+        assert_eq!(typed.descriptor().node_ref, fill.node_ref);
+        assert!(matches!(typed.descriptor().kind, ActionKind::Type { ref text } if text == "λ"));
+        let pressed = prepare_action(
+            &projection,
+            click.id.get(),
+            ActionInput {
+                operation: ActionOperation::Press,
+                key: Some("Space".to_owned()),
+                ..ActionInput::default()
+            },
+        )
+        .expect("press on a Click target");
+        assert_eq!(pressed.descriptor().node_ref, click.node_ref);
+        assert!(
+            matches!(pressed.descriptor().kind, ActionKind::Press { ref key, ref code, modifiers: 0 } if key == " " && code == "Space")
+        );
+        for (id, input) in [
+            (
+                click.id.get(),
+                ActionInput {
+                    operation: ActionOperation::Type,
+                    value: Some("x".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+            (
+                fill.id.get(),
+                ActionInput {
+                    operation: ActionOperation::Press,
+                    key: Some("Ctrl+Enter".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+            (
+                fill.id.get(),
+                ActionInput {
+                    operation: ActionOperation::Press,
+                    key: Some("a".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+            (
+                fill.id.get(),
+                ActionInput {
+                    operation: ActionOperation::Press,
+                    value: Some("Enter".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+            (
+                fill.id.get(),
+                ActionInput {
+                    operation: ActionOperation::Type,
+                    key: Some("Enter".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+            (
+                fill.id.get(),
+                ActionInput {
+                    code: Some("Enter".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+            (
+                click.id.get(),
+                ActionInput {
+                    key: Some("Enter".to_owned()),
+                    ..ActionInput::default()
+                },
+            ),
+        ] {
+            assert!(matches!(
+                prepare_action(&projection, id, input),
+                Err(ActionError::InvalidInput { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn keyboard_response_loss_is_journaled_without_redispatch() {
+        let (state, node) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let click = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Click)
+            .expect("Click");
+        for (operation, key, value) in [
+            (ActionOperation::Press, Some("Enter".to_owned()), None),
+            (ActionOperation::Type, None, Some("x".to_owned())),
+        ] {
+            let target = if operation == ActionOperation::Type {
+                projection
+                    .actions
+                    .iter()
+                    .find(|action| action.kind == ProjectionActionKind::Fill)
+                    .expect("Fill")
+            } else {
+                click
+            };
+            let prepared = prepare_action(
+                &projection,
+                target.id.get(),
+                ActionInput {
+                    operation,
+                    value,
+                    key,
+                    ..ActionInput::default()
+                },
+            )
+            .expect("prepare keyboard input");
+            let mut adapter = adapter(node).with_dispatch_error(AdapterError::Timeout {
+                operation: "keyboard input".to_owned(),
+            });
+            let mut executor = Executor::new();
+            let first = executor
+                .execute_prepared(&mut adapter, &state, &prepared, "lost-keyboard")
+                .expect("unknown");
+            assert_eq!(first.dispatch, DispatchStatus::Unknown);
+            assert_eq!(first.effect, EffectStatus::Inconclusive);
+            // Mock's error is consumed on first dispatch. An accidental retry
+            // would now succeed and appear in dispatches().
+            let retry = executor
+                .execute_prepared(&mut adapter, &state, &prepared, "lost-keyboard")
+                .expect("journal");
+            assert_eq!(retry, first);
+            assert_eq!(adapter.dispatches(), []);
+        }
     }
 
     #[test]

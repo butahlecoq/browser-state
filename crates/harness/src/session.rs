@@ -19,7 +19,8 @@ use state_core::projection::{
 };
 use state_core::state::CanonicalState;
 use state_engine::action::{
-    ActionError, ActionInput, DispatchStatus, EffectStatus, Executor, prepare_action,
+    ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
+    prepare_action,
 };
 use state_engine::session::CaptureSession;
 use thiserror::Error;
@@ -287,6 +288,8 @@ pub struct ActResult {
 /// Arguments for one action.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ActRequest {
+    /// Explicit operation, or the projected action kind by default.
+    pub operation: ActionOperation,
     /// State the caller observed.
     pub state_id: u64,
     /// Action id from that state.
@@ -769,6 +772,7 @@ impl BrowserSession {
                 projection,
                 request.action_id,
                 ActionInput {
+                    operation: request.operation,
                     value: request.value.clone(),
                     key: request.key.clone(),
                     code: request.code.clone(),
@@ -946,7 +950,10 @@ fn action_kind(kind: ProjectionActionKind) -> String {
 }
 
 fn request_id(request: &ActRequest) -> String {
-    let mut id = format!("tool:{}:{}", request.state_id, request.action_id);
+    let mut id = format!(
+        "tool:{:?}:{}:{}",
+        request.operation, request.state_id, request.action_id
+    );
     for argument in [&request.value, &request.key, &request.code] {
         match argument {
             Some(value) => {
@@ -1082,6 +1089,7 @@ mod tests {
     #[test]
     fn request_id_changes_when_the_input_changes() {
         let base = ActRequest {
+            operation: ActionOperation::Default,
             state_id: 1,
             action_id: 2,
             value: Some("Tokyo".to_owned()),
@@ -1098,6 +1106,11 @@ mod tests {
         };
         assert_eq!(request_id(&base), request_id(&same));
         assert_ne!(request_id(&base), request_id(&different));
+        let insertion = ActRequest {
+            operation: ActionOperation::Type,
+            ..base.clone()
+        };
+        assert_ne!(request_id(&base), request_id(&insertion));
     }
 
     #[test]

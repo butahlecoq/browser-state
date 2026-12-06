@@ -1223,17 +1223,60 @@ impl CdpAdapter {
         Ok(())
     }
 
-    fn dispatch_text(
-        &mut self,
-        session: &str,
-        backend: u64,
-        text: &str,
-    ) -> Result<(), AdapterError> {
+    fn focus_for_input(&mut self, session: &str, backend: u64) -> Result<(), AdapterError> {
+        // An inactive page can report activeElement before its focus handlers
+        // have run. Input would activate it later and could redirect the input
+        // after a seemingly successful node-only check.
+        self.call(Some(session), "Page.bringToFront", json!({}))?;
         self.call(
             Some(session),
             "DOM.focus",
             json!({ "backendNodeId": backend }),
         )?;
+        let resolved = self.call(
+            Some(session),
+            "DOM.resolveNode",
+            json!({ "backendNodeId": backend }),
+        )?;
+        let object_id = resolved
+            .get("object")
+            .and_then(|object| object.get("objectId"))
+            .and_then(Value::as_str)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "keyboard focus".to_owned(),
+                reason: "no objectId for the input target".to_owned(),
+            })?;
+        let result = self.call(
+            Some(session),
+            "Runtime.callFunctionOn",
+            json!({
+                "objectId": object_id,
+                "functionDeclaration": "function() { return this.isConnected && this.ownerDocument.hasFocus() && this.getRootNode().activeElement === this; }",
+                "returnByValue": true,
+                "silent": true,
+            }),
+        );
+        let _ = self.call(
+            Some(session),
+            "Runtime.releaseObject",
+            json!({ "objectId": object_id }),
+        );
+        let result = result?;
+        if result
+            .get("result")
+            .and_then(|value| value.get("value"))
+            .and_then(Value::as_bool)
+            != Some(true)
+        {
+            return Err(AdapterError::InvalidResponse {
+                operation: "keyboard focus".to_owned(),
+                reason: "target did not retain focus; no keyboard input was sent".to_owned(),
+            });
+        }
+        Ok(())
+    }
+
+    fn dispatch_text(&mut self, session: &str, text: &str) -> Result<(), AdapterError> {
         self.call_input(session, "Input.insertText", json!({ "text": text }))?;
         Ok(())
     }
@@ -1244,11 +1287,6 @@ impl CdpAdapter {
         backend: u64,
         text: &str,
     ) -> Result<(), AdapterError> {
-        self.call(
-            Some(session),
-            "DOM.focus",
-            json!({ "backendNodeId": backend }),
-        )?;
         let resolved = self.call(
             Some(session),
             "DOM.resolveNode",
@@ -1284,16 +1322,23 @@ impl CdpAdapter {
         modifiers: u32,
     ) -> Result<(), AdapterError> {
         for event_type in ["keyDown", "keyUp"] {
-            self.call(
-                Some(session),
-                "Input.dispatchKeyEvent",
-                json!({
-                    "type": event_type,
-                    "key": key,
-                    "code": code,
-                    "modifiers": modifiers,
-                }),
-            )?;
+            let mut params = json!({
+                "type": event_type,
+                "key": key,
+                "code": code,
+                "modifiers": modifiers,
+            });
+            if let Some(virtual_key) = command_virtual_key(key) {
+                params["windowsVirtualKeyCode"] = json!(virtual_key);
+            }
+            if event_type == "keyDown" && modifiers == 0 {
+                match key {
+                    "Enter" => params["text"] = json!("\r"),
+                    " " => params["text"] = json!(" "),
+                    _ => {}
+                }
+            }
+            self.call_input(session, "Input.dispatchKeyEvent", params)?;
         }
         Ok(())
     }
@@ -1871,6 +1916,12 @@ impl BrowserAdapter for CdpAdapter {
         let target = request.node_ref.target();
         let session = self.ensure_session(target)?;
         let backend = request.node_ref.backend_node_id();
+        if matches!(
+            request.input,
+            Input::Text(_) | Input::Fill(_) | Input::Key { .. }
+        ) {
+            self.focus_for_input(&session, backend)?;
+        }
 
         match &request.input {
             Input::Click {
@@ -1880,18 +1931,13 @@ impl BrowserAdapter for CdpAdapter {
                 count,
             } => self.dispatch_click(&session, *x, *y, *button, *count)?,
             Input::Move { x, y } => self.dispatch_move(&session, *x, *y)?,
-            Input::Text(text) => self.dispatch_text(&session, backend, text)?,
+            Input::Text(text) => self.dispatch_text(&session, text)?,
             Input::Fill(text) => self.dispatch_fill(&session, backend, text)?,
             Input::Key {
                 key,
                 code,
                 modifiers,
             } => {
-                self.call(
-                    Some(&session),
-                    "DOM.focus",
-                    json!({ "backendNodeId": backend }),
-                )?;
                 self.dispatch_key(&session, key, code, *modifiers)?;
             }
             Input::Scroll { delta_x, delta_y } => {
@@ -2080,6 +2126,29 @@ fn walk_frame_tree(tree: &Value, entries: &mut Vec<FrameEntry>) -> Result<(), St
         }
     }
     Ok(())
+}
+
+// Native browser defaults (submission, focus traversal, editing) require the
+// virtual key as well as DOM key/code; keydown listeners alone do not prove
+// that those defaults occurred.
+fn command_virtual_key(key: &str) -> Option<u32> {
+    Some(match key {
+        "Backspace" => 8,
+        "Tab" => 9,
+        "Enter" => 13,
+        "Escape" => 27,
+        " " => 32,
+        "PageUp" => 33,
+        "PageDown" => 34,
+        "End" => 35,
+        "Home" => 36,
+        "ArrowLeft" => 37,
+        "ArrowUp" => 38,
+        "ArrowRight" => 39,
+        "ArrowDown" => 40,
+        "Delete" => 46,
+        _ => return None,
+    })
 }
 
 fn mouse_button(button: MouseButton) -> (&'static str, u32) {

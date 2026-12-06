@@ -5,7 +5,7 @@
 //! the network.
 
 use state_harness::session::{ActionView, EntitySummary, SnapshotView};
-use state_harness::{ActRequest, BrowserSession};
+use state_harness::{ActRequest, ActionOperation, BrowserSession};
 
 const CHROMIUM: &str = "/usr/bin/chromium";
 const FIXTURE: &str = r#"<!doctype html><html><head><title>bridge</title></head><body>
@@ -44,6 +44,7 @@ fn live_session_navigates_clicks_and_recaptures() {
         .expect("search action");
     let result = session
         .act(&ActRequest {
+            operation: ActionOperation::Default,
             state_id: snapshot.state_id,
             action_id: action.id,
             value: None,
@@ -229,6 +230,7 @@ fn dismiss_action(snapshot: &SnapshotView, dialog: u32) -> Option<u32> {
 
 fn act(session: &mut BrowserSession, snapshot: &SnapshotView, action: u32) -> SnapshotView {
     match session.act(&ActRequest {
+        operation: ActionOperation::Default,
         state_id: snapshot.state_id,
         action_id: action,
         value: Some("Tokyo".to_owned()),
