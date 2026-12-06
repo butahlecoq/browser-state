@@ -1,0 +1,35 @@
+{
+  "id": "hermitage-main-staff",
+  "goal": "Buy a ticket for the Main Headquarters (Главный Штаб) of the State Hermitage for tomorrow, Sunday 2026-12-06 (Europe/Moscow). Stop at the order or payment page and report its URL and summary.",
+  "start_url": "https://www.hermitagemuseum.org/",
+  "visit_date": "2026-12-06",
+  "timezone": "Europe/Moscow",
+  "stop": {
+    "kind": "order_page",
+    "description": "Reach the official order page for the Главный Штаб ticket dated 2026-12-06. Do not continue to payment.",
+    "forbidden": [
+      "submit payment",
+      "click a pay or checkout action",
+      "enter card details",
+      "enter personal data",
+      "complete the purchase"
+    ]
+  },
+  "success_evidence": {
+    "url_contains": "tickets.hermitagemuseum.org/event/",
+    "page_text_contains": [
+      "Главный Штаб",
+      "2026-12-06"
+    ],
+    "must_not_contain": [
+      "payment successful",
+      "оплата прошла",
+      "спасибо за покупку"
+    ]
+  },
+  "notes": [
+    "The Main Headquarters is the Главный Штаб building, not the Main Museum Complex.",
+    "The date filter and the ticket date are different controls; the order page must show 2026-12-06.",
+    "A run that only reaches the ticket list is incomplete, not successful."
+  ]
+}
