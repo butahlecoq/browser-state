@@ -344,8 +344,13 @@ pub struct ProjectedAction {
     pub kind: ProjectionActionKind,
     /// Accessible role.
     pub role: String,
-    /// Accessible name.
+    /// Display name. Empty can mean no computed name evidence, not a known
+    /// empty material value; see `name_provenance`.
     pub name: String,
+    /// Evidence for a computed name, including an explicitly observed empty
+    /// attribute. Missing evidence must not fabricate an empty-name constraint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_provenance: Option<Provenance>,
 }
 
 /// The complete deterministic projection for one state.
@@ -1134,9 +1139,11 @@ impl Builder {
             };
             let action_id = ActionId::new(self.next_action);
             self.next_action += 1;
-            let name = computed_name(document, topology, action_node)
-                .map(|(text, _)| text)
-                .unwrap_or_default();
+            let (name, name_provenance) = computed_name(document, topology, action_node)
+                .map_or_else(
+                    || (String::new(), None),
+                    |(text, source)| (text, Some(source)),
+                );
             let role = role_of(action_node);
             self.actions.push(ProjectedAction {
                 id: action_id,
@@ -1145,6 +1152,7 @@ impl Builder {
                 kind,
                 role,
                 name,
+                name_provenance,
             });
             action_ids.push(action_id);
         }
@@ -2764,6 +2772,53 @@ mod tests {
         ));
         let (label, _) = named(&projection, 2);
         assert_eq!(label.as_deref(), Some("Visible"));
+    }
+
+    #[test]
+    fn action_name_evidence_distinguishes_unknown_and_explicit_empty() {
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "BUTTON", &[]),
+                node(
+                    3,
+                    Some(0),
+                    NodeType::Element,
+                    "BUTTON",
+                    &[("aria-label", "")],
+                ),
+                node(
+                    4,
+                    Some(0),
+                    NodeType::Element,
+                    "BUTTON",
+                    &[("aria-label", "Known")],
+                ),
+            ],
+            Vec::new(),
+        );
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        assert_eq!(flat.actions[0].name, "");
+        assert_eq!(flat.actions[0].name_provenance, None);
+        assert_eq!(flat.actions[1].name, "");
+        assert_eq!(
+            flat.actions[1].name_provenance,
+            Some(Provenance::Attribute("aria-label".to_owned()))
+        );
+        assert_eq!(flat.actions[2].name, "Known");
+        let mut legacy = serde_json::to_value(&flat.actions[2]).expect("serialize action");
+        legacy
+            .as_object_mut()
+            .expect("object")
+            .remove("name_provenance");
+        let decoded: ProjectedAction =
+            serde_json::from_value(legacy).expect("old action remains readable");
+        assert_eq!(decoded.name, "Known");
+        assert_eq!(decoded.name_provenance, None);
     }
 
     #[test]

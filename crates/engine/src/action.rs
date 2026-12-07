@@ -400,7 +400,11 @@ pub fn prepare_action(
         kind,
         material: MaterialContext {
             role: Some(action.role.clone()),
-            name: Some(action.name.clone()),
+            // An empty display fallback is not evidence that the name is
+            // known empty. Preserve explicit-empty evidence and legacy
+            // nonempty names without inventing unknown material.
+            name: (!action.name.is_empty() || action.name_provenance.is_some())
+                .then(|| action.name.clone()),
             ..MaterialContext::default()
         },
         preconditions,
@@ -1211,6 +1215,10 @@ mod tests {
     use super::*;
 
     fn demo_state() -> (CanonicalState, NodeRef) {
+        demo_state_with_name(Some("Save"))
+    }
+
+    fn demo_state_with_name(name: Option<&str>) -> (CanonicalState, NodeRef) {
         let mut button = DomNodeCapture {
             backend_node_id: 3,
             parent: Some(0),
@@ -1230,9 +1238,11 @@ mod tests {
             computed_style: BTreeMap::new(),
             click_listener: None,
         };
-        button
-            .attributes
-            .insert("aria-label".to_owned(), "Save".to_owned());
+        if let Some(name) = name {
+            button
+                .attributes
+                .insert("aria-label".to_owned(), name.to_owned());
+        }
         let capture = PageCapture {
             connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
@@ -1290,7 +1300,7 @@ mod tests {
                 parent_id: None,
                 ignored: false,
                 role: Some("button".to_owned()),
-                name: Some("Save".to_owned()),
+                name: name.map(str::to_owned),
                 description: None,
                 backend_node_id: Some(3),
                 properties: BTreeMap::new(),
@@ -1320,6 +1330,101 @@ mod tests {
             entity_ref: None,
         });
         catalog
+    }
+
+    #[test]
+    fn an_unnamed_projected_action_executes_without_inventing_a_name() {
+        let (state, node) = demo_state_with_name(None);
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.node_ref == node)
+            .expect("unnamed action");
+        assert_eq!(action.name, "");
+        let prepared =
+            prepare_action(&projection, action.id.get(), ActionInput::default()).expect("prepare");
+        let mut adapter = adapter(node);
+        let outcome = Executor::new()
+            .execute_prepared(&mut adapter, &state, &prepared, "unnamed-click")
+            .expect("an unnamed action must not reject its own canonical material");
+        assert_eq!(outcome.dispatch, DispatchStatus::Acknowledged);
+        assert_eq!(adapter.dispatches().len(), 1);
+        assert_eq!(
+            prepared.descriptor().material.name,
+            None,
+            "missing name evidence is not an observed empty name"
+        );
+    }
+
+    #[test]
+    fn legacy_nonempty_names_remain_required_without_provenance() {
+        let (state, node) = demo_state();
+        let mut projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter_mut()
+            .find(|action| action.node_ref == node)
+            .expect("named action");
+        action.name_provenance = None;
+        let id = action.id.get();
+        let prepared =
+            prepare_action(&projection, id, ActionInput::default()).expect("legacy action");
+        assert_eq!(prepared.descriptor().material.name.as_deref(), Some("Save"));
+        let mut validation = live_validation(Some(node));
+        validation.material.name = Some("Different operation".to_owned());
+        let mut adapter = MockAdapter::new();
+        adapter.push_validation(validation);
+        let error = Executor::new()
+            .execute_prepared(&mut adapter, &state, &prepared, "legacy-name")
+            .expect_err("legacy known names are still checked");
+        assert!(matches!(error, ActionError::BindingChanged { ref field, .. } if field == "name"));
+        assert_eq!(adapter.dispatches(), []);
+    }
+
+    #[test]
+    fn explicitly_empty_name_evidence_still_rejects_a_live_name_change() {
+        let (state, node) = demo_state_with_name(Some(""));
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.node_ref == node)
+            .expect("empty named action");
+        let prepared =
+            prepare_action(&projection, action.id.get(), ActionInput::default()).expect("prepare");
+        assert_eq!(prepared.descriptor().material.name.as_deref(), Some(""));
+        let mut validation = live_validation(Some(node));
+        validation.material.name = Some("Different operation".to_owned());
+        let mut adapter = MockAdapter::new();
+        adapter.push_validation(validation);
+        let error = Executor::new()
+            .execute_prepared(&mut adapter, &state, &prepared, "renamed-empty")
+            .expect_err("known empty is a real material expectation");
+        assert!(matches!(error, ActionError::BindingChanged { ref field, .. } if field == "name"));
+        assert_eq!(adapter.dispatches(), []);
+    }
+
+    #[test]
+    fn a_known_name_becoming_observed_empty_is_not_accepted_as_unknown() {
+        let (state, node) = demo_state();
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.node_ref == node)
+            .expect("named action");
+        let prepared =
+            prepare_action(&projection, action.id.get(), ActionInput::default()).expect("prepare");
+        let mut validation = live_validation(Some(node));
+        validation.material.name = Some(String::new());
+        let mut adapter = MockAdapter::new();
+        adapter.push_validation(validation);
+        let error = Executor::new()
+            .execute_prepared(&mut adapter, &state, &prepared, "removed-name")
+            .expect_err("name removal changes material");
+        assert!(matches!(error, ActionError::BindingChanged { ref field, .. } if field == "name"));
+        assert_eq!(adapter.dispatches(), []);
     }
 
     fn descriptor(node: NodeRef) -> ActionDescriptor {

@@ -1517,21 +1517,21 @@ const MATERIAL_FUNCTION: &str = r#"function() {
     return parts.join(" ");
   };
   const el = this;
-  let name = el.getAttribute("aria-label") || "";
-  if (!name && el.getAttribute("aria-labelledby")) {
-    name = el.getAttribute("aria-labelledby").split(/\s+/).map((id) => textOf(document.getElementById(id))).join(" ");
+  let name = el.getAttribute("aria-label");
+  if (name === null && el.getAttribute("aria-labelledby")) {
+    name = el.getAttribute("aria-labelledby").split(/\s+/).map((id) => textOf(document.getElementById(id))).filter(Boolean).join(" ") || null;
   }
-  if (!name && el.id) {
+  if (name === null && el.id) {
     const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-    name = textOf(label);
+    name = textOf(label) || null;
   }
-  if (!name) {
-    name = textOf(el.closest("label"));
+  if (name === null) {
+    name = textOf(el.closest("label")) || null;
   }
-  if (!name && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) {
-    name = (el.getAttribute("placeholder") || "").split(/\s+/).filter(Boolean).join(" ");
+  if (name === null && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) {
+    name = (el.getAttribute("placeholder") || "").split(/\s+/).filter(Boolean).join(" ") || null;
   }
-  if (!name) {
+  if (name === null) {
     name = textOf(el);
   }
   return {

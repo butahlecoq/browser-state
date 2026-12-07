@@ -333,6 +333,15 @@ rather than requiring its entire box or captured center inside the viewport. A
 point with no hit-testable node is `NEEDS_OBSERVATION` for `geometry`; only a
 different node actually returned by hit-testing is "covered".
 
+Projected action display names and material name evidence are distinct (#93).
+`ProjectedAction::name_provenance` preserves the computed-name source: an empty
+display fallback without provenance contributes no invented empty-name constraint;
+an observed empty attribute remains a known empty name. Legacy nonempty names
+remain constraints even without provenance. Unknown live names never satisfy a
+known expected name. CDP preserves explicit-empty `aria-label` precedence rather
+than replacing it with descendant text. Attachment, epoch, role, route and all
+other known material checks are unchanged.
+
 `BrowserAdapter::live_click_point` is a read-only geometry sample and returns
 `LiveClickPoint::{Unsupported, Ready, NotReady}`. Only Unsupported permits the
 legacy captured-point fallback with hit validation. Known missing/hidden geometry
