@@ -3,6 +3,10 @@
 Tracked in #94. Replaces the **active iteration inventory**, not historical
 results. The user explicitly selected real websites only.
 
+First paired baseline is complete: state **5/6**, browse **6/6**, with a
+confirmed state WebSocket-process panic on LF5 and no success-seeking retries.
+See [baseline evidence](../docs/reports/live-feedback-v1-baseline.md).
+
 ## Why these cases
 
 | ID | Real source | Exercise | Replaces problematic feedback |
@@ -128,6 +132,20 @@ Private raw results remain git-ignored; publish only reviewed summaries/excerpts
 and raw SHA/size receipts. Do not copy transcript cookies or capability URLs into
 public reports. This suite is for iterative development, not a hidden holdout or
 an official AssistantBench score.
+
+Curated publication (does not run a model):
+
+```sh
+python3 benchmarks/runners/publish_live_feedback.py \
+  --source benchmarks/results/live-feedback-private-v1-recovery \
+  --out benchmarks/results/live-feedback-v1-baseline
+```
+
+The publisher rechecks every claimed pass against its retained evidence, marks
+partial/invalid matrices incomplete, separates invalid-attempt overhead, and
+copies only whitelisted answers/evidence/metrics plus original SHA/size receipts.
+It never copies raw transcripts/tool outputs. Publication also requires a new
+output directory.
 
 The initial v1 baseline exposed a probe bug: the root's unknown body (`None`)
 was accidentally compared to an expected `None` and accepted before loading.

@@ -1,0 +1,429 @@
+{
+  "complete_valid_pairing": true,
+  "requested_cells": 12,
+  "rows": [
+    {
+      "task": "LF1",
+      "arm": "state",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "file_function": true,
+        "string_function": true,
+        "exception": true
+      },
+      "wall_ms": 22053,
+      "tokens": {
+        "input": 20463,
+        "output": 547,
+        "reasoning": 364,
+        "cache_read": 56576
+      },
+      "tool_calls": 5,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF1-state.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://docs.python.org/3.13/library/tomllib.html",
+          "values": {
+            "file_function": "tomllib.load",
+            "string_function": "tomllib.loads",
+            "exception": "tomllib.TOMLDecodeError"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF1",
+      "arm": "browse",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "file_function": true,
+        "string_function": true,
+        "exception": true
+      },
+      "wall_ms": 15709,
+      "tokens": {
+        "input": 16994,
+        "output": 336,
+        "reasoning": 85,
+        "cache_read": 61952
+      },
+      "tool_calls": 4,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF1-browse.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://docs.python.org/3.13/library/tomllib.html",
+          "values": {
+            "file_function": "tomllib.load",
+            "string_function": "tomllib.loads",
+            "exception": "tomllib.TOMLDecodeError"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF2",
+      "arm": "browse",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "status": true,
+        "name": true,
+        "header": true
+      },
+      "wall_ms": 18966,
+      "tokens": {
+        "input": 16731,
+        "output": 340,
+        "reasoning": 8,
+        "cache_read": 61952
+      },
+      "tool_calls": 4,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF2-browse.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+          "values": {
+            "status": "429",
+            "name": "Too Many Requests",
+            "header": "Retry-After"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF2",
+      "arm": "state",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "status": true,
+        "name": true,
+        "header": true
+      },
+      "wall_ms": 20964,
+      "tokens": {
+        "input": 21305,
+        "output": 468,
+        "reasoning": 595,
+        "cache_read": 53632
+      },
+      "tool_calls": 5,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF2-state.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+          "values": {
+            "status": "429",
+            "name": "Too Many Requests",
+            "header": "Retry-After"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF3",
+      "arm": "state",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "file_url": true
+      },
+      "wall_ms": 12564,
+      "tokens": {
+        "input": 6944,
+        "output": 294,
+        "reasoning": 92,
+        "cache_read": 14848
+      },
+      "tool_calls": 3,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF3-state.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+          "values": {
+            "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF3",
+      "arm": "browse",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "file_url": true
+      },
+      "wall_ms": 14811,
+      "tokens": {
+        "input": 16768,
+        "output": 537,
+        "reasoning": 71,
+        "cache_read": 93312
+      },
+      "tool_calls": 6,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF3-browse.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+          "values": {
+            "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF4",
+      "arm": "browse",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "and_function": true,
+        "or_function": true,
+        "xor_function": true
+      },
+      "wall_ms": 11630,
+      "tokens": {
+        "input": 15952,
+        "output": 220,
+        "reasoning": 64,
+        "cache_read": 30592
+      },
+      "tool_calls": 2,
+      "usage_complete": true,
+      "retained_from": "benchmarks/results/live-feedback-private-v1-baseline/LF4-browse.json",
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://www.postgresql.org/docs/17/functions-aggregate.html",
+          "values": {
+            "and_function": "bit_and",
+            "or_function": "bit_or",
+            "xor_function": "bit_xor"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF4",
+      "arm": "state",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "and_function": true,
+        "or_function": true,
+        "xor_function": true
+      },
+      "wall_ms": 13303,
+      "tokens": {
+        "input": 9070,
+        "output": 193,
+        "reasoning": 89,
+        "cache_read": 9856
+      },
+      "tool_calls": 2,
+      "usage_complete": true,
+      "retained_from": null,
+      "previous_invalid": "benchmarks/results/live-feedback-private-v1-baseline/LF4-state.json",
+      "final_evidence": [
+        {
+          "location": "https://www.postgresql.org/docs/17/functions-aggregate.html",
+          "values": {
+            "and_function": "bit_and",
+            "or_function": "bit_or",
+            "xor_function": "bit_xor"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF5",
+      "arm": "state",
+      "status": "fail",
+      "reason": "missing, malformed or conflicting answer",
+      "answer_fields_match": {
+        "append": false,
+        "remove_last": false,
+        "length": false
+      },
+      "wall_ms": 17202,
+      "tokens": {
+        "input": 6803,
+        "output": 316,
+        "reasoning": 93,
+        "cache_read": 6144
+      },
+      "tool_calls": 2,
+      "usage_complete": true,
+      "retained_from": null,
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html",
+          "values": {
+            "append": "push",
+            "remove_last": "pop",
+            "length": "len"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF5",
+      "arm": "browse",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "append": true,
+        "remove_last": true,
+        "length": true
+      },
+      "wall_ms": 18280,
+      "tokens": {
+        "input": 16384,
+        "output": 446,
+        "reasoning": 132,
+        "cache_read": 62080
+      },
+      "tool_calls": 4,
+      "usage_complete": true,
+      "retained_from": null,
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html",
+          "values": {
+            "append": "push",
+            "remove_last": "pop",
+            "length": "len"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF6",
+      "arm": "browse",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "rank_1": true,
+        "rank_2": true,
+        "rank_3": true
+      },
+      "wall_ms": 12340,
+      "tokens": {
+        "input": 16612,
+        "output": 433,
+        "reasoning": 118,
+        "cache_read": 46464
+      },
+      "tool_calls": 3,
+      "usage_complete": true,
+      "retained_from": null,
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+          "values": {
+            "rank_1": "Mount Everest",
+            "rank_2": "K2",
+            "rank_3": "Kangchenjunga"
+          }
+        }
+      ]
+    },
+    {
+      "task": "LF6",
+      "arm": "state",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer_fields_match": {
+        "rank_1": true,
+        "rank_2": true,
+        "rank_3": true
+      },
+      "wall_ms": 20631,
+      "tokens": {
+        "input": 10995,
+        "output": 256,
+        "reasoning": 184,
+        "cache_read": 19840
+      },
+      "tool_calls": 4,
+      "usage_complete": true,
+      "retained_from": null,
+      "previous_invalid": null,
+      "final_evidence": [
+        {
+          "location": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+          "values": {
+            "rank_1": "Mount Everest",
+            "rank_2": "K2",
+            "rank_3": "Kangchenjunga"
+          }
+        }
+      ]
+    }
+  ],
+  "aggregates": {
+    "state": {
+      "passed": 5,
+      "failed": 1,
+      "invalid": 0,
+      "unstarted": 0,
+      "wall_ms_effective_cells": 106717,
+      "tokens_effective_cells": {
+        "input": 75580,
+        "output": 2074,
+        "reasoning": 1417,
+        "cache_read": 160896
+      },
+      "tool_calls_effective_cells": 21
+    },
+    "browse": {
+      "passed": 6,
+      "failed": 0,
+      "invalid": 0,
+      "unstarted": 0,
+      "wall_ms_effective_cells": 91736,
+      "tokens_effective_cells": {
+        "input": 99441,
+        "output": 2312,
+        "reasoning": 478,
+        "cache_read": 356352
+      },
+      "tool_calls_effective_cells": 23
+    }
+  },
+  "previous_invalid_overhead": [
+    {
+      "task": "LF4",
+      "arm": "state",
+      "original": "benchmarks/results/live-feedback-private-v1-baseline/LF4-state.json",
+      "wall_ms": 18878,
+      "tokens": {
+        "input": 11817,
+        "output": 325,
+        "reasoning": 313,
+        "cache_read": 20224
+      },
+      "tool_calls": 5,
+      "reason": "start page unavailable after agent"
+    }
+  ],
+  "interpretation": "Engineering read-only real-site baseline, not universal browsing parity or H4-H7 confirmation. Effective-cell costs exclude separately recorded invalid overhead. Tokens are observed usage, not billed cost."
+}

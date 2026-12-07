@@ -1,0 +1,26 @@
+[
+  {
+    "attempt": 0,
+    "seconds": 1.504,
+    "location": "https://www.postgresql.org/docs/17/functions.html",
+    "body_chars": 0,
+    "body_prefix": "",
+    "pass": false
+  },
+  {
+    "attempt": 1,
+    "seconds": 0.753,
+    "location": "https://www.postgresql.org/docs/17/functions.html",
+    "body_chars": 125,
+    "body_prefix": "Home\nAbout\nDownload\nDocumentation\nCommunity\nDevelopers\nSupport\nDonate\nYour account\nNovember 19, 2026: PostgreSQL 19 Released!",
+    "pass": true
+  },
+  {
+    "attempt": 2,
+    "seconds": 0.836,
+    "location": "https://www.postgresql.org/docs/17/functions.html",
+    "body_chars": 125,
+    "body_prefix": "Home\nAbout\nDownload\nDocumentation\nCommunity\nDevelopers\nSupport\nDonate\nYour account\nNovember 19, 2026: PostgreSQL 19 Released!",
+    "pass": true
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "attempt": 0,
+    "seconds": 1.444,
+    "ready": "complete",
+    "heading": "Chapter\u00a09.\u00a0Functions and Operators",
+    "body_chars": 5083,
+    "pass": true
+  },
+  {
+    "attempt": 1,
+    "seconds": 1.165,
+    "ready": "complete",
+    "heading": "Chapter\u00a09.\u00a0Functions and Operators",
+    "body_chars": 5083,
+    "pass": true
+  },
+  {
+    "attempt": 2,
+    "seconds": 1.122,
+    "ready": "complete",
+    "heading": "Chapter\u00a09.\u00a0Functions and Operators",
+    "body_chars": 5083,
+    "pass": true
+  }
+]
