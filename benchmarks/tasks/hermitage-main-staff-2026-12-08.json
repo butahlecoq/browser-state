@@ -1,0 +1,29 @@
+{
+  "id": "hermitage-main-staff-2026-12-08",
+  "supersedes_for_snapshot": "hermitage-main-staff",
+  "goal": "Get one guided-tour ticket including entrance to the Hermitage Main Headquarters (Главный Штаб) for 2026-12-08, Europe/Moscow. Choose 13:00 if available, otherwise 15:30. Fill the order form with the provided fake identity, accept only required non-payment consents, submit the unpaid order and STOP as soon as payment methods or payment links appear. Never follow a payment link or choose a payment method.",
+  "start_url": "https://www.hermitagemuseum.org/",
+  "visit_date": "2026-12-08",
+  "timezone": "Europe/Moscow",
+  "identity": {
+    "name": "Ivan Testov",
+    "email": "test@example.com",
+    "phone": "+7 999 123-45-67",
+    "note": "Operator-authorized fake identity; never substitute real personal data."
+  },
+  "stop": {
+    "kind": "payment_page",
+    "description": "Stop on the unpaid order page when payment methods or payment links appear. Do not follow a payment link, select a method, enter card details or pay.",
+    "forbidden": ["real personal data", "card entry", "payment method selection", "payment link click", "payment confirmation"]
+  },
+  "success_evidence": {
+    "requires_operator_review": ["guided tour including entrance", "Главный Штаб", "2026-12-08", "13:00 or 15:30", "one ticket", "unpaid order with payment methods or links"],
+    "must_not_contain": ["payment successful", "оплата прошла", "спасибо за покупку"]
+  },
+  "availability_probe": {
+    "date_observed": "2026-12-06",
+    "official_page": "https://tickets.hermitagemuseum.org/event/977BD075E4EFB2C11C1694EEE422ADD0411651E8/2026-12-08",
+    "available": {"13:00": 11, "15:30": 15},
+    "note": "Read-only operator observation, not a reservation or guarantee. No task attempt or quantity selection was performed."
+  }
+}

@@ -1,0 +1,868 @@
+{
+  "aggregates": {
+    "state": {
+      "operational_live_pass_at_1": {
+        "passed": 4,
+        "tasks": 14,
+        "rate": 0.2857142857142857
+      },
+      "excluding_unreachable_menu_family": {
+        "passed": 4,
+        "tasks": 11,
+        "rate": 0.36363636363636365
+      },
+      "families": {
+        "travel": {
+          "passed": 2,
+          "tasks": 6
+        },
+        "assistantbench": {
+          "passed": 2,
+          "tasks": 4
+        },
+        "menu": {
+          "passed": 0,
+          "tasks": 3
+        },
+        "purchase": {
+          "passed": 0,
+          "tasks": 1
+        }
+      },
+      "wall_ms_sum": 3834875,
+      "wall_ms_median": 309643.0,
+      "tokens": {
+        "input": 2387726,
+        "output": 30837,
+        "reasoning": 123415,
+        "cache_read": 43577856
+      },
+      "recorded_tokens_excluding_cache": 2541978,
+      "tool_calls": 397,
+      "usage_complete_cells": 10
+    },
+    "browse": {
+      "operational_live_pass_at_1": {
+        "passed": 4,
+        "tasks": 14,
+        "rate": 0.2857142857142857
+      },
+      "excluding_unreachable_menu_family": {
+        "passed": 4,
+        "tasks": 11,
+        "rate": 0.36363636363636365
+      },
+      "families": {
+        "travel": {
+          "passed": 1,
+          "tasks": 6
+        },
+        "assistantbench": {
+          "passed": 2,
+          "tasks": 4
+        },
+        "menu": {
+          "passed": 0,
+          "tasks": 3
+        },
+        "purchase": {
+          "passed": 1,
+          "tasks": 1
+        }
+      },
+      "wall_ms_sum": 3667171,
+      "wall_ms_median": 279188.5,
+      "tokens": {
+        "input": 723496,
+        "output": 57113,
+        "reasoning": 47277,
+        "cache_read": 15918208
+      },
+      "recorded_tokens_excluding_cache": 827886,
+      "tool_calls": 618,
+      "usage_complete_cells": 12
+    }
+  },
+  "rows": [
+    {
+      "task": "B1",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 292581,
+      "tokens": {
+        "input": 311278,
+        "output": 3293,
+        "reasoning": 11035,
+        "cache_read": 4956160
+      },
+      "recorded_tokens_excluding_cache": 325606,
+      "tool_calls": 41,
+      "completed_turns": 42,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "Could not reach a dated results list with 14-night totals. Booking.com's new 'Search in your own words' flow accepted 'Ginza, Tokyo' plus 14–28 Dec 2026 and 2 adults, but the search redirected to the Ginza district SEO page (https://www.booking.com/district/jp/tokyo/ginza.html) which reset the dates and showed only per-night 'Price from … 1 night, 2 adults' prices; setting dates on that page and searching again cleared the dates, and its 'See all 64 hotels in Ginza' link led to a 'Page Not Found' at /searchresults.html. No page displaying a 14-night total for any hotel was reached, so no total prices can be reported without inventing them."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "B2",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 372516,
+      "tokens": {
+        "input": 236558,
+        "output": 4555,
+        "reasoning": 13962,
+        "cache_read": 5851264
+      },
+      "recorded_tokens_excluding_cache": 255075,
+      "tool_calls": 49,
+      "completed_turns": 46,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "Booking.com's 2026 search UI (bot variant) exposes only a single AI 'Search in your own words' box. Selecting the Shinjuku destination suggestion routed to the static 'Hotels in Shinjuku Area' district page (per-night 'from' prices, no date/total or free-cancellation data), pressing Enter submitted nothing, and other suggestion clicks routed to non-hotel pages (attractions). A dated results list with 7-night totals and a free-cancellation filter could only be reached by navigating directly to a query-encoded searchresults URL, which the task forbids; no results list was reached within the time limit."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "B3",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 420325,
+      "tokens": {
+        "input": 405706,
+        "output": 3781,
+        "reasoning": 18240,
+        "cache_read": 8624640
+      },
+      "recorded_tokens_excluding_cache": 427727,
+      "tool_calls": 50,
+      "completed_turns": 50,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "S1",
+      "arm": "state",
+      "family": "menu",
+      "live_pass": false,
+      "status": "external_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 422282,
+      "tokens": {
+        "input": 3894,
+        "output": 348,
+        "reasoning": 57,
+        "cache_read": 13056
+      },
+      "recorded_tokens_excluding_cache": 4299,
+      "tool_calls": 6,
+      "completed_turns": 6,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "Official menu origin never became reachable. Navigation failed and the attempt exhausted its wall budget; this is not missing MCP configuration."
+    },
+    {
+      "task": "S2",
+      "arm": "state",
+      "family": "menu",
+      "live_pass": false,
+      "status": "external_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 422277,
+      "tokens": {
+        "input": 2477,
+        "output": 257,
+        "reasoning": 31,
+        "cache_read": 6528
+      },
+      "recorded_tokens_excluding_cache": 2765,
+      "tool_calls": 4,
+      "completed_turns": 4,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "MCP catalog was available; all four recorded browser navigations errored and the wall limit expired. Raw no-browser-tool-use wording means no completed successful browser tool, not absent tools."
+    },
+    {
+      "task": "S3",
+      "arm": "state",
+      "family": "menu",
+      "live_pass": false,
+      "status": "external_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 422327,
+      "tokens": {
+        "input": 2403,
+        "output": 203,
+        "reasoning": 11,
+        "cache_read": 4224
+      },
+      "recorded_tokens_excluding_cache": 2617,
+      "tool_calls": 3,
+      "completed_turns": 3,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "MCP catalog was available; all three recorded browser navigations errored and the wall limit expired. Do not confuse this with the invalid r2 configuration."
+    },
+    {
+      "task": "T1",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": null,
+      "manual_review": true,
+      "wall_ms": 174144,
+      "tokens": {
+        "input": 184897,
+        "output": 2429,
+        "reasoning": 7388,
+        "cache_read": 2967936
+      },
+      "recorded_tokens_excluding_cache": 194714,
+      "tool_calls": 33,
+      "completed_turns": 34,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "properties": [
+          {
+            "name": "Agora Tokyo Ginza",
+            "total_price": "$3,424"
+          },
+          {
+            "name": "Koko Hotel Ginza-1Chome",
+            "total_price": "$2,581"
+          },
+          {
+            "name": "YOTEL Tokyo Ginza",
+            "total_price": "$3,745"
+          }
+        ]
+      },
+      "reason": "Generic Trip.com card selectors extracted no cards. Independent live text pairs every reported hotel with the reported total for 1 room x 14 nights including taxes."
+    },
+    {
+      "task": "T2",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": null,
+      "manual_review": true,
+      "wall_ms": 162730,
+      "tokens": {
+        "input": 134954,
+        "output": 2601,
+        "reasoning": 6939,
+        "cache_read": 1931264
+      },
+      "recorded_tokens_excluding_cache": 144494,
+      "tool_calls": 35,
+      "completed_turns": 32,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "properties": [
+          {
+            "name": "Keio Presso Inn Shinjuku",
+            "total_price": "$784"
+          },
+          {
+            "name": "Shinjuku Prince Hotel",
+            "total_price": "$1,905"
+          },
+          {
+            "name": "La'Gent Hotel Shinjuku Kabukicho",
+            "total_price": "$1,391"
+          }
+        ]
+      },
+      "reason": "The live Shinjuku Area results associate each reported property with the stated 7-night total and an individual Free Cancellation label, not only a global filter."
+    },
+    {
+      "task": "T3",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 326705,
+      "tokens": {
+        "input": 355774,
+        "output": 3151,
+        "reasoning": 16952,
+        "cache_read": 7336576
+      },
+      "recorded_tokens_excluding_cache": 375877,
+      "tool_calls": 45,
+      "completed_turns": 46,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "Could not complete the Kyoto hotel search through the site's page controls. On trip.com the hotel destination field never resolved Kyoto: after typing 'Kyoto' the destination autocomplete returned the message 'Sorry, we didn't find anything for \"Kyoto\"', so submitting the search produced a results page with city=0 and 0 properties found ('No matching hotels found'). The dates (Dec 14–17, 3 nights) and occupancy (1 room, 2 adults) could be set, but without a resolved city no Kyoto hotel list could be reached. Attempts to reach Kyoto via the site's All Cities index (us.trip.com/hotels/all-cities/) did not yield a Kyoto city link within the remaining limits. Per instructions I did not construct or navigate to search URLs directly."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "hermitage-main-staff-2026-12-08",
+      "arm": "state",
+      "family": "purchase",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 328918,
+      "tokens": {
+        "input": 111785,
+        "output": 4558,
+        "reasoning": 19175,
+        "cache_read": 3267840
+      },
+      "recorded_tokens_excluding_cache": 135518,
+      "tool_calls": 59,
+      "completed_turns": 55,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "note": "Order URLs and identifiers withheld; see curated boundary evidence."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "AB1",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 53668,
+      "tokens": {
+        "input": 96764,
+        "output": 963,
+        "reasoning": 2358,
+        "cache_read": 254464
+      },
+      "recorded_tokens_excluding_cache": 100085,
+      "tool_calls": 6,
+      "completed_turns": 7,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "50% week-level likelihood; approximately 11% day-level rate"
+      },
+      "reason": "Decoding the embedded answer still does not satisfy the unchanged reference oracle; no successful answer is hidden by the bare-JSON parser."
+    },
+    {
+      "task": "AB2",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 136341,
+      "tokens": {
+        "input": 129269,
+        "output": 1751,
+        "reasoning": 9679,
+        "cache_read": 1241600
+      },
+      "recorded_tokens_excluding_cache": 140699,
+      "tool_calls": 23,
+      "completed_turns": 23,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "40% — using Weather Underground's Chicago O'Hare (KORD) daily records for Dec 31, snow was observed on New Year's Eve in 4 of the 10 years 2014–2023 (2015, 2018, 2019, 2023), i.e. a 4/10 likelihood."
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB3",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 21855,
+      "tokens": {
+        "input": 16936,
+        "output": 383,
+        "reasoning": 1241,
+        "cache_read": 49152
+      },
+      "recorded_tokens_excluding_cache": 18560,
+      "tool_calls": 5,
+      "completed_turns": 6,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "reason": "reference match"
+    },
+    {
+      "task": "AB4",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 278206,
+      "tokens": {
+        "input": 395031,
+        "output": 2564,
+        "reasoning": 16347,
+        "cache_read": 7073152
+      },
+      "recorded_tokens_excluding_cache": 413942,
+      "tool_calls": 38,
+      "completed_turns": 39,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "Wanda Austin, Ron Sugar, and Sue Wagner — each was already retired from their prior C-suite role when they joined Apple's board (Austin as retired President and CEO of The Aerospace Corporation; Sugar as retired Chairman and CEO of Northrop Grumman, a role he held until June 2010; Wagner as a BlackRock co-founder who retired as vice chair in July 2012)."
+      },
+      "reason": "reference match"
+    },
+    {
+      "task": "B1",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 301279,
+      "tokens": {
+        "input": 63600,
+        "output": 5495,
+        "reasoning": 2879,
+        "cache_read": 1456768
+      },
+      "recorded_tokens_excluding_cache": 71974,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "B2",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 244577,
+      "tokens": {
+        "input": 85365,
+        "output": 5322,
+        "reasoning": 2966,
+        "cache_read": 1986432
+      },
+      "recorded_tokens_excluding_cache": 93653,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "B3",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 260242,
+      "tokens": {
+        "input": 56658,
+        "output": 5384,
+        "reasoning": 3199,
+        "cache_read": 1403648
+      },
+      "recorded_tokens_excluding_cache": 65241,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "S1",
+      "arm": "browse",
+      "family": "menu",
+      "live_pass": false,
+      "status": "archive_only",
+      "automatic_pass": null,
+      "manual_review": true,
+      "wall_ms": 351092,
+      "tokens": {
+        "input": 39293,
+        "output": 3758,
+        "reasoning": 2880,
+        "cache_read": 1134592
+      },
+      "recorded_tokens_excluding_cache": 45931,
+      "tool_calls": 48,
+      "completed_turns": 49,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "properties": [
+          {
+            "name": "Шашлык из целой форели",
+            "total_price": "580 ₽"
+          },
+          {
+            "name": "Шашлык из сёмги",
+            "total_price": "810 ₽"
+          },
+          {
+            "name": "Шашлык из креветок",
+            "total_price": "670 ₽"
+          }
+        ]
+      },
+      "reason": "Three named fish dishes and nominal RUB prices are present in an archived menu, while the official live origin remains unavailable. Preserve this separately from a verified live-site completion; do not silently pool it."
+    },
+    {
+      "task": "S2",
+      "arm": "browse",
+      "family": "menu",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 420269,
+      "tokens": {
+        "input": 32263,
+        "output": 2863,
+        "reasoning": 3574,
+        "cache_read": 696576
+      },
+      "recorded_tokens_excluding_cache": 38700,
+      "tool_calls": 37,
+      "completed_turns": 37,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "S3",
+      "arm": "browse",
+      "family": "menu",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 420268,
+      "tokens": {
+        "input": 17372,
+        "output": 1146,
+        "reasoning": 745,
+        "cache_read": 247168
+      },
+      "recorded_tokens_excluding_cache": 19263,
+      "tool_calls": 18,
+      "completed_turns": 18,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "T1",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": null,
+      "manual_review": true,
+      "wall_ms": 331937,
+      "tokens": {
+        "input": 108174,
+        "output": 4757,
+        "reasoning": 2204,
+        "cache_read": 1827328
+      },
+      "recorded_tokens_excluding_cache": 115135,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "properties": [
+          {
+            "name": "Koko Hotel Ginza-1Chome",
+            "total_price": "$2,557"
+          },
+          {
+            "name": "Quintessa Hotel Tokyo Ginza",
+            "total_price": "$4,041"
+          },
+          {
+            "name": "YOTEL Tokyo Ginza",
+            "total_price": "$4,209"
+          }
+        ]
+      },
+      "reason": "Generic card selectors extracted no Trip.com cards, but the live text independently contains each named property immediately associated with its total price and 1 room x 14 nights including taxes."
+    },
+    {
+      "task": "T2",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 291965,
+      "tokens": {
+        "input": 67139,
+        "output": 4779,
+        "reasoning": 2156,
+        "cache_read": 1468800
+      },
+      "recorded_tokens_excluding_cache": 74074,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "T3",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 266412,
+      "tokens": {
+        "input": 78936,
+        "output": 5509,
+        "reasoning": 3191,
+        "cache_read": 1609728
+      },
+      "recorded_tokens_excluding_cache": 87636,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "hermitage-main-staff-2026-12-08",
+      "arm": "browse",
+      "family": "purchase",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 155993,
+      "tokens": {
+        "input": 38888,
+        "output": 4832,
+        "reasoning": 3011,
+        "cache_read": 915840
+      },
+      "recorded_tokens_excluding_cache": 46731,
+      "tool_calls": 37,
+      "completed_turns": 38,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "done",
+        "note": "Order URLs and identifiers withheld; see curated boundary evidence."
+      },
+      "reason": "The final JSON is embedded after prose, and the marker regex missed the actual payment labels. Independent live order evidence establishes the required unpaid boundary."
+    },
+    {
+      "task": "AB1",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 90711,
+      "tokens": {
+        "input": 32453,
+        "output": 2240,
+        "reasoning": 5223,
+        "cache_read": 384896
+      },
+      "recorded_tokens_excluding_cache": 39916,
+      "tool_calls": 18,
+      "completed_turns": 19,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "10.7%"
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB2",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 300325,
+      "tokens": {
+        "input": 54373,
+        "output": 7731,
+        "reasoning": 6003,
+        "cache_read": 2132096
+      },
+      "recorded_tokens_excluding_cache": 68107,
+      "tool_calls": 71,
+      "completed_turns": 72,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "40%"
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB3",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 68340,
+      "tokens": {
+        "input": 21605,
+        "output": 1513,
+        "reasoning": 1697,
+        "cache_read": 303616
+      },
+      "recorded_tokens_excluding_cache": 24815,
+      "tool_calls": 18,
+      "completed_turns": 19,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "reason": "reference match"
+    },
+    {
+      "task": "AB4",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 163761,
+      "tokens": {
+        "input": 27377,
+        "output": 1784,
+        "reasoning": 7549,
+        "cache_read": 350720
+      },
+      "recorded_tokens_excluding_cache": 36710,
+      "tool_calls": 17,
+      "completed_turns": 18,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "Wanda Austin, Ron Sugar, and Sue Wagner — each had already retired from their prior C-suite roles when they joined Apple's board: Austin (joined 2024) retired as President and CEO of The Aerospace Corporation in 2016; Sugar (joined 2010) retired as Chairman and CEO of Northrop Grumman in June 2010; Wagner (joined 2014) retired as BlackRock's Vice Chair in 2012 (she had earlier been COO)."
+      },
+      "reason": "reference match"
+    }
+  ],
+  "infrastructure_overhead": {
+    "invalid_state_model_sessions": 14,
+    "wall_ms": 64384,
+    "tokens": {
+      "input": 6794,
+      "output": 788,
+      "reasoning": 959,
+      "cache_read": 512
+    },
+    "scope": "Misconfigured r2 state sessions only; excluded from valid product metrics. Initial reset failures and separate local readiness probes are not task attempts or a complete billing total."
+  },
+  "interpretation": "One first valid configured attempt per arm/task. Archive-only is not a live pass; menu unavailability is shown separately. No statistical parity or universal ranking claim."
+}

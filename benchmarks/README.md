@@ -102,3 +102,115 @@ Every run starts from a fresh agent tab and, where the harness allows it, a
 fresh browser profile. Browse tabs persist between runs: close them before a
 run, or use a fresh profile, otherwise a later run can inherit the previous
 page and look faster than it is. Record whether the run was cold or warm.
+
+## Expanded pass@1 snapshot (2026-12-06)
+
+The operator scripts require Python 3.10+ (including zoneinfo), Node 22+ with
+built-in WebSocket, OpenCode V2, browse, and an explicitly dedicated Chromium
+CDP endpoint. Offline tests need only Python; they never start models/browsers.
+
+Issue #94 tracks a new, separately labeled experiment: all thirteen live
+bundles plus the operator-authorized Hermitage revision for **2026-12-08**.
+The old 2026-12-06 Hermitage task is expired, not silently counted as a failure.
+Official availability was checked read-only before either scored attempt.
+
+The user selected expanded travel/menu/purchase budgets: **420 seconds,
+1M recorded tokens, 60 agent turns**. AB keeps **1800 seconds, 10M tokens** and
+a 1000-call/turn guard. Browse JS macros may contain multiple actions, so the
+guard does **not** certify the original 1000-logical-action contract. This
+snapshot is not the old 12-action/20k-token series or an official AssistantBench
+score. Token accounting is input + output + reasoning, with cache-read tokens
+reported separately; enforcement occurs at completed-step boundaries.
+
+`runners/pass1.py` freezes inventory, dates, prompts, model, budgets and source
+hashes before running one attempt per arm/task. Long AB tasks run last.
+The same dedicated Chromium drives both arms: the state bridge attaches over
+CDP and browse uses its extension. An operator-only viewport guard applies
+1440×900 to new page targets. Cookies/cache and known task-origin storage are
+cleared between cells, and only run-created tabs are closed. The profile and
+extension pairing are reused: **this is not a fresh-context claim**. The browse
+relay has a local extension-origin allowlist patch, which is recorded.
+Neither arm receives the old Booking consent seed; both handle consent from the
+same cleared-cookie starting policy. This is another difference from the older
+consent-seeded series. The product executable is copied and SHA-256 pinned so
+subsequent repository builds cannot silently change the state arm mid-matrix.
+
+Agents have default-deny permissions except their own browser MCP tools. They
+cannot read task files, oracles, local artifacts or the operator CDP helpers.
+Full streamed events, usage, tool outputs, answers and independently captured
+final **live** pages are retained. The final-page collector does not reopen a
+reported URL in a new browser and mistake that for the reached state.
+Original oracles run outside the agent; incomplete DOM extraction and purchase
+boundaries require operator review rather than automatic passes. A mere event
+URL is not a payment-page success. No failure is rerun to improve the score.
+On purchase tasks a streamed payment-method marker conservatively stops the
+agent for independent review. This can stop early; it is not a complete payment
+firewall or evidence of success by itself. Interrupted usage is a recorded
+lower bound rather than a complete billing total.
+
+```sh
+python3 -m unittest discover -s benchmarks/runners -p 'test_pass1.py'
+python3 benchmarks/runners/pass1.py \
+  --out benchmarks/results/pass1-2026-12-06 \
+  --workspaces /home/butahlecoq/.cache/opencode-tmp/opencode/pass1-workspaces-20261206 \
+  --prepare-only
+# Check the frozen manifest, build state-harness, and verify both MCP/model
+# paths before starting the same command without --prepare-only.
+```
+
+Only use `--endpoint` with an explicitly dedicated benchmark browser: the
+operator reset clears its cookies/cache and the recorded website origins.
+The raw `summary.json` is provisional until oracle/evidence review is complete.
+
+The initial `pass1-2026-12-06/` launch was invalid: all 28 reset cells failed
+before any workspace/agent started. `Storage.clearDataForOrigin` returned
+`Internal error` on the browser-level CDP session but succeeded with identical
+parameters in a page session. Its manifest, cells and diagnosis are retained;
+**it is not 0/14 for either product**. Recovery uses
+`pass1-2026-12-06-r2/` with `--manifest-from` to preserve the same task/date/model
+contracts. It creates a unique blank tab, resets through that page session, and
+lets the agent perform task-root navigation. A pre-agent setup failure now
+aborts the batch immediately. A recovery cannot discard recorded agent events.
+The complete HTTP-fixture preflight also verified collection after both MCPs
+disconnect. Window geometry is calibrated underneath emulation, since debugger
+disconnect otherwise restores a 780×493 viewport. Both agents are told to leave
+task tabs open for collection; normal browse cleanup would otherwise erase final
+evidence. The runner, not the agent, closes run-created tabs afterwards.
+
+The completed `-r2` browse first attempts are retained. The `-r2` state arm was
+invalid: CLI-version collection shadowed the frozen-binary variable, generating
+MCP command `opencode` instead of state-harness. Its model calls had no browser
+catalog; they are setup overhead, not a product 0/14. Recovery runs only the
+state arm and pairs it with the unchanged browse first attempts. Each model
+start now requires a successful MCP catalog check, and a main-workflow regression
+test covers the actual frozen-command wiring. See `-r2/infrastructure-adjudication.json`
+and `docs/reports/pass1-snapshot-2026-12-06.md`.
+
+```sh
+python3 benchmarks/runners/preflight.py --out /path/to/new/dedicated-preflight-artifacts
+python3 benchmarks/runners/pass1.py \
+  --out benchmarks/results/pass1-2026-12-06-r2 \
+  --workspaces /home/butahlecoq/.cache/opencode-tmp/opencode/pass1-workspaces-20261206-r2 \
+--manifest-from benchmarks/results/pass1-2026-12-06/manifest.json --prepare-only
+```
+
+### Completed snapshot
+
+The corrected state arm ran in `pass1-2026-12-06-r3-state/` and is paired with
+the unchanged first browse attempts from `-r2`. Both have **4/14 verified live
+operational successes** (or 4/11 excluding the jointly unreachable menu origin).
+State passes T1/T2/AB3/AB4; browse passes T1/AB3/AB4/Hermitage. Browse S1 is
+archive-only and kept separate. Equal task counts do not establish parity:
+state consumed 3.07× the recorded input+output+reasoning metric, cache separate.
+
+The public report is `docs/reports/pass1-snapshot-2026-12-06.md`. Regenerate the
+curated data with:
+
+```sh
+python3 benchmarks/runners/summarize_pass1.py
+```
+
+Public JSON artifacts are in `results/pass1-2026-12-06-final/`. Original events
+and response bodies remain locally in the git-ignored run directories because
+they contain cookies, captcha parameters and unpaid-order identifiers. Their
+hashes/sizes are retained in the public artifact index; originals are not deleted.

@@ -6,3 +6,9 @@
 *.log
 
 __pycache__/
+
+# Private originals include response cookies, captcha URLs and unpaid-order
+# identifiers. Publish the curated final snapshot, not credential-bearing logs.
+/benchmarks/results/pass1-2026-12-06/
+/benchmarks/results/pass1-2026-12-06-r2/
+/benchmarks/results/pass1-2026-12-06-r3-state/
