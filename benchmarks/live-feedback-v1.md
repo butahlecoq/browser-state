@@ -43,6 +43,8 @@ primary linked name in each ranked row.
 The 20-second DOM-readiness bound is not a guarantee of internet availability.
 Admission is a current health check, not a promise the site will never change.
 Versioned official references reduce churn; Wikipedia and MDN can still change.
+Probes wait for `document.readyState=complete`; start pages also need a nonempty
+body and a heading (`h1` or `h2`). A null body never satisfies availability.
 
 ## Scoring and evidence
 
@@ -78,6 +80,12 @@ Do not “repair” such failures by selecting easier replacements.
 **Invalid:** pre/post source unavailable or changed, MCP setup failure or collector
 exception. Stop the batch and report missing/invalid cells; do not rank a partial
 matrix as complete. No automated retry hides these cases.
+Explicit `--recover-from <previous-directory>` may continue an interrupted
+batch into a **new** directory: every valid pass **and fail** is retained without
+model work; only invalid and unstarted cells are run. Suite, model, limits,
+endpoint, shared runner helper and product binary must match. Both runner hashes,
+original rows and invalid-attempt overhead are retained separately. This is
+infrastructure recovery, not another chance at a failed task.
 
 Final prose followed by one complete schema-matching JSON object is parsed.
 Conflicting answer objects are rejected; the parser never selects whichever
@@ -120,3 +128,12 @@ Private raw results remain git-ignored; publish only reviewed summaries/excerpts
 and raw SHA/size receipts. Do not copy transcript cookies or capability URLs into
 public reports. This suite is for iterative development, not a hidden holdout or
 an official AssistantBench score.
+
+The initial v1 baseline exposed a probe bug: the root's unknown body (`None`)
+was accidentally compared to an expected `None` and accepted before loading.
+An offline staged-DOM regression reproduced it; corrected probes wait past
+empty and header-only states. Three actual PostgreSQL probes then returned the
+complete 5,083-character chapter instead of 0/125 characters. The initial LF4
+state attempt remains invalid; it is not retroactively called a pass from a
+reopened page. Already-captured evidence is now persisted before later health
+checks, so a failed health check cannot discard it.

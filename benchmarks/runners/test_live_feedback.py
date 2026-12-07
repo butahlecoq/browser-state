@@ -1,7 +1,13 @@
 """Oracle guard tests only. These do not replace the real live task sources."""
 import copy
+import hashlib
+import io
 import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import live_feedback as feedback
 import pass1
@@ -10,6 +16,71 @@ import pass1
 class FeedbackTests(unittest.TestCase):
     def setUp(self):
         self.tasks = json.loads(feedback.SUITE.read_text())["tasks"]
+
+    def test_root_probe_waits_past_unknown_body_and_partial_header(self):
+        task = self.tasks[3]
+        pages = [
+            {"location": task["root"], "ready": "loading", "heading": "", "values": {"body": None}},
+            {"location": task["root"], "ready": "interactive", "heading": "",
+             "values": {"body": "PostgreSQL navigation header " * 5}},
+            {"location": task["root"], "ready": "complete",
+             "heading": "Chapter 9. Functions and Operators",
+             "values": {"body": "Actual chapter contents " * 10}},
+        ]
+        with patch.object(feedback.pass1, "cdp", side_effect=[
+                [{"targetId": "owned-probe"}], [{}, {}], [{}]]) as cdp, \
+                patch.object(feedback, "extract", side_effect=pages) as extract, \
+                patch.object(feedback.time, "sleep"):
+            result = feedback.root_probe("endpoint", task)
+        self.assertEqual(result, pages[-1])
+        self.assertEqual(extract.call_count, 3)
+        self.assertEqual(cdp.call_args.args[1][0]["params"]["targetId"], "owned-probe")
+
+    def test_readiness_does_not_confuse_unknown_with_expected_none(self):
+        task = {**self.tasks[0], "availability_only": True, "expected": {"body": None}}
+        page = {"location": task["source"], "ready": "complete", "heading": "Header",
+                "values": {"body": None}}
+        self.assertFalse(feedback.probe_ready(task, page))
+        page["values"]["body"] = "navigation only"
+        page["heading"] = ""
+        self.assertFalse(feedback.probe_ready(task, page))
+        page["heading"] = "Actual page heading"
+        self.assertTrue(feedback.probe_ready(task, page))
+        page["ready"] = "loading"
+        self.assertFalse(feedback.probe_ready(task, page))
+
+    def test_recovery_retains_valid_failures_without_any_model_rerun(self):
+        task = self.tasks[0]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prior, out = root / "prior", root / "out"
+            prior.mkdir()
+            out.mkdir()
+            (prior / "state-harness-frozen").write_bytes(b"frozen test executable")
+            manifest = {"task_ids": [task["id"]], "suite_sha256": "frozen-suite",
+                        "model": "same-model", "endpoint": "endpoint", "limits": {},
+                        "pass1_sha256": "same-runner-helper",
+                        "binary_sha256": hashlib.sha256(b"frozen test executable").hexdigest()}
+            (prior / "manifest.json").write_text(json.dumps(manifest))
+            rows = [{"task": task["id"], "arm": arm, "judgment": {
+                "status": status, "reason": "original valid result"}}
+                for arm, status in (("state", "fail"), ("browse", "pass"))]
+            (prior / "summary.json").write_text(json.dumps(rows))
+            args = SimpleNamespace(out=out, recover_from=prior, endpoint="endpoint", model="same-model")
+            with patch.object(feedback.pass1, "cdp", return_value=[{}]), \
+                    patch.object(feedback.subprocess, "run",
+                                 return_value=SimpleNamespace(stdout="version", returncode=0)), \
+                    patch.object(feedback.urllib.request, "urlopen",
+                                 return_value=io.StringIO('{"webSocketDebuggerUrl":"ws://test"}')), \
+                    patch.object(feedback.pass1, "start_viewport_guard", return_value=lambda: None), \
+                    patch.object(feedback.pass1, "execute") as execute:
+                self.assertEqual(feedback.run(args, [task], dict(manifest)), 0)
+                execute.assert_not_called()
+            retained = json.loads((out / "summary.json").read_text())
+            self.assertEqual([r["judgment"]["status"] for r in retained], ["fail", "pass"])
+            changed = {**manifest, "model": "different"}
+            with self.assertRaisesRegex(RuntimeError, "model"):
+                feedback.recovery_rows(prior, changed)
 
     def test_every_task_has_red_capable_exact_and_grounded_oracle(self):
         for task in self.tasks:

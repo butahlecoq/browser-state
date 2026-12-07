@@ -200,6 +200,9 @@ product scope.
   invalid-vs-fail accounting. Historical suites remain intact, not new baselines.
   See `benchmarks/live-feedback-v1.md`; complex form/transaction coverage is not
   yet replaced and general live parity is not claimed.
+  Initial baseline halted on a root-probe unknown/readiness bug; staged-DOM
+  regression and explicit infrastructure recovery preserve valid pass/fail
+  cells and record the invalid attempt separately.
 - [ ] [#81 S6.51 Compare observation patches with browse snapshot diffs](https://github.com/butahlecoq/browser-state/issues/81) — `area/eval`, `type/spike`; patch 527 B vs full 958 B; browse 109 B vs 156 B; see `docs/reports/diff-comparison-2026-12-04.md`
 - [ ] [#82 S6.52 Measure whether observation diffs help or hurt the agent](https://github.com/butahlecoq/browser-state/issues/82) — `area/eval`, `type/spike`; text diff regressed B1, not landed; see `docs/reports/diff-agent-cost-2026-12-04.md`
 - [ ] [#83 S6.53 Add an independent answer verifier](https://github.com/butahlecoq/browser-state/issues/83) — `area/eval`, `type/feature`; verifier layer; B1 600 s success with dates retained; see `docs/reports/verifier-2026-12-04.md`

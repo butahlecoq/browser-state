@@ -44,7 +44,8 @@ def expression(task):
         const unique = [...new Set(found)];
         values[key] = unique.length === 1 ? unique[0] : null;
       }
-      return {location: location.href, values, excerpts};
+      return {location: location.href, ready: document.readyState,
+              heading: document.querySelector('h1, h2')?.innerText || '', values, excerpts};
     })()""" % json.dumps(task["fields"])
 
 
@@ -61,6 +62,16 @@ def valid_source(task, page):
     return same_page(page.get("location", ""), task["source"]) and page.get("values") == task["expected"]
 
 
+def probe_ready(task, page):
+    if page.get("ready") != "complete":
+        return False
+    if task.get("availability_only"):
+        # None is absence of evidence, never the successful expected value.
+        return (same_page(page.get("location", ""), task["source"]) and
+                bool(page.get("values", {}).get("body")) and bool(page.get("heading")))
+    return valid_source(task, page)
+
+
 def probe(endpoint, task, url=None):
     """Own a separate tab, inspect it, and always close only that tab."""
     target = pass1.cdp(endpoint, [{"method": "Target.createTarget",
@@ -73,9 +84,7 @@ def probe(endpoint, task, url=None):
         last = {}
         while time.monotonic() < deadline:
             last = extract(endpoint, target, task)
-            if valid_source(task, last) or (task.get("availability_only") and
-                    same_page(last.get("location", ""), task["source"]) and
-                    bool(last.get("values", {}).get("body"))):
+            if probe_ready(task, last):
                 return last
             time.sleep(0.25)
         return last
@@ -156,6 +165,23 @@ def write_metrics(out, rows, requested):
     return metrics
 
 
+def recovery_rows(directory, manifest):
+    previous = json.loads((directory / "manifest.json").read_text())
+    for key in ("suite_sha256", "model", "endpoint", "limits", "pass1_sha256", "task_ids"):
+        if previous.get(key) != manifest.get(key):
+            raise RuntimeError(f"recovery changes frozen {key}")
+    rows = json.loads((directory / "summary.json").read_text())
+    indexed = {}
+    for row in rows:
+        key = (row["task"], row["arm"])
+        if key in indexed or key[0] not in manifest["task_ids"] or key[1] not in ("state", "browse"):
+            raise RuntimeError("recovery contains duplicate or unexpected cells")
+        if row["judgment"]["status"] not in ("pass", "fail", "invalid"):
+            raise RuntimeError("recovery contains unknown verdict")
+        indexed[key] = row
+    return previous, indexed
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("preflight", "run"))
@@ -163,6 +189,8 @@ def main():
     parser.add_argument("--endpoint", default="http://127.0.0.1:9223")
     parser.add_argument("--tasks", nargs="+")
     parser.add_argument("--model", default="opencode-go/deepseek-v4.1-flash")
+    parser.add_argument("--recover-from", type=Path,
+                        help="explicit infrastructure recovery: retain every valid pass/fail; retry invalid cells only")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
     suite = json.loads(SUITE.read_text())
@@ -185,6 +213,14 @@ def main():
                 "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "pass1_sha256": hashlib.sha256(Path(pass1.__file__).read_bytes()).hexdigest()}
     pass1.save(args.out / "manifest.json", manifest)
+    if args.recover_from:
+        previous, _ = recovery_rows(args.recover_from, manifest)
+        manifest["recovery_of"] = {
+            "directory": str(args.recover_from),
+            "manifest_sha256": hashlib.sha256((args.recover_from / "manifest.json").read_bytes()).hexdigest(),
+            "previous_runner_sha256": previous["runner_sha256"],
+            "policy": "retain all valid pass/fail outcomes; retry only explicitly invalid cells; originals and invalid usage remain separate"}
+        pass1.save(args.out / "manifest.json", manifest)
     admitted = {}
     for task in tasks:
         try:
@@ -222,6 +258,9 @@ def probe_root(endpoint, task):
     page = probe(endpoint, task)
     if not same_page(page.get("location", ""), task["source"]):
         raise RuntimeError("start page redirected")
+    if not probe_ready(task, page):
+        raise RuntimeError(f"start page not ready: ready={page.get('ready')}, "
+                           f"heading_present={bool(page.get('heading'))}")
     text = (page.get("values", {}).get("body") or "").casefold()
     if any(marker in text for marker in ("verify you are human", "i challenge thee",
                                         "checking your browser", "access denied")):
@@ -231,9 +270,24 @@ def probe_root(endpoint, task):
 
 def run(args, tasks, manifest):
     binary = args.out / "state-harness-frozen"
-    shutil.copy2(pass1.REPO / "target/debug/state-harness", binary)
+    source_binary = (args.recover_from / "state-harness-frozen" if args.recover_from
+                     else pass1.REPO / "target/debug/state-harness")
+    shutil.copy2(source_binary, binary)
     binary = binary.resolve()
     manifest["binary_sha256"] = hashlib.sha256(binary.read_bytes()).hexdigest()
+    previous_rows = {}
+    if args.recover_from:
+        previous, previous_rows = recovery_rows(args.recover_from, manifest)
+        if previous["binary_sha256"] != manifest["binary_sha256"]:
+            raise RuntimeError("recovery changes frozen product binary")
+        pass1.save(args.out / "recovery-overhead.json", [{
+            "task": row["task"], "arm": row["arm"],
+            "original": str(args.recover_from / f"{row['task']}-{row['arm']}.json"),
+            "wall_ms": row.get("result", {}).get("wall_ms", 0),
+            "tokens": row.get("result", {}).get("tokens", {}),
+            "tool_calls": len(row.get("result", {}).get("tools", [])),
+            "reason": row["judgment"]["reason"],
+        } for row in previous_rows.values() if row["judgment"]["status"] == "invalid"])
     manifest["browser"] = pass1.cdp(args.endpoint, [{"method": "Browser.getVersion"}])[0]
     for executable in ("opencode", "browse"):
         version = subprocess.run([executable, "--version"], text=True,
@@ -248,9 +302,21 @@ def run(args, tasks, manifest):
     try:
         for index, task in enumerate(tasks):
             for arm in (("state", "browse") if index % 2 == 0 else ("browse", "state")):
+                previous = previous_rows.get((task["id"], arm))
+                if previous and previous["judgment"]["status"] != "invalid":
+                    retained = {**previous, "retained_from": str(
+                        args.recover_from / f"{task['id']}-{arm}.json")}
+                    pass1.save(args.out / f"{task['id']}-{arm}.json", retained)
+                    rows.append(retained)
+                    pass1.save(args.out / "summary.json", rows)
+                    write_metrics(args.out, rows, len(tasks) * 2)
+                    print("RETAIN", task["id"], arm, previous["judgment"], flush=True)
+                    continue
                 before = {p["targetId"] for p in pass1.pages(args.endpoint)}
                 path = args.out / f"{task['id']}-{arm}.json"
                 row = {"task": task["id"], "arm": arm}
+                if previous:
+                    row["previous_invalid"] = str(args.recover_from / f"{task['id']}-{arm}.json")
                 try:
                     source_before = probe(args.endpoint, task)
                     if not valid_source(task, source_before):
@@ -279,6 +345,10 @@ def run(args, tasks, manifest):
                             errors.append(str(error))
                     answer = parse_answer(result["texts"], task["expected"])
                     source_after = probe(args.endpoint, task)
+                    # Preserve already-collected evidence even if a subsequent
+                    # availability probe fails. Never reconstruct final state.
+                    row.update(extracted_answer=answer, final_evidence=pages,
+                               evidence_errors=errors, source_after=source_after)
                     if not root_probe(args.endpoint, task).get("values", {}).get("body"):
                         raise RuntimeError("start page unavailable after agent")
                     verdict = judge(task, answer, None if errors else pages, source_after,
