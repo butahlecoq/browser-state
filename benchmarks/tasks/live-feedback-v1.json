@@ -1,0 +1,77 @@
+{
+  "id": "live-feedback-v1",
+  "status": "candidate; admission requires browser preflight, not HTTP 200",
+  "scope": "Read-only navigation, reference lookup and structured extraction on real public sites. Not transactional or universal-browser coverage.",
+  "tasks": [
+    {
+      "id": "LF1",
+      "root": "https://docs.python.org/3.13/library/index.html",
+      "goal": "In the Python 3.13 standard-library documentation, find tomllib. Report the qualified function for a binary file, the qualified function for a string, and the qualified exception for invalid TOML. Leave the tomllib documentation page open.",
+      "source": "https://docs.python.org/3.13/library/tomllib.html",
+      "fields": {
+        "file_function": {"selector": "[id='tomllib.load']", "pattern": "(tomllib\\.load)\\("},
+        "string_function": {"selector": "[id='tomllib.loads']", "pattern": "(tomllib\\.loads)\\("},
+        "exception": {"selector": "[id='tomllib.TOMLDecodeError']", "pattern": "(tomllib\\.TOMLDecodeError)"}
+      },
+      "expected": {"file_function": "tomllib.load", "string_function": "tomllib.loads", "exception": "tomllib.TOMLDecodeError"}
+    },
+    {
+      "id": "LF2",
+      "root": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "goal": "On MDN, find the HTTP status for too many requests. Report the numeric status code, its English status name, and the header indicating when to try again. Leave that status's article open.",
+      "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+      "fields": {
+        "status": {"selector": "h1", "pattern": "^(429)"},
+        "name": {"selector": "h1", "pattern": "^429\\s+(.+)$"},
+        "header": {"selector": "main", "pattern": "\\b(Retry-After)\\b"}
+      },
+      "expected": {"status": "429", "name": "Too Many Requests", "header": "Retry-After"}
+    },
+    {
+      "id": "LF3",
+      "root": "https://ftp.ensembl.org/pub/release-101/gff3/",
+      "goal": "In Ensembl release 101, find the beluga whale (Delphinapterus leucas) GFF3 directory. Report the absolute URL of the primary .gff3.gz annotation file, not the abinitio file. Do not download the archive; leave its directory open.",
+      "source": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+      "fields": {
+        "file_url": {"selector": "a", "attribute": "href", "pattern": "^(https://ftp\\.ensembl\\.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas\\.[^.]+\\.101\\.gff3\\.gz)$"}
+      },
+      "expected": {"file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"}
+    },
+    {
+      "id": "LF4",
+      "root": "https://www.postgresql.org/docs/17/functions.html",
+      "goal": "In PostgreSQL 17's Aggregate Functions documentation, find the table rows for bitwise AND, OR and exclusive OR. Report their SQL function names, without parentheses. Leave the Aggregate Functions page open.",
+      "source": "https://www.postgresql.org/docs/17/functions-aggregate.html",
+      "fields": {
+        "and_function": {"selector": "tr", "pattern": "^(bit_and)\\s*\\("},
+        "or_function": {"selector": "tr", "pattern": "^(bit_or)\\s*\\("},
+        "xor_function": {"selector": "tr", "pattern": "^(bit_xor)\\s*\\("}
+      },
+      "expected": {"and_function": "bit_and", "or_function": "bit_or", "xor_function": "bit_xor"}
+    },
+    {
+      "id": "LF5",
+      "root": "https://doc.rust-lang.org/1.85.0/std/vec/index.html",
+      "goal": "In Rust 1.85.0's Vec documentation, report the methods (names only) that append an element, remove and return the last element, and report how many elements are in the vector. Leave the Vec struct page open.",
+      "source": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html",
+      "fields": {
+        "append": {"selector": "#method\\.push h4", "pattern": "\\b(push)\\s*\\("},
+        "remove_last": {"selector": "#method\\.pop h4", "pattern": "\\b(pop)\\s*\\("},
+        "length": {"selector": "#method\\.len h4", "pattern": "\\b(len)\\s*\\("}
+      },
+      "expected": {"append": "push", "remove_last": "pop", "length": "len"}
+    },
+    {
+      "id": "LF6",
+      "root": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "goal": "From Wikipedia's List of highest mountains on Earth table, report the primary linked mountain names in ranks 1, 2 and 3, in that order (omit alternate/local names). Leave this article open.",
+      "source": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "fields": {
+        "rank_1": {"selector": "table.wikitable tbody tr", "pattern": "^(1)\\s", "value_selector": "td:nth-child(2) a"},
+        "rank_2": {"selector": "table.wikitable tbody tr", "pattern": "^(2)\\s", "value_selector": "td:nth-child(2) a"},
+        "rank_3": {"selector": "table.wikitable tbody tr", "pattern": "^(3)\\s", "value_selector": "td:nth-child(2) a"}
+      },
+      "expected": {"rank_1": "Mount Everest", "rank_2": "K2", "rank_3": "Kangchenjunga"}
+    }
+  ]
+}

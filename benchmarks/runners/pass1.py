@@ -241,6 +241,8 @@ def prompt(task):
     shape = ('{"answer":"...","url":"..."}' if task["block"] == "assistantbench" else
              '{"decision":"done","url":"...","summary":"..."}' if task["block"] == "purchase" else
              '{"properties":[{"name":"...","total_price":"..."}],"url":"..."}')
+    if "response_shape" in task:
+        shape = json.dumps(task["response_shape"])
     text = f"Task: {task['goal']}\nStart URL: {task['root']}\n"
     if task.get("dates"):
         text += "Resolved task dates (frozen for both arms): " + json.dumps(task["dates"]) + "\n"

@@ -11,6 +11,36 @@ compared with other browser tools. Development happens through OpenCode, so the
 runner drives external agent sessions rather than embedding an agent in the
 bridge.
 
+## Active iteration suite: live-feedback-v1
+
+The active development feedback loop is now **live-feedback-v1**, tracked in
+#94. Older travel/menu/purchase/AssistantBench slices below are historical
+experiments, not the iteration gate. Their tasks and results remain intact.
+
+Only real public sites are used; no locally hosted substitute applications.
+The first six probes cover Python, MDN, Ensembl, PostgreSQL, Rust and Wikipedia.
+This is deliberately a **read-only navigation/extraction** baseline, not
+transactional, form-completion or universal browsing coverage. New coverage must
+earn admission before it expands the gate. Lower task difficulty or a changed
+inventory is not an improvement over the old scores.
+
+See [`live-feedback-v1.md`](live-feedback-v1.md) for admission, exact oracle
+contracts, invalid-vs-fail distinctions, and the iteration procedure.
+
+```sh
+# Seconds-to-minutes admission: real Chromium sources, no model calls.
+python3 benchmarks/runners/live_feedback.py preflight \
+  --out /home/butahlecoq/.cache/opencode-tmp/opencode/feedback-preflight-unique
+
+# Cheap paired iteration on one task; omit --tasks for the complete gate.
+python3 benchmarks/runners/live_feedback.py run --tasks LF1 \
+  --out benchmarks/results/live-feedback-private-LF1-unique
+```
+
+Output directories must be new: existing attempts are never overwritten.
+Run `cargo build -p state-harness` before freezing a new baseline. A dedicated
+Chromium/browse endpoint is required, as for the historical runner.
+
 ## Layout
 
 ```text

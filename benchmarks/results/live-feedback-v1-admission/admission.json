@@ -1,0 +1,180 @@
+{
+  "LF1": {
+    "admitted": true,
+    "source": {
+      "location": "https://docs.python.org/3.13/library/tomllib.html",
+      "values": {
+        "file_function": "tomllib.load",
+        "string_function": "tomllib.loads",
+        "exception": "tomllib.TOMLDecodeError"
+      },
+      "excerpts": {
+        "file_function": "tomllib.load(fp, /, *, parse_float=float)",
+        "string_function": "tomllib.loads(s, /, *, parse_float=float)",
+        "exception": "exception tomllib.TOMLDecodeError"
+      }
+    },
+    "second_source": {
+      "location": "https://docs.python.org/3.13/library/tomllib.html",
+      "values": {
+        "file_function": "tomllib.load",
+        "string_function": "tomllib.loads",
+        "exception": "tomllib.TOMLDecodeError"
+      },
+      "excerpts": {
+        "file_function": "tomllib.load(fp, /, *, parse_float=float)",
+        "string_function": "tomllib.loads(s, /, *, parse_float=float)",
+        "exception": "exception tomllib.TOMLDecodeError"
+      }
+    },
+    "live_answer_mutations_checked": true,
+    "source_semantic_sha256": "1f2745ce774e3293ce02e9820b298456191374000ab800bf1854c0bf1f89643c"
+  },
+  "LF2": {
+    "admitted": true,
+    "source": {
+      "location": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+      "values": {
+        "status": "429",
+        "name": "Too Many Requests",
+        "header": "Retry-After"
+      },
+      "excerpts": {
+        "status": "429 Too Many Requests",
+        "name": "429 Too Many Requests",
+        "header": "429 Too Many Requests\n\nThe HTTP 429 Too Many Requests client error response status code indicates the client has sent too many requests in a given amount of time. This mechanism of asking the client to slow down the rate of requests is commonly called \"rate limiting\".\n\nA Retry-After header may be included to this response to indicate how long a client should wait before making the request again.\n\nImplementations of rate limiting vary; restrictions may be server-wide or per resource. Typically, rate-limiting restrictions are based on a client's IP but can be specific to users or authorized applications if requests are authenticated or contain a cookie.\n\nIn this article\nStatus\nExamples\nSpecifications\nSee also\nStatus\nHTTP\n429 Too Many Requests\n\nExamples\nResponse containing Retry-After header\n\nThe following request is being sent repeatedly in a loop by a client that is misconfigured:\n\nHTTP\nGET /reports/mdn HTTP/1.1\nHost: example.com\n\n\nIn this example, server-wide rate limiting is active when a client exceeds a set threshold of requests per minute. A 429 response is returned with a Retry-After header that indicates requests will be allowed for this client again after 3600 seconds (60 mi"
+      }
+    },
+    "second_source": {
+      "location": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+      "values": {
+        "status": "429",
+        "name": "Too Many Requests",
+        "header": "Retry-After"
+      },
+      "excerpts": {
+        "status": "429 Too Many Requests",
+        "name": "429 Too Many Requests",
+        "header": "429 Too Many Requests\n\nThe HTTP 429 Too Many Requests client error response status code indicates the client has sent too many requests in a given amount of time. This mechanism of asking the client to slow down the rate of requests is commonly called \"rate limiting\".\n\nA Retry-After header may be included to this response to indicate how long a client should wait before making the request again.\n\nImplementations of rate limiting vary; restrictions may be server-wide or per resource. Typically, rate-limiting restrictions are based on a client's IP but can be specific to users or authorized applications if requests are authenticated or contain a cookie.\n\nIn this article\nStatus\nExamples\nSpecifications\nSee also\nStatus\nHTTP\n429 Too Many Requests\n\nExamples\nResponse containing Retry-After header\n\nThe following request is being sent repeatedly in a loop by a client that is misconfigured:\n\nHTTP\nGET /reports/mdn HTTP/1.1\nHost: example.com\n\n\nIn this example, server-wide rate limiting is active when a client exceeds a set threshold of requests per minute. A 429 response is returned with a Retry-After header that indicates requests will be allowed for this client again after 3600 seconds (60 mi"
+      }
+    },
+    "live_answer_mutations_checked": true,
+    "source_semantic_sha256": "43ade4dac4039500dd525a7a98a4e3973c8224e748a2cd983c9cf6d73ed71baf"
+  },
+  "LF3": {
+    "admitted": true,
+    "source": {
+      "location": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+      "values": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "excerpts": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      }
+    },
+    "second_source": {
+      "location": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+      "values": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "excerpts": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      }
+    },
+    "live_answer_mutations_checked": true,
+    "source_semantic_sha256": "d9f9143cb3d73b4a5a062024063479213fcab90369ad43d644a889ebf240ab4a"
+  },
+  "LF4": {
+    "admitted": true,
+    "source": {
+      "location": "https://www.postgresql.org/docs/17/functions-aggregate.html",
+      "values": {
+        "and_function": "bit_and",
+        "or_function": "bit_or",
+        "xor_function": "bit_xor"
+      },
+      "excerpts": {
+        "and_function": "bit_and ( smallint ) → smallint\n\nbit_and ( integer ) → integer\n\nbit_and ( bigint ) → bigint\n\nbit_and ( bit ) → bit\n\nComputes the bitwise AND of all non-null input values.\n\n\tYes",
+        "or_function": "bit_or ( smallint ) → smallint\n\nbit_or ( integer ) → integer\n\nbit_or ( bigint ) → bigint\n\nbit_or ( bit ) → bit\n\nComputes the bitwise OR of all non-null input values.\n\n\tYes",
+        "xor_function": "bit_xor ( smallint ) → smallint\n\nbit_xor ( integer ) → integer\n\nbit_xor ( bigint ) → bigint\n\nbit_xor ( bit ) → bit\n\nComputes the bitwise exclusive OR of all non-null input values. Can be useful as a checksum for an unordered set of values.\n\n\tYes"
+      }
+    },
+    "second_source": {
+      "location": "https://www.postgresql.org/docs/17/functions-aggregate.html",
+      "values": {
+        "and_function": "bit_and",
+        "or_function": "bit_or",
+        "xor_function": "bit_xor"
+      },
+      "excerpts": {
+        "and_function": "bit_and ( smallint ) → smallint\n\nbit_and ( integer ) → integer\n\nbit_and ( bigint ) → bigint\n\nbit_and ( bit ) → bit\n\nComputes the bitwise AND of all non-null input values.\n\n\tYes",
+        "or_function": "bit_or ( smallint ) → smallint\n\nbit_or ( integer ) → integer\n\nbit_or ( bigint ) → bigint\n\nbit_or ( bit ) → bit\n\nComputes the bitwise OR of all non-null input values.\n\n\tYes",
+        "xor_function": "bit_xor ( smallint ) → smallint\n\nbit_xor ( integer ) → integer\n\nbit_xor ( bigint ) → bigint\n\nbit_xor ( bit ) → bit\n\nComputes the bitwise exclusive OR of all non-null input values. Can be useful as a checksum for an unordered set of values.\n\n\tYes"
+      }
+    },
+    "live_answer_mutations_checked": true,
+    "source_semantic_sha256": "132acbbb8f16788c62af2ed84713af2e6e7775d81f6dee5ddd3fda64c4321922"
+  },
+  "LF5": {
+    "admitted": true,
+    "source": {
+      "location": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html",
+      "values": {
+        "append": "push",
+        "remove_last": "pop",
+        "length": "len"
+      },
+      "excerpts": {
+        "append": "pub fn push(&mut self, value: T)",
+        "remove_last": "pub fn pop(&mut self) -> Option<T>",
+        "length": "pub fn len(&self) -> usize"
+      }
+    },
+    "second_source": {
+      "location": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html",
+      "values": {
+        "append": "push",
+        "remove_last": "pop",
+        "length": "len"
+      },
+      "excerpts": {
+        "append": "pub fn push(&mut self, value: T)",
+        "remove_last": "pub fn pop(&mut self) -> Option<T>",
+        "length": "pub fn len(&self) -> usize"
+      }
+    },
+    "live_answer_mutations_checked": true,
+    "source_semantic_sha256": "b711d4d89af8c213d35d349c9e9f8971222b1f40c2366d669216356ff01538c8"
+  },
+  "LF6": {
+    "admitted": true,
+    "source": {
+      "location": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "values": {
+        "rank_1": "Mount Everest",
+        "rank_2": "K2",
+        "rank_3": "Kangchenjunga"
+      },
+      "excerpts": {
+        "rank_1": "1\tMount EverestSagarmathaChomolungma\t8,849 metres (29,032 ft)\n[c]\t8,849 metres (29,032 ft)\tMahalangur Himalaya\t27°59′17″N 86°55′30″E\t—\nN/a\n\t1953\tNepalChina\t",
+        "rank_2": "2\tK2\t8,611 metres (28,251 ft)\t4,020 metres (13,190 ft)\tBaltoro Karakoram\t35°52′53″N 76°30′48″E\tMount Everest\t1954\tPakistan, China\t",
+        "rank_3": "3\tKangchenjunga\t8,586 metres (28,169 ft)\t3,922 metres (12,867 ft)\tKangchenjunga Himalaya\t27°42′12″N 88°08′51″E *\tMount Everest\t1955\tNepalIndia\t"
+      }
+    },
+    "second_source": {
+      "location": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "values": {
+        "rank_1": "Mount Everest",
+        "rank_2": "K2",
+        "rank_3": "Kangchenjunga"
+      },
+      "excerpts": {
+        "rank_1": "1\tMount EverestSagarmathaChomolungma\t8,849 metres (29,032 ft)\n[c]\t8,849 metres (29,032 ft)\tMahalangur Himalaya\t27°59′17″N 86°55′30″E\t—\nN/a\n\t1953\tNepalChina\t",
+        "rank_2": "2\tK2\t8,611 metres (28,251 ft)\t4,020 metres (13,190 ft)\tBaltoro Karakoram\t35°52′53″N 76°30′48″E\tMount Everest\t1954\tPakistan, China\t",
+        "rank_3": "3\tKangchenjunga\t8,586 metres (28,169 ft)\t3,922 metres (12,867 ft)\tKangchenjunga Himalaya\t27°42′12″N 88°08′51″E *\tMount Everest\t1955\tNepalIndia\t"
+      }
+    },
+    "live_answer_mutations_checked": true,
+    "source_semantic_sha256": "1c37aba1c232554fdccc2a0a6827cffc975a3165891ef728f95b5cb2777e156a"
+  }
+}

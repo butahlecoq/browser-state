@@ -1,0 +1,18 @@
+{
+  "scope": "Browser source/oracle admission only; no model task successes claimed. Run from development working tree; manifest records dirty=true. No local substitute website.",
+  "command": "python3 benchmarks/runners/live_feedback.py preflight --out <new-directory>",
+  "exit": 0,
+  "checks": "Six starts plus two source captures each; correct answer accepted, every wrong answer field and missing final evidence rejected.",
+  "raw_files": [
+    {
+      "file": "/home/butahlecoq/.cache/opencode-tmp/opencode/live-feedback-v1-admission-2/admission.json",
+      "sha256": "d0dd404212c99f06f8d274c0690f804a118dc387d609e7c2071142ffc0b7b8b0",
+      "bytes": 10560
+    },
+    {
+      "file": "/home/butahlecoq/.cache/opencode-tmp/opencode/live-feedback-v1-admission-2/manifest.json",
+      "sha256": "9a8bc06a8480debf069fc144afbe9e211b38bd55ad6f95f49cf71df0ddda4da5",
+      "bytes": 513
+    }
+  ]
+}

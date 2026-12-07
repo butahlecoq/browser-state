@@ -1,0 +1,17 @@
+{
+  "suite_sha256": "2b43919abf6218163bd9c1ca7e5567f5043e2e90a74339dc14532b0cfa576970",
+  "product_commit": "0eac507bfbccdd670ec225c6e0972418e2a2b5a0",
+  "dirty": true,
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "endpoint": "http://127.0.0.1:9223",
+  "task_ids": [
+    "LF1",
+    "LF2",
+    "LF3",
+    "LF4",
+    "LF5",
+    "LF6"
+  ],
+  "runner_sha256": "840f656d9edd2d9f02914057f94faec8501077373955a0bc59c996363aff71f7",
+  "pass1_sha256": "3be47b847fadcaab34d144befd04c755b979774731a911b77decc0dc960d592b"
+}
