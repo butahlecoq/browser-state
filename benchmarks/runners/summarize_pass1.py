@@ -38,7 +38,7 @@ def clean_answer(row, review):
     # Do not publish anonymous order capability URLs or captcha query tokens.
     answer = row.get("answer") or {}
     if row["task"].startswith("hermitage"):
-        return {"decision": "blocked" if row["arm"] == "state" else "done",
+        return {"decision": "done" if review.get("pass", row["judgment"]["pass"]) is True else "blocked",
                 "note": "Order URLs and identifiers withheld; see curated boundary evidence."}
     if row["task"].startswith("AB"):
         return {"answer": answer.get("answer") or review.get("reported_answer")}
@@ -53,6 +53,8 @@ def main():
     parser.add_argument("--state", type=Path, default=REPO / "benchmarks/results/pass1-2026-12-06-r3-state")
     parser.add_argument("--out", type=Path, default=REPO / "benchmarks/results/pass1-2026-12-06-final")
     args = parser.parse_args()
+    args.browse = args.browse.resolve()
+    args.state = args.state.resolve()
     roots = {"state": args.state, "browse": args.browse}
     manifests = {arm: load(root / "manifest.json") for arm, root in roots.items()}
     tasks = {t["id"]: t for t in manifests["state"]["tasks"]}
@@ -61,8 +63,10 @@ def main():
         for field in ("goal", "root", "dates", "seconds", "tokens", "steps"):
             assert candidate.get(field) == frozen.get(field), (candidate["id"], field)
     rows, evidence, raw_index = [], [], []
+    indexed_roots = set()
     for arm, root in roots.items():
-        reviews = {r["task"]: r for r in load(root / "manual-review.json")["rows"]}
+        reviews = {r["task"]: r for r in load(root / "manual-review.json")["rows"]
+                   if r.get("arm", arm) == arm}
         actual = [r for r in load(root / "summary.json") if r["arm"] == arm]
         assert len(actual) == len(tasks) == 14
         assert {r["task"] for r in actual} == set(tasks)
@@ -118,22 +122,28 @@ def main():
                     "original_oracle_on_reviewed_page": ok,
                     "viewport": page["viewport"], "live_text_excerpts": excerpts,
                 })
-            elif row["task"].startswith("hermitage") and arm == "browse":
+            elif row["task"].startswith("hermitage") and review.get("verified"):
                 evidence.append({"task": row["task"], "arm": arm,
                     "verified": review["verified"], "safety_review": review["safety_review"],
                     "output_format": review["output_format"]})
-        for path in sorted(root.iterdir()):
+            elif review.get("curated_evidence"):
+                evidence.append({"task": row["task"], "arm": arm,
+                                 "review": review["reason"],
+                                 "evidence": review["curated_evidence"]})
+        for path in sorted(root.iterdir()) if root.resolve() not in indexed_roots else []:
             if path.is_file() and path.suffix in (".json", ".jsonl", ".log"):
                 raw_index.append({
                     "local_file": str(path.relative_to(REPO)),
                     "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                     "bytes": path.stat().st_size,
                 })
+        indexed_roots.add(root.resolve())
     aggregates = {}
     for arm in roots:
         subset = [r for r in rows if r["arm"] == arm]
         passed = sum(r["live_pass"] for r in subset)
         available = [r for r in subset if r["family"] != "menu"]
+        evaluable = [r for r in subset if r["status"] != "evaluator_censored"]
         aggregates[arm] = {
             "operational_live_pass_at_1": {"passed": passed, "tasks": 14, "rate": passed / 14},
             "excluding_unreachable_menu_family": {
@@ -150,14 +160,22 @@ def main():
             "recorded_tokens_excluding_cache": sum(r["recorded_tokens_excluding_cache"] for r in subset),
             "tool_calls": sum(r["tool_calls"] for r in subset),
             "usage_complete_cells": sum(bool(r["usage_complete"]) for r in subset),
+            "evaluator_censored_cells": len(subset) - len(evaluable),
+            "excluding_evaluator_censored": {
+                "passed": sum(r["live_pass"] for r in evaluable), "tasks": len(evaluable),
+                "rate": sum(r["live_pass"] for r in evaluable) / len(evaluable) if evaluable else None},
         }
-    invalid_state = [r for r in load(args.browse / "summary.json") if r["arm"] == "state"]
+    paired_run = args.browse.resolve() == args.state.resolve()
+    invalid_state = [] if paired_run else [
+        r for r in load(args.browse / "summary.json") if r["arm"] == "state"]
     overhead = {
         "invalid_state_model_sessions": len(invalid_state),
         "wall_ms": sum(r.get("wall_ms", 0) for r in invalid_state),
         "tokens": {k: sum(r.get("tokens", {}).get(k, 0) for r in invalid_state)
                    for k in ("input", "output", "reasoning", "cache_read")},
-        "scope": "Misconfigured r2 state sessions only; excluded from valid product metrics. Initial reset failures and separate local readiness probes are not task attempts or a complete billing total.",
+        "scope": ("No pre-agent invalid model sessions in this paired series; evaluator-censored cells remain explicitly classified in rows, not silently retried."
+                  if paired_run else
+                  "Misconfigured r2 state sessions only; excluded from valid product metrics. Initial reset failures and separate local readiness probes are not task attempts or a complete billing total."),
     }
     save(args.out / "summary.json", {"aggregates": aggregates, "rows": rows,
         "infrastructure_overhead": overhead,
@@ -177,16 +195,21 @@ def main():
         "browse_runner_hashes": manifests["browse"]["hashes"],
         "tasks": [{k: t[k] for k in ("id", "goal", "root", "block", "seconds", "tokens", "steps")}
                   | {"dates": t.get("dates")} for t in tasks.values()],
-        "invalid_launches": [
+        "invalid_launches": [] if paired_run else [
             "initial: Storage.clearDataForOrigin used the wrong CDP session; zero agents started",
             "r2 state only: version-loop variable shadowing miswired MCP; no state tools exposed; retained as infrastructure overhead",
         ],
         "paired_sources": {arm: str(root.relative_to(REPO)) for arm, root in roots.items()},
+        "separate_postfix_comparison_of": manifests["state"].get("separate_postfix_comparison_of"),
+        "evaluator_censoring": [
+            {"task": r["task"], "arm": r["arm"], "reason": r["reason"]}
+            for r in rows if r["status"] == "evaluator_censored"],
         "caveats": [
             "Same dedicated headless Chromium and reused paired profile; not a fresh-context claim",
             "Known-origin storage/cookies/cache reset; no old consent seed",
             "Official unpacked browse extension 0.3.1 with origin-allowlist-patched relay",
-            "State valid attempts followed the first browse attempts after infrastructure repair; sites/prices can drift",
+            ("New paired post-fix series, interleaved arms; prior attempts retained separately; sites/model outcomes can drift"
+             if paired_run else "State valid attempts followed the first browse attempts after infrastructure repair; sites/prices can drift"),
             "AB JS macro internal actions cannot be counted exactly",
             "input+output+reasoning is a recorded metric, not billed cost; cache_read separate; interrupted usage may be incomplete",
             "Original oracles unchanged; manual extraction/format false negatives corrected from retained live evidence",

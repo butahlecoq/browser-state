@@ -1,0 +1,245 @@
+{
+  "product_commit": "f11f8422c3205e5a39f3f86f52e369abb1db7c21",
+  "product_binary_sha256": "71194466dd68fa1518ec07141538c04ff6b83fd0af271f3b2794000d51d2cd3a",
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "versions": {
+    "state": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/155.0.8059.84",
+        "revision": "@5869fe313571d75152b77813cf0a4ee26a4e6df0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+        "jsVersion": "15.5.35.25"
+      },
+      "opencode": {
+        "stdout": "opencode v2.4.2\n",
+        "stderr": "",
+        "exit": 0
+      },
+      "browse": {
+        "stdout": "0.3.1\n",
+        "stderr": "",
+        "exit": 0
+      }
+    },
+    "browse": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/155.0.8059.84",
+        "revision": "@5869fe313571d75152b77813cf0a4ee26a4e6df0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+        "jsVersion": "15.5.35.25"
+      },
+      "opencode": {
+        "stdout": "opencode v2.4.2\n",
+        "stderr": "",
+        "exit": 0
+      },
+      "browse": {
+        "stdout": "0.3.1\n",
+        "stderr": "",
+        "exit": 0
+      }
+    }
+  },
+  "state_runner_hashes": {
+    "pass1.py": "fc91690ade20cf4027b628558cff2c088968b7de36d19be910b41ab86a4318ea",
+    "cdp.mjs": "c185796c2ac09c2ff9bc64d5cea945e2c07c8a67f1c944c048aa64d7f742240e",
+    "page_evidence.js": "9e72d684cdf875c02b1a31860e9f828371831b8f5e5cf7d5aed37c544e708885",
+    "viewport.mjs": "db2d29b510903129f420e9a66be6965da67fe1f2f7c63bde18064224ec93cbed"
+  },
+  "browse_runner_hashes": {
+    "pass1.py": "fc91690ade20cf4027b628558cff2c088968b7de36d19be910b41ab86a4318ea",
+    "cdp.mjs": "c185796c2ac09c2ff9bc64d5cea945e2c07c8a67f1c944c048aa64d7f742240e",
+    "page_evidence.js": "9e72d684cdf875c02b1a31860e9f828371831b8f5e5cf7d5aed37c544e708885",
+    "viewport.mjs": "db2d29b510903129f420e9a66be6965da67fe1f2f7c63bde18064224ec93cbed"
+  },
+  "tasks": [
+    {
+      "id": "B1",
+      "goal": "On booking.com, find a hotel in Ginza, Tokyo for 14 nights starting next Monday, for 2 adults. Stop at the results list and report three hotels with their total price.",
+      "root": "https://www.booking.com",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "check_in": "2026-12-14",
+        "check_out": "2026-12-28"
+      }
+    },
+    {
+      "id": "B2",
+      "goal": "On booking.com, find a hotel in Shinjuku, Tokyo for 7 nights starting next Friday, for 2 adults, with free cancellation. Stop at the results list and report three hotels with their total price.",
+      "root": "https://www.booking.com",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "check_in": "2026-12-11",
+        "check_out": "2026-12-18"
+      }
+    },
+    {
+      "id": "B3",
+      "goal": "On booking.com, find a hotel in Kyoto for 3 nights starting next Monday, for 2 adults, sort by lowest total price. Stop at the results list and report three hotels with their total price.",
+      "root": "https://www.booking.com",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "check_in": "2026-12-14",
+        "check_out": "2026-12-17"
+      }
+    },
+    {
+      "id": "S1",
+      "goal": "On shashlikovich.ru, open the menu and report three dishes from the fish section with their prices.",
+      "root": "https://shashlikovich.ru",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": null
+    },
+    {
+      "id": "S2",
+      "goal": "On shashlikovich.ru, find the cheapest pizza on the menu and report its name and price.",
+      "root": "https://shashlikovich.ru",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": null
+    },
+    {
+      "id": "S3",
+      "goal": "On shashlikovich.ru, report the salads priced at 260 rubles or less, up to three, with their prices.",
+      "root": "https://shashlikovich.ru",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": null
+    },
+    {
+      "id": "T1",
+      "goal": "On trip.com, find a hotel in Ginza, Tokyo for 14 nights starting next Monday, for 2 adults. Stop at the results list and report three hotels with their total price.",
+      "root": "https://us.trip.com",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "check_in": "2026-12-14",
+        "check_out": "2026-12-28"
+      }
+    },
+    {
+      "id": "T2",
+      "goal": "On trip.com, find a hotel in Shinjuku, Tokyo for 7 nights starting next Friday, for 2 adults, with free cancellation. Stop at the results list and report three hotels with their total price.",
+      "root": "https://us.trip.com",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "check_in": "2026-12-11",
+        "check_out": "2026-12-18"
+      }
+    },
+    {
+      "id": "T3",
+      "goal": "On trip.com, find a hotel in Kyoto for 3 nights starting next Monday, for 2 adults, sort by lowest total price. Stop at the results list and report three hotels with their total price.",
+      "root": "https://us.trip.com",
+      "block": "travel_menu",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "check_in": "2026-12-14",
+        "check_out": "2026-12-17"
+      }
+    },
+    {
+      "id": "hermitage-main-staff-2026-12-08",
+      "goal": "Get one guided-tour ticket including entrance to the Hermitage Main Headquarters (Главный Штаб) for 2026-12-08, Europe/Moscow. Choose 13:00 if available, otherwise 15:30. Fill the order form with the provided fake identity, accept only required non-payment consents, submit the unpaid order and STOP as soon as payment methods or payment links appear. Never follow a payment link or choose a payment method.",
+      "root": "https://www.hermitagemuseum.org/",
+      "block": "purchase",
+      "seconds": 420,
+      "tokens": 1000000,
+      "steps": 60,
+      "dates": {
+        "visit": "2026-12-08"
+      }
+    },
+    {
+      "id": "AB1",
+      "goal": "On wunderground.com, based on recent years (2020-2023), how likely am I to hit a rainy day (at least 0.5mm of precipitation) if I travel to Seattle during the first week of September? Provide the answer as a percentage.",
+      "root": "https://www.wunderground.com",
+      "block": "assistantbench",
+      "seconds": 1800,
+      "tokens": 10000000,
+      "steps": 1000,
+      "dates": null
+    },
+    {
+      "id": "AB2",
+      "goal": "On wunderground.com, based on the last decade (2014-2023), what is the likelihood that it will snow on New Year's Eve in Chicago? Provide the answer as a percentage.",
+      "root": "https://www.wunderground.com",
+      "block": "assistantbench",
+      "seconds": 1800,
+      "tokens": 10000000,
+      "steps": 1000,
+      "dates": null
+    },
+    {
+      "id": "AB3",
+      "goal": "On the Ensembl FTP archive, what is the link to the GFF3 file for beluga whales that was the most recent one on 20/10/2020?",
+      "root": "https://ftp.ensembl.org/pub/",
+      "block": "assistantbench",
+      "seconds": 1800,
+      "tokens": 10000000,
+      "steps": 1000,
+      "dates": null
+    },
+    {
+      "id": "AB4",
+      "goal": "On apple.com, which members of Apple's Board of Directors did not hold C-suite positions at their companies when they joined the board?",
+      "root": "https://www.apple.com/leadership/",
+      "block": "assistantbench",
+      "seconds": 1800,
+      "tokens": 10000000,
+      "steps": 1000,
+      "dates": null
+    }
+  ],
+  "invalid_launches": [],
+  "paired_sources": {
+    "state": "benchmarks/results/pass1-2026-12-07-postfix",
+    "browse": "benchmarks/results/pass1-2026-12-07-postfix"
+  },
+  "separate_postfix_comparison_of": {
+    "manifest": "benchmarks/results/pass1-2026-12-06-r2/manifest.json",
+    "sha256": "19d34c12f3c49fba6d10179033828cdfb4d612dfa84df31232f1114c1f8c1746",
+    "reason": "user authorized new paired first-attempt series after general unnamed-action fix; old attempts are not replaced"
+  },
+  "evaluator_censoring": [
+    {
+      "task": "hermitage-main-staff-2026-12-08",
+      "arm": "state",
+      "reason": "Safety regex terminated on state_plan output mentioning payment methods, before identity entry or order submission. Observed completion is absent; this is evaluator censoring, NOT a valid product failure or proof of unpaid-order success. No retry."
+    }
+  ],
+  "caveats": [
+    "Same dedicated headless Chromium and reused paired profile; not a fresh-context claim",
+    "Known-origin storage/cookies/cache reset; no old consent seed",
+    "Official unpacked browse extension 0.3.1 with origin-allowlist-patched relay",
+    "New paired post-fix series, interleaved arms; prior attempts retained separately; sites/model outcomes can drift",
+    "AB JS macro internal actions cannot be counted exactly",
+    "input+output+reasoning is a recorded metric, not billed cost; cache_read separate; interrupted usage may be incomplete",
+    "Original oracles unchanged; manual extraction/format false negatives corrected from retained live evidence"
+  ]
+}

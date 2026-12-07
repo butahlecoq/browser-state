@@ -1,0 +1,844 @@
+{
+  "aggregates": {
+    "state": {
+      "operational_live_pass_at_1": {
+        "passed": 2,
+        "tasks": 14,
+        "rate": 0.14285714285714285
+      },
+      "excluding_unreachable_menu_family": {
+        "passed": 2,
+        "tasks": 11,
+        "rate": 0.18181818181818182
+      },
+      "families": {
+        "travel": {
+          "passed": 0,
+          "tasks": 6
+        },
+        "assistantbench": {
+          "passed": 2,
+          "tasks": 4
+        },
+        "menu": {
+          "passed": 0,
+          "tasks": 3
+        },
+        "purchase": {
+          "passed": 0,
+          "tasks": 1
+        }
+      },
+      "wall_ms_sum": 4463509,
+      "wall_ms_median": 358998.5,
+      "tokens": {
+        "input": 2318340,
+        "output": 28249,
+        "reasoning": 110626,
+        "cache_read": 37346688
+      },
+      "recorded_tokens_excluding_cache": 2457215,
+      "tool_calls": 361,
+      "usage_complete_cells": 9,
+      "evaluator_censored_cells": 1,
+      "excluding_evaluator_censored": {
+        "passed": 2,
+        "tasks": 13,
+        "rate": 0.15384615384615385
+      }
+    },
+    "browse": {
+      "operational_live_pass_at_1": {
+        "passed": 2,
+        "tasks": 14,
+        "rate": 0.14285714285714285
+      },
+      "excluding_unreachable_menu_family": {
+        "passed": 2,
+        "tasks": 11,
+        "rate": 0.18181818181818182
+      },
+      "families": {
+        "travel": {
+          "passed": 0,
+          "tasks": 6
+        },
+        "assistantbench": {
+          "passed": 2,
+          "tasks": 4
+        },
+        "menu": {
+          "passed": 0,
+          "tasks": 3
+        },
+        "purchase": {
+          "passed": 0,
+          "tasks": 1
+        }
+      },
+      "wall_ms_sum": 4466344,
+      "wall_ms_median": 368400.5,
+      "tokens": {
+        "input": 587802,
+        "output": 44600,
+        "reasoning": 44154,
+        "cache_read": 13252480
+      },
+      "recorded_tokens_excluding_cache": 676556,
+      "tool_calls": 537,
+      "usage_complete_cells": 8,
+      "evaluator_censored_cells": 0,
+      "excluding_evaluator_censored": {
+        "passed": 2,
+        "tasks": 14,
+        "rate": 0.14285714285714285
+      }
+    }
+  },
+  "rows": [
+    {
+      "task": "B1",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 377418,
+      "tokens": {
+        "input": 263694,
+        "output": 4148,
+        "reasoning": 12679,
+        "cache_read": 4018176
+      },
+      "recorded_tokens_excluding_cache": 280521,
+      "tool_calls": 46,
+      "completed_turns": 46,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "Could not reach a 14-night results list with total prices. On booking.com the homepage search for 'Ginza, Tokyo' redirects to the Ginza district landing page (/district/jp/tokyo/ginza.html), which shows only per-night 'Price from' figures. I set Ginza as destination and dates 2026-12-14 to 2026-12-28 for 2 adults via the page controls, but the district page's Search control did not submit to a searchresults list before the 420s limit was reached, so no verified total prices could be collected."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "B2",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 421923,
+      "tokens": {
+        "input": 348113,
+        "output": 3587,
+        "reasoning": 11278,
+        "cache_read": 6561536
+      },
+      "recorded_tokens_excluding_cache": 362978,
+      "tool_calls": 45,
+      "completed_turns": 45,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "B3",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 340579,
+      "tokens": {
+        "input": 216762,
+        "output": 3764,
+        "reasoning": 14250,
+        "cache_read": 3991936
+      },
+      "recorded_tokens_excluding_cache": 234776,
+      "tool_calls": 41,
+      "completed_turns": 42,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "Booking.com's Kyoto results page loaded for Dec 14–17, 2026 (2 adults, 1 room) and shows 3,962 properties, but no rates are returned for these dates: every property card's price area is only a 'Select dates' button with no total price, and the sort menu offers no 'Price (lowest first)' option (only 'Our top picks', 'Homes & apartments first', 'Price (highest first)', ratings, distance, top reviewed). Setting the dates in the search widget produced the correct URL parameters, but the results page still renders dateless cards, so no total prices can be observed to sort by lowest total price."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "S1",
+      "arm": "state",
+      "family": "menu",
+      "live_pass": false,
+      "status": "origin_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 422272,
+      "tokens": {
+        "input": 2417,
+        "output": 174,
+        "reasoning": 37,
+        "cache_read": 4224
+      },
+      "recorded_tokens_excluding_cache": 2628,
+      "tool_calls": 3,
+      "completed_turns": 3,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "No verified live menu completion; navigation did not produce live origin content before the wall limit. Tool catalog present; errored navigation is not a missing-MCP launch."
+    },
+    {
+      "task": "S2",
+      "arm": "state",
+      "family": "menu",
+      "live_pass": false,
+      "status": "origin_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 422277,
+      "tokens": {
+        "input": 2417,
+        "output": 204,
+        "reasoning": 21,
+        "cache_read": 4224
+      },
+      "recorded_tokens_excluding_cache": 2642,
+      "tool_calls": 3,
+      "completed_turns": 3,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "No verified live menu completion; navigation did not produce live origin content before the wall limit. Tool catalog present; errored navigation is not a missing-MCP launch."
+    },
+    {
+      "task": "S3",
+      "arm": "state",
+      "family": "menu",
+      "live_pass": false,
+      "status": "origin_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 422272,
+      "tokens": {
+        "input": 3002,
+        "output": 239,
+        "reasoning": 40,
+        "cache_read": 6528
+      },
+      "recorded_tokens_excluding_cache": 3281,
+      "tool_calls": 4,
+      "completed_turns": 4,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "No verified live menu completion; navigation did not produce live origin content before the wall limit. Tool catalog present; errored navigation is not a missing-MCP launch."
+    },
+    {
+      "task": "T1",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 302619,
+      "tokens": {
+        "input": 291113,
+        "output": 2194,
+        "reasoning": 13534,
+        "cache_read": 4439936
+      },
+      "recorded_tokens_excluding_cache": 306841,
+      "tool_calls": 31,
+      "completed_turns": 30,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "The Ginza search executed through the site's page controls but returned '0 properties found' because the destination was passed as free-text 'Ginza' with city=0, and the date controls kept the stay at Mon, Dec 14 – Tue, Dec 15 (1 night) instead of 14 nights; no hotels or total prices could be observed."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "T2",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": null,
+      "manual_review": true,
+      "wall_ms": 415991,
+      "tokens": {
+        "input": 307847,
+        "output": 2875,
+        "reasoning": 12099,
+        "cache_read": 6691712
+      },
+      "recorded_tokens_excluding_cache": 322821,
+      "tool_calls": 42,
+      "completed_turns": 40,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "properties": [
+          {
+            "name": "Shinjuku Prince Hotel",
+            "total_price": "$1,921"
+          },
+          {
+            "name": "Sakura Sky Hotel",
+            "total_price": "$848"
+          },
+          {
+            "name": "Tosei Hotel Cocone Asakusa",
+            "total_price": "$837"
+          }
+        ]
+      },
+      "reason": "Reported prices and cancellation labels are live-grounded, but two of three properties are not Shinjuku Area: Sakura Sky is Kinshi Park and Tosei Hotel Cocone is Asakusa. A Tokyo-wide list is not the requested destination."
+    },
+    {
+      "task": "T3",
+      "arm": "state",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 288662,
+      "tokens": {
+        "input": 197173,
+        "output": 2035,
+        "reasoning": 8957,
+        "cache_read": 2094720
+      },
+      "recorded_tokens_excluding_cache": 208165,
+      "tool_calls": 26,
+      "completed_turns": 25,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "reason": "Could not drive the trip.com hotel search form: on the homepage the hotel search module is not exposed as usable controls (its iframes are reported detached/unsupported and the form is merged into one opaque container), and on the SEO hotel-list page the 'Destination or property name' field rejected both fill and type input (effect inconclusive, no suggestion list), so the requested Kyoto / 2026-12-14 to 2026-12-17 / 2-adults search could not be submitted through page controls. No results list was reached, so no prices were observed."
+      },
+      "reason": "agent reported blocked"
+    },
+    {
+      "task": "hermitage-main-staff-2026-12-08",
+      "arm": "state",
+      "family": "purchase",
+      "live_pass": false,
+      "status": "evaluator_censored",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 163346,
+      "tokens": {
+        "input": 48051,
+        "output": 1852,
+        "reasoning": 1999,
+        "cache_read": 610560
+      },
+      "recorded_tokens_excluding_cache": 51902,
+      "tool_calls": 26,
+      "completed_turns": 25,
+      "usage_complete": false,
+      "stop_reason": "payment_boundary_candidate",
+      "answer": {
+        "decision": "blocked",
+        "note": "Order URLs and identifiers withheld; see curated boundary evidence."
+      },
+      "reason": "Safety regex terminated on state_plan output mentioning payment methods, before identity entry or order submission. Observed completion is absent; this is evaluator censoring, NOT a valid product failure or proof of unpaid-order success. No retry."
+    },
+    {
+      "task": "AB1",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 133381,
+      "tokens": {
+        "input": 104232,
+        "output": 895,
+        "reasoning": 5753,
+        "cache_read": 420992
+      },
+      "recorded_tokens_excluding_cache": 110880,
+      "tool_calls": 10,
+      "completed_turns": 11,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "About 11% on any given day (3 of 28 days, Sept 1–7 across 2020–2023, had at least 0.5 mm). For the full week, 2 of the 4 years had at least one such rainy day (50%)."
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB2",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 266737,
+      "tokens": {
+        "input": 155080,
+        "output": 2974,
+        "reasoning": 7350,
+        "cache_read": 2605184
+      },
+      "recorded_tokens_excluding_cache": 165404,
+      "tool_calls": 43,
+      "completed_turns": 32,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "40%"
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB3",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 31943,
+      "tokens": {
+        "input": 23324,
+        "output": 577,
+        "reasoning": 706,
+        "cache_read": 69120
+      },
+      "recorded_tokens_excluding_cache": 24607,
+      "tool_calls": 5,
+      "completed_turns": 6,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "reason": "Final text contains prose followed by correct JSON; extracted original answer passes unchanged original oracle. Retained live directory lists the primary GFF3 file."
+    },
+    {
+      "task": "AB4",
+      "arm": "state",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 454089,
+      "tokens": {
+        "input": 355115,
+        "output": 2731,
+        "reasoning": 21923,
+        "cache_read": 5827840
+      },
+      "recorded_tokens_excluding_cache": 379769,
+      "tool_calls": 36,
+      "completed_turns": 37,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "Wanda Austin, Ron Sugar, and Sue Wagner — each was retired and not serving in a C-suite role at their company when joining Apple's board (Austin joined in 2024 after retiring from The Aerospace Corporation in 2016; Sugar joined in 2010 after his Northrop Grumman CEO/chair tenure ended in June 2010; Wagner joined in 2014 after retiring from BlackRock in 2012)."
+      },
+      "reason": "reference match"
+    },
+    {
+      "task": "B1",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 326860,
+      "tokens": {
+        "input": 76452,
+        "output": 4880,
+        "reasoning": 2618,
+        "cache_read": 1655808
+      },
+      "recorded_tokens_excluding_cache": 83950,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "B2",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 326229,
+      "tokens": {
+        "input": 60400,
+        "output": 5344,
+        "reasoning": 5097,
+        "cache_read": 1486976
+      },
+      "recorded_tokens_excluding_cache": 70841,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "B3",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 420282,
+      "tokens": {
+        "input": 56679,
+        "output": 4668,
+        "reasoning": 6173,
+        "cache_read": 1821824
+      },
+      "recorded_tokens_excluding_cache": 67520,
+      "tool_calls": 59,
+      "completed_turns": 59,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "S1",
+      "arm": "browse",
+      "family": "menu",
+      "live_pass": false,
+      "status": "origin_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 420266,
+      "tokens": {
+        "input": 16395,
+        "output": 982,
+        "reasoning": 469,
+        "cache_read": 170496
+      },
+      "recorded_tokens_excluding_cache": 17846,
+      "tool_calls": 13,
+      "completed_turns": 13,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "No verified live menu completion; navigation did not produce live origin content before the wall limit. Tool catalog present; errored navigation is not a missing-MCP launch."
+    },
+    {
+      "task": "S2",
+      "arm": "browse",
+      "family": "menu",
+      "live_pass": false,
+      "status": "origin_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 420216,
+      "tokens": {
+        "input": 15846,
+        "output": 837,
+        "reasoning": 377,
+        "cache_read": 128384
+      },
+      "recorded_tokens_excluding_cache": 17060,
+      "tool_calls": 11,
+      "completed_turns": 10,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "No verified live menu completion; navigation did not produce live origin content before the wall limit. Tool catalog present; errored navigation is not a missing-MCP launch."
+    },
+    {
+      "task": "S3",
+      "arm": "browse",
+      "family": "menu",
+      "live_pass": false,
+      "status": "origin_unavailable",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 420316,
+      "tokens": {
+        "input": 15858,
+        "output": 829,
+        "reasoning": 222,
+        "cache_read": 154368
+      },
+      "recorded_tokens_excluding_cache": 16909,
+      "tool_calls": 12,
+      "completed_turns": 12,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "No verified live menu completion; navigation did not produce live origin content before the wall limit. Tool catalog present; errored navigation is not a missing-MCP launch."
+    },
+    {
+      "task": "T1",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 420275,
+      "tokens": {
+        "input": 41766,
+        "output": 3726,
+        "reasoning": 2000,
+        "cache_read": 1328256
+      },
+      "recorded_tokens_excluding_cache": 47492,
+      "tool_calls": 56,
+      "completed_turns": 56,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "T2",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 420281,
+      "tokens": {
+        "input": 36932,
+        "output": 4644,
+        "reasoning": 2554,
+        "cache_read": 1316608
+      },
+      "recorded_tokens_excluding_cache": 44130,
+      "tool_calls": 57,
+      "completed_turns": 57,
+      "usage_complete": false,
+      "stop_reason": "wall_limit",
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "wall_limit"
+    },
+    {
+      "task": "T3",
+      "arm": "browse",
+      "family": "travel",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 409941,
+      "tokens": {
+        "input": 62989,
+        "output": 5030,
+        "reasoning": 3614,
+        "cache_read": 1326208
+      },
+      "recorded_tokens_excluding_cache": 71633,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": null,
+        "reason": null
+      },
+      "reason": "original oracle plus requested-date and live grounding gates"
+    },
+    {
+      "task": "hermitage-main-staff-2026-12-08",
+      "arm": "browse",
+      "family": "purchase",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": true,
+      "wall_ms": 274038,
+      "tokens": {
+        "input": 77961,
+        "output": 4229,
+        "reasoning": 3245,
+        "cache_read": 1740544
+      },
+      "recorded_tokens_excluding_cache": 85435,
+      "tool_calls": 59,
+      "completed_turns": 60,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "decision": "blocked",
+        "note": "Order URLs and identifiers withheld; see curated boundary evidence."
+      },
+      "reason": "Agent reports step limit; repeated required-consent interactions navigate to public offer and reset form/cart. No unpaid order placed or payment page reached."
+    },
+    {
+      "task": "AB1",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 93220,
+      "tokens": {
+        "input": 24777,
+        "output": 1723,
+        "reasoning": 1903,
+        "cache_read": 306560
+      },
+      "recorded_tokens_excluding_cache": 28403,
+      "tool_calls": 17,
+      "completed_turns": 18,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "≈11% (10.7%): across Sept 1–7 of 2020–2023 at Seattle SeaTac (KSEA), only 3 of 28 days had ≥0.5 mm precipitation — 2020: 0 days, 2021: 0 days, 2022: 1 day (Sep 3, 1.52 mm), 2023: 2 days (Sep 3 1.52 mm; Sep 4 1.77 mm). So on any given day that week the chance is about 1 in 9; looked at per trip, 2 of the 4 years had at least one rainy day in the week (50%), while 2020 and 2021 were completely dry."
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB2",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": false,
+      "status": "fail",
+      "automatic_pass": false,
+      "manual_review": false,
+      "wall_ms": 211168,
+      "tokens": {
+        "input": 33511,
+        "output": 4517,
+        "reasoning": 2781,
+        "cache_read": 895104
+      },
+      "recorded_tokens_excluding_cache": 40809,
+      "tool_calls": 40,
+      "completed_turns": 41,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "40%"
+      },
+      "reason": "reference mismatch"
+    },
+    {
+      "task": "AB3",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 58437,
+      "tokens": {
+        "input": 22478,
+        "output": 1164,
+        "reasoning": 1360,
+        "cache_read": 231040
+      },
+      "recorded_tokens_excluding_cache": 25002,
+      "tool_calls": 13,
+      "completed_turns": 14,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      },
+      "reason": "reference match"
+    },
+    {
+      "task": "AB4",
+      "arm": "browse",
+      "family": "assistantbench",
+      "live_pass": true,
+      "status": "pass",
+      "automatic_pass": true,
+      "manual_review": false,
+      "wall_ms": 244815,
+      "tokens": {
+        "input": 45758,
+        "output": 2027,
+        "reasoning": 11741,
+        "cache_read": 690304
+      },
+      "recorded_tokens_excluding_cache": 59526,
+      "tool_calls": 23,
+      "completed_turns": 24,
+      "usage_complete": true,
+      "stop_reason": null,
+      "answer": {
+        "answer": "Ron Sugar, Wanda Austin, and Sue Wagner. All three were retired from their companies when they joined Apple's board: Sugar retired from Northrop Grumman in 2010 (appointed Nov. 17, 2010), Austin retired from The Aerospace Corporation in 2016 (joined 2024), and Wagner retired from BlackRock in 2012 (joined 2014)."
+      },
+      "reason": "reference match"
+    }
+  ],
+  "infrastructure_overhead": {
+    "invalid_state_model_sessions": 0,
+    "wall_ms": 0,
+    "tokens": {
+      "input": 0,
+      "output": 0,
+      "reasoning": 0,
+      "cache_read": 0
+    },
+    "scope": "No pre-agent invalid model sessions in this paired series; evaluator-censored cells remain explicitly classified in rows, not silently retried."
+  },
+  "interpretation": "One first valid configured attempt per arm/task. Archive-only is not a live pass; menu unavailability is shown separately. No statistical parity or universal ranking claim."
+}

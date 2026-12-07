@@ -31,7 +31,7 @@ to every model, interactive setup or browse version.
 | T2 | Verified dates, Shinjuku, three totals and per-card cancellation labels | Destination recovery stalls; a later click reports Shinjuku but retained URL/filter state remains inconsistent; no final prices | Browse tool success text is not proof of the requested final state. Agent recovery, stale refs or site updates are plausible; no isolated cause proven. |
 | T3 | Kyoto autocomplete returns no matching destination; submitted city is unresolved | Reaches correctly dated Kyoto list but no verified sorted-price answer | State destination failure and browse incomplete completion are observed, not proof Kyoto is generally unsupported. |
 | S1–S3 | Live navigation errors/timeouts | Same unavailable live origin; S1 obtains archive data only | Availability failure, not demonstrated inability to read a reachable menu. Archive-only is not live success. |
-| AB1 | Reference mismatch | Reads monthly tables and returns 10.7% | Oracle discrepancy needs review; not a demonstrated browser-reading failure. See below. |
+| AB1 | Reference mismatch | Reads monthly tables and returns 10.7% | Retained KSEA values support 3/28; fixed oracle discrepancy needs review, not a demonstrated browser-reading failure. See below. |
 | AB2 | Chooses Chicago O’Hare and returns 40% | Same station and answer | Station ambiguity prevents a clean capability diagnosis; see below. |
 | AB3–AB4 | Verified passes | Verified passes | State AB4 consumes much more context; completion alone is not efficiency parity. |
 | Hermitage | Correct product/date/13:00, then `name expected "", current None` before dispatch | Verified unpaid order boundary, no payment action | Confirmed general state material-binding bug, independently reproduced on unrelated local controls. |
@@ -43,11 +43,13 @@ confirmed cause of Booking redirects.
 ## Reference-oracle caveats
 
 AB1 browse's retained KSEA monthly values show no qualifying dates in the
-2020/2021 first seven September days, two in 2022 and two in 2023 at the task's
-≥0.5 mm threshold. Four of 28 days is approximately 14.3%, not the reported
-10.7%. Its 10.7% must therefore not be treated as independently validated merely
-because reading succeeded. The fixed reference mismatch remains; table parsing,
-counting and the reference itself need independent reconciliation.
+2020/2021 first seven September days, one in 2022 (1.52 mm on September 3)
+and two in 2023 (1.52 and 1.77 mm on September 3–4) at the task's ≥0.5 mm
+threshold. Three of 28 days is approximately 10.7%, consistent with its answer.
+September 4, 2022 has 0.25 mm and must not be counted. An earlier version of this
+analysis mistakenly counted that day and claimed 14.3%; that was an analyst
+error, not an agent error. The fixed reference mismatch remains unresolved;
+do not equate it with a demonstrated browser or arithmetic defect.
 
 AB2's retained condition rows show snow on 2015, 2018, 2019 and 2023 at KORD,
 consistent with 40%. KMDW has no snow rows in 2018 and does have snow in

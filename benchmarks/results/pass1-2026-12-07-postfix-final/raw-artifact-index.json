@@ -1,0 +1,600 @@
+{
+  "publication": "Local originals retained and ignored by git because they include response cookies/captcha parameters/order identifiers. Curated records above are public.",
+  "files": [
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-browse.events.jsonl",
+      "sha256": "fff2fe51a73c13f7da6c64f3d0bb55d956f09b324d7e50409c8b028e8e3eff7e",
+      "bytes": 56782
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-browse.json",
+      "sha256": "6e7cb721cfaed461c727306f8ec2c470ff254b6135e8706d432ebf3fdf7583cc",
+      "bytes": 46084
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-state.events.jsonl",
+      "sha256": "241016c26bd51809635fbf3aaa219429bc2de1161c117f2651fc034b1d5f341d",
+      "bytes": 576481
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-state.json",
+      "sha256": "8c281f5b8807c701e3d656135e5e5e0b092367e3512c87cfda6be2d1696813e1",
+      "bytes": 308229
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB1-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-browse.events.jsonl",
+      "sha256": "2e6417e9d688b894e096041a70f0f17771cf74f5757f43596409c966b90567fa",
+      "bytes": 125562
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-browse.json",
+      "sha256": "d902721cdd6e7e0f0ee8101d9b296151a02894cb6c6a933fca80e6e0aed1a57e",
+      "bytes": 71307
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-state.events.jsonl",
+      "sha256": "b4b8271c199de45ee004f6d246ac3c6f35e636cbca4ec59d2ce461d330dc6348",
+      "bytes": 980710
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-state.json",
+      "sha256": "5e5086c8bd267e0f9c30d062083f651a437c1a8735df2be6805aafeb3d992cb2",
+      "bytes": 501110
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB2-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-browse.events.jsonl",
+      "sha256": "b3c81eca6566b7268d2f95683012f68c30d97ac3a29b7db3bc9d228d28e20b25",
+      "bytes": 49133
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-browse.json",
+      "sha256": "202dfdd2ddcfec24930ae85b4067da061db5a15d6b71c688fc1e1879a89b84b3",
+      "bytes": 21856
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-state.events.jsonl",
+      "sha256": "ee9b6223a64527e0084cf224778e0d190d41979cd1f64857bc10599b79a5d84d",
+      "bytes": 152362
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-state.json",
+      "sha256": "d10cb7f8a0470041debb24585a82034e07436a9a0be292994cdb9bb5495dff41",
+      "bytes": 76548
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB3-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-browse.events.jsonl",
+      "sha256": "0d5b97c39227e9234ff9860ea1f78be3e2a8abbe3378870093bee642b7b94b5e",
+      "bytes": 168800
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-browse.json",
+      "sha256": "f16f00a78bb5f93079ca028ed3cd2da2b2d009d4c327f6187f64ab1bd922849a",
+      "bytes": 98417
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-state.events.jsonl",
+      "sha256": "3c84ae920927d8ddf6f242d54cac04fdc9ece3b35d45e09c0ca59c1816e4ce56",
+      "bytes": 1575756
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-state.json",
+      "sha256": "52df6f95736abc918aea2b4f3abcf7a1d5a7625e9e26c594a694eec2b3950499",
+      "bytes": 778325
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/AB4-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-browse.events.jsonl",
+      "sha256": "51f2f46d61b5e09e4b810bfd4e58f8be9b0a539a22f6508677a0282562822af5",
+      "bytes": 625786
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-browse.json",
+      "sha256": "b17830fea35263bc0a5c34a76f5ede09b94b9422c31bbeea7d643a5fb739add5",
+      "bytes": 172028
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-state.events.jsonl",
+      "sha256": "9758ee1af9951fdc8267cfa00e15b7ddf2f395cc69f44a366eca4e999741350b",
+      "bytes": 1888383
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-state.json",
+      "sha256": "147b0fbc0a11e02ce8acebc837948dbaa24c8b89d49b3b9632a5e475746e7e82",
+      "bytes": 978851
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B1-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-browse.events.jsonl",
+      "sha256": "abe80a941af570d18bfd9a177bef82bc56c2f2150aab90de81b8a47a1ffe1efa",
+      "bytes": 489996
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-browse.json",
+      "sha256": "2d7f05a89ee3b1475936af45e2554c19eec2025cd81244aca90b2841efb67f02",
+      "bytes": 140377
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-state.events.jsonl",
+      "sha256": "e88646648faed5079461e4ff726623209862cb2f76c775f2ab64e904fe0ea592",
+      "bytes": 2664129
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-state.json",
+      "sha256": "8ea46b2a0c5ea90e7587cb751f17b7c937c3a667836dfcc20545231c55a4f27e",
+      "bytes": 1411349
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B2-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-browse.events.jsonl",
+      "sha256": "19c12d13828b893843ffeb8fdd7718269450572cc07abd8ce758b43e9a9e2f8e",
+      "bytes": 2393820
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-browse.json",
+      "sha256": "b7e521d9701e95688ef386ad738e1fe0e4b541d75a559f20e9fe4cc2855a2502",
+      "bytes": 146732
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-state.events.jsonl",
+      "sha256": "ce08f8b2bec843bde1d3f1f3bd00381cc4be64f0d8ab73840e9663bf183373af",
+      "bytes": 1487825
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-state.json",
+      "sha256": "50dc92ded6cb6745f46f6375b5c79d6b12378a479c40e20e9bc64d38deb188b3",
+      "bytes": 846991
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/B3-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-browse.events.jsonl",
+      "sha256": "14815a405eebb238e6e5e656f704b3a99177d472f0db87f5466113b63ab9ce20",
+      "bytes": 21939
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-browse.json",
+      "sha256": "79993b020218aa1762aa20a6b84909db715b6c46d6119b77f1510ee91780d637",
+      "bytes": 6281
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-state.events.jsonl",
+      "sha256": "0223a3ae801a2617ac51df039244c2aea9cc0fdf06622f22c87bf3f0480bdf76",
+      "bytes": 8089
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-state.json",
+      "sha256": "407145fb26154a926a0feef36badbba1ae49c14a61fc108ae728dc03fe37a582",
+      "bytes": 3878
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S1-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-browse.events.jsonl",
+      "sha256": "a28c5cf540d01db3753fefbd9d8f805c8a8988150ed05f6b63c3fe9bb2a5098b",
+      "bytes": 19956
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-browse.json",
+      "sha256": "671d658a6fbeb929720a33cd7f1ee11b6cdab85584fe64f71dde5478772bedf6",
+      "bytes": 8241
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-state.events.jsonl",
+      "sha256": "c034d22eab0dd7efbfc15115e8c956112aaebc2995e19bb95cb939d0ce7ae8e7",
+      "bytes": 4452
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-state.json",
+      "sha256": "65c0b3f9d5daab720460309dee39f300b86008697d7dfb4b08cbeb8cebdaf9da",
+      "bytes": 1977
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S2-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-browse.events.jsonl",
+      "sha256": "7d07e80cd7c88a2d48ae03a39bc342bc7087d2893bc53c32c1b279b59c0ce56a",
+      "bytes": 21177
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-browse.json",
+      "sha256": "5fec2caf75596932f2ef9f7ef05fdf817367fed2ba7c5e42d8fdd27daf104609",
+      "bytes": 7012
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-state.events.jsonl",
+      "sha256": "ecee12ee85301262a8d85874be0fcffb372cd16b8b53ac1af0050c7952b9b857",
+      "bytes": 9396
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-state.json",
+      "sha256": "e65d37521a27588abe7ec94bdacba8b670251a6b735276dbb260b0d60c663643",
+      "bytes": 4084
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/S3-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-browse.events.jsonl",
+      "sha256": "aa376891e2b1407ef75ba748633e1b25186d984f7db5e3c5fa005b34d6d0bbba",
+      "bytes": 2619810
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-browse.json",
+      "sha256": "e264f588421ab4ea1067e2210d2cddac22773f82770eaa7e05861dddf3c5fd36",
+      "bytes": 63355
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-state.events.jsonl",
+      "sha256": "1ebb3e960b073ddffba5f4b1114f31d1a7545046a4f2478222431de96adfa256",
+      "bytes": 2025591
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-state.json",
+      "sha256": "ddbee85916085a31418f7730a7227233aa937efa1f3b674ae0328dbaa6450157",
+      "bytes": 1012827
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T1-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-browse.events.jsonl",
+      "sha256": "19f99e5d5ea182c5ff4423b94d5ffa77c37993da60a5b2048c67df1929b32eee",
+      "bytes": 2006041
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-browse.json",
+      "sha256": "c4118f60b3724eac7cf7e6e2b788d31d56bd2880744ca87374d880ce3245b30f",
+      "bytes": 44152
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-state.events.jsonl",
+      "sha256": "d098e7c71cee17142e88ebfe01b4245f38fa53c20efbc229412cb13cddc01536",
+      "bytes": 2104491
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-state.json",
+      "sha256": "2780e6cdf8719672f6377cfe8d2d5727dabbceaf11b18de7491394c179c73d6e",
+      "bytes": 1085616
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T2-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-browse.events.jsonl",
+      "sha256": "5e79deae1f75f7c0ada7057cbefae86eeb981a4e95a9ba1f814bbb841c71aae1",
+      "bytes": 2004410
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-browse.json",
+      "sha256": "7fc84105dbcd7a3dfa670c0448582d69f50546eebc5770414be0752f46833fd1",
+      "bytes": 82881
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-state.events.jsonl",
+      "sha256": "4705e5a04a86d180a94b78f58d3d9b73894105b454b62a5ca852565e2dcf873e",
+      "bytes": 1354997
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-state.json",
+      "sha256": "6d0c7b0ef2f2b800af2c12e0441a27b0972a1fd2f09df7b0245cf700a8ee6117",
+      "bytes": 743078
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/T3-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/browse-version.json",
+      "sha256": "b82207878621fad209f2e795e9bb46a8e33bbacd94dc69d4afc525ec186412f6",
+      "bytes": 54
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/browser-version.json",
+      "sha256": "8cc906e10d1277576488a5690f381bba50cf49ecd8bfadda79165cd0087ab8fe",
+      "bytes": 283
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-browse.catalog.json",
+      "sha256": "1f33d8dfa596bd06caacb92c83f2388f8f940067c7bf2de5674b9bfce1f4ce1f",
+      "bytes": 117
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-browse.events.jsonl",
+      "sha256": "cff62956a9004ec3b74f0180492e57c49fca2b9a1f88f92c9e5ca31ca2420e33",
+      "bytes": 1390266
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-browse.json",
+      "sha256": "6d2b6b4a49154d81e48609cf21111d282954eac2580551a387e4db69fd962236",
+      "bytes": 223316
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-browse.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-state.catalog.json",
+      "sha256": "36f931bc97d84041715bb5c76fac4fa66897cbe4679843871ecf8bef134e7972",
+      "bytes": 341
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-state.events.jsonl",
+      "sha256": "bbcdfc642fba2346a90615daa3907d438d386f156b0a775cdfaddb6f31590990",
+      "bytes": 373792
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-state.json",
+      "sha256": "8d2dd9fd8c7d8d0cb21958fc9a956491d8b32188d898e8ca276359472aa70ed2",
+      "bytes": 186184
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/hermitage-main-staff-2026-12-08-state.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/manifest.json",
+      "sha256": "8139c731a631e9eff50856830980af6b80eee0dacf94ae241f9f9c4880fed68d",
+      "bytes": 27946
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/manual-review.json",
+      "sha256": "22bf4845be0f1078b5a0e98a869b409865d777b5f9965db2e14930de63adbe28",
+      "bytes": 5365
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/opencode-version.json",
+      "sha256": "2e3eaba2ef3a72796eb970444726cc9fcdcd85f4a7deacd901868ec7f86473a7",
+      "bytes": 64
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/summary.json",
+      "sha256": "40dbb0f423aed9cf414ddcfa5a9de61e47612e776e45f5c8bc3bc99f3b18618d",
+      "bytes": 9132362
+    },
+    {
+      "local_file": "benchmarks/results/pass1-2026-12-07-postfix/viewport.stderr.log",
+      "sha256": "b174eabf6400ec71f73fbeca8769bcdbf96a813f6b893e34257716f45a85bf19",
+      "bytes": 156
+    }
+  ]
+}

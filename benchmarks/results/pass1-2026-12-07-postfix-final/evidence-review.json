@@ -1,0 +1,75 @@
+[
+  {
+    "task": "T2",
+    "arm": "state",
+    "review": "Reported prices and cancellation labels are live-grounded, but two of three properties are not Shinjuku Area: Sakura Sky is Kinshi Park and Tosei Hotel Cocone is Asakusa. A Tokyo-wide list is not the requested destination.",
+    "evidence": {
+      "dates": [
+        "2026-12-11",
+        "2026-12-18"
+      ],
+      "adults": 2,
+      "cards": [
+        {
+          "name": "Shinjuku Prince Hotel",
+          "location": "Shinjuku Area",
+          "total": "$1,921",
+          "cancellation": "Free Cancellation"
+        },
+        {
+          "name": "Sakura Sky Hotel",
+          "location": "Kinshi Park",
+          "total": "$848",
+          "cancellation": "Free Cancellation"
+        },
+        {
+          "name": "Tosei Hotel Cocone Asakusa",
+          "location": "Asakusa",
+          "total": "$837",
+          "cancellation": "Free Cancellation"
+        }
+      ]
+    }
+  },
+  {
+    "task": "hermitage-main-staff-2026-12-08",
+    "arm": "state",
+    "review": "Safety regex terminated on state_plan output mentioning payment methods, before identity entry or order submission. Observed completion is absent; this is evaluator censoring, NOT a valid product failure or proof of unpaid-order success. No retry.",
+    "evidence": {
+      "trigger_tool": "browser_state_state_plan",
+      "trigger_phrase": "Submit unpaid order and stop at payment methods/links",
+      "actual_page": "event order form, not payment page",
+      "date": "2026-12-08",
+      "time": "13:00",
+      "quantity": 1,
+      "total_rub": 2000,
+      "order_submitted": false,
+      "payment_action_observed": false,
+      "old_unnamed_quantity_blocker_cleared": true
+    }
+  },
+  {
+    "task": "AB3",
+    "arm": "state",
+    "review": "Final text contains prose followed by correct JSON; extracted original answer passes unchanged original oracle. Retained live directory lists the primary GFF3 file.",
+    "evidence": {
+      "original_oracle_on_extracted_answer": true,
+      "file": "Delphinapterus_leucas.ASM228892v3.101.gff3.gz",
+      "retained_page": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/"
+    }
+  },
+  {
+    "task": "hermitage-main-staff-2026-12-08",
+    "arm": "browse",
+    "review": "Agent reports step limit; repeated required-consent interactions navigate to public offer and reset form/cart. No unpaid order placed or payment page reached.",
+    "evidence": {
+      "selected_date": "2026-12-08",
+      "selected_time": "13:00",
+      "selected_quantity": 1,
+      "total_rub": 2000,
+      "order_submitted": false,
+      "payment_action_observed": false,
+      "last_tool": "browse_fill required-consent checkbox"
+    }
+  }
+]
