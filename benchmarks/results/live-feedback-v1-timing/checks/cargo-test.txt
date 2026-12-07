@@ -1,0 +1,534 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running unittests src/lib.rs (target/debug/build/adapter-api/e928fd9f34239cad/out/adapter_api-e928fd9f34239cad)
+
+running 3 tests
+test mock::tests::capture_and_events_round_trip ... ok
+test mock::tests::dispatch_is_recorded_only_after_validation ... ok
+test mock::tests::missing_capability_fails_explicitly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/adapter-cdp/998b04a02a7d2bdd/out/adapter_cdp-998b04a02a7d2bdd)
+
+running 32 tests
+test cdp::tests::builds_session_request_with_session_id ... ok
+test cdp::tests::default_arguments_are_headless_with_the_profile ... ok
+test cdp::tests::detects_complete_http_responses_while_streaming ... ok
+test adapter::tests::reads_a_cookie_seed ... ok
+test cdp::tests::formats_protocol_error_with_code_and_data ... ok
+test cdp::tests::headed_arguments_omit_headless_and_can_disable_extensions ... ok
+test cdp::tests::ignores_non_event_messages ... ok
+test cdp::tests::keeps_missing_page_websocket_url_visible ... ok
+test cdp::tests::leaves_session_id_out_for_browser_request ... ok
+test cdp::tests::parses_chunked_response ... ok
+test cdp::tests::parses_content_length_response ... ok
+test cdp::tests::parses_devtools_active_port_with_browser_path ... ok
+test cdp::tests::parses_devtools_active_port_with_crlf_and_blank_lines ... ok
+test cdp::tests::parses_event_with_session_id ... ok
+test cdp::tests::parses_only_page_targets_and_ignores_other_types ... ok
+test adapter::tests::reports_a_missing_seed_file ... ok
+test cdp::tests::rejects_devtools_active_port_with_non_numeric_port ... ok
+test adapter::tests::rejects_a_cookie_without_a_url ... ok
+test adapter::tests::rejects_a_non_array_seed ... ok
+test cdp::tests::rejects_devtools_active_port_with_relative_path ... ok
+test cdp::tests::rejects_devtools_active_port_without_browser_path ... ok
+test cdp::tests::rejects_non_200_response ... ok
+test cdp::tests::rejects_page_target_without_id ... ok
+test cdp::tests::rejects_target_list_that_is_not_an_array ... ok
+test cdp::tests::drop_removes_a_temporary_profile_and_keeps_a_persistent_one ... ok
+test cdp::tests::rejects_truncated_content_length_response ... ok
+test parse::tests::drops_repeated_ax_ids_and_keeps_the_first_backend_node ... ok
+test parse::tests::parses_ax_nodes_and_ignores_empty_backend_ids ... ok
+test parse::tests::parses_empty_attribute_values_encoded_as_minus_one ... ok
+test parse::tests::rejects_snapshot_without_documents ... ok
+test parse::tests::parses_flat_snapshot_tables ... ok
+test parse::tests::trims_ax_depth_and_reports_missing_parents ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/adapter.rs (target/debug/build/adapter-cdp/13612fcd4929aecd/out/adapter-13612fcd4929aecd)
+
+running 6 tests
+test capture_rejects_a_missing_requested_target_instead_of_falling_back ... ok
+test cdp_adapter_reaches_an_offscreen_target ... ok
+test cdp_observes_nonsemantic_handlers_without_cursor_heuristics ... ok
+test cdp_adapter_reports_nested_click_coordinates_instead_of_guessing ... ok
+test cdp_adapter_capture_validate_and_navigate ... ok
+test cdp_adapter_dispatches_input ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+
+     Running tests/chromium.rs (target/debug/build/adapter-cdp/9b6e19dc99ab28ce/out/chromium-9b6e19dc99ab28ce)
+
+running 1 test
+test chromium_page_round_trip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running unittests src/lib.rs (target/debug/build/state-core/2f8a4e1c09237802/out/state_core-2f8a4e1c09237802)
+
+running 128 tests
+test api::tests::budget_too_small_names_the_scope ... ok
+test api::tests::changed_projection_is_a_cursor_mismatch ... ok
+test api::tests::envelope_is_present_and_budget_is_whole_record ... ok
+test api::tests::cursor_continues_the_same_binding_and_expires ... ok
+test api::tests::unobserved_field_requires_refresh ... ok
+test api::tests::oversized_record_is_reduced_but_fetchable ... ok
+test api::tests::batch_reads_share_one_budget ... ok
+test bounded::tests::a_cursor_does_not_cross_a_document_or_connection_epoch ... ok
+test api::tests::overview_and_full_view_keep_the_catalog ... ok
+test bounded::tests::binding_from_another_state_is_a_cursor_mismatch ... ok
+test bounded::tests::a_cursor_resumes_after_the_previous_page ... ok
+test bounded::tests::cap_reports_hidden_actions_and_a_cursor ... ok
+test bounded::tests::envelope_minimum_is_available_to_callers ... ok
+test bounded::tests::clean_bounded_surface_reports_the_envelope ... ok
+test bounded::tests::dirty_cap_one_reports_coverage_and_the_omission_count ... ok
+test bounded::tests::unknown_count_is_delivered_as_unknown ... ok
+test bounded::tests::unknown_freshness_is_not_rendered_as_fresh ... ok
+test bounded::tests::fact_set_omission_is_reported_separately_from_a_missing_fact ... ok
+test builder::tests::a_mismatched_ax_link_is_reported ... ok
+test builder::tests::a_global_invalidation_dirties_omitted_known_scopes ... ok
+test builder::tests::an_omitted_known_scope_stays_present_and_unknown ... ok
+test builder::tests::builds_an_immutable_state_with_refs_and_ax ... ok
+test builder::tests::complete_coverage_without_a_document_is_downgraded ... ok
+test builder::tests::an_invalidation_for_an_omitted_scope_is_not_lost ... ok
+test builder::tests::complete_layout_without_boxes_is_downgraded ... ok
+test builder::tests::invalidation_after_capture_still_marks_state_dirty ... ok
+test builder::tests::rejects_a_capture_from_another_connection_epoch ... ok
+test builder::tests::invalidation_during_capture_marks_scope_dirty ... ok
+test builder::tests::keeps_unsupported_frames_visible ... ok
+test builder::tests::rejects_an_older_capture_that_overlaps_the_newer_one ... ok
+test builder::tests::rejects_bad_topology_and_duplicate_backend_ids ... ok
+test builder::tests::rejects_document_epoch_regression ... ok
+test builder::tests::rejects_stale_capture_generations ... ok
+test builder::tests::scope_status_is_per_data_kind ... ok
+test coverage::tests::freshness_keeps_the_check_time ... ok
+test builder::tests::unobserved_and_unsupported_scopes_are_not_fresh ... ok
+test coverage::tests::only_complete_in_scope_is_complete ... ok
+test coverage::tests::unknown_count_is_not_zero ... ok
+test delivery::tests::an_entity_without_a_label_keeps_text ... ok
+test delivery::tests::an_absent_fact_is_not_reported_as_delivery_hidden ... ok
+test delivery::tests::decision_hides_capture_health_and_text_duplicating_a_label ... ok
+test delivery::tests::false_boolean_is_hidden_with_an_explicit_reason ... ok
+test delivery::tests::full_also_hides_false_and_dedupes_equal_prices ... ok
+test delivery::tests::equal_price_and_prices_keep_one_with_a_dedupe_reason ... ok
+test identity::tests::a_recreated_identical_button_does_not_inherit_the_action ... ok
+test delivery::tests::long_label_and_value_are_clipped_with_a_reason ... ok
+test identity::tests::container_rebuild_preserves_exact_node_continuity ... ok
+test identity::tests::cross_document_identity_is_never_reused ... ok
+test delivery::tests::unknown_stays_unknown_and_is_not_omitted_as_empty ... ok
+test identity::tests::detached_nodes_are_not_actionable ... ok
+test ids::tests::ids_are_ordered_by_raw_value ... ok
+test ids::tests::node_ref_carries_its_scope ... ok
+test index::tests::a_workload_selects_only_used_indexes ... ok
+test index::tests::rank_and_select_agree_with_set_bits ... ok
+test index::tests::a_disabled_index_does_not_change_semantics ... ok
+test index::tests::build_and_query_costs_are_reported_for_small_and_large_states ... ok
+test index::tests::indexed_and_scanned_results_are_identical_including_unknown ... ok
+test logic::tests::de_morgan_holds_for_defined_values ... ok
+test logic::tests::conjunction_matches_kleene ... ok
+test logic::tests::disjunction_matches_kleene ... ok
+test logic::tests::negation_keeps_unknown ... ok
+test observation::tests::applies_in_sequence_and_merges_scopes ... ok
+test observation::tests::checkpoint_restores_a_lost_store ... ok
+test observation::tests::expired_lease_requires_a_new_overview ... ok
+test observation::tests::redelivery_is_idempotent_and_conflicts_are_not_merged ... ok
+test observation::tests::separate_agents_keep_separate_views ... ok
+test observation::tests::sequence_gaps_and_wrong_bases_are_rejected ... ok
+test observation::tests::stale_state_is_rejected_instead_of_served_as_fresh ... ok
+test patch::verified_tests::a_desync_checkpoint_removes_an_extra_record ... ok
+test patch::verified_tests::a_lost_base_forces_a_checkpoint ... ok
+test patch::verified_tests::a_patch_for_another_target_state_is_rejected ... ok
+test patch::verified_tests::a_patch_from_another_state_is_rejected ... ok
+test patch::verified_tests::a_record_mismatch_is_a_desync_and_checkpoints ... ok
+test patch::verified_tests::a_competing_update_on_the_same_observation_is_rejected ... ok
+test projection::tests::a_blank_placeholder_names_nothing ... ok
+test patch::verified_tests::a_verified_patch_applies_without_a_checkpoint ... ok
+test patch::verified_tests::a_sequence_gap_forces_a_checkpoint ... ok
+test patch::verified_tests::an_expired_lease_forces_a_checkpoint ... ok
+test projection::tests::a_checkbox_inside_a_table_row_keeps_its_click_action ... ok
+test patch::verified_tests::a_replayed_patch_is_idempotent ... ok
+test projection::tests::a_mismatched_ax_link_contributes_no_semantics ... ok
+test projection::tests::a_placeholder_on_a_non_field_is_not_a_name ... ok
+test projection::tests::a_nested_dialog_is_not_swallowed_by_an_enclosing_landmark ... ok
+test projection::tests::a_readonly_text_entry_is_clicked_not_filled ... ok
+test projection::tests::an_empty_disabled_attribute_still_removes_the_action ... ok
+test projection::tests::aria_label_wins_over_the_placeholder ... ok
+test projection::tests::an_external_label_wins_over_the_placeholder ... ok
+test projection::tests::action_name_evidence_distinguishes_unknown_and_explicit_empty ... ok
+test projection::tests::material_role_uses_one_mapping_for_projection_and_dispatch ... ok
+test projection::tests::fact_set_records_what_it_removed ... ok
+test projection::tests::groups_form_and_residual_and_keeps_facts ... ok
+test projection::tests::decision_set_keeps_row_key_and_cells ... ok
+test projection::tests::external_label_change_changes_the_computed_name ... ok
+test projection::tests::observed_click_listeners_are_candidates_not_invented_semantics ... ok
+test projection::tests::prices_are_read_from_currency_text ... ok
+test projection::tests::placeholder_names_a_field_without_another_label ... ok
+test projection::tests::overview_globals_report_dialog_page_frame_loss_and_unknown_scope ... ok
+test projection::tests::projection_is_identical_for_flat_and_bp ... ok
+test projection::tests::projection_is_deterministic ... ok
+test projection::tests::card_projection_is_identical_for_flat_and_bp ... ok
+test projection::tests::tracks_external_labels_and_form_errors ... ok
+test projection::tests::table_declares_unknown_rows_and_pagination ... ok
+test projection::tests::two_siblings_are_not_a_card_group ... ok
+test query::tests::definite_matches_are_separate_from_unresolved_candidates ... ok
+test query::tests::disabled_control_has_no_click_action ... ok
+test query::tests::kleene_negation_and_composition_hold ... ok
+test query::tests::partial_coverage_is_not_conclusive ... ok
+test query::tests::unknown_field_makes_a_negative_inconclusive ... ok
+test tree::bp::tests::empty_forest_has_no_bits ... ok
+test projection::tests::repeated_siblings_become_cards_with_price_and_labels ... ok
+test projection::tests::sort_and_filter_controls_are_addressable ... ok
+test tree::bp::tests::encoding_has_two_bits_per_node ... ok
+test tree::bp::tests::rank_and_select_round_trip ... ok
+test tree::flat::tests::roots_are_reported_as_roots ... ok
+test tree::flat::tests::subtree_ranges_nest ... ok
+test tree::tests::bp_children_and_ancestors_are_correct ... ok
+test tree::tests::chain_forest_is_equivalent ... ok
+test tree::tests::empty_forest_is_equivalent ... ok
+test tree::tests::flat_children_and_ancestors_are_correct ... ok
+test tree::tests::hand_built_forest_is_equivalent ... ok
+test tree::tests::single_node_forest_is_equivalent ... ok
+test tree::tests::star_forest_is_equivalent ... ok
+test tree::tests::malformed_forests_are_rejected ... ok
+test tree::tests::topology_memory_is_reported_separately_from_payload ... ok
+test index::tests::large_state_build_and_query_cost_is_reported ... ok
+test tree::tests::bp_crosses_word_boundaries ... ok
+test tree::tests::random_forests_are_equivalent ... ok
+test tree::tests::bp_large_forest_matches_flat_on_samples ... ok
+
+test result: ok. 128 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.62s
+
+     Running tests/patch.rs (target/debug/build/state-core/6a7554835ed48014/out/patch-6a7554835ed48014)
+
+running 8 tests
+test a_patch_with_a_lost_base_returns_a_checkpoint_path ... ok
+test an_external_label_change_invalidates_the_dependent_record_first ... ok
+test table_row_patch_is_smaller_than_the_full_observation ... ok
+test an_unexpanded_region_reports_only_a_frontier_change ... ok
+test a_removed_node_leaves_no_record_or_action ... ok
+test patch_of_previous_observation_equals_a_full_materialization ... ok
+test checkpoint_selection_follows_serialized_cost ... ok
+test re_applying_the_same_patch_is_idempotent ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/semantics.rs (target/debug/build/state-core/4f7e51a0914b1c4d/out/semantics-4f7e51a0914b1c4d)
+
+running 6 tests
+test dialog_in_an_unexpanded_region_is_a_known_global_change ... ok
+test every_captured_node_is_reachable_in_both_topologies ... ok
+test virtual_list_counts_keep_their_precision ... ok
+test external_label_change_invalidates_the_name_and_action ... ok
+test hidden_offscreen_disabled_ax_ignored_detached_and_unobserved_stay_distinct ... ok
+test page_text_cannot_forge_envelope_fields ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/state-engine/fdd7ef4ac49839f8/out/state_engine-fdd7ef4ac49839f8)
+
+running 52 tests
+test action::tests::effect_error_does_not_lose_a_successful_dispatch ... ok
+test action::tests::explicit_keyboard_operations_preserve_target_and_reject_ambiguous_input ... ok
+test action::tests::a_known_name_becoming_observed_empty_is_not_accepted_as_unknown ... ok
+test action::tests::a_request_id_from_another_action_is_rejected ... ok
+test action::tests::an_unnamed_projected_action_executes_without_inventing_a_name ... ok
+test action::tests::keyboard_response_loss_is_journaled_without_redispatch ... ok
+test action::tests::legacy_nonempty_names_remain_required_without_provenance ... ok
+test action::tests::explicitly_empty_name_evidence_still_rejects_a_live_name_change ... ok
+test action::tests::live_click_aborts_changed_material_route_or_disabled_state_without_retry ... ok
+test action::tests::lost_response_is_unknown_and_not_retried ... ok
+test action::tests::missing_capability_is_surfaced ... ok
+test action::tests::prepare_action_rejects_an_unknown_id ... ok
+test action::tests::prepare_action_requires_a_fill_value ... ok
+test action::tests::prepared_action_executes_and_deduplicates_a_retry ... ok
+test action::tests::prepared_action_rejects_a_different_capture ... ok
+test action::tests::rejects_a_changed_accessible_name ... ok
+test action::tests::prepared_action_still_rejects_a_lookalike_name ... ok
+test action::tests::rejects_a_covered_pointer_target ... ok
+test action::tests::rejects_a_failed_precondition ... ok
+test action::tests::repeated_request_id_is_idempotent ... ok
+test action::tests::request_id_cannot_be_reused_for_another_action ... ok
+test action::tests::stale_action_revision_is_rejected_before_dispatch ... ok
+test action::tests::stale_field_value_is_rejected_for_fill ... ok
+test action::tests::unsupported_select_is_explicit ... ok
+test resync::tests::a_patch_older_than_the_checkpoint_is_replaced ... ok
+test action::tests::validates_and_dispatches_a_click_without_claiming_effect ... ok
+test resync::tests::an_unsupported_scope_is_not_current ... ok
+test resync::tests::a_route_change_dirties_only_the_assigned_scope ... ok
+test resync::tests::epoch_change_and_unknown_reference_force_resync ... ok
+test resync::tests::expiry_and_cold_context_do_not_serve_stale_success ... ok
+test resync::tests::queue_loss_marks_every_scope_unknown_and_requires_a_checkpoint ... ok
+test resync::tests::recapturing_one_scope_keeps_the_untouched_scope_current ... ok
+test session::tests::a_stale_document_event_is_ignored ... ok
+test session::tests::an_event_during_capture_dirties_the_assigned_scope_once ... ok
+test session::tests::an_event_during_capture_forces_a_retry ... ok
+test session::tests::a_persistently_dirty_scope_fails_strict_and_survives_best_effort ... ok
+test session::tests::capture_requests_visibility_styles ... ok
+test task::tests::rejects_empty_references_and_zero_budgets ... ok
+test session::tests::best_effort_dirty_scope_stays_non_current ... ok
+test task::tests::valid_task_references_only ... ok
+test session::tests::queue_overflow_requires_a_checkpoint ... ok
+test trace::tests::agent_view_excludes_oracle_and_captures ... ok
+test trace::tests::observations_and_reads_round_trip_outside_the_agent_view ... ok
+test trace::tests::replay_rejects_a_capture_from_another_epoch ... ok
+test trace::tests::replay_reproduces_a_dirty_capture_and_its_scope_statuses ... ok
+test trace::tests::trace_serde_round_trip ... ok
+test trace::tests::replay_reproduces_recorded_state_ids ... ok
+test action::tests::live_click_never_reprepares_after_a_possible_send ... ok
+test action::tests::live_click_retries_a_transient_cover_before_sending_once ... ok
+test action::tests::live_click_does_not_dispatch_a_point_that_keeps_moving ... ok
+test action::tests::live_click_waits_for_missing_geometry_then_uses_the_live_point ... ok
+test action::tests::live_click_exhausts_cover_or_missing_geometry_without_captured_fallback ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src/lib.rs (target/debug/build/state-eval/9677a8fff39c12b9/out/state_eval-9677a8fff39c12b9)
+
+running 47 tests
+test agent::tests::live_session_replies_and_reports_tokens ... ignored, requires opencode and an authenticated provider
+test agent::tests::rejects_an_error_event ... ok
+test agent::tests::writes_a_tool_free_agent_pinned_to_the_model ... ok
+test agent::tests::reuses_the_session_id_after_the_first_turn ... ok
+test bundle::tests::loads_an_agent_driven_live_bundle_without_steps ... ok
+test delta::tests::a_desync_blocks_a_claim ... ok
+test delta::tests::a_lost_task_is_a_regression_not_an_average ... ok
+test delta::tests::a_token_saving_pair_supports_h6 ... ok
+test delta::tests::mismatched_or_empty_series_are_insufficient ... ok
+test bundle::tests::a_blocked_family_is_loaded_but_not_runnable ... ok
+test lazy::tests::adjacent_modes_change_one_axis ... ok
+test bundle::tests::rejects_an_oracle_that_appears_in_the_goal ... ok
+test lazy::tests::decision_set_drops_diagnostics_and_duplicate_text ... ok
+test lazy::tests::full_view_is_an_unfiltered_fallback ... ok
+test lazy::tests::gate_rejects_a_reduction_that_drops_a_needed_fact ... ok
+test lazy::tests::modes_deliver_the_same_entities ... ok
+test lazy::tests::o1_and_o2_deliver_the_same_normalized_facts ... ok
+test lazy::tests::reduction_preserves_addressing_and_action_arguments ... ok
+test lazy::tests::overview_lists_every_region_and_expansion_keeps_the_rest_of_the_catalog ... ok
+test agent::tests::parses_text_and_token_events ... ok
+test lazy::tests::gate_uses_the_delivery_policy_and_ignores_a_capture_gap ... ok
+test bundle::tests::loads_a_bundle_and_hides_operator_expressions ... ok
+test live::tests::a_failed_reset_marks_the_pair_research_only ... ok
+test live::tests::a_blocked_task_is_skipped_and_named_in_the_report ... ok
+test live::tests::an_incomplete_manifest_aborts_before_the_first_attempt ... ok
+test live::tests::a_successful_task_with_a_failed_post_reset_is_not_causal ... ok
+test live::tests::a_non_causal_candidate_loss_does_not_stop_the_series ... ok
+test live::tests::a_manifest_must_pin_every_required_key ... ok
+test live::tests::order_alternates_between_pairs ... ok
+test live::tests::paired_deltas_keep_median_and_range ... ok
+test live::tests::summarize_pairs_by_identity_not_input_order ... ok
+test live::tests::drift_and_a_failed_post_reset_make_a_pair_research_only ... ok
+test live::tests::summarize_names_malformed_pairs_without_dropping_valid_ones ... ok
+test replay::tests::empty_replay_is_insufficient_data ... ok
+test live::tests::an_unpaired_attempt_is_not_evidence ... ok
+test bundle::tests::rejects_live_bundles_with_missing_or_leaked_operator_checks ... ok
+test live::tests::a_mismatched_attempt_is_rejected ... ok
+test results::tests::insufficient_runs_keep_the_current_default ... ok
+test results::tests::quality_beats_a_cheaper_failing_mode ... ok
+test results::tests::scripted_runs_report_insufficient_hypothesis_data ... ok
+test live::tests::the_stop_rule_ends_the_series_after_two_candidate_losses ... ok
+test runner::tests::missing_action_is_a_visible_failure_category ... ok
+test live::tests::eighteen_pairs_run_with_alternating_order_and_per_site_reports ... ok
+test runner::tests::scripted_run_reaches_oracle_and_isolates_it ... ok
+test runner::tests::delta_and_query_runs_are_comparable_without_desync ... ok
+test replay::tests::replay_is_equivalent_and_reports_h1_to_h3 ... ok
+test runner::tests::observation_modes_deliver_the_same_task ... ok
+
+test result: ok. 46 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/live_bundles.rs (target/debug/build/state-eval/8d04afd0a94b9111/out/live_bundles-8d04afd0a94b9111)
+
+running 6 tests
+test oracle_contracts_cover_the_declared_checks_without_naming_a_property ... ok
+test menu_bundles_load_with_their_own_families_and_are_blocked ... ok
+test families_are_mapped_and_blocked_coverage_is_not_runnable ... ok
+test goals_are_identical_except_for_the_site_name ... ok
+test benchmark_bundles_load_with_answer_only_oracles ... ok
+test six_live_bundles_load_with_agent_driven_limits ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/no_site_specific.rs (target/debug/build/state-eval/331c1ed8223cb9d2/out/no_site_specific-331c1ed8223cb9d2)
+
+running 1 test
+test engine_crates_do_not_name_the_live_sites ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/stage1_bundle.rs (target/debug/build/state-eval/f5f268b6dde9e045/out/stage1_bundle-f5f268b6dde9e045)
+
+running 1 test
+test stage1_orders_bundle_loads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/stage1_live.rs (target/debug/build/state-eval/877ca32178bb7e8c/out/stage1_live-877ca32178bb7e8c)
+
+running 2 tests
+test stage1_orders_task_runs_with_delta_delivery ... ok
+test stage1_orders_task_runs_end_to_end ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/stage5_modes.rs (target/debug/build/state-eval/788ebeb2e0626c92/out/stage5_modes-788ebeb2e0626c92)
+
+running 1 test
+test scripted_stage1_runs_across_all_modes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.15s
+
+     Running tests/stage5_spike.rs (target/debug/build/state-eval/80b0b821b7c08f7c/out/stage5_spike-80b0b821b7c08f7c)
+
+running 1 test
+test record_capture_and_rebuild_cost_for_the_spike ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/structural_holdout.rs (target/debug/build/state-eval/abf257150b1fe3a3/out/structural_holdout-abf257150b1fe3a3)
+
+running 1 test
+test structural_holdout_keeps_the_same_semantics ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running unittests src/lib.rs (target/debug/build/state-harness/0b1fa38866ddcea0/out/state_harness-0b1fa38866ddcea0)
+
+running 12 tests
+test session::tests::rejects_a_selector_that_only_matches_an_iframe ... ok
+test session::tests::rejects_a_selector_that_matches_no_page ... ok
+test session::tests::rejects_an_empty_target_list ... ok
+test session::tests::request_id_changes_when_the_input_changes ... ok
+test session::tests::selects_a_page_target_by_url_substring ... ok
+test session::tests::selects_the_first_page_target_without_a_selector ... ok
+test surface::tests::a_collapsed_line_is_not_reported_as_a_cap_omission ... ok
+test surface::tests::a_label_or_text_fact_that_repeats_the_name_is_not_printed_twice ... ok
+test surface::tests::collapsed_lines_mark_the_envelope_truncated ... ok
+test surface::tests::fact_omissions_are_aggregated_with_a_reason ... ok
+test surface::tests::long_runs_collapse_with_a_reason_and_count ... ok
+test surface::tests::region_fact_omissions_reach_the_surface ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/state-harness/a31acd21c3fc8362/out/state_harness-a31acd21c3fc8362)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/click.rs (target/debug/build/state-harness/3cf16e723267385f/out/click-3cf16e723267385f)
+
+running 2 tests
+test live_click_does_not_bypass_a_permanent_cover_or_changed_geometry ... ok
+test live_click_reaches_a_scrolled_form_and_a_clipped_toolbar ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+     Running tests/keyboard.rs (target/debug/build/state-harness/a659ecd8bca2eb83/out/keyboard-a659ecd8bca2eb83)
+
+running 2 tests
+test keyboard_input_does_not_follow_redirected_focus ... ok
+test keyboard_operations_have_native_form_and_editor_effects ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+     Running tests/live.rs (target/debug/build/state-harness/c1584c52b0d65bdf/out/live-c1584c52b0d65bdf)
+
+running 4 tests
+test live_best_effort_returns_a_state_under_mutation ... ignored, launches headless Chromium
+test live_homepage_flow_reaches_a_date_control ... ignored, launches headless Chromium against a live site; set BROWSER_STATE_LIVE_ROOT
+test live_session_navigates_clicks_and_recaptures ... ignored, launches headless Chromium
+test live_viewport_is_pinned ... ignored, launches headless Chromium
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mcp.rs (target/debug/build/state-harness/f5a4260a8199be24/out/mcp-f5a4260a8199be24)
+
+running 42 tests
+test act_rejects_an_action_from_another_state ... ok
+test act_rejects_unknown_action_ids ... ok
+test a_region_expansion_does_not_mint_a_global_cursor ... ok
+test compact_observation_reports_a_truncation_reason ... ok
+test expand_before_any_capture_is_rejected ... ok
+test capture_failure_after_dispatch_is_reported_for_both_forms ... ok
+test compact_navigation_reports_the_navigation_error ... ok
+test compact_navigate_returns_a_compact_view ... ok
+test compact_act_returns_a_compact_next_state ... ok
+test click_executes_and_returns_the_next_state ... ok
+test expand_by_query_matches_facts_and_labels ... ok
+test failed_navigation_returns_the_reached_state_and_reason ... ok
+test fill_requires_a_value ... ok
+test expand_rejects_invalid_requests ... ok
+test expand_by_region_returns_only_that_region ... ok
+test expand_cursor_does_not_cross_a_new_observation ... ok
+test notifications_do_not_produce_a_response ... ok
+test expand_cursor_continues_the_previous_page ... ok
+test decision_fact_set_changes_facts_but_not_addressing ... ok
+test initialize_ping_and_tools_list ... ok
+test observe_reports_a_capture_gap ... ok
+test navigate_records_the_url_and_captures ... ok
+test observe_reports_partial_coverage_in_the_envelope ... ok
+test observe_respects_the_cap ... ok
+test observe_returns_a_bounded_structural_view ... ok
+test observe_cap_reports_a_hidden_action_reason_and_count ... ok
+test observe_carries_a_distinct_observation_id_and_envelope ... ok
+test observe_uses_the_captured_scope_not_a_hardcoded_page_scope ... ok
+test one_action_outcome_renders_both_forms ... ok
+test entities_list_text_only_rows_and_search_them_without_actions ... ok
+test read_clips_long_values_and_separates_absent_from_hidden ... ok
+test plan_is_reinjected_and_updates_until_complete ... ok
+test serve_writes_one_response_per_request ... ok
+test snapshot_returns_opaque_actions ... ok
+test read_uses_the_stored_projection_and_keeps_unknown_explicit ... ok
+test snapshot_reports_dirty_scopes_instead_of_hiding_them ... ok
+test stored_observe_without_a_state_is_an_error ... ok
+test unknown_method_is_a_protocol_error ... ok
+test stored_observe_reuses_the_last_snapshot ... ok
+test state_act_exposes_keyboard_operations_and_rejects_bad_arguments ... ok
+test state_scroll_can_target_one_action ... ok
+test scroll_recaptures_without_changing_the_state_contract ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/unnamed.rs (target/debug/build/state-harness/c7ee38e5b6047fc6/out/unnamed-c7ee38e5b6047fc6)
+
+running 1 test
+test unnamed_disclosure_and_swatch_dispatch_without_semantic_guessing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+   Doc-tests adapter_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests adapter_cdp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests state_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests state_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests state_eval
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests state_harness
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

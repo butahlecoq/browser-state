@@ -1,0 +1,7 @@
+......RETAIN LF1 state {'status': 'fail', 'reason': 'original valid result'}
+RETAIN LF1 browse {'status': 'pass', 'reason': 'original valid result'}
+.......................
+----------------------------------------------------------------------
+Ran 29 tests in 0.247s
+
+OK

@@ -1,0 +1,395 @@
+{
+  "scope": "Five shared successes only; deterministic replay, no new model calls",
+  "rows": [
+    {
+      "wall_ms": 22053,
+      "event_span_ms": 16004,
+      "tool_union_ms": 3322,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 7878,
+      "completed_steps": 6,
+      "within_step_outside_recorded_tools_ms": 4804,
+      "outside_event_span_ms": 6049,
+      "tools": [
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 1544,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_expand",
+          "duration_ms": 345,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 987,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_expand",
+          "duration_ms": 170,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_entities",
+          "duration_ms": 276,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF1",
+      "arm": "state",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF1-state.events.jsonl",
+      "raw_sha256": "6d26597c872505c6d22e06a3e9deb1855aa385215e7b6ac1199e6026de859627"
+    },
+    {
+      "wall_ms": 15709,
+      "event_span_ms": 10785,
+      "tool_union_ms": 5217,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 4491,
+      "completed_steps": 5,
+      "within_step_outside_recorded_tools_ms": 1077,
+      "outside_event_span_ms": 4924,
+      "tools": [
+        {
+          "tool": "browse_navigate",
+          "duration_ms": 775,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_snapshot",
+          "duration_ms": 340,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_click",
+          "duration_ms": 3601,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 501,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF1",
+      "arm": "browse",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF1-browse.events.jsonl",
+      "raw_sha256": "6f15669d6b2d6b7c0083e7714a4e5150d6b79535ab93a60eb3d7a670054ab816"
+    },
+    {
+      "wall_ms": 18966,
+      "event_span_ms": 13720,
+      "tool_union_ms": 5914,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 6683,
+      "completed_steps": 5,
+      "within_step_outside_recorded_tools_ms": 1123,
+      "outside_event_span_ms": 5246,
+      "tools": [
+        {
+          "tool": "browse_navigate",
+          "duration_ms": 1303,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_snapshot",
+          "duration_ms": 528,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_click",
+          "duration_ms": 3667,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_snapshot",
+          "duration_ms": 416,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF2",
+      "arm": "browse",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF2-browse.events.jsonl",
+      "raw_sha256": "001d2f545195a0b77f5f638dddccff53aa308dabd3ae186b4701a69c5c3306bb"
+    },
+    {
+      "wall_ms": 20964,
+      "event_span_ms": 17049,
+      "tool_union_ms": 5121,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 6237,
+      "completed_steps": 6,
+      "within_step_outside_recorded_tools_ms": 5691,
+      "outside_event_span_ms": 3915,
+      "tools": [
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 3512,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_expand",
+          "duration_ms": 153,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 1171,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_expand",
+          "duration_ms": 142,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_read",
+          "duration_ms": 143,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF2",
+      "arm": "state",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF2-state.events.jsonl",
+      "raw_sha256": "42a6b78dd4d11a58532eb81a10d2ee0dadad7261e10083f2f69fd5f4145c620d"
+    },
+    {
+      "wall_ms": 12564,
+      "event_span_ms": 8518,
+      "tool_union_ms": 3916,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 3349,
+      "completed_steps": 4,
+      "within_step_outside_recorded_tools_ms": 1253,
+      "outside_event_span_ms": 4046,
+      "tools": [
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 3097,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_expand",
+          "duration_ms": 206,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_act",
+          "duration_ms": 613,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF3",
+      "arm": "state",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF3-state.events.jsonl",
+      "raw_sha256": "769ef32bc92e438c9f131e92c8801b264919df6940fb870b98f24ad578226595"
+    },
+    {
+      "wall_ms": 14811,
+      "event_span_ms": 10805,
+      "tool_union_ms": 2884,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 6726,
+      "completed_steps": 7,
+      "within_step_outside_recorded_tools_ms": 1195,
+      "outside_event_span_ms": 4006,
+      "tools": [
+        {
+          "tool": "browse_navigate",
+          "duration_ms": 847,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_snapshot",
+          "duration_ms": 321,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 359,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_navigate",
+          "duration_ms": 543,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 252,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 562,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF3",
+      "arm": "browse",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF3-browse.events.jsonl",
+      "raw_sha256": "30d3e9ffb9c469c335b579bd79fc0201ecd082c243f73f0465fe9356057e9984"
+    },
+    {
+      "wall_ms": 11630,
+      "event_span_ms": 6275,
+      "tool_union_ms": 3312,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 2159,
+      "completed_steps": 3,
+      "within_step_outside_recorded_tools_ms": 804,
+      "outside_event_span_ms": 5355,
+      "tools": [
+        {
+          "tool": "browse_navigate",
+          "duration_ms": 2906,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 406,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF4",
+      "arm": "browse",
+      "raw": "benchmarks/results/live-feedback-private-v1-baseline/LF4-browse.events.jsonl",
+      "raw_sha256": "23230e92c83a264a0f469edd976fb09603dc132baccba84821b6203fce0c9af3"
+    },
+    {
+      "wall_ms": 13303,
+      "event_span_ms": 8838,
+      "tool_union_ms": 4537,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 2833,
+      "completed_steps": 3,
+      "within_step_outside_recorded_tools_ms": 1468,
+      "outside_event_span_ms": 4465,
+      "tools": [
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 2164,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 2373,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF4",
+      "arm": "state",
+      "raw": "benchmarks/results/live-feedback-private-v1-recovery/LF4-state.events.jsonl",
+      "raw_sha256": "f14ebc7a946b6dc8b115b7a3ea54e1dce6042f82f43c97ce6a7cd2ae90cac85d"
+    },
+    {
+      "wall_ms": 12340,
+      "event_span_ms": 8214,
+      "tool_union_ms": 3105,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 3532,
+      "completed_steps": 4,
+      "within_step_outside_recorded_tools_ms": 1577,
+      "outside_event_span_ms": 4126,
+      "tools": [
+        {
+          "tool": "browse_navigate",
+          "duration_ms": 1519,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 821,
+          "status": "completed"
+        },
+        {
+          "tool": "browse_eval",
+          "duration_ms": 765,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF6",
+      "arm": "browse",
+      "raw": "benchmarks/results/live-feedback-private-v1-recovery/LF6-browse.events.jsonl",
+      "raw_sha256": "989facfd3fc6acbc8e9e797eb13a98c727bd7baf76b5dc9f75bca17feec4191f"
+    },
+    {
+      "wall_ms": 20631,
+      "event_span_ms": 16554,
+      "tool_union_ms": 8972,
+      "tool_timing_complete": true,
+      "missing_tool_timings": 0,
+      "inter_step_gap_ms": 4711,
+      "completed_steps": 4,
+      "within_step_outside_recorded_tools_ms": 2871,
+      "outside_event_span_ms": 4077,
+      "tools": [
+        {
+          "tool": "browser_state_state_navigate",
+          "duration_ms": 8444,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_read",
+          "duration_ms": 167,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_read",
+          "duration_ms": 355,
+          "status": "completed"
+        },
+        {
+          "tool": "browser_state_state_read",
+          "duration_ms": 222,
+          "status": "completed"
+        }
+      ],
+      "caveat": "Tool intervals include server/browser/transport, not product CPU alone. Inter-step and other residuals mix model/provider/harness/streaming time; not direct model latency. If timing is missing, tool union is a lower bound and residual an upper bound.",
+      "task": "LF6",
+      "arm": "state",
+      "raw": "benchmarks/results/live-feedback-private-v1-recovery/LF6-state.events.jsonl",
+      "raw_sha256": "34faeae8e74276ca2675b57bc5647eada53c476a8289d9adebb9b6e8ea7d9f93"
+    }
+  ],
+  "totals": {
+    "state": {
+      "wall_ms": 89515,
+      "tool_union_ms": 25868,
+      "inter_step_gap_ms": 25008,
+      "within_step_outside_recorded_tools_ms": 16087,
+      "outside_event_span_ms": 22552,
+      "completed_steps": 23,
+      "tool_timing_complete": true
+    },
+    "browse": {
+      "wall_ms": 73456,
+      "tool_union_ms": 20432,
+      "inter_step_gap_ms": 23591,
+      "within_step_outside_recorded_tools_ms": 5776,
+      "outside_event_span_ms": 23657,
+      "completed_steps": 24,
+      "tool_timing_complete": true
+    }
+  }
+}

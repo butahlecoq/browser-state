@@ -206,6 +206,10 @@ product scope.
   Baseline complete: state 5/6, browse 6/6; LF5 exposes a state MCP panic in
   tungstenite on the large Rust reference page. See
   `docs/reports/live-feedback-v1-baseline.md`; the valid failure was not rerun.
+  Existing-trace latency replay isolates +5.436s in tool intervals and +10.311s
+  within-step residuals on shared successes; see
+  `docs/reports/live-feedback-v1-timing.md`. No product speed fix or causal
+  model/engine split is claimed from those intervals.
 - [ ] [#81 S6.51 Compare observation patches with browse snapshot diffs](https://github.com/butahlecoq/browser-state/issues/81) — `area/eval`, `type/spike`; patch 527 B vs full 958 B; browse 109 B vs 156 B; see `docs/reports/diff-comparison-2026-12-04.md`
 - [ ] [#82 S6.52 Measure whether observation diffs help or hurt the agent](https://github.com/butahlecoq/browser-state/issues/82) — `area/eval`, `type/spike`; text diff regressed B1, not landed; see `docs/reports/diff-agent-cost-2026-12-04.md`
 - [ ] [#83 S6.53 Add an independent answer verifier](https://github.com/butahlecoq/browser-state/issues/83) — `area/eval`, `type/feature`; verifier layer; B1 600 s success with dates retained; see `docs/reports/verifier-2026-12-04.md`
