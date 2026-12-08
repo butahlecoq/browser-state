@@ -1,0 +1,253 @@
+{
+  "scope": "Balanced live measurement. Captured-artifact verification is unfinished, so capture-unverified is not a pass. false-ready is the quality signal that does not need capture verification.",
+  "caps": {
+    "scanMs": "900",
+    "nodes": "40000",
+    "ax": false
+  },
+  "reps": 3,
+  "methods": [
+    "work-survey"
+  ],
+  "rows": [
+    {
+      "task": "LF1",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF1",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF1",
+      "method": "work-survey",
+      "rep": 2,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF2",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "unavailable",
+      "signalMs": null,
+      "decision": "unavailable",
+      "decisionReason": "required-evidence-missing",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF2",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "unavailable",
+      "signalMs": null,
+      "decision": "unavailable",
+      "decisionReason": "required-evidence-missing",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF2",
+      "method": "work-survey",
+      "rep": 2,
+      "classification": "unavailable",
+      "signalMs": null,
+      "decision": "unavailable",
+      "decisionReason": "required-evidence-missing",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF3",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "capture-unverified",
+      "signalMs": 1094,
+      "decision": "settled",
+      "decisionReason": "capture-bound",
+      "pending": 0,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF3",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "capture-unverified",
+      "signalMs": 1799,
+      "decision": "settled",
+      "decisionReason": "capture-bound",
+      "pending": 0,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF3",
+      "method": "work-survey",
+      "rep": 2,
+      "classification": "capture-unverified",
+      "signalMs": 1100,
+      "decision": "settled",
+      "decisionReason": "capture-bound",
+      "pending": 0,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF4",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF4",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF4",
+      "method": "work-survey",
+      "rep": 2,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF5",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF5",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF5",
+      "method": "work-survey",
+      "rep": 2,
+      "classification": "unresolved",
+      "signalMs": null,
+      "decision": "unresolved",
+      "decisionReason": "capture-budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerified": false
+    },
+    {
+      "task": "LF6",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "collector-invalid",
+      "signalMs": null,
+      "pending": null,
+      "captureVerified": false,
+      "error": "Error: command-deadline"
+    },
+    {
+      "task": "LF6",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "collector-invalid",
+      "signalMs": null,
+      "pending": null,
+      "captureVerified": false,
+      "error": "Error: command-deadline"
+    },
+    {
+      "task": "LF6",
+      "method": "work-survey",
+      "rep": 2,
+      "classification": "collector-invalid",
+      "signalMs": null,
+      "pending": null,
+      "captureVerified": false,
+      "error": "Error: command-deadline"
+    }
+  ],
+  "aggregates": {
+    "work-survey": {
+      "trials": 18,
+      "signalled": 3,
+      "correctAtSignal": 3,
+      "falseReady": 0,
+      "unstable": 0,
+      "unavailable": 3,
+      "deadline": 9,
+      "invalid": 3,
+      "medianSignalMs": 1100,
+      "captureVerified": 0
+    }
+  }
+}

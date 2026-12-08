@@ -78,6 +78,24 @@ So on the available quality metric, the change is in the right direction:
    content on screen. Conservative mutation invalidation is the cost of not
    guessing.
 
+## Recheck with the proportional capture budget
+
+The availability figure above came from the pre-fix 200 ms guard. Re-running
+`work-survey` alone with the proportional budget (three reps, 18 trials):
+
+| work-survey, 18 trials | Signalled | Correct | False-ready | Unavailable | Deadline/unresolved | Transport-invalid | Median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| initial (200 ms guard) | 3 | 3 | 0 | 3 | 3 | 9 | 1,040 ms |
+| proportional budget | 3 | 3 | 0 | 3 | 9 | 3 | 1,100 ms |
+
+The transport failures mostly became the explicit `capture-budget`/
+`unresolved` outcome, so the accounting is honest now. But availability did not
+improve: 9 of 18 still resolve to deadline or capture-budget because conservative
+mutation invalidation keeps resetting the quiet window, and the gate runs out
+before a capture fits. The one source that settles reliably is LF3, the small
+static FTP directory (3/3 at 1,099–1,799 ms). The dominant blocker is therefore
+**churn starvation of the settling window**, not per-sample cost or capture cost.
+
 ## What this impact statement supports
 
 - **Yes:** removing per-sample full traversal is a ~100× per-sample cost win.
@@ -91,13 +109,16 @@ So on the available quality metric, the change is in the right direction:
 
 ## Next, in order
 
-1. Give capture correspondence an explicit `stale` outcome instead of treating a
+1. Reduce non-semantic churn sensitivity: scope the material window to rendered
+   semantic content (text, structure, control state of visible nodes) so a
+   moving decoration or background console line stops resetting the window. This
+   is now the top blocker because it is what turns 9 of 18 trials into
+   `deadline`/`capture-budget` with correct content already on screen.
+2. Give capture correspondence an explicit `stale` outcome instead of treating a
    mutation during capture as a hard failure, and bound DOMSnapshot on large
    pages so it cannot overrun the gate.
-2. Support open-shadow DOMSnapshot collection or exclude those sources explicitly
+3. Support open-shadow DOMSnapshot collection or exclude those sources explicitly
    from the comparison rather than scoring them `unavailable`.
-3. Reduce non-semantic churn sensitivity (scope material to rendered semantic
-   content) so stable reference pages stop starving.
 4. Re-run five balanced blocks once 1–3 land, and only then report a latency
    claim with a failure table beside it.
 
