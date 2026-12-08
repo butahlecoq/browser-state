@@ -238,13 +238,24 @@ fn submitting_a_form_navigates_and_exposes_the_result() {
     let view = next_view(&filled);
     let after = act(&mut server, &view, "Sign in", "click", None);
     assert_eq!(after["dispatch"], "acknowledged", "{after}");
-    let snapshot = tool(&mut server, "state_snapshot", json!({}));
-    assert!(
-        snapshot["url"]
+    // The POST and the redirect are asynchronous; wait for the new document
+    // instead of assuming it committed before the first snapshot.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let snapshot = tool(&mut server, "state_snapshot", json!({}));
+        if snapshot["url"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/secure"),
-        "{snapshot}"
-    );
-    assert_eq!(snapshot["title"], "secure", "{snapshot}");
+            .ends_with("/secure")
+        {
+            assert_eq!(snapshot["title"], "secure", "{snapshot}");
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "form submit never reached /secure: {snapshot}"
+        );
+        thread::sleep(Duration::from_millis(100));
+        tool(&mut server, "state_observe", json!({}));
+    }
 }
