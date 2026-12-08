@@ -123,6 +123,21 @@ class FeedbackTests(unittest.TestCase):
             {**good, "value": "different"})], keys))
         self.assertIsNone(feedback.parse_answer(['{"value": "unfinished"'], keys))
 
+    def test_action_task_grounds_on_a_same_origin_final_page(self):
+        task = {"id": "HF", "source": "https://example.test/login", "actions": True,
+                "fields": {"flash": {"selector": "#flash", "pattern": "(ok)"}},
+                "expected": {"flash": "ok"}}
+        final = {"location": "https://example.test/secure", "ready": "complete",
+                 "values": {"flash": "ok"}}
+        answer = {"flash": "ok", "url": "https://example.test/secure"}
+        self.assertEqual(feedback.judge(task, answer, [final], final)["status"], "pass")
+        self.assertEqual(feedback.judge(task, {**answer, "flash": "no"}, [final], final)["status"], "fail")
+        other = {**final, "location": "https://other.test/secure"}
+        self.assertEqual(feedback.judge(task, answer, [other], final)["status"], "fail")
+        loading = {**final, "ready": "loading"}
+        self.assertEqual(feedback.judge(task, answer, [final], loading)["status"], "invalid")
+        self.assertEqual(feedback.judge(task, answer, [], final)["status"], "fail")
+
     def test_oracle_and_collectors_never_enter_model_prompt(self):
         for task in self.tasks:
             visible = feedback.agent_task(task)

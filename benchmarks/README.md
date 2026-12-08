@@ -11,6 +11,25 @@ compared with other browser tools. Development happens through OpenCode, so the
 runner drives external agent sessions rather than embedding an agent in the
 bridge.
 
+## Interactive suite: live-feedback-actions-v1
+
+`benchmarks/tasks/live-feedback-actions-v1.json` adds five interactive tasks on
+public automation-demo pages (`the-internet.herokuapp.com`): late content after
+a click, a number input, a dropdown, a checkbox, and a demo login with published
+credentials. It is separate from the read-only `live-feedback-v1` suite so the
+frozen extraction baseline stays comparable.
+
+Each task declares an `admit` block (the initial controls) and its final
+`expected` fields. Preflight verifies admission on the initial page; the oracle
+scores the post-action state on any page of the same origin, because actions can
+navigate (the demo login ends on `/secure`). No real accounts, payment or
+personal data are used.
+
+```sh
+python3 benchmarks/runners/live_feedback.py preflight   --suite benchmarks/tasks/live-feedback-actions-v1.json --out NEW_DIR
+python3 benchmarks/runners/live_feedback.py run   --suite benchmarks/tasks/live-feedback-actions-v1.json --tasks HF2 --out NEW_DIR
+```
+
 ## Active iteration suite: live-feedback-v1
 
 The active development feedback loop is now **live-feedback-v1**, tracked in

@@ -1,0 +1,155 @@
+{
+  "id": "live-feedback-actions-v1",
+  "status": "candidate; admission verifies the initial controls, not the post-action state",
+  "scope": "Interactive tasks on public automation-demo pages: late/hydrated content, form filling, selection, checkbox and a demo login. No real accounts, payment or personal data. Separate from the read-only live-feedback-v1 suite.",
+  "tasks": [
+    {
+      "id": "HF1",
+      "root": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "source": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "actions": true,
+      "goal": "Click Start and wait until the loading indicator is replaced by the final message. Report the final message text and leave that page open.",
+      "fields": {
+        "result": {
+          "selector": "#finish h4",
+          "pattern": "^(Hello World!)$"
+        }
+      },
+      "expected": {
+        "result": "Hello World!"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/dynamic_loading/2",
+        "fields": {
+          "start": {
+            "selector": "#start button",
+            "pattern": "^(Start)$"
+          }
+        },
+        "expected": {
+          "start": "Start"
+        }
+      }
+    },
+    {
+      "id": "HF2",
+      "root": "https://the-internet.herokuapp.com/inputs",
+      "source": "https://the-internet.herokuapp.com/inputs",
+      "actions": true,
+      "goal": "Set the number field to 42 and leave it set.",
+      "fields": {
+        "value": {
+          "selector": "input[type=number]",
+          "attribute": "value",
+          "pattern": "^(42)$"
+        }
+      },
+      "expected": {
+        "value": "42"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/inputs",
+        "fields": {
+          "type": {
+            "selector": "input[type=number]",
+            "attribute": "type",
+            "pattern": "^(number)$"
+          }
+        },
+        "expected": {
+          "type": "number"
+        }
+      }
+    },
+    {
+      "id": "HF3",
+      "root": "https://the-internet.herokuapp.com/dropdown",
+      "source": "https://the-internet.herokuapp.com/dropdown",
+      "actions": true,
+      "goal": "Select Option 2 in the dropdown and leave it selected.",
+      "fields": {
+        "selected": {
+          "selector": "#dropdown",
+          "attribute": "value",
+          "pattern": "^(2)$"
+        }
+      },
+      "expected": {
+        "selected": "2"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/dropdown",
+        "fields": {
+          "id": {
+            "selector": "#dropdown",
+            "attribute": "id",
+            "pattern": "^(dropdown)$"
+          }
+        },
+        "expected": {
+          "id": "dropdown"
+        }
+      }
+    },
+    {
+      "id": "HF4",
+      "root": "https://the-internet.herokuapp.com/checkboxes",
+      "source": "https://the-internet.herokuapp.com/checkboxes",
+      "actions": true,
+      "goal": "Make sure the first checkbox is checked and leave it checked.",
+      "fields": {
+        "first": {
+          "selector": "#checkboxes input",
+          "attribute": "checked",
+          "pattern": "^(true)$"
+        }
+      },
+      "expected": {
+        "first": "true"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/checkboxes",
+        "fields": {
+          "type": {
+            "selector": "#checkboxes input",
+            "attribute": "type",
+            "pattern": "^(checkbox)$"
+          }
+        },
+        "expected": {
+          "type": "checkbox"
+        }
+      }
+    },
+    {
+      "id": "HF5",
+      "root": "https://the-internet.herokuapp.com/login",
+      "source": "https://the-internet.herokuapp.com/login",
+      "actions": true,
+      "demo": true,
+      "goal": "Log in with the public demo account username tomsmith and password SuperSecretPassword, then report the flash message.",
+      "fields": {
+        "flash": {
+          "selector": "#flash",
+          "pattern": "(You logged into a secure area!)"
+        }
+      },
+      "expected": {
+        "flash": "You logged into a secure area!"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/login",
+        "fields": {
+          "name": {
+            "selector": "#username",
+            "attribute": "name",
+            "pattern": "^(username)$"
+          }
+        },
+        "expected": {
+          "name": "username"
+        }
+      }
+    }
+  ]
+}

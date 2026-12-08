@@ -16,6 +16,20 @@ import pass1
 SUITE = pass1.REPO / "benchmarks/tasks/live-feedback-v1.json"
 
 
+def same_origin(left, right):
+    a, b = urlsplit(left), urlsplit(right)
+    return (a.scheme, a.netloc) == (b.scheme, b.netloc)
+
+
+def admit_task(task):
+    """Initial-state probe; action tasks finish on a different page."""
+    admit = task.get("admit")
+    if not admit:
+        return task
+    return {**task, "source": admit["source"],
+            "fields": admit["fields"], "expected": admit["expected"]}
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
@@ -45,7 +59,7 @@ def expression(task):
         values[key] = unique.length === 1 ? unique[0] : null;
       }
       return {location: location.href, ready: document.readyState,
-              heading: document.querySelector('h1, h2')?.innerText || '', values, excerpts};
+              heading: document.querySelector('h1, h2, h3')?.innerText || '', values, excerpts};
     })()""" % json.dumps(task["fields"])
 
 
@@ -110,7 +124,13 @@ def parse_answer(texts, keys):
 
 
 def judge(task, answer, pages, source_after, agent_ok=True):
-    if not valid_source(task, source_after):
+    action = bool(task.get("actions"))
+    if action:
+        # An action task legitimately ends on another page of the same origin.
+        if not (same_origin(source_after.get("location", ""), task["source"]) and
+                source_after.get("ready") == "complete"):
+            return {"status": "invalid", "reason": "source unavailable; no product verdict"}
+    elif not valid_source(task, source_after):
         return {"status": "invalid", "reason": "source unavailable or changed; no product verdict"}
     if not agent_ok:
         return {"status": "fail", "reason": "agent limit or nonzero exit"}
@@ -120,26 +140,38 @@ def judge(task, answer, pages, source_after, agent_ok=True):
         return {"status": "fail", "reason": "wrong answer fields"}
     if {key: answer[key] for key in task["expected"]} != task["expected"]:
         return {"status": "fail", "reason": "exact structured answer mismatch"}
-    if not isinstance(answer["url"], str) or not same_page(answer["url"], task["source"]):
+    cited = answer["url"]
+    if not isinstance(cited, str) or not (same_origin(cited, task["source"]) if action
+                                          else same_page(cited, task["source"])):
         return {"status": "fail", "reason": "wrong cited page/version"}
     if pages is None:
         return {"status": "invalid", "reason": "final evidence collection failed"}
-    if not any(valid_source(task, page) for page in pages):
+    grounded = any(
+        (same_origin(page.get("location", ""), task["source"]) and
+         page.get("values") == task["expected"]) if action else valid_source(task, page)
+        for page in pages)
+    if not grounded:
         return {"status": "fail", "reason": "answer not grounded in retained final page"}
     return {"status": "pass", "reason": "exact answer and retained source evidence agree"}
 
 
 def agent_task(task):
     # Explicit allowlist: never pass fields/selectors/expected/source to the model.
-    return {"id": task["id"], "root": task["root"], "goal": task["goal"] +
-            "\nRead-only task: do not log in, submit forms that create records, order, download archives, or enter personal data.",
+    if task.get("actions"):
+        suffix = ("\nYou may fill fields, select options, check boxes and submit this form. "
+                  "Use only the demo values given in the task. Never enter real personal "
+                  "data, card details, or make a payment.")
+    else:
+        suffix = ("\nRead-only task: do not log in, submit forms that create records, "
+                  "order, download archives, or enter personal data.")
+    return {"id": task["id"], "root": task["root"], "goal": task["goal"] + suffix,
             "block": "reference", "seconds": 420, "tokens": 1_000_000, "steps": 60,
             "response_shape": {**{key: "..." for key in task["expected"]}, "url": "..."}}
 
 
 def root_probe(endpoint, task):
     root_task = {**task, "source": task["root"], "fields": {
-        "body": {"selector": "body", "pattern": r"([\s\S]{100,})"}}}
+        "body": {"selector": "body", "pattern": r"([\s\S]{10,})"}}}
     return probe_root(endpoint, root_task)
 
 
@@ -189,18 +221,19 @@ def main():
     parser.add_argument("--endpoint", default="http://127.0.0.1:9223")
     parser.add_argument("--tasks", nargs="+")
     parser.add_argument("--model", default="opencode-go/deepseek-v4.1-flash")
+    parser.add_argument("--suite", type=Path, default=SUITE)
     parser.add_argument("--recover-from", type=Path,
                         help="explicit infrastructure recovery: retain every valid pass/fail; retry invalid cells only")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
-    suite = json.loads(SUITE.read_text())
+    suite = json.loads(args.suite.read_text())
     tasks = suite["tasks"]
     if args.tasks:
         if not set(args.tasks).issubset({t["id"] for t in tasks}):
             parser.error("unknown task id")
         tasks = [t for t in tasks if t["id"] in args.tasks]
     manifest = {"created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-                "suite": suite["id"], "suite_sha256": hashlib.sha256(SUITE.read_bytes()).hexdigest(),
+                "suite": suite["id"], "suite_sha256": hashlib.sha256(args.suite.read_bytes()).hexdigest(),
                 "product_commit": subprocess.check_output(["git", "rev-parse", "HEAD"],
                     cwd=pass1.REPO, text=True).strip(),
                 "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"],
@@ -224,22 +257,27 @@ def main():
     admitted = {}
     for task in tasks:
         try:
-            # Verify source semantics, not just HTTP status.
-            page = probe(args.endpoint, task)
-            root = root_probe(args.endpoint, task)
-            second = probe(args.endpoint, task)
-            ok = valid_source(task, page) and valid_source(task, second) and bool(
+            # Verify source semantics, not just HTTP status. Action tasks admit
+            # on their initial controls, not their post-action state.
+            probe_task = admit_task(task)
+            page = probe(args.endpoint, probe_task)
+            root = root_probe(endpoint=args.endpoint, task=task)
+            second = probe(args.endpoint, probe_task)
+            ok = valid_source(probe_task, page) and valid_source(probe_task, second) and bool(
                 root.get("values", {}).get("body"))
             # Run answer mutations against the ACTUAL live page, not just a
             # fabricated happy-path fixture. This is admission, not model success.
-            if ok:
-                correct = {**task["expected"], "url": task["source"]}
-                assert judge(task, correct, [page], second)["status"] == "pass"
-                for key in task["expected"]:
-                    assert judge(task, {**correct, key: "WRONG"}, [page], second)["status"] == "fail"
-                assert judge(task, correct, [], second)["status"] == "fail"
+            mutations = False
+            if ok and not task.get("actions"):
+                correct = {**probe_task["expected"], "url": probe_task["source"]}
+                assert judge(probe_task, correct, [page], second)["status"] == "pass"
+                for key in probe_task["expected"]:
+                    assert judge(probe_task, {**correct, key: "WRONG"}, [page], second)["status"] == "fail"
+                assert judge(probe_task, correct, [], second)["status"] == "fail"
+                mutations = True
             admitted[task["id"]] = {"admitted": ok, "source": page,
-                "second_source": second, "live_answer_mutations_checked": ok,
+                "second_source": second, "live_answer_mutations_checked": mutations,
+                "action_task": bool(task.get("actions")),
                 "source_semantic_sha256": digest(page.get("values"))}
         except Exception as error:
             admitted[task["id"]] = {"admitted": False, "error": str(error)}
@@ -336,8 +374,12 @@ def run(args, tasks, manifest):
                     if not result.get("completed_turns") and not result.get("tools") and result["exit"] != 0:
                         raise RuntimeError("model process failed before any recorded agent work")
                     pages, errors = [], []
+                    action = bool(task.get("actions"))
                     for page in pass1.pages(args.endpoint):
-                        if page["targetId"] in before or not same_page(page["url"], task["source"]):
+                        if page["targetId"] in before:
+                            continue
+                        if not (same_origin(page["url"], task["source"]) if action
+                                else same_page(page["url"], task["source"])):
                             continue
                         try:
                             pages.append(extract(args.endpoint, page["targetId"], task))
