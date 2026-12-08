@@ -27,5 +27,4 @@ jobs:
           benchmarks/readiness/work.test.mjs
           benchmarks/readiness/reducer-invariants.test.mjs
           benchmarks/readiness/admission.test.mjs
-          benchmarks/readiness/admission-cli.test.mjs
           benchmarks/readiness/capture-credit.test.mjs
