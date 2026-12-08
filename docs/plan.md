@@ -208,10 +208,14 @@ product scope.
   (was 73–576 ms), with budget-truncated baselines refusing incremental
   equality and parser-pending treated as waiting rather than failure. Capture/AX
   is now the live limiter; still no task-level speed claim.
-  Balanced live measurement (4 methods × 6 sources × 3 reps): semantic `survey`
-  produced 2 false-ready results, `work-survey` 0; per-sample cost fell ~100×.
-  Task-level availability is still low because churn starves the settling window
-  (9/18 deadline/capture-budget) and MDN needs open-shadow capture. See
+  Balanced live measurement: semantic `survey` produced false-ready results,
+  `work-survey` none; per-sample cost fell ~100×. A first block blamed DOM churn;
+  a diagnostic disproved that (zero material resets), and the real capture-fence
+  defects were fixed: mixed revision counters, `maxGap` compared to whole capture
+  duration, unsound index-based native equality, and artifact writes inside the
+  timer. Post-fix block: no deadline cells, `work-survey` 0/12 false-ready at a
+  latency cost versus load and network-idle. MDN still needs open-shadow capture
+  and LF6 capture overrun needs bounding. See
   `docs/reports/page-readiness-measurement-2026-12-08.md`.
 - [ ] [#94 S6.64 Benchmark harness and competitor runs](https://github.com/butahlecoq/browser-state/issues/94) — `area/eval`, `type/test`; original expanded snapshot: both 4/14 (4/11 excluding unavailable menu), state 3.07× non-cache tokens; retained in `benchmarks/results/pass1-2026-12-06-final/`. Separate post-fix series completed: two observed completions each (AB3/AB4), state Hermitage evaluator-censored after quantity succeeds; common uncensored subset 2/13 each, state 3.63× recorded tokens across started attempts. No valid attempts replaced or retried. See `docs/reports/pass1-postfix-2026-12-07.md` and `docs/reports/pass1-failure-analysis-2026-12-07.md`; private originals retained with public receipts. Payment-guard false positives, oracle ambiguity and broader third-arm scope remain.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
