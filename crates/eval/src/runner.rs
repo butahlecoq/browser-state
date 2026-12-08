@@ -829,7 +829,12 @@ fn observe_state(
     let observed = session.observe(adapter).map_err(session_failure)?;
     *states = states.saturating_add(1);
     let state_id = observed.state.id();
-    recorder.capture(session.generation(), observed.capture.clone(), state_id);
+    recorder.capture_retried(
+        session.generation(),
+        observed.capture.clone(),
+        state_id,
+        u32::try_from(observed.attempts).unwrap_or(u32::MAX),
+    );
     recorder.agent_event(AgentEvent::StateTransition {
         at: Timestamp::from_millis(session.generation()),
         from: None,

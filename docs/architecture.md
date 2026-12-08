@@ -522,7 +522,11 @@ connection epoch, invalidations, dirty scopes, and per-kind scope statuses. It
 also records materialized observations and reads with their serialized request
 and response. `Trace::replay_captures` uses the recorded epoch and invalidation
 sequence, starts a fresh builder after a reconnect, and verifies state ids,
-scope statuses, and dirty scopes. The agent view contains only versions and
+scope statuses, and dirty scopes. A capture also records how many attempts the
+session accepted for its observation; a dirty-scope retry consumes state ids
+without delivering those states, so replay reserves the same ids before the
+delivered capture. That keeps replay deterministic instead of depending on
+whether a retry happened under load. The agent view contains only versions and
 agent-facing events; observations, reads, captures, and oracle data stay
 operator-side.
 

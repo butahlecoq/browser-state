@@ -175,6 +175,20 @@ impl StateBuilder {
         }
     }
 
+    /// Advances the state-id counter without producing a state.
+    ///
+    /// A live session can accept intermediate captures while retrying a dirty
+    /// scope. Those states consumed ids but were never delivered, so a trace
+    /// that records only the final capture must reserve the same ids when it is
+    /// replayed. Returns the number of ids actually advanced, saturating at the
+    /// id space limit.
+    pub fn skip_state_ids(&mut self, count: u64) -> u64 {
+        let remaining = (u64::from(u32::MAX) + 1).saturating_sub(self.next_state_id);
+        let advanced = count.min(remaining);
+        self.next_state_id = self.next_state_id.saturating_add(advanced);
+        advanced
+    }
+
     /// The connection generation of this builder.
     #[must_use]
     pub fn connection_epoch(&self) -> ConnectionEpoch {

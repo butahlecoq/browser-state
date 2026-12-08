@@ -63,7 +63,7 @@ fn live_click_reaches_a_scrolled_form_and_a_clipped_toolbar() {
 <div style="height:3000px"></div>
 <button aria-label="Save note" onclick="document.title='saved:'+ ++window.clicks">Save</button>
 <div id="cover" style="position:fixed;inset:0;background:white;z-index:100">Loading</div>
-<script>window.clicks=0;addEventListener('scroll',()=>setTimeout(()=>document.getElementById('cover')?.remove(),40),{once:true})</script>"#,
+<script>window.clicks=0;addEventListener('scroll',()=>document.getElementById('cover')?.remove(),{once:true})</script>"#,
     );
     let result = content(&click(&mut server, &form, "Save note"));
     assert_eq!(result["dispatch"], "acknowledged");

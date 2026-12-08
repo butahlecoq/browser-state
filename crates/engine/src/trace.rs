@@ -12,6 +12,10 @@ use state_core::coverage::{ScopeId, ScopeStatus, Timestamp};
 use state_core::ids::{ActionRef, ConnectionEpoch, ObservationId, StateId};
 use thiserror::Error;
 
+fn default_attempts() -> u32 {
+    1
+}
+
 fn default_schema() -> String {
     "v0.1".to_owned()
 }
@@ -122,6 +126,10 @@ pub struct RecordedCapture {
     pub capture: PageCapture,
     /// State id the builder assigned during the run.
     pub state_id: StateId,
+    /// Captures the session attempted for this observation. Retries consume
+    /// state ids without being delivered, so replay must account for them.
+    #[serde(default = "default_attempts")]
+    pub attempts: u32,
     /// Invalidations pending before this capture was accepted.
     #[serde(default)]
     pub invalidations: Vec<Invalidation>,
@@ -230,6 +238,11 @@ impl Trace {
                 ));
             }
             let (_, builder) = active.as_mut().expect("builder was just set");
+            // Undelivered retries consumed ids during the run; reserve them so
+            // the recorded state ids reproduce exactly.
+            if recorded.attempts > 1 {
+                builder.skip_state_ids(u64::from(recorded.attempts - 1));
+            }
             for invalidation in &recorded.invalidations {
                 builder.note_invalidation(
                     invalidation.scope.clone(),
@@ -354,6 +367,28 @@ impl TraceRecorder {
         );
     }
 
+    /// Records the capture delivered after a dirty-scope retry.
+    ///
+    /// `attempts` is the number of captures the session accepted for this
+    /// observation, so replay can reserve the ids the undelivered attempts used.
+    pub fn capture_retried(
+        &mut self,
+        generation: u64,
+        capture: PageCapture,
+        state_id: StateId,
+        attempts: u32,
+    ) {
+        self.record(
+            generation,
+            capture,
+            state_id,
+            Vec::new(),
+            Vec::new(),
+            BTreeMap::new(),
+            attempts,
+        );
+    }
+
     /// Records a capture with the invalidations and statuses that shaped it.
     pub fn capture_with(
         &mut self,
@@ -364,11 +399,37 @@ impl TraceRecorder {
         dirty_scopes: Vec<ScopeId>,
         scopes: BTreeMap<ScopeId, ScopeStatus>,
     ) {
+        self.record(
+            generation,
+            capture,
+            state_id,
+            invalidations,
+            dirty_scopes,
+            scopes,
+            1,
+        );
+    }
+
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one record builder shared by the single-capture and retry entry points"
+    )]
+    fn record(
+        &mut self,
+        generation: u64,
+        capture: PageCapture,
+        state_id: StateId,
+        invalidations: Vec<Invalidation>,
+        dirty_scopes: Vec<ScopeId>,
+        scopes: BTreeMap<ScopeId, ScopeStatus>,
+        attempts: u32,
+    ) {
         self.trace.captures.push(RecordedCapture {
             generation,
             connection_epoch: capture.connection_epoch,
             capture,
             state_id,
+            attempts,
             invalidations,
             dirty_scopes,
             scopes,
@@ -458,6 +519,46 @@ mod tests {
         assert!(!json.contains("oracle"));
         assert!(!json.contains("shipped"));
         assert!(json.contains("overview"));
+    }
+
+    #[test]
+    fn replay_accounts_for_undelivered_retry_attempts() {
+        let mut builder = StateBuilder::new(ConnectionEpoch::new(1));
+        let first = builder
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture: capture(),
+            })
+            .expect("first");
+        // A dirty retry: the builder accepts an intermediate capture that the
+        // session never delivers, consuming a state id.
+        let mut intermediate_capture = capture();
+        intermediate_capture.captured_from = Timestamp::from_millis(3);
+        intermediate_capture.captured_to = Timestamp::from_millis(4);
+        let _retry = builder
+            .accept(&CaptureEnvelope {
+                generation: 2,
+                capture: intermediate_capture,
+            })
+            .expect("retry accepted");
+        let mut final_capture = capture();
+        final_capture.captured_from = Timestamp::from_millis(5);
+        final_capture.captured_to = Timestamp::from_millis(6);
+        let second = builder
+            .accept(&CaptureEnvelope {
+                generation: 3,
+                capture: final_capture.clone(),
+            })
+            .expect("final");
+
+        let mut recorder = TraceRecorder::new(Versions::default());
+        recorder.capture(1, capture(), first.state.id());
+        recorder.capture_retried(3, final_capture, second.state.id(), 2);
+        let trace = recorder.finish();
+        assert_eq!(
+            trace.replay_captures().expect("retry replay matches"),
+            vec![first.state.id(), second.state.id()]
+        );
     }
 
     #[test]
