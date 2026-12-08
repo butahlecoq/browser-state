@@ -1,0 +1,142 @@
+{
+  "HF1": {
+    "admitted": true,
+    "source": {
+      "location": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "ready": "complete",
+      "heading": "Dynamically Loaded Page Elements",
+      "values": {
+        "start": "Start"
+      },
+      "excerpts": {
+        "start": "Start"
+      }
+    },
+    "second_source": {
+      "location": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "ready": "complete",
+      "heading": "Dynamically Loaded Page Elements",
+      "values": {
+        "start": "Start"
+      },
+      "excerpts": {
+        "start": "Start"
+      }
+    },
+    "live_answer_mutations_checked": false,
+    "action_task": true,
+    "source_semantic_sha256": "8a27bcb691d9b6cf8459a65b397c47cf7b7d527af94fe2abd550568960621d6d"
+  },
+  "HF2": {
+    "admitted": true,
+    "source": {
+      "location": "https://the-internet.herokuapp.com/inputs",
+      "ready": "complete",
+      "heading": "Inputs",
+      "values": {
+        "type": "number"
+      },
+      "excerpts": {
+        "type": "number"
+      }
+    },
+    "second_source": {
+      "location": "https://the-internet.herokuapp.com/inputs",
+      "ready": "complete",
+      "heading": "Inputs",
+      "values": {
+        "type": "number"
+      },
+      "excerpts": {
+        "type": "number"
+      }
+    },
+    "live_answer_mutations_checked": false,
+    "action_task": true,
+    "source_semantic_sha256": "dde3e535b2eebccebc99fdf4fa779094b7c03f0a1cabc89193f5bbe1ad1737d5"
+  },
+  "HF3": {
+    "admitted": true,
+    "source": {
+      "location": "https://the-internet.herokuapp.com/dropdown",
+      "ready": "complete",
+      "heading": "Dropdown List",
+      "values": {
+        "id": "dropdown"
+      },
+      "excerpts": {
+        "id": "dropdown"
+      }
+    },
+    "second_source": {
+      "location": "https://the-internet.herokuapp.com/dropdown",
+      "ready": "complete",
+      "heading": "Dropdown List",
+      "values": {
+        "id": "dropdown"
+      },
+      "excerpts": {
+        "id": "dropdown"
+      }
+    },
+    "live_answer_mutations_checked": false,
+    "action_task": true,
+    "source_semantic_sha256": "81d6989f46e82eb68a2fec30df53dbe19174591776d83ff34d18b1c718121770"
+  },
+  "HF4": {
+    "admitted": true,
+    "source": {
+      "location": "https://the-internet.herokuapp.com/checkboxes",
+      "ready": "complete",
+      "heading": "Checkboxes",
+      "values": {
+        "type": "checkbox"
+      },
+      "excerpts": {
+        "type": "checkbox"
+      }
+    },
+    "second_source": {
+      "location": "https://the-internet.herokuapp.com/checkboxes",
+      "ready": "complete",
+      "heading": "Checkboxes",
+      "values": {
+        "type": "checkbox"
+      },
+      "excerpts": {
+        "type": "checkbox"
+      }
+    },
+    "live_answer_mutations_checked": false,
+    "action_task": true,
+    "source_semantic_sha256": "e10e92e6b419b4503afb4b960f8839e634ac40220cfd46b13106ec4ceb2fc42d"
+  },
+  "HF5": {
+    "admitted": true,
+    "source": {
+      "location": "https://the-internet.herokuapp.com/login",
+      "ready": "complete",
+      "heading": "Login Page",
+      "values": {
+        "name": "username"
+      },
+      "excerpts": {
+        "name": "username"
+      }
+    },
+    "second_source": {
+      "location": "https://the-internet.herokuapp.com/login",
+      "ready": "complete",
+      "heading": "Login Page",
+      "values": {
+        "name": "username"
+      },
+      "excerpts": {
+        "name": "username"
+      }
+    },
+    "live_answer_mutations_checked": false,
+    "action_task": true,
+    "source_semantic_sha256": "a34cb1e4619131e5ee2cdd745d06b3e2dd6531386804deb3db80043adcce68a2"
+  }
+}

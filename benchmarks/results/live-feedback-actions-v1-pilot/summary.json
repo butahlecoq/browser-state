@@ -1,0 +1,101 @@
+{
+  "scope": "Executed pilot of the interactive suite. HF1/HF2/HF5 only; HF3/HF4 admitted but not run. Not a full paired matrix.",
+  "rows": [
+    {
+      "task": "HF2",
+      "arm": "state",
+      "status": "pass",
+      "wall_ms": 34971,
+      "tokens": {
+        "input": 7920,
+        "output": 549,
+        "reasoning": 1627,
+        "cache_read": 23552
+      },
+      "answer": {
+        "value": "42",
+        "url": "https://the-internet.herokuapp.com/inputs"
+      }
+    },
+    {
+      "task": "HF2",
+      "arm": "browse",
+      "status": "pass",
+      "wall_ms": 15966,
+      "tokens": {
+        "input": 14202,
+        "output": 276,
+        "reasoning": 62,
+        "cache_read": 54016
+      },
+      "answer": {
+        "value": "42",
+        "url": "https://the-internet.herokuapp.com/inputs"
+      }
+    },
+    {
+      "task": "HF1",
+      "arm": "state",
+      "status": "pass",
+      "wall_ms": 70561,
+      "tokens": {
+        "input": 16300,
+        "output": 854,
+        "reasoning": 3451,
+        "cache_read": 112768
+      },
+      "answer": {
+        "result": "Hello World!",
+        "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      }
+    },
+    {
+      "task": "HF1",
+      "arm": "browse",
+      "status": "pass",
+      "wall_ms": 25589,
+      "tokens": {
+        "input": 14442,
+        "output": 389,
+        "reasoning": 38,
+        "cache_read": 68096
+      },
+      "answer": {
+        "result": "Hello World!",
+        "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      }
+    },
+    {
+      "task": "HF5",
+      "arm": "browse",
+      "status": "pass",
+      "wall_ms": 34608,
+      "tokens": {
+        "input": 16560,
+        "output": 858,
+        "reasoning": 439,
+        "cache_read": 158336
+      },
+      "answer": {
+        "flash": "You logged into a secure area!",
+        "url": "https://the-internet.herokuapp.com/secure"
+      }
+    },
+    {
+      "task": "HF5",
+      "arm": "state",
+      "status": "pass",
+      "wall_ms": 83048,
+      "tokens": {
+        "input": 28261,
+        "output": 1936,
+        "reasoning": 2033,
+        "cache_read": 266368
+      },
+      "answer": {
+        "flash": "You logged into a secure area!",
+        "url": "https://the-internet.herokuapp.com/secure"
+      }
+    }
+  ]
+}

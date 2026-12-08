@@ -1,0 +1,230 @@
+[
+  {
+    "task": "HF2",
+    "arm": "state",
+    "result": {
+      "texts": [
+        "I'll start by navigating to the input page.",
+        "The number input is available. Let me fill it with 42.",
+        "The fill was acknowledged but effect is inconclusive. Let me verify the field's current value.",
+        "The value isn't exposed in the accessibility tree, so verification is limited. Let me re-apply the fill to ensure it's set, then check the captured state.",
+        "The fill is acknowledged (the demo number input doesn't expose its value in the accessibility tree, hence \"inconclusive\"). Let me try one more check to see if any structured field value is available.",
+        "The number input has been filled with 42 via the fill action, which is acknowledged. The demo input does not expose its value through the accessibility tree, so that is the extent of verification available. The field remains set on the page.\n\n{\"value\": \"42\", \"url\": \"https://the-internet.herokuapp.com/inputs\"}"
+      ],
+      "answer": null,
+      "tools": [
+        {
+          "id": "call_23991058af5145c69d84453e",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/inputs"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2d8bebc5c264494091974e2e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 3,
+            "value": "42"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_41e35bf127414e3a96e297d8",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_d3678c18714346ceb59d035e",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 4
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_55390a26abea488e83679ad8",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "state_id": 4294967299,
+            "value": "42",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ff07a5a65e9d434db8bb19b3",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 4,
+            "include_fields": true
+          },
+          "status": "completed"
+        }
+      ],
+      "outputs": [
+        "{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"\",\"role\":\"textbox\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0,1,2,3,4,5],\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"role\":\"generic\"}],\"global\":[\"Page: target 1 frame 1 The Internet (https://the-internet.herokuapp.com/inputs)\",\"Error: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":1,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967297,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/inputs\"}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"\",\"role\":\"textbox\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0,1,2,3,4,5],\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"role\":\"generic\"}],\"global\":[\"Page: target 1 frame 1 The Internet (https://the-internet.herokuapp.com/inputs)\",\"Error: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":2,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967298,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/inputs\"},\"state_id\":4294967297}",
+        "{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"\",\"role\":\"textbox\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0,1,2,3,4,5],\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"role\":\"generic\"}],\"global\":[\"Page: target 1 frame 1 The Internet (https://the-internet.herokuapp.com/inputs)\",\"Error: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":3,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967299,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/inputs\"}",
+        "{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"\",\"role\":\"textbox\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"ignored\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"disabled\":{\"kind\":\"unknown\"},\"label\":{\"kind\":\"text\",\"value\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\"},\"text\":{\"kind\":\"text\",\"value\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce L\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"region\":4,\"role\":\"generic\",\"state_id\":4294967299,\"truncated_facts\":[{\"name\":\"text\",\"reason\":\"text clipped to 120 characters\"}]}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"text\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":935},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":20696}},\"next_cursor\":null,\"observation_id\":4,\"omitted_reason\":\"6 facts omitted; 6 facts truncated\",\"scope\":\"page\",\"state_id\":4294967300,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 1 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":4,\"omissions\":[{\"count\":6,\"kind\":\"fact\",\"reason\":\"false value is not printed\"},{\"count\":6,\"kind\":\"truncation\",\"reason\":\"text clipped to 120 characters\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":6,\"data_entities\":1,\"entities\":1,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":6,\"state_id\":4294967300,\"surface\":\"#0 e4 r4 click generic \\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"ignored\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" text=\\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce L\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e4 r4 click link \\\"Skip to content\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental…\\\"\\n#2 e4 r4 click link \\\"The Internet: home\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental…\\\"\\n#3 e4 r4 fill textbox \\\"\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental…\\\"\\n#4 e4 r4 click link \\\"Elemental Selenium\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental…\\\"\\n#5 e4 r4 click link \\\"Sauce Labs\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental…\\\"\",\"title\":\"The Internet\",\"total_actions\":6,\"url\":\"https://the-internet.herokuapp.com/inputs\"},\"state_id\":4294967299}",
+        "{\"entities\":[{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"\",\"role\":\"textbox\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"ignored\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"disabled\":{\"kind\":\"unknown\"},\"label\":{\"kind\":\"text\",\"value\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\"},\"text\":{\"kind\":\"text\",\"value\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce L\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Inputs Number Powered by Elemental Selenium and Sauce Labs\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"region\":4,\"role\":\"generic\",\"state_id\":4294967300,\"truncated_facts\":[{\"name\":\"text\",\"reason\":\"text clipped to 120 characters\"}]}],\"hint\":\"Use state_read entity_id=<id> for one entity's full facts.\",\"matched\":1,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":null,\"region\":4,\"shown\":1,\"state_id\":4294967300}"
+      ],
+      "tokens": {
+        "input": 7920,
+        "output": 549,
+        "reasoning": 1627,
+        "cache_read": 23552
+      },
+      "steps": 7,
+      "session_id": "ses_da96bc810ffekzf4qYW0M17Bnn",
+      "wall_ms": 34971,
+      "exit": 0,
+      "stop_reason": null,
+      "raw": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf2b/HF2-state.events.jsonl",
+      "stderr": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf2b/HF2-state.stderr.log",
+      "recorded_token_sum": 10096,
+      "completed_turns": 7,
+      "usage_complete": true
+    },
+    "extracted_answer": {
+      "value": "42",
+      "url": "https://the-internet.herokuapp.com/inputs"
+    },
+    "final_evidence": [
+      {
+        "location": "https://the-internet.herokuapp.com/inputs",
+        "ready": "complete",
+        "heading": "Inputs",
+        "values": {
+          "value": "42"
+        },
+        "excerpts": {
+          "value": "42"
+        }
+      }
+    ],
+    "evidence_errors": [],
+    "source_after": {
+      "location": "https://the-internet.herokuapp.com/inputs",
+      "ready": "complete",
+      "heading": "Inputs",
+      "values": {
+        "value": null
+      },
+      "excerpts": {}
+    },
+    "judgment": {
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree"
+    }
+  },
+  {
+    "task": "HF2",
+    "arm": "browse",
+    "result": {
+      "texts": [
+        "I'll navigate to the start URL and inspect the page.",
+        "{\"value\":\"42\",\"url\":\"https://the-internet.herokuapp.com/inputs\"}"
+      ],
+      "answer": {
+        "value": "42",
+        "url": "https://the-internet.herokuapp.com/inputs"
+      },
+      "tools": [
+        {
+          "id": "call_f0d3217a9a884528af71dc8f",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/inputs"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c3161fdebeee4713b1d4881a",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 917091937
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6f6051b8e5c5460aa5d9f785",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 917091937,
+            "ref": "e3",
+            "value": "42"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_10f032a6f68849e99b7f85a8",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 917091937,
+            "expression": "document.querySelector('input[type=number]').value"
+          },
+          "status": "completed"
+        }
+      ],
+      "outputs": [
+        "{\n  \"url\": \"https://the-internet.herokuapp.com/inputs\",\n  \"navigated\": true,\n  \"from\": \"about:blank\",\n  \"title\": \"The Internet\",\n  \"status\": 200,\n  \"tab\": 917091937\n}",
+        "1 visible text block is not shown: plain text outside headings, paragraphs and controls (read it with eval and innerText, or a screenshot)\n- link \"Skip to content\" [ref=e1]\n- link \"The Internet: home\" [ref=e2]\n    - heading \"Inputs\" [level=3]\n      - p \"Number\"\n      - spinbutton [ref=e3]\n      - link \"Elemental Selenium\" [ref=e4]\n      - link \"Sauce Labs\" [ref=e5]",
+        "{\n  \"filled\": [\n    {\n      \"target\": \"spinbutton (e3)\",\n      \"value\": \"42\"\n    }\n  ],\n  \"url\": \"https://the-internet.herokuapp.com/inputs\"\n}",
+        "\"42\""
+      ],
+      "tokens": {
+        "input": 14202,
+        "output": 276,
+        "reasoning": 62,
+        "cache_read": 54016
+      },
+      "steps": 5,
+      "session_id": "ses_da96ae1b0ffemoT529pRHPQRUI",
+      "wall_ms": 15966,
+      "exit": 0,
+      "stop_reason": null,
+      "raw": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf2b/HF2-browse.events.jsonl",
+      "stderr": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf2b/HF2-browse.stderr.log",
+      "recorded_token_sum": 14540,
+      "completed_turns": 5,
+      "usage_complete": true
+    },
+    "extracted_answer": {
+      "value": "42",
+      "url": "https://the-internet.herokuapp.com/inputs"
+    },
+    "final_evidence": [
+      {
+        "location": "https://the-internet.herokuapp.com/inputs",
+        "ready": "complete",
+        "heading": "Inputs",
+        "values": {
+          "value": "42"
+        },
+        "excerpts": {
+          "value": "42"
+        }
+      }
+    ],
+    "evidence_errors": [],
+    "source_after": {
+      "location": "https://the-internet.herokuapp.com/inputs",
+      "ready": "complete",
+      "heading": "Inputs",
+      "values": {
+        "value": null
+      },
+      "excerpts": {}
+    },
+    "judgment": {
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree"
+    }
+  }
+]

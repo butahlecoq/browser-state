@@ -1,0 +1,25 @@
+{
+  "policy": "Pilot originals remain local and git-ignored; these summaries are curated.",
+  "files": [
+    {
+      "name": "admission.json",
+      "sha256": "b315d10820c76f61a72fdb2c1d3b7cc424e4188af2d0d2a8a6a4846bee6d4dfb",
+      "bytes": 3637
+    },
+    {
+      "name": "hf1-hf5-summary.json",
+      "sha256": "8859d70762c2805d1d27d548b24742c49ec20938c63961ddbf9bdb7b2d085ce2",
+      "bytes": 146323
+    },
+    {
+      "name": "hf2-summary.json",
+      "sha256": "d53cd9685a00b7de45b463418c9984b2be6ebaf12544e16eb8c2d7a55f0cf376",
+      "bytes": 21374
+    },
+    {
+      "name": "summary.json",
+      "sha256": "8ea580e4ff94563b64dd31a378201d399bfd21f169cf5584fc7ce0c27d70f6c0",
+      "bytes": 2295
+    }
+  ]
+}

@@ -1,0 +1,857 @@
+[
+  {
+    "task": "HF1",
+    "arm": "state",
+    "result": {
+      "texts": [
+        "{\"result\":\"Hello World!\",\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}"
+      ],
+      "answer": {
+        "result": "Hello World!",
+        "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      },
+      "tools": [
+        {
+          "id": "call_223382be332f4d1d8c3e74ed",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e87b42ed9a444944a5557272",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 3
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5fc2874859f94dbda6c6c232",
+          "tool": "browser_state_state_observe",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_12dbeedaedeb402ca7f98f65",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Hello"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_77f9418eae3f42eeb99c755f",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9e85807711ea4c9dad27cf96",
+          "tool": "browser_state_state_snapshot",
+          "input": {},
+          "status": "completed"
+        },
+        {
+          "id": "call_b653901803aa41c4981006f7",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "World"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_31179b9e81584936a22b62aa",
+          "tool": "browser_state_state_expand",
+          "input": {
+            "query": "finish"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_88c78c17e0ba4160970eff0b",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 1
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ffaabae5770a4ac3b86f7b99",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 6
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_09256d0a017d43c1913973e9",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "region": 4,
+            "include_fields": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3e01766ed6b94fbdbfc123b7",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/dynamic_loading/2",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1562d256b6ab404a9393a241",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "state_id": 4294967302
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_7055901a35bd47938205916a",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_a49d33f6e0274449a98378b5",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "refresh": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ca1e42ba593740b7985c0d5b",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Loading"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_014ab51da0d3473a9c82e1fa",
+          "tool": "browser_state_state_entities",
+          "input": {
+            "query": "Dynamically"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1193a1837ed24171a569b114",
+          "tool": "browser_state_state_observe",
+          "input": {
+            "refresh": true
+          },
+          "status": "completed"
+        }
+      ],
+      "outputs": [
+        "{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#start').hide(); $('#start').before(\\\"<div id='loading'>Loading... <img src='/img/ajax-loader.gif'></div>\\\"); setTimeout(function() { $('#loading').hide(); $('#loading').before(\\\"<div id='finish' style='display:none'><h4>Hello World!</h4></div>\\\") $('#finish').show(); } , 5000 ); }); }); Dynamically Loaded Page Elements Example 2: Element rendered after the fact Start Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"click\",\"name\":\"Start\",\"role\":\"button\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0,1,2,3,4,5],\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#start').hide(); $('#start').before(\\\"<div id='loading'>Loading... <img src='/img/ajax-loader.gif'></div>\\\"); setTimeout(function() { $('#loading').hide(); $('#loading').before(\\\"<div id='finish' style='display:none'><h4>Hello World!</h4></div>\\\") $('#finish').show(); } , 5000 ); }); }); Dynamically Loaded Page Elements Example 2: Element rendered after the fact Start Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/dynamic_loading/2)\",\"Error: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":1,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967297,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":5,\"id\":1,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":7,\"id\":2,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":8,\"id\":3,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0],\"id\":4,\"label\":\"Skip to content\",\"region\":4,\"role\":\"link\"},{\"actions\":[1],\"id\":5,\"label\":\"The Internet: home\",\"region\":4,\"role\":\"link\"},{\"actions\":[],\"id\":6,\"label\":\"Start\",\"region\":4,\"role\":\"button\"},{\"actions\":[2],\"id\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"role\":\"link\"},{\"actions\":[3],\"id\":8,\"label\":\"Sauce Labs\",\"region\":4,\"role\":\"link\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/dynamic_loading/2)\",\"Error: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":2,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4,5,6,7,8],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967298,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"},\"state_id\":4294967297}",
+        "{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"Skip to content\",\"region\":4,\"text\":\"Skip to content\"},{\"entity\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"text\":\"Elemental Selenium\"},{\"entity\":8,\"label\":\"Sauce Labs\",\"region\":4,\"text\":\"Sauce Labs\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":314},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":6714}},\"next_cursor\":null,\"observation_id\":3,\"omitted_reason\":\"4 facts omitted\",\"scope\":\"page\",\"state_id\":4294967299,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":3,\"omissions\":[{\"count\":4,\"kind\":\"fact\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":4,\"data_entities\":5,\"entities\":5,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":4,\"state_id\":4294967299,\"surface\":\"#0 e4 r4 click link \\\"Skip to content\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"#content\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e5 r4 click link \\\"The Internet: home\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"/\\\" text=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e7 r4 click link \\\"Elemental Selenium\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://elementalselenium.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e8 r4 click link \\\"Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://saucelabs.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\",\"title\":\"The Internet\",\"total_actions\":4,\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"entities\":[],\"hint\":\"Use state_read entity_id=<id> for one entity's full facts.\",\"matched\":0,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":\"Hello\",\"region\":null,\"shown\":0,\"state_id\":4294967299}",
+        "{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"Skip to content\",\"region\":4,\"text\":\"Skip to content\"},{\"entity\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"text\":\"Elemental Selenium\"},{\"entity\":8,\"label\":\"Sauce Labs\",\"region\":4,\"text\":\"Sauce Labs\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":314},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":10925}},\"next_cursor\":null,\"observation_id\":4,\"omitted_reason\":\"4 facts omitted\",\"scope\":\"page\",\"state_id\":4294967300,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":4,\"omissions\":[{\"count\":4,\"kind\":\"fact\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":4,\"data_entities\":5,\"entities\":5,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":4,\"state_id\":4294967300,\"surface\":\"#0 e4 r4 click link \\\"Skip to content\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"#content\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e5 r4 click link \\\"The Internet: home\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"/\\\" text=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e7 r4 click link \\\"Elemental Selenium\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://elementalselenium.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e8 r4 click link \\\"Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://saucelabs.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\",\"title\":\"The Internet\",\"total_actions\":4,\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":5,\"id\":1,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":7,\"id\":2,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":8,\"id\":3,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0],\"id\":4,\"label\":\"Skip to content\",\"region\":4,\"role\":\"link\"},{\"actions\":[1],\"id\":5,\"label\":\"The Internet: home\",\"region\":4,\"role\":\"link\"},{\"actions\":[],\"id\":6,\"label\":\"Start\",\"region\":4,\"role\":\"button\"},{\"actions\":[2],\"id\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"role\":\"link\"},{\"actions\":[3],\"id\":8,\"label\":\"Sauce Labs\",\"region\":4,\"role\":\"link\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/dynamic_loading/2)\",\"Error: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":5,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4,5,6,7,8],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967301,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":0},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":12730}},\"next_cursor\":null,\"observation_id\":5,\"omitted_reason\":null,\"scope\":\"page\",\"state_id\":4294967301,\"truncated\":false},\"hint\":\"No matching actions; use state_entities query=<text> for text entities.\",\"matched\":0,\"observation_id\":5,\"omissions\":[],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":\"World\",\"region\":null,\"shown\":0,\"state_id\":4294967301,\"surface\":\"(no matching actions)\"}",
+        "{\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":0},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":12730}},\"next_cursor\":null,\"observation_id\":5,\"omitted_reason\":null,\"scope\":\"page\",\"state_id\":4294967301,\"truncated\":false},\"hint\":\"No matching actions; use state_entities query=<text> for text entities.\",\"matched\":0,\"observation_id\":5,\"omissions\":[],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":\"finish\",\"region\":null,\"shown\":0,\"state_id\":4294967301,\"surface\":\"(no matching actions)\"}",
+        "{\"actions\":[],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"unobserved\"},\"disabled\":{\"kind\":\"unknown\"},\"label\":{\"kind\":\"unknown\"},\"text\":{\"kind\":\"unknown\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"unknown\"}},\"id\":1,\"label\":null,\"omitted_facts\":[{\"name\":\"click_listener\",\"reason\":\"false value is not printed\"},{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"region\":1,\"role\":\"generic\",\"state_id\":4294967301,\"truncated_facts\":[]}",
+        "{\"actions\":[],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"unobserved\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"label\":{\"kind\":\"text\",\"value\":\"Start\"},\"text\":{\"kind\":\"text\",\"value\":\"Start\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"unknown\"}},\"id\":6,\"label\":\"Start\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"},{\"name\":\"disabled\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"region\":4,\"role\":\"button\",\"state_id\":4294967301,\"truncated_facts\":[]}",
+        "{\"entities\":[{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"included\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"disabled\":{\"kind\":\"unknown\"},\"href\":{\"kind\":\"text\",\"value\":\"#content\"},\"label\":{\"kind\":\"text\",\"value\":\"Skip to content\"},\"text\":{\"kind\":\"text\",\"value\":\"Skip to content\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":4,\"label\":\"Skip to content\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"region\":4,\"role\":\"link\",\"state_id\":4294967301,\"truncated_facts\":[]},{\"actions\":[{\"entity\":5,\"id\":1,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"included\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"disabled\":{\"kind\":\"unknown\"},\"href\":{\"kind\":\"text\",\"value\":\"/\"},\"label\":{\"kind\":\"text\",\"value\":\"The Internet: home\"},\"text\":{\"kind\":\"unknown\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":5,\"label\":\"The Internet: home\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"region\":4,\"role\":\"link\",\"state_id\":4294967301,\"truncated_facts\":[]},{\"actions\":[],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"unobserved\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"label\":{\"kind\":\"text\",\"value\":\"Start\"},\"text\":{\"kind\":\"text\",\"value\":\"Start\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"unknown\"}},\"id\":6,\"label\":\"Start\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"},{\"name\":\"disabled\",\"reason\":\"false value is not printed\"}],\"region\":4,\"role\":\"button\",\"state_id\":4294967301,\"truncated_facts\":[]},{\"actions\":[{\"entity\":7,\"id\":2,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"included\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"disabled\":{\"kind\":\"unknown\"},\"href\":{\"kind\":\"text\",\"value\":\"https://elementalselenium.com/\"},\"label\":{\"kind\":\"text\",\"value\":\"Elemental Selenium\"},\"text\":{\"kind\":\"text\",\"value\":\"Elemental Selenium\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":7,\"label\":\"Elemental Selenium\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"region\":4,\"role\":\"link\",\"state_id\":4294967301,\"truncated_facts\":[]},{\"actions\":[{\"entity\":8,\"id\":3,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"included\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"disabled\":{\"kind\":\"unknown\"},\"href\":{\"kind\":\"text\",\"value\":\"https://saucelabs.com/\"},\"label\":{\"kind\":\"text\",\"value\":\"Sauce Labs\"},\"text\":{\"kind\":\"text\",\"value\":\"Sauce Labs\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":8,\"label\":\"Sauce Labs\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"}],\"region\":4,\"role\":\"link\",\"state_id\":4294967301,\"truncated_facts\":[]}],\"hint\":\"Use state_read entity_id=<id> for one entity's full facts.\",\"matched\":5,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":null,\"region\":4,\"shown\":5,\"state_id\":4294967301}",
+        "{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#start').hide(); $('#start').before(\\\"<div id='loading'>Loading... <img src='/img/ajax-loader.gif'></div>\\\"); setTimeout(function() { $('#loading').hide(); $('#loading').before(\\\"<div id='finish' style='display:none'><h4>Hello World!</h4></div>\\\") $('#finish').show(); } , 5000 ); }); }); Dynamically Loaded Page Elements Example 2: Element rendered after the fact Start Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"text\":\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#start').hide(); $('#start').before(\\\"<di…\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":1765},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":30783}},\"next_cursor\":null,\"observation_id\":6,\"omitted_reason\":\"6 facts omitted; 12 facts truncated\",\"scope\":\"page\",\"state_id\":4294967302,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":6,\"omissions\":[{\"count\":6,\"kind\":\"fact\",\"reason\":\"false value is not printed\"},{\"count\":6,\"kind\":\"truncation\",\"reason\":\"label clipped to 200 characters\"},{\"count\":6,\"kind\":\"truncation\",\"reason\":\"text clipped to 120 characters\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":6,\"data_entities\":1,\"entities\":1,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":6,\"state_id\":4294967302,\"surface\":\"#0 e4 r4 click generic \\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#start').hide(); $('#start').before(\\\\\\\"<div id='loading'>Loading... <img src='/img/ajax-loader.gif'></div>\\\\\\\"); setTimeout(function() { $('#loading').hide(); $('#loading').before(\\\\\\\"<div id='finish' style='display:none'><h4>Hello World!</h4></div>\\\\\\\") $('#finish').show(); } , 5000 ); }); }); Dynamically Loaded Page Elements Example 2: Element rendered after the fact Start Powered by Elemental Selenium and Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"ignored\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#start').hide(); $('#start').before(\\\\\\\"<div id='loading'>Loading... <img src='/img/\\\" text=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').click(function(){ $('#\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e4 r4 click link \\\"Skip to content\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').c…\\\"\\n#2 e4 r4 click link \\\"The Internet: home\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').c…\\\"\\n#3 e4 r4 click button \\\"Start\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').c…\\\"\\n#4 e4 r4 click link \\\"Elemental Selenium\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').c…\\\"\\n#5 e4 r4 click link \\\"Sauce Labs\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content $(function(){ $('#start button').c…\\\"\",\"title\":\"The Internet\",\"total_actions\":6,\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":5,\"id\":1,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":7,\"id\":2,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":8,\"id\":3,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0],\"id\":4,\"label\":\"Skip to content\",\"region\":4,\"role\":\"link\"},{\"actions\":[1],\"id\":5,\"label\":\"The Internet: home\",\"region\":4,\"role\":\"link\"},{\"actions\":[],\"id\":6,\"label\":\"Start\",\"region\":4,\"role\":\"button\"},{\"actions\":[2],\"id\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"role\":\"link\"},{\"actions\":[3],\"id\":8,\"label\":\"Sauce Labs\",\"region\":4,\"role\":\"link\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/dynamic_loading/2)\",\"Error: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":7,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4,5,6,7,8],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967303,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"},\"state_id\":4294967302}",
+        "{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"Skip to content\",\"region\":4,\"text\":\"Skip to content\"},{\"entity\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"text\":\"Elemental Selenium\"},{\"entity\":8,\"label\":\"Sauce Labs\",\"region\":4,\"text\":\"Sauce Labs\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":314},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":34755}},\"next_cursor\":null,\"observation_id\":8,\"omitted_reason\":\"4 facts omitted\",\"scope\":\"page\",\"state_id\":4294967304,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":8,\"omissions\":[{\"count\":4,\"kind\":\"fact\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":4,\"data_entities\":5,\"entities\":5,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":4,\"state_id\":4294967304,\"surface\":\"#0 e4 r4 click link \\\"Skip to content\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"#content\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e5 r4 click link \\\"The Internet: home\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"/\\\" text=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e7 r4 click link \\\"Elemental Selenium\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://elementalselenium.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e8 r4 click link \\\"Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://saucelabs.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\",\"title\":\"The Internet\",\"total_actions\":4,\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"Skip to content\",\"region\":4,\"text\":\"Skip to content\"},{\"entity\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"text\":\"Elemental Selenium\"},{\"entity\":8,\"label\":\"Sauce Labs\",\"region\":4,\"text\":\"Sauce Labs\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":314},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":42134}},\"next_cursor\":null,\"observation_id\":9,\"omitted_reason\":\"4 facts omitted\",\"scope\":\"page\",\"state_id\":4294967305,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":9,\"omissions\":[{\"count\":4,\"kind\":\"fact\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":4,\"data_entities\":5,\"entities\":5,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":4,\"state_id\":4294967305,\"surface\":\"#0 e4 r4 click link \\\"Skip to content\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"#content\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e5 r4 click link \\\"The Internet: home\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"/\\\" text=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e7 r4 click link \\\"Elemental Selenium\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://elementalselenium.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e8 r4 click link \\\"Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://saucelabs.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\",\"title\":\"The Internet\",\"total_actions\":4,\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}",
+        "{\"entities\":[],\"hint\":\"Use state_read entity_id=<id> for one entity's full facts.\",\"matched\":0,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":\"Loading\",\"region\":null,\"shown\":0,\"state_id\":4294967305}",
+        "{\"entities\":[],\"hint\":\"Use state_read entity_id=<id> for one entity's full facts.\",\"matched\":0,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"query\":\"Dynamically\",\"region\":null,\"shown\":0,\"state_id\":4294967305}",
+        "{\"controls\":[],\"data\":[{\"entity\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"text\":\"[if gt IE 8]><!\"},{\"entity\":4,\"label\":\"Skip to content\",\"region\":4,\"text\":\"Skip to content\"},{\"entity\":7,\"label\":\"Elemental Selenium\",\"region\":4,\"text\":\"Elemental Selenium\"},{\"entity\":8,\"label\":\"Sauce Labs\",\"region\":4,\"text\":\"Sauce Labs\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":314},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":56950}},\"next_cursor\":null,\"observation_id\":10,\"omitted_reason\":\"4 facts omitted\",\"scope\":\"page\",\"state_id\":4294967306,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 3 node ids; the first occurrence is kept\"],\"observation_id\":10,\"omissions\":[{\"count\":4,\"kind\":\"fact\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":1,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":4,\"data_entities\":5,\"entities\":5,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":4,\"state_id\":4294967306,\"surface\":\"#0 e4 r4 click link \\\"Skip to content\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"#content\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e5 r4 click link \\\"The Internet: home\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"/\\\" text=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e7 r4 click link \\\"Elemental Selenium\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://elementalselenium.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e8 r4 click link \\\"Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" href=\\\"https://saucelabs.com/\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\",\"title\":\"The Internet\",\"total_actions\":4,\"url\":\"https://the-internet.herokuapp.com/dynamic_loading/2\"}"
+      ],
+      "tokens": {
+        "input": 16300,
+        "output": 854,
+        "reasoning": 3451,
+        "cache_read": 112768
+      },
+      "steps": 16,
+      "session_id": "ses_da96a1087ffeaSu3njGsgWfBCO",
+      "wall_ms": 70561,
+      "exit": 0,
+      "stop_reason": null,
+      "raw": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF1-state.events.jsonl",
+      "stderr": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF1-state.stderr.log",
+      "recorded_token_sum": 20605,
+      "completed_turns": 16,
+      "usage_complete": true
+    },
+    "extracted_answer": {
+      "result": "Hello World!",
+      "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+    },
+    "final_evidence": [
+      {
+        "location": "https://the-internet.herokuapp.com/dynamic_loading/2",
+        "ready": "complete",
+        "heading": "Dynamically Loaded Page Elements",
+        "values": {
+          "result": "Hello World!"
+        },
+        "excerpts": {
+          "result": "Hello World!"
+        }
+      }
+    ],
+    "evidence_errors": [],
+    "source_after": {
+      "location": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "ready": "complete",
+      "heading": "Dynamically Loaded Page Elements",
+      "values": {
+        "result": null
+      },
+      "excerpts": {}
+    },
+    "judgment": {
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree"
+    }
+  },
+  {
+    "task": "HF1",
+    "arm": "browse",
+    "result": {
+      "texts": [
+        "I'll navigate to the start URL and inspect the page.",
+        "{\"result\": \"Hello World!\", \"url\": \"https://the-internet.herokuapp.com/dynamic_loading/2\"}"
+      ],
+      "answer": {
+        "result": "Hello World!",
+        "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      },
+      "tools": [
+        {
+          "id": "call_049688674073426f97373ced",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5b560f8fc6704efc8cc338c1",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 917091971
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2466be084d4241a998d097b6",
+          "tool": "browse_click",
+          "input": {
+            "tab": 917091971,
+            "ref": "e3"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9846435a4090425aa99f912d",
+          "tool": "browse_wait_for",
+          "input": {
+            "tab": 917091971,
+            "text": "Hello World!",
+            "timeout": 20000
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_11aa95a83f5a4562bc012739",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 917091971,
+            "expression": "() => { const el = document.querySelector('#finish'); return { visible: !!el && el.offsetParent !== null, text: el ? el.innerText : null, bodyText: document.querySelector('#content')?.innerText }; }"
+          },
+          "status": "completed"
+        }
+      ],
+      "outputs": [
+        "{\n  \"url\": \"https://the-internet.herokuapp.com/dynamic_loading/2\",\n  \"navigated\": true,\n  \"from\": \"about:blank\",\n  \"title\": \"The Internet\",\n  \"status\": 200,\n  \"tab\": 917091971\n}",
+        "1 visible text block is not shown: plain text outside headings, paragraphs and controls (read it with eval and innerText, or a screenshot)\n- link \"Skip to content\" [ref=e1]\n- link \"The Internet: home\" [ref=e2]\n    - heading \"Dynamically Loaded Page Elements\" [level=3]\n      - heading \"Example 2: Element rendered after the fact\" [level=4]\n        - button \"Start\" [ref=e3]\n        - link \"Elemental Selenium\" [ref=e4]\n        - link \"Sauce Labs\" [ref=e5]",
+        "{\n  \"clicked\": \"button \\\"Start\\\" (e3)\",\n  \"url\": \"https://the-internet.herokuapp.com/dynamic_loading/2\"\n}",
+        "{\n  \"ok\": true,\n  \"waitedFor\": \"text \\\"Hello World!\\\"\",\n  \"waitedMs\": 2486,\n  \"url\": \"https://the-internet.herokuapp.com/dynamic_loading/2\"\n}",
+        "{\"bodyText\":\"Dynamically Loaded Page Elements\\nExample 2: Element rendered after the fact\\n\\n\\nHello World!\\n\\n\",\"text\":\"Hello World!\",\"visible\":true}"
+      ],
+      "tokens": {
+        "input": 14442,
+        "output": 389,
+        "reasoning": 38,
+        "cache_read": 68096
+      },
+      "steps": 6,
+      "session_id": "ses_da9689bdfffeqZkRemuIkZkNe9",
+      "wall_ms": 25589,
+      "exit": 0,
+      "stop_reason": null,
+      "raw": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF1-browse.events.jsonl",
+      "stderr": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF1-browse.stderr.log",
+      "recorded_token_sum": 14869,
+      "completed_turns": 6,
+      "usage_complete": true
+    },
+    "extracted_answer": {
+      "result": "Hello World!",
+      "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+    },
+    "final_evidence": [
+      {
+        "location": "https://the-internet.herokuapp.com/dynamic_loading/2",
+        "ready": "complete",
+        "heading": "Dynamically Loaded Page Elements",
+        "values": {
+          "result": "Hello World!"
+        },
+        "excerpts": {
+          "result": "Hello World!"
+        }
+      }
+    ],
+    "evidence_errors": [],
+    "source_after": {
+      "location": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "ready": "complete",
+      "heading": "Dynamically Loaded Page Elements",
+      "values": {
+        "result": null
+      },
+      "excerpts": {}
+    },
+    "judgment": {
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree"
+    }
+  },
+  {
+    "task": "HF5",
+    "arm": "browse",
+    "result": {
+      "texts": [
+        "I'll start by opening the login page.",
+        "{\"flash\":\"You logged into a secure area!\",\"url\":\"https://the-internet.herokuapp.com/secure\"}"
+      ],
+      "answer": {
+        "flash": "You logged into a secure area!",
+        "url": "https://the-internet.herokuapp.com/secure"
+      },
+      "tools": [
+        {
+          "id": "call_f50a1bca6d624a9489279198",
+          "tool": "browse_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/login"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_92812bba9e3a410592072f9f",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 917091983
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_39daf280ec7b4bb290524a57",
+          "tool": "browse_fill",
+          "input": {
+            "tab": 917091983,
+            "fields": [
+              {
+                "ref": "e3",
+                "value": "tomsmith"
+              },
+              {
+                "ref": "e4",
+                "value": "SuperSecretPassword"
+              }
+            ],
+            "submit": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_8198663926514d578f1871b4",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 917091983
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_93e413c67bee4b93986ef6d6",
+          "tool": "browse_eval",
+          "input": {
+            "tab": 917091983,
+            "expression": "document.querySelector('#flash')?.innerText"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6911736651014c87889d3146",
+          "tool": "browse_fill",
+          "input": {
+            "fields": [
+              {
+                "ref": "e12",
+                "value": "SuperSecretPassword!"
+              }
+            ],
+            "submit": true,
+            "tab": 917091983
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_f733cbccde4b479f8f050539",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "({url: location.href, flash: document.querySelector('#flash')?.innerText, user: document.querySelector('#username')?.value})",
+            "tab": 917091983
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_d6cd5df081f647b1bc21d3be",
+          "tool": "browse_fill",
+          "input": {
+            "fields": [
+              {
+                "ref": "e11",
+                "value": "tomsmith"
+              },
+              {
+                "ref": "e12",
+                "value": "SuperSecretPassword!"
+              }
+            ],
+            "submit": true,
+            "tab": 917091983
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_02e49a53a01440d78d836259",
+          "tool": "browse_snapshot",
+          "input": {
+            "tab": 917091983
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_ce9b7918789241f5965e7ef1",
+          "tool": "browse_fill",
+          "input": {
+            "fields": [
+              {
+                "ref": "e19",
+                "value": "tomsmith"
+              },
+              {
+                "ref": "e20",
+                "value": "SuperSecretPassword!"
+              }
+            ],
+            "submit": true,
+            "tab": 917091983
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9e26f469a63945d5808a8266",
+          "tool": "browse_eval",
+          "input": {
+            "expression": "({url: location.href, flash: document.querySelector('#flash')?.innerText})",
+            "tab": 917091983
+          },
+          "status": "completed"
+        }
+      ],
+      "outputs": [
+        "{\n  \"url\": \"https://the-internet.herokuapp.com/login\",\n  \"navigated\": true,\n  \"from\": \"about:blank\",\n  \"title\": \"The Internet\",\n  \"status\": 200,\n  \"tab\": 917091983\n}",
+        "1 visible text block is not shown: plain text outside headings, paragraphs and controls (read it with eval and innerText, or a screenshot)\n- link \"Skip to content\" [ref=e1]\n- link \"The Internet: home\" [ref=e2]\n  - heading \"Login Page\" [level=2]\n      - heading \"This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the...\" [level=4]\n        - textbox \"Username\" [ref=e3]\n        - textbox \"Password\" [ref=e4]\n        - button \"Login\" [ref=e5]\n        - link \"Elemental Selenium\" [ref=e6]\n        - link \"Sauce Labs\" [ref=e7]",
+        "{\n  \"filled\": [\n    {\n      \"target\": \"textbox \\\"Username\\\" (e3)\",\n      \"value\": \"tomsmith\"\n    },\n    {\n      \"target\": \"textbox \\\"Password\\\" (e4)\",\n      \"value\": \"[hidden: 19 characters]\"\n    }\n  ],\n  \"submitted\": true,\n  \"url\": \"https://the-internet.herokuapp.com/login\",\n  \"navigated\": true,\n  \"title\": \"The Internet\",\n  \"status\": 200,\n  \"redirects\": 1\n}",
+        "2 visible text blocks are not shown: plain text outside headings, paragraphs and controls (read it with eval and innerText, or a screenshot)\n- link \"Skip to content\" [ref=e8]\n- link \"The Internet: home\" [ref=e9]\n- link \"Close\" [ref=e10]\n  - heading \"Login Page\" [level=2]\n      - heading \"This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the...\" [level=4]\n        - textbox \"Username\" [ref=e11]\n        - textbox \"Password\" [ref=e12]\n        - button \"Login\" [ref=e13]\n        - link \"Elemental Selenium\" [ref=e14]\n        - link \"Sauce Labs\" [ref=e15]",
+        "\" Your password is invalid!\\n×\"",
+        "{\n  \"filled\": [\n    {\n      \"target\": \"textbox \\\"Password\\\" (e12)\",\n      \"value\": \"[hidden: 20 characters]\"\n    }\n  ],\n  \"submitted\": true,\n  \"url\": \"https://the-internet.herokuapp.com/login\",\n  \"navigated\": true,\n  \"title\": \"The Internet\",\n  \"status\": 200,\n  \"redirects\": 1\n}",
+        "{\"flash\":\" Your username is invalid!\\n×\",\"url\":\"https://the-internet.herokuapp.com/login\",\"user\":\"\"}",
+        "2 visible text blocks are not shown: plain text outside headings, paragraphs and controls (read it with eval and innerText, or a screenshot)\n- link \"Skip to content\" [ref=e16]\n- link \"The Internet: home\" [ref=e17]\n- link \"Close\" [ref=e18]\n  - heading \"Login Page\" [level=2]\n      - heading \"This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the...\" [level=4]\n        - textbox \"Username\" [ref=e19]\n        - textbox \"Password\" [ref=e20]\n        - button \"Login\" [ref=e21]\n        - link \"Elemental Selenium\" [ref=e22]\n        - link \"Sauce Labs\" [ref=e23]",
+        "{\n  \"filled\": [\n    {\n      \"target\": \"textbox \\\"Username\\\" (e19)\",\n      \"value\": \"tomsmith\"\n    },\n    {\n      \"target\": \"textbox \\\"Password\\\" (e20)\",\n      \"value\": \"[hidden: 20 characters]\"\n    }\n  ],\n  \"submitted\": true,\n  \"url\": \"https://the-internet.herokuapp.com/secure\",\n  \"navigated\": true,\n  \"from\": \"https://the-internet.herokuapp.com/login\",\n  \"title\": \"The Internet\",\n  \"status\": 200,\n  \"redirects\": 1\n}",
+        "{\"flash\":\" You logged into a secure area!\\n×\",\"url\":\"https://the-internet.herokuapp.com/secure\"}"
+      ],
+      "tokens": {
+        "input": 16560,
+        "output": 858,
+        "reasoning": 439,
+        "cache_read": 158336
+      },
+      "steps": 12,
+      "session_id": "ses_da967d773ffeCVCcRxBoX5Gtxs",
+      "wall_ms": 34608,
+      "exit": 0,
+      "stop_reason": null,
+      "raw": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF5-browse.events.jsonl",
+      "stderr": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF5-browse.stderr.log",
+      "recorded_token_sum": 17857,
+      "completed_turns": 12,
+      "usage_complete": true
+    },
+    "extracted_answer": {
+      "flash": "You logged into a secure area!",
+      "url": "https://the-internet.herokuapp.com/secure"
+    },
+    "final_evidence": [
+      {
+        "location": "https://the-internet.herokuapp.com/secure",
+        "ready": "complete",
+        "heading": "Secure Area",
+        "values": {
+          "flash": "You logged into a secure area!"
+        },
+        "excerpts": {
+          "flash": " You logged into a secure area!\n×"
+        }
+      }
+    ],
+    "evidence_errors": [],
+    "source_after": {
+      "location": "https://the-internet.herokuapp.com/login",
+      "ready": "complete",
+      "heading": "Login Page",
+      "values": {
+        "flash": null
+      },
+      "excerpts": {}
+    },
+    "judgment": {
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree"
+    }
+  },
+  {
+    "task": "HF5",
+    "arm": "state",
+    "result": {
+      "texts": [
+        "I'll start by navigating to the login page.",
+        "Now I'll fill in the username field.",
+        "Now the password field.",
+        "Now submitting the form.",
+        "The login failed with \"Your password is invalid!\" — let me check the current field values.",
+        "Let me refill both fields and resubmit.",
+        "The password apparently isn't being entered. Let me try typing into the password field directly.",
+        "Let me reload the page for a clean form and try a focus-then-type approach.",
+        "The page's own instructions show the demo password as \"SuperSecretPassword!\" — trying that.",
+        "Failed logins clear the form. Let me reload and fill both fields with the full page-documented password.",
+        "{\"flash\": \"You logged into a secure area!\", \"url\": \"https://the-internet.herokuapp.com/secure\"}"
+      ],
+      "answer": {
+        "flash": "You logged into a secure area!",
+        "url": "https://the-internet.herokuapp.com/secure"
+      },
+      "tools": [
+        {
+          "id": "call_0527593059224ef28f7d1744",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "url": "https://the-internet.herokuapp.com/login",
+            "compact": true
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_1958722cf38641799b33fce5",
+          "tool": "browser_state_state_act",
+          "input": {
+            "state_id": 4294967297,
+            "action_id": 2,
+            "operation": "default",
+            "value": "tomsmith"
+          },
+          "status": "error"
+        },
+        {
+          "id": "call_4afee45e95254be1bcb79edc",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 1,
+            "operation": "default",
+            "state_id": 4294967297,
+            "value": "tomsmith"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_00d7f6709ff94e20abf2eb39",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "operation": "default",
+            "state_id": 4294967298,
+            "value": "SuperSecretPassword"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bba0ec9e23c34588b6e7bced",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 4,
+            "operation": "default",
+            "state_id": 4294967299
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2beb86cd3b834b5283f5c73c",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 4
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_2d7c517881954903bc44f5e5",
+          "tool": "browser_state_state_read",
+          "input": {
+            "entity_id": 2
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c79fa36e4fb244f397eb7d06",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 1,
+            "operation": "default",
+            "state_id": 4294967301,
+            "value": "tomsmith"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_aa4716d06b0f4b96b71f3a01",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "operation": "default",
+            "state_id": 4294967303,
+            "value": "SuperSecretPassword"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e17742f1df5a423986304580",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 4,
+            "operation": "default",
+            "state_id": 4294967305
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_5b22ee3fda534719ae22205a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "operation": "type",
+            "state_id": 4294967307,
+            "value": "SuperSecretPassword"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_c38a847af6ff4041a95a6b28",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://the-internet.herokuapp.com/login"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6a8c0e0572a542a8be8bfa98",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 1,
+            "operation": "type",
+            "state_id": 4294967310,
+            "value": "tomsmith"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9b3331c79e3a42fdb201a3e7",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "operation": "type",
+            "state_id": 4294967312,
+            "value": "SuperSecretPassword"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bf75f3f8d1e84a6ca8a4876e",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "key": "Enter",
+            "operation": "press",
+            "state_id": 4294967313
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_3faa547a9ad44a4280023260",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "operation": "default",
+            "state_id": 4294967315,
+            "value": "SuperSecretPassword!"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_9fb34a83cf99436695bdd638",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 4,
+            "operation": "default",
+            "state_id": 4294967317
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_421deaec5a834be79dc7b768",
+          "tool": "browser_state_state_navigate",
+          "input": {
+            "compact": true,
+            "url": "https://the-internet.herokuapp.com/login"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_bd423853379f416a8469c64c",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 1,
+            "operation": "default",
+            "state_id": 4294967320,
+            "value": "tomsmith"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_6dc87727066248279048f54a",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 3,
+            "operation": "default",
+            "state_id": 4294967322,
+            "value": "SuperSecretPassword!"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "call_e6b3e1d7cade407b905c0907",
+          "tool": "browser_state_state_act",
+          "input": {
+            "action_id": 4,
+            "operation": "default",
+            "state_id": 4294967324
+          },
+          "status": "completed"
+        }
+      ],
+      "outputs": [
+        "{\"controls\":[{\"disabled\":false,\"entity\":2,\"expanded\":null,\"name\":\"Username\",\"region\":1,\"role\":\"textbox\",\"selected\":null,\"value\":null,\"visibility\":\"visible\"},{\"disabled\":false,\"entity\":4,\"expanded\":null,\"name\":\"Password\",\"region\":1,\"role\":\"textbox\",\"selected\":null,\"value\":null,\"visibility\":\"visible\"}],\"data\":[{\"entity\":1,\"label\":\"Username\",\"region\":1,\"text\":\"Username\"},{\"entity\":3,\"label\":\"Password\",\"region\":1,\"text\":\"Password\"},{\"entity\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"text\":\"[if gt IE 8]><!\"},{\"entity\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"text\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and…\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":2605},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":4818}},\"next_cursor\":null,\"observation_id\":1,\"omitted_reason\":\"18 facts omitted; 20 facts truncated\",\"scope\":\"page\",\"state_id\":4294967297,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":1,\"omissions\":[{\"count\":18,\"kind\":\"fact\",\"reason\":\"false value is not printed\"},{\"count\":10,\"kind\":\"truncation\",\"reason\":\"label clipped to 200 characters\"},{\"count\":10,\"kind\":\"truncation\",\"reason\":\"text clipped to 120 characters\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":5,\"data_entities\":5,\"entities\":5,\"id\":1,\"kind\":\"form\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":10,\"data_entities\":1,\"entities\":1,\"id\":5,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":15,\"state_id\":4294967297,\"surface\":\"#0 e1 r1 click generic \\\"Username\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e2 r1 fill textbox \\\"Username\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" name=\\\"username\\\" text=\\\"unknown\\\" type=\\\"text\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e3 r1 click generic \\\"Password\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e4 r1 fill textbox \\\"Password\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" name=\\\"password\\\" text=\\\"unknown\\\" type=\\\"password\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#4 e5 r1 click button \\\"Login\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" type=\\\"submit\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#5 e9 r5 click generic \\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"ignored\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. I\\\" text=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure ar\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#6 e9 r5 click link \\\"Skip to content\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#7 e9 r5 click link \\\"The Internet: home\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#8 e9 r5 click generic \\\"Username\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#9 e9 r5 fill textbox \\\"Username\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#10 e9 r5 click generic \\\"Password\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#11 e9 r5 fill textbox \\\"Password\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#12 e9 r5 click button \\\"Login\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#13 e9 r5 click link \\\"Elemental Selenium\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#14 e9 r5 click link \\\"Sauce Labs\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\",\"title\":\"The Internet\",\"total_actions\":15,\"url\":\"https://the-internet.herokuapp.com/login\"}",
+        "{\"action_id\":1,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":9,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":10,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":11,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":12,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":2,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967298,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967297}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":9,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":10,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":11,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":12,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":3,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967299,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967298}",
+        "{\"action_id\":4,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":4,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967301,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967299}",
+        "{\"actions\":[{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"included\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"label\":{\"kind\":\"text\",\"value\":\"Password\"},\"name\":{\"kind\":\"text\",\"value\":\"password\"},\"text\":{\"kind\":\"unknown\"},\"type\":{\"kind\":\"text\",\"value\":\"password\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":4,\"label\":\"Password\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"},{\"name\":\"disabled\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"region\":1,\"role\":\"textbox\",\"state_id\":4294967301,\"truncated_facts\":[]}",
+        "{\"actions\":[{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"}],\"facts\":{\"attached\":{\"kind\":\"bool\",\"value\":true},\"ax\":{\"kind\":\"text\",\"value\":\"included\"},\"click_listener\":{\"kind\":\"bool\",\"value\":true},\"label\":{\"kind\":\"text\",\"value\":\"Username\"},\"name\":{\"kind\":\"text\",\"value\":\"username\"},\"text\":{\"kind\":\"unknown\"},\"type\":{\"kind\":\"text\",\"value\":\"text\"},\"viewport\":{\"kind\":\"unknown\"},\"visibility\":{\"kind\":\"text\",\"value\":\"visible\"}},\"id\":2,\"label\":\"Username\",\"omitted_facts\":[{\"name\":\"detached\",\"reason\":\"false value is not printed\"},{\"name\":\"disabled\",\"reason\":\"false value is not printed\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"region\":1,\"role\":\"textbox\",\"state_id\":4294967301,\"truncated_facts\":[]}",
+        "{\"action_id\":1,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":5,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967303,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967301}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":6,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967305,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967303}",
+        "{\"action_id\":4,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":7,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967307,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967305}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":8,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967309,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967307}",
+        "{\"controls\":[{\"disabled\":false,\"entity\":2,\"expanded\":null,\"name\":\"Username\",\"region\":1,\"role\":\"textbox\",\"selected\":null,\"value\":null,\"visibility\":\"visible\"},{\"disabled\":false,\"entity\":4,\"expanded\":null,\"name\":\"Password\",\"region\":1,\"role\":\"textbox\",\"selected\":null,\"value\":null,\"visibility\":\"visible\"}],\"data\":[{\"entity\":1,\"label\":\"Username\",\"region\":1,\"text\":\"Username\"},{\"entity\":3,\"label\":\"Password\",\"region\":1,\"text\":\"Password\"},{\"entity\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"text\":\"[if gt IE 8]><!\"},{\"entity\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"text\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and…\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":2605},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":45595}},\"next_cursor\":null,\"observation_id\":9,\"omitted_reason\":\"18 facts omitted; 20 facts truncated\",\"scope\":\"page\",\"state_id\":4294967310,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":9,\"omissions\":[{\"count\":18,\"kind\":\"fact\",\"reason\":\"false value is not printed\"},{\"count\":10,\"kind\":\"truncation\",\"reason\":\"label clipped to 200 characters\"},{\"count\":10,\"kind\":\"truncation\",\"reason\":\"text clipped to 120 characters\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":5,\"data_entities\":5,\"entities\":5,\"id\":1,\"kind\":\"form\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":10,\"data_entities\":1,\"entities\":1,\"id\":5,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":15,\"state_id\":4294967310,\"surface\":\"#0 e1 r1 click generic \\\"Username\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e2 r1 fill textbox \\\"Username\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" name=\\\"username\\\" text=\\\"unknown\\\" type=\\\"text\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e3 r1 click generic \\\"Password\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e4 r1 fill textbox \\\"Password\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" name=\\\"password\\\" text=\\\"unknown\\\" type=\\\"password\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#4 e5 r1 click button \\\"Login\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" type=\\\"submit\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#5 e9 r5 click generic \\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"ignored\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. I\\\" text=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure ar\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#6 e9 r5 click link \\\"Skip to content\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#7 e9 r5 click link \\\"The Internet: home\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#8 e9 r5 click generic \\\"Username\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#9 e9 r5 fill textbox \\\"Username\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#10 e9 r5 click generic \\\"Password\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#11 e9 r5 fill textbox \\\"Password\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#12 e9 r5 click button \\\"Login\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#13 e9 r5 click link \\\"Elemental Selenium\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#14 e9 r5 click link \\\"Sauce Labs\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\",\"title\":\"The Internet\",\"total_actions\":15,\"url\":\"https://the-internet.herokuapp.com/login\"}",
+        "{\"action_id\":1,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":9,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":10,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":11,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":12,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":10,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967312,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967310}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":9,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":10,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":11,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":12,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":11,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967313,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967312}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":12,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967315,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967313}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your password is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":13,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967317,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967315}",
+        "{\"action_id\":4,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Your username is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":9,\"id\":9,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":10,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":11,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":12,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":15,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14,15],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Your username is invalid! × Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 5 node ids; the first occurrence is kept\"],\"observation_id\":14,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967319,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967317}",
+        "{\"controls\":[{\"disabled\":false,\"entity\":2,\"expanded\":null,\"name\":\"Username\",\"region\":1,\"role\":\"textbox\",\"selected\":null,\"value\":null,\"visibility\":\"visible\"},{\"disabled\":false,\"entity\":4,\"expanded\":null,\"name\":\"Password\",\"region\":1,\"role\":\"textbox\",\"selected\":null,\"value\":null,\"visibility\":\"visible\"}],\"data\":[{\"entity\":1,\"label\":\"Username\",\"region\":1,\"text\":\"Username\"},{\"entity\":3,\"label\":\"Password\",\"region\":1,\"text\":\"Password\"},{\"entity\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"text\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\"},{\"entity\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"text\":\"[if gt IE 8]><!\"},{\"entity\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"text\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and…\"}],\"dirty_scopes\":[],\"envelope\":{\"budget\":{\"approximate\":true,\"limit\":null,\"tokens\":2605},\"coverage\":\"Partial\",\"freshness\":{\"Observed\":{\"checked_at\":71694}},\"next_cursor\":null,\"observation_id\":15,\"omitted_reason\":\"18 facts omitted; 20 facts truncated\",\"scope\":\"page\",\"state_id\":4294967320,\"truncated\":true},\"hint\":\"Use state_entities for text-only table/list rows, and state_read entity_id=<id> for one entity's facts.\",\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":15,\"omissions\":[{\"count\":18,\"kind\":\"fact\",\"reason\":\"false value is not printed\"},{\"count\":10,\"kind\":\"truncation\",\"reason\":\"label clipped to 200 characters\"},{\"count\":10,\"kind\":\"truncation\",\"reason\":\"text clipped to 120 characters\"}],\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\",\"omitted_facts\":[]},{\"actions\":5,\"data_entities\":5,\"entities\":5,\"id\":1,\"kind\":\"form\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":2,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":3,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":0,\"data_entities\":1,\"entities\":1,\"id\":4,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]},{\"actions\":10,\"data_entities\":1,\"entities\":1,\"id\":5,\"kind\":\"residual\",\"name\":null,\"omitted_facts\":[]}],\"shown\":15,\"state_id\":4294967320,\"surface\":\"#0 e1 r1 click generic \\\"Username\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#1 e2 r1 fill textbox \\\"Username\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" name=\\\"username\\\" text=\\\"unknown\\\" type=\\\"text\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#2 e3 r1 click generic \\\"Password\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#3 e4 r1 fill textbox \\\"Password\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" name=\\\"password\\\" text=\\\"unknown\\\" type=\\\"password\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#4 e5 r1 click button \\\"Login\\\" attached=\\\"true\\\" ax=\\\"included\\\" click_listener=\\\"true\\\" type=\\\"submit\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#5 e9 r5 click generic \\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\\\" attached=\\\"true\\\" ax=\\\"ignored\\\" click_listener=\\\"true\\\" disabled=\\\"unknown\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. I\\\" text=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure ar\\\" viewport=\\\"unknown\\\" visibility=\\\"visible\\\"\\n#6 e9 r5 click link \\\"Skip to content\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#7 e9 r5 click link \\\"The Internet: home\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#8 e9 r5 click generic \\\"Username\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#9 e9 r5 fill textbox \\\"Username\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#10 e9 r5 click generic \\\"Password\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#11 e9 r5 fill textbox \\\"Password\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#12 e9 r5 click button \\\"Login\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#13 e9 r5 click link \\\"Elemental Selenium\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\\n#14 e9 r5 click link \\\"Sauce Labs\\\" label=\\\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can l…\\\"\",\"title\":\"The Internet\",\"total_actions\":15,\"url\":\"https://the-internet.herokuapp.com/login\"}",
+        "{\"action_id\":1,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":9,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":10,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":11,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":12,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":16,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967322,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967320}",
+        "{\"action_id\":3,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":1,\"id\":0,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":2,\"id\":1,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":3,\"id\":2,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":4,\"id\":3,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":5,\"id\":4,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":5,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":9,\"id\":6,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":9,\"id\":7,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":9,\"id\":8,\"kind\":\"click\",\"name\":\"Username\",\"role\":\"generic\"},{\"entity\":9,\"id\":9,\"kind\":\"fill\",\"name\":\"Username\",\"role\":\"textbox\"},{\"entity\":9,\"id\":10,\"kind\":\"click\",\"name\":\"Password\",\"role\":\"generic\"},{\"entity\":9,\"id\":11,\"kind\":\"fill\",\"name\":\"Password\",\"role\":\"textbox\"},{\"entity\":9,\"id\":12,\"kind\":\"click\",\"name\":\"Login\",\"role\":\"button\"},{\"entity\":9,\"id\":13,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":9,\"id\":14,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[0],\"id\":1,\"label\":\"Username\",\"region\":1,\"role\":\"generic\"},{\"actions\":[1],\"id\":2,\"label\":\"Username\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[2],\"id\":3,\"label\":\"Password\",\"region\":1,\"role\":\"generic\"},{\"actions\":[3],\"id\":4,\"label\":\"Password\",\"region\":1,\"role\":\"textbox\"},{\"actions\":[4],\"id\":5,\"label\":\"Login\",\"region\":1,\"role\":\"button\"},{\"actions\":[],\"id\":6,\"label\":null,\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":7,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":3,\"role\":\"generic\"},{\"actions\":[],\"id\":8,\"label\":\"[if gt IE 8]><!\",\"region\":4,\"role\":\"generic\"},{\"actions\":[5,6,7,8,9,10,11,12,13,14],\"id\":9,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content Login Page This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages. Username Password Login Powered by Elemental Selenium and Sauce Labs\",\"region\":5,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/login)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":17,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1,2,3,4,5],\"id\":1,\"kind\":\"form\",\"name\":null},{\"entities\":[6],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[7],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[8],\"id\":4,\"kind\":\"residual\",\"name\":null},{\"entities\":[9],\"id\":5,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967324,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/login\"},\"state_id\":4294967322}",
+        "{\"action_id\":4,\"capture_error\":null,\"detail\":null,\"dispatch\":\"acknowledged\",\"effect\":\"inconclusive\",\"next\":{\"actions\":[{\"entity\":4,\"id\":0,\"kind\":\"click\",\"name\":\"<![endif] The Internet $(document).foundation(); Skip to content You logged into a secure area! × Secure Area Welcome to the Secure Area. When you are done click logout below. Logged in as tomsmith Logout Powered by Elemental Selenium and Sauce Labs\",\"role\":\"generic\"},{\"entity\":4,\"id\":1,\"kind\":\"click\",\"name\":\"Skip to content\",\"role\":\"link\"},{\"entity\":4,\"id\":2,\"kind\":\"click\",\"name\":\"The Internet: home\",\"role\":\"link\"},{\"entity\":4,\"id\":3,\"kind\":\"click\",\"name\":\"Close\",\"role\":\"link\"},{\"entity\":4,\"id\":4,\"kind\":\"click\",\"name\":\"Logout\",\"role\":\"link\"},{\"entity\":4,\"id\":5,\"kind\":\"click\",\"name\":\"Elemental Selenium\",\"role\":\"link\"},{\"entity\":4,\"id\":6,\"kind\":\"click\",\"name\":\"Sauce Labs\",\"role\":\"link\"}],\"dirty_scopes\":[],\"entities\":[{\"actions\":[],\"id\":0,\"label\":null,\"region\":0,\"role\":\"link\"},{\"actions\":[],\"id\":1,\"label\":null,\"region\":1,\"role\":\"generic\"},{\"actions\":[],\"id\":2,\"label\":\"[if IE 8]> <html class=\\\"no-js lt-ie9\\\" lang=\\\"en\\\" > <![endif]\",\"region\":2,\"role\":\"generic\"},{\"actions\":[],\"id\":3,\"label\":\"[if gt IE 8]><!\",\"region\":3,\"role\":\"generic\"},{\"actions\":[0,1,2,3,4,5,6],\"id\":4,\"label\":\"<![endif] The Internet $(document).foundation(); Skip to content You logged into a secure area! × Secure Area Welcome to the Secure Area. When you are done click logout below. Logged in as tomsmith Logout Powered by Elemental Selenium and Sauce Labs\",\"region\":4,\"role\":\"generic\"}],\"global\":[\"Page: target 2 frame 1 The Internet (https://the-internet.herokuapp.com/secure)\",\"Error: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"issues\":[\"DuplicateAxNode: target 2 AX tree repeated 4 node ids; the first occurrence is kept\"],\"observation_id\":18,\"plan_hint\":\"For multi-page tasks, use state_plan set to keep a checklist that is repeated in every observation.\",\"regions\":[{\"entities\":[0],\"id\":0,\"kind\":\"landmark\",\"name\":\"Source code\"},{\"entities\":[1],\"id\":1,\"kind\":\"residual\",\"name\":null},{\"entities\":[2],\"id\":2,\"kind\":\"residual\",\"name\":null},{\"entities\":[3],\"id\":3,\"kind\":\"residual\",\"name\":null},{\"entities\":[4],\"id\":4,\"kind\":\"residual\",\"name\":null}],\"state_id\":4294967326,\"title\":\"The Internet\",\"url\":\"https://the-internet.herokuapp.com/secure\"},\"state_id\":4294967324}"
+      ],
+      "tokens": {
+        "input": 28261,
+        "output": 1936,
+        "reasoning": 2033,
+        "cache_read": 266368
+      },
+      "steps": 21,
+      "session_id": "ses_da966f158ffeNm55UqNRj34mAM",
+      "wall_ms": 83048,
+      "exit": 0,
+      "stop_reason": null,
+      "raw": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF5-state.events.jsonl",
+      "stderr": "/home/butahlecoq/.cache/opencode-tmp/opencode/actions-pilot-hf15/HF5-state.stderr.log",
+      "recorded_token_sum": 32230,
+      "completed_turns": 21,
+      "usage_complete": true
+    },
+    "extracted_answer": {
+      "flash": "You logged into a secure area!",
+      "url": "https://the-internet.herokuapp.com/secure"
+    },
+    "final_evidence": [
+      {
+        "location": "https://the-internet.herokuapp.com/secure",
+        "ready": "complete",
+        "heading": "Secure Area",
+        "values": {
+          "flash": "You logged into a secure area!"
+        },
+        "excerpts": {
+          "flash": " You logged into a secure area!\n×"
+        }
+      }
+    ],
+    "evidence_errors": [],
+    "source_after": {
+      "location": "https://the-internet.herokuapp.com/login",
+      "ready": "complete",
+      "heading": "Login Page",
+      "values": {
+        "flash": null
+      },
+      "excerpts": {}
+    },
+    "judgment": {
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree"
+    }
+  }
+]
