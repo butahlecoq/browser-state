@@ -1,0 +1,30 @@
+{
+  "sourceHash": "4f155089874a96fcd83f809c1a2391b68dde03a59089daccc6deb646f43f0854",
+  "policy": {"quiet": 2, "maxGap": 3},
+  "deadline": 20,
+  "traces": [
+    {
+      "name": "clock-backward",
+      "calls": [
+        {"input": {"seq": 1, "start": 1, "end": 1, "now": 1, "key": "connection:target:frame:document:A", "generation": "collector:A", "material": 1, "activity": 1, "coverage": "complete", "busy": 0, "kind": "sample", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "pending", "reason": "new-window"},
+        {"input": {"seq": -1, "start": -1, "end": -1, "now": 10, "key": "", "generation": "", "material": -1, "activity": -1, "coverage": "", "busy": -1, "kind": "tick", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "pending", "reason": "fresh-sample-required"},
+        {"input": {"seq": 2, "start": 4, "end": 4, "now": 4, "key": "connection:target:frame:document:A", "generation": "collector:A", "material": 1, "activity": 1, "coverage": "complete", "busy": 0, "kind": "sample", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "candidate", "reason": "sampled-quiet"}
+      ]
+    },
+    {
+      "name": "deadline-revival",
+      "calls": [
+        {"input": {"seq": -1, "start": -1, "end": -1, "now": 20, "key": "", "generation": "", "material": -1, "activity": -1, "coverage": "", "busy": -1, "kind": "tick", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "deadline", "reason": "budget"},
+        {"input": {"seq": 1, "start": 1, "end": 1, "now": 1, "key": "connection:target:frame:document:A", "generation": "collector:A", "material": 1, "activity": 1, "coverage": "complete", "busy": 0, "kind": "sample", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "pending", "reason": "new-window"}
+      ]
+    },
+    {
+      "name": "stale-fence",
+      "calls": [
+        {"input": {"seq": 1, "start": 1, "end": 1, "now": 1, "key": "connection:target:frame:document:A", "generation": "collector:A", "material": 1, "activity": 1, "coverage": "complete", "busy": 0, "kind": "sample", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "pending", "reason": "new-window"},
+        {"input": {"seq": 2, "start": 4, "end": 4, "now": 4, "key": "connection:target:frame:document:A", "generation": "collector:A", "material": 1, "activity": 1, "coverage": "complete", "busy": 0, "kind": "sample", "captureStart": -1, "captureEnd": -1, "matchesCapture": false}, "outcome": "candidate", "reason": "sampled-quiet"},
+        {"input": {"seq": 3, "start": 16, "end": 16, "now": 16, "key": "connection:target:frame:document:A", "generation": "collector:A", "material": 1, "activity": 1, "coverage": "complete", "busy": 0, "kind": "fence", "captureStart": 14, "captureEnd": 15, "matchesCapture": true}, "outcome": "settled", "reason": "capture-bound"}
+      ]
+    }
+  ]
+}

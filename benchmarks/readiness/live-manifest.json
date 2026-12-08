@@ -1,0 +1,17 @@
+{
+  "id": "readiness-live-static-v1",
+  "source_manifest": "../tasks/live-feedback-v1.json",
+  "tasks": ["LF1", "LF2", "LF3", "LF4", "LF5", "LF6"],
+  "reuse": ["source", "fields", "expected"],
+  "admission": "Two independent 30-second bounded outcome-only preflights. No lifecycle condition in pass predicate.",
+  "scope": "Static reference extraction only. Interactive outcomes are insufficient data.",
+  "cache": "Fresh incognito browser context per trial. Browser process warm. Cache disabled.",
+  "policy": {
+    "quiet_us": 200000,
+    "max_gap_us": 250000,
+    "cadence_ms": 50,
+    "navigation_deadline_ms": 25000,
+    "audit_ms": 5000,
+    "hard_stop_ms": 30000
+  }
+}

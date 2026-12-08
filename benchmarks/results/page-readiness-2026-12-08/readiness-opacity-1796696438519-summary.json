@@ -1,0 +1,163 @@
+{
+  "scope": "Synthetic visibility regression only, no live performance claim",
+  "rows": [
+    {
+      "method": "survey",
+      "task": "css-only-opacity",
+      "decision": {
+        "outcome": "settled",
+        "reason": "capture-bound",
+        "witness": {
+          "first": {
+            "kind": "sample",
+            "now": 388575,
+            "seq": 1,
+            "start": 214159,
+            "end": 388575,
+            "key": "connection-1/DCC5E1D218E337C24A79FDA3BE54DF91/1/0",
+            "generation": "cca3a2cc-9f4f-4856-9726-c3462acd1d1f",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "last": {
+            "kind": "sample",
+            "now": 607652,
+            "seq": 4,
+            "start": 593661,
+            "end": 607652,
+            "key": "connection-1/DCC5E1D218E337C24A79FDA3BE54DF91/1/0",
+            "generation": "cca3a2cc-9f4f-4856-9726-c3462acd1d1f",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "count": 4,
+          "closing": {
+            "kind": "fence",
+            "now": 638823,
+            "start": 635017,
+            "end": 638823,
+            "captureStart": 608343,
+            "captureEnd": 631552,
+            "key": "connection-1/DCC5E1D218E337C24A79FDA3BE54DF91/1/0",
+            "generation": "cca3a2cc-9f4f-4856-9726-c3462acd1d1f",
+            "material": 1,
+            "activity": 0,
+            "coverage": "complete",
+            "busy": false,
+            "matchesCapture": true
+          },
+          "quiet": 205086
+        }
+      },
+      "signal": 638823,
+      "consumerEnd": 644739,
+      "navigationResponse": 161393,
+      "commit": 185386,
+      "classification": "false-ready",
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "auditMs": 1403.598,
+      "auditComplete": true,
+      "evidenceKind": "guarded-sampled",
+      "scope": "main-document light-tree semantic fields; no child frames or shadow coverage",
+      "exclusion": [
+        "closed roots are undetectable and excluded",
+        "canvas/pixels/media",
+        "CSS-generated content and AX-only semantics",
+        "handler readiness",
+        "continuous native-property history",
+        "future work",
+        "atomic DOM/AX/native capture"
+      ],
+      "transport": {
+        "commands": 32,
+        "sent": 11510,
+        "received": 26051,
+        "events": 42
+      }
+    },
+    {
+      "method": "snapshot",
+      "task": "css-only-opacity",
+      "decision": {
+        "outcome": "settled",
+        "reason": "capture-bound",
+        "witness": {
+          "first": {
+            "kind": "sample",
+            "now": 88065,
+            "seq": 1,
+            "start": 65227,
+            "end": 88065,
+            "key": "connection-1/5ED969646F26FA4BF1696B2E67F7965E/1/0",
+            "generation": "snapshot/1",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "last": {
+            "kind": "sample",
+            "now": 345469,
+            "seq": 5,
+            "start": 333675,
+            "end": 345469,
+            "key": "connection-1/5ED969646F26FA4BF1696B2E67F7965E/1/0",
+            "generation": "snapshot/1",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "count": 5,
+          "closing": {
+            "kind": "fence",
+            "now": 358686,
+            "start": 355858,
+            "end": 358686,
+            "captureStart": 345685,
+            "captureEnd": 354984,
+            "key": "connection-1/5ED969646F26FA4BF1696B2E67F7965E/1/0",
+            "generation": "snapshot/1",
+            "material": 1,
+            "activity": 0,
+            "coverage": "complete",
+            "busy": false,
+            "matchesCapture": true
+          },
+          "quiet": 245610
+        }
+      },
+      "signal": 358686,
+      "consumerEnd": 362648,
+      "navigationResponse": 15189,
+      "commit": 29074,
+      "classification": "false-ready",
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "auditMs": 1403.216,
+      "auditComplete": true,
+      "evidenceKind": "capture-sampled-only",
+      "scope": "main-document light-tree semantic fields; no child frames or shadow coverage",
+      "exclusion": [
+        "closed roots are undetectable and excluded",
+        "canvas/pixels/media",
+        "CSS-generated content and AX-only semantics",
+        "handler readiness",
+        "continuous native-property history",
+        "future work",
+        "atomic DOM/AX/native capture"
+      ],
+      "transport": {
+        "commands": 49,
+        "sent": 14533,
+        "received": 54883,
+        "events": 42
+      }
+    }
+  ]
+}

@@ -193,6 +193,17 @@ product scope.
 - [ ] [#91 S6.61 Enable T1 and general date extraction across sites](https://github.com/butahlecoq/browser-state/issues/91) — `area/eval`, `type/feature`; split-date reader works, T1 blocked at trip.com destination resolution (`cityId=-1`)
 - [x] [#92 S6.62 Probe the Hermitage Main Headquarters ticket flow](https://github.com/butahlecoq/browser-state/issues/92) — `area/eval`, `type/spike`; ticket identified, but no scroll action and calendar days are data-only; see `docs/reports/hermitage-ticket-2026-12-05.md`
 - [ ] [#93 S6.63 General browser-state MCP: browse-parity primitives](https://github.com/butahlecoq/browser-state/issues/93) — `area/api`, `type/feature`; harness-agnostic Rust tool, no in-repo agent; observed-handler projection and explicit press/type added; click preparation now has clipped live points, bounded pre-dispatch retries and material revalidation; unnamed-action name provenance now preserves missing versus explicit-empty evidence with local MCP regressions; nested-frame conversion, frame diagnosis, screenshot and external comparisons remain; see `docs/reports/browse-parity-2026-12-06.md`
+  Highest-priority active work is general page readiness and settling. See
+  `docs/page-readiness-plan.md` for the runtime correctness/latency gates, corner
+  cases, contract limits and Lean verification scope. No readiness speedup is
+  claimed before those gates run.
+  Experimental prototype in `benchmarks/readiness/`: pure reducer plus Lean
+  runtime checker (240 cases, 715 transitions, 17 real-source mutants rejected),
+  observed-work obligations that refuse a known in-flight fetch and visibility
+  animation, and fail-closed evaluator accounting. Live pilot is `unavailable`-
+  dominated because a full per-sample traversal costs 73–546 ms and strict
+  capture correspondence fails on dynamic pages, so no performance win is
+  claimed. See `docs/reports/page-readiness-2026-12-08.md`.
 - [ ] [#94 S6.64 Benchmark harness and competitor runs](https://github.com/butahlecoq/browser-state/issues/94) — `area/eval`, `type/test`; original expanded snapshot: both 4/14 (4/11 excluding unavailable menu), state 3.07× non-cache tokens; retained in `benchmarks/results/pass1-2026-12-06-final/`. Separate post-fix series completed: two observed completions each (AB3/AB4), state Hermitage evaluator-censored after quantity succeeds; common uncensored subset 2/13 each, state 3.63× recorded tokens across started attempts. No valid attempts replaced or retried. See `docs/reports/pass1-postfix-2026-12-07.md` and `docs/reports/pass1-failure-analysis-2026-12-07.md`; private originals retained with public receipts. Payment-guard false positives, oracle ambiguity and broader third-arm scope remain.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,

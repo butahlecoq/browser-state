@@ -1,0 +1,239 @@
+{
+  "scope": "Diagnostic only. Caps raised solely to measure full-scan cost; not a readiness result or speed claim.",
+  "rows": [
+    {
+      "task": "LF1",
+      "loadMs": 1051.099,
+      "samples": [
+        {
+          "transportMs": 117.336,
+          "scanMs": 73.5,
+          "nodes": 1380,
+          "bytes": 256008,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 86.446,
+          "scanMs": 37,
+          "nodes": 1380,
+          "bytes": 256008,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 55.929,
+          "scanMs": 33.89999997615814,
+          "nodes": 1380,
+          "bytes": 256008,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 49.44,
+          "scanMs": 25.799999952316284,
+          "nodes": 1380,
+          "bytes": 256008,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 50.552,
+          "scanMs": 25.399999976158142,
+          "nodes": 1380,
+          "bytes": 256008,
+          "gap": null,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "task": "LF2",
+      "loadMs": 1619.115,
+      "samples": [
+        {
+          "transportMs": 269.653,
+          "scanMs": 191.39999997615814,
+          "nodes": 3120,
+          "bytes": 722720,
+          "gap": "open-shadow-unimplemented",
+          "material": 1
+        },
+        {
+          "transportMs": 116.066,
+          "scanMs": 66,
+          "nodes": 3120,
+          "bytes": 722720,
+          "gap": "open-shadow-unimplemented",
+          "material": 1
+        },
+        {
+          "transportMs": 130.055,
+          "scanMs": 67,
+          "nodes": 3120,
+          "bytes": 722720,
+          "gap": "open-shadow-unimplemented",
+          "material": 1
+        },
+        {
+          "transportMs": 112.133,
+          "scanMs": 51.5,
+          "nodes": 3120,
+          "bytes": 722720,
+          "gap": "open-shadow-unimplemented",
+          "material": 1
+        },
+        {
+          "transportMs": 113.656,
+          "scanMs": 50.59999990463257,
+          "nodes": 3120,
+          "bytes": 722720,
+          "gap": "open-shadow-unimplemented",
+          "material": 1
+        }
+      ]
+    },
+    {
+      "task": "LF3",
+      "error": "Error: command-deadline"
+    },
+    {
+      "task": "LF4",
+      "loadMs": 3543.177,
+      "samples": [
+        {
+          "transportMs": 179.249,
+          "scanMs": 112.40000009536743,
+          "nodes": 3556,
+          "bytes": 588746,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 151.399,
+          "scanMs": 45.700000047683716,
+          "nodes": 3556,
+          "bytes": 588746,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 95.122,
+          "scanMs": 42.299999952316284,
+          "nodes": 3556,
+          "bytes": 588746,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 94.265,
+          "scanMs": 41.300000071525574,
+          "nodes": 3556,
+          "bytes": 588746,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 90.368,
+          "scanMs": 36.799999952316284,
+          "nodes": 3556,
+          "bytes": 588746,
+          "gap": null,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "task": "LF5",
+      "loadMs": 1828.385,
+      "samples": [
+        {
+          "transportMs": 1066.55,
+          "scanMs": 545.7999999523163,
+          "nodes": 35023,
+          "bytes": 6299202,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 1220.844,
+          "scanMs": 584.4000000953674,
+          "nodes": 35023,
+          "bytes": 6299202,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 937.081,
+          "scanMs": 487.39999997615814,
+          "nodes": 35023,
+          "bytes": 6299202,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 963.019,
+          "scanMs": 497.3000000715256,
+          "nodes": 35023,
+          "bytes": 6299202,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 924.417,
+          "scanMs": 446.5,
+          "nodes": 35023,
+          "bytes": 6299202,
+          "gap": null,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "task": "LF6",
+      "loadMs": 1828.198,
+      "samples": [
+        {
+          "transportMs": 703.852,
+          "scanMs": 358.59999990463257,
+          "nodes": 15162,
+          "bytes": 3319658,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 540.957,
+          "scanMs": 252.89999997615814,
+          "nodes": 15162,
+          "bytes": 3319658,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 521.486,
+          "scanMs": 261.7999999523163,
+          "nodes": 15162,
+          "bytes": 3319658,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 538.135,
+          "scanMs": 242.69999992847443,
+          "nodes": 15162,
+          "bytes": 3319658,
+          "gap": null,
+          "material": 1
+        },
+        {
+          "transportMs": 634.899,
+          "scanMs": 316.59999990463257,
+          "nodes": 15162,
+          "bytes": 3319658,
+          "gap": null,
+          "material": 1
+        }
+      ]
+    }
+  ]
+}

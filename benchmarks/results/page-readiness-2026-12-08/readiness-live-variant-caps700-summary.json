@@ -1,0 +1,88 @@
+{
+  "scope": "Live variant with measured scan caps. Capture-artifact correctness still unverified, so capture-unverified is not a pass.",
+  "caps": {
+    "scanMs": 700,
+    "nodes": 40000,
+    "bytes": 8000000
+  },
+  "rows": [
+    {
+      "task": "LF1",
+      "method": "survey",
+      "rep": 0,
+      "classification": "deadline",
+      "signalMs": null,
+      "decision": "deadline",
+      "decisionReason": "budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerification": "unverified; live oracle reads do not validate retained DOMSnapshot task facts"
+    },
+    {
+      "task": "LF1",
+      "method": "work-survey",
+      "rep": 0,
+      "classification": "unavailable",
+      "signalMs": null,
+      "decision": "unavailable",
+      "decisionReason": "work-coverage-unavailable",
+      "pending": null,
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "captureVerification": "unverified; live oracle reads do not validate retained DOMSnapshot task facts"
+    },
+    {
+      "task": "LF1",
+      "method": "http-idle0-500ms",
+      "rep": 0,
+      "classification": "unavailable",
+      "signalMs": 1436,
+      "decision": "unavailable",
+      "decisionReason": "capture-correspondence-race",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerification": "unverified; live oracle reads do not validate retained DOMSnapshot task facts"
+    },
+    {
+      "task": "LF1",
+      "method": "survey",
+      "rep": 1,
+      "classification": "deadline",
+      "signalMs": null,
+      "decision": "deadline",
+      "decisionReason": "budget",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerification": "unverified; live oracle reads do not validate retained DOMSnapshot task facts"
+    },
+    {
+      "task": "LF1",
+      "method": "work-survey",
+      "rep": 1,
+      "classification": "unavailable",
+      "signalMs": null,
+      "decision": "unavailable",
+      "decisionReason": "work-coverage-unavailable",
+      "pending": null,
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "captureVerification": "unverified; live oracle reads do not validate retained DOMSnapshot task facts"
+    },
+    {
+      "task": "LF1",
+      "method": "http-idle0-500ms",
+      "rep": 1,
+      "classification": "unavailable",
+      "signalMs": 1158,
+      "decision": "unavailable",
+      "decisionReason": "capture-correspondence-race",
+      "pending": null,
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "captureVerification": "unverified; live oracle reads do not validate retained DOMSnapshot task facts"
+    }
+  ]
+}

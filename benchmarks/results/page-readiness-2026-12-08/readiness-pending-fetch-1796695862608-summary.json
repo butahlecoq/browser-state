@@ -1,0 +1,231 @@
+{
+  "scope": "Synthetic known-pending-request regression only, no live performance claim",
+  "rows": [
+    {
+      "method": "survey",
+      "task": "known-pending-fetch",
+      "decision": {
+        "outcome": "settled",
+        "reason": "capture-bound",
+        "witness": {
+          "first": {
+            "kind": "sample",
+            "now": 131383,
+            "seq": 1,
+            "start": 82028,
+            "end": 131383,
+            "key": "connection-1/0F7EE691522FD0C2318B87A6B199AF63/1/0",
+            "generation": "5020076a-d2e3-498b-85e8-7ab115f543f2",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "last": {
+            "kind": "sample",
+            "now": 353686,
+            "seq": 5,
+            "start": 349482,
+            "end": 353686,
+            "key": "connection-1/0F7EE691522FD0C2318B87A6B199AF63/1/0",
+            "generation": "5020076a-d2e3-498b-85e8-7ab115f543f2",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "count": 5,
+          "closing": {
+            "kind": "fence",
+            "now": 381193,
+            "start": 378419,
+            "end": 381193,
+            "captureStart": 354297,
+            "captureEnd": 374693,
+            "key": "connection-1/0F7EE691522FD0C2318B87A6B199AF63/1/0",
+            "generation": "5020076a-d2e3-498b-85e8-7ab115f543f2",
+            "material": 1,
+            "activity": 0,
+            "coverage": "complete",
+            "busy": false,
+            "matchesCapture": true
+          },
+          "quiet": 218099
+        }
+      },
+      "signal": 381193,
+      "consumerEnd": 385738,
+      "navigationResponse": 30754,
+      "commit": 51255,
+      "classification": "false-ready",
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "auditMs": 1404.129,
+      "auditComplete": true,
+      "evidenceKind": "guarded-sampled",
+      "scope": "main-document light-tree semantic fields; no child frames or shadow coverage",
+      "exclusion": [
+        "closed roots are undetectable and excluded",
+        "canvas/pixels/media",
+        "CSS-generated content and AX-only semantics",
+        "handler readiness",
+        "continuous native-property history",
+        "future work",
+        "atomic DOM/AX/native capture"
+      ],
+      "transport": {
+        "commands": 34,
+        "sent": 11823,
+        "received": 32628,
+        "events": 52
+      }
+    },
+    {
+      "method": "snapshot",
+      "task": "known-pending-fetch",
+      "decision": {
+        "outcome": "settled",
+        "reason": "capture-bound",
+        "witness": {
+          "first": {
+            "kind": "sample",
+            "now": 80382,
+            "seq": 1,
+            "start": 62068,
+            "end": 80382,
+            "key": "connection-1/36C1A678E02C3BA1AB19DF333F8E98B1/1/0",
+            "generation": "snapshot/1",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "last": {
+            "kind": "sample",
+            "now": 327795,
+            "seq": 5,
+            "start": 314500,
+            "end": 327795,
+            "key": "connection-1/36C1A678E02C3BA1AB19DF333F8E98B1/1/0",
+            "generation": "snapshot/1",
+            "activity": 0,
+            "material": 1,
+            "busy": false,
+            "coverage": "complete"
+          },
+          "count": 5,
+          "closing": {
+            "kind": "fence",
+            "now": 337623,
+            "start": 335891,
+            "end": 337623,
+            "captureStart": 327953,
+            "captureEnd": 335011,
+            "key": "connection-1/36C1A678E02C3BA1AB19DF333F8E98B1/1/0",
+            "generation": "snapshot/1",
+            "material": 1,
+            "activity": 0,
+            "coverage": "complete",
+            "busy": false,
+            "matchesCapture": true
+          },
+          "quiet": 234118
+        }
+      },
+      "signal": 337623,
+      "consumerEnd": 342051,
+      "navigationResponse": 11950,
+      "commit": 21726,
+      "classification": "false-ready",
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "auditMs": 1402.233,
+      "auditComplete": true,
+      "evidenceKind": "capture-sampled-only",
+      "scope": "main-document light-tree semantic fields; no child frames or shadow coverage",
+      "exclusion": [
+        "closed roots are undetectable and excluded",
+        "canvas/pixels/media",
+        "CSS-generated content and AX-only semantics",
+        "handler readiness",
+        "continuous native-property history",
+        "future work",
+        "atomic DOM/AX/native capture"
+      ],
+      "transport": {
+        "commands": 49,
+        "sent": 14533,
+        "received": 63386,
+        "events": 52
+      }
+    },
+    {
+      "method": "load",
+      "task": "known-pending-fetch",
+      "decision": {
+        "outcome": "signalled",
+        "reason": "load"
+      },
+      "signal": 37499,
+      "consumerEnd": 81301,
+      "navigationResponse": 11190,
+      "commit": 20366,
+      "classification": "false-ready",
+      "immediateCorrect": false,
+      "auditCorrect": true,
+      "auditMs": 1403.265,
+      "auditComplete": true,
+      "evidenceKind": "lifecycle-or-http-baseline",
+      "scope": "main-document light-tree semantic fields; no child frames or shadow coverage",
+      "exclusion": [
+        "closed roots are undetectable and excluded",
+        "canvas/pixels/media",
+        "CSS-generated content and AX-only semantics",
+        "handler readiness",
+        "continuous native-property history",
+        "future work",
+        "atomic DOM/AX/native capture"
+      ],
+      "transport": {
+        "commands": 23,
+        "sent": 10059,
+        "received": 28578,
+        "events": 53
+      }
+    },
+    {
+      "method": "http-idle0-500ms",
+      "task": "known-pending-fetch",
+      "decision": {
+        "outcome": "signalled",
+        "reason": "http-idle0-500ms"
+      },
+      "signal": 1382676,
+      "consumerEnd": 1456256,
+      "navigationResponse": 10066,
+      "commit": 23222,
+      "classification": "correct-ready",
+      "immediateCorrect": true,
+      "auditCorrect": true,
+      "auditMs": 1404.413,
+      "auditComplete": true,
+      "evidenceKind": "lifecycle-or-http-baseline",
+      "scope": "main-document light-tree semantic fields; no child frames or shadow coverage",
+      "exclusion": [
+        "closed roots are undetectable and excluded",
+        "canvas/pixels/media",
+        "CSS-generated content and AX-only semantics",
+        "handler readiness",
+        "continuous native-property history",
+        "future work",
+        "atomic DOM/AX/native capture"
+      ],
+      "transport": {
+        "commands": 23,
+        "sent": 10087,
+        "received": 28445,
+        "events": 52
+      }
+    }
+  ]
+}
