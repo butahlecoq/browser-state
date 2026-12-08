@@ -191,6 +191,12 @@ scans, and correspondence now means "material, activity and collector generation
 unchanged across the capture", not "two full projections are byte-identical".
 The latter never holds on a live page that updates.
 
+AX collection is not used by the readiness decision and is the dominant capture
+cost on large pages, so it is opt-in via `READINESS_AX=1` and recorded as
+`axCollected`. A capture that cannot finish inside the gate deadline returns the
+explicit `capture-budget` outcome instead of poisoning the transport with a
+`command-deadline`.
+
 Supported scope is main-document light-tree semantic evidence. Any detected
 child frame or open shadow root is unavailable. Open-shadow and recursive OOPIF
 collection are unimplemented. Closed roots are undetectable from this collector

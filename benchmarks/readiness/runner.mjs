@@ -98,6 +98,13 @@ export async function trial(cdp, method, url, task, directory, config) {
   const observedWork = method === 'work-survey';
   const semanticSurvey = method === 'survey' || observedWork;
   const initialize = observedWork ? initialObservedWork : initial;
+  const withAx = process.env.READINESS_AX === '1';
+  // Reserves scale with the configured gate so short fixture budgets are not
+  // blocked by a constant meant for a multi-second live gate.
+  const total = config.deadlineMs * 1000;
+  const captureReserve = Math.min(1_500_000, Math.floor(total * 0.25));
+  const sampleReserve = Math.min(700_000, Math.floor(total * 0.15));
+  const snapshotReserve = Math.min(1_200_000, Math.floor(total * 0.30));
   let browserContextId;
   let session, oracleSession, events, t0, deadline, decision;
   const traces = [], samples = [], costs = [];
@@ -147,7 +154,10 @@ export async function trial(cdp, method, url, task, directory, config) {
       computedStyles: ['display', 'visibility', 'content-visibility'],
       includeDOMRects: false, includePaintOrder: false,
     });
-    const ax = await call('Accessibility.getFullAXTree');
+    // AX is not used by the readiness decision. Collecting it here is the
+    // dominant capture cost on large pages, so it is opt-in and recorded.
+    const ax = withAx && deadline - now() > 250_000
+      ? await call('Accessibility.getFullAXTree') : null;
     // One full traversal supplies the projection and live native state; the
     // closing scan is cheap and only proves nothing changed during capture.
     const post = await scan(false);
@@ -157,20 +167,33 @@ export async function trial(cdp, method, url, task, directory, config) {
       pre.material === post.material && pre.activity === post.activity &&
       pre.generation === post.generation &&
       snapshotNativeAgrees(snapshot, pre);
-    const artifact = { start: start - t0, end: end - t0, key, pre, post, snapshot, ax, correspondence };
+    const artifact = { start: start - t0, end: end - t0, key, pre, post, snapshot, ax,
+      axCollected: ax !== null, correspondence };
     await save(join(directory, `capture-attempt-${++captures}.json`), artifact);
     costs.push({ kind: 'capture', start: start - t0, end: end - t0,
-      nodes: common.length, correspondence });
+      nodes: common.length, ax: ax !== null, correspondence });
     return { start, end, key, pre, post, common, artifact, correspondence };
   };
   const sample = async () => {
     const start = now(), key = events.key();
+    if (deadline - now() < sampleReserve) {
+      const end = now();
+      costs.push({ kind: 'sample', start: start - t0, end: end - t0, gap: 'capture-budget' });
+      return { input: { kind: 'reset', now: end - t0, reason: 'sample-budget' },
+        data: { gap: 'sample-budget' }, cap: null };
+    }
     const workBefore = observedWork ? workSnapshot(events.work) : null;
     const tree = await call('Page.getFrameTree');
     let data, cap;
     if (tree.frameTree.childFrames?.length || events.gap) {
       data = { gap: events.gap || 'frames-unimplemented' };
     } else if (method === 'snapshot') {
+      if (deadline - now() < snapshotReserve) {
+        data = { gap: 'capture-budget' };
+        const end = now();
+        costs.push({ kind: 'sample', start: start - t0, end: end - t0, gap: data.gap });
+        return { input: { kind: 'reset', now: end - t0, reason: 'capture-budget' }, data, cap: null };
+      }
       cap = await capture();
       const exact = JSON.stringify(cap.common);
       if (previousMaterial !== exact) { material++; previousMaterial = exact; }
@@ -260,6 +283,13 @@ export async function trial(cdp, method, url, task, directory, config) {
           if (decision.outcome === 'unavailable') break;
           if (decision.outcome === 'candidate') {
             const candidateWork = observedWork ? workSnapshot(events.work) : null;
+            // A capture that cannot finish inside the gate deadline is a
+            // nonpositive budget outcome, not a transport failure.
+            if (deadline - now() < captureReserve) {
+              decision = { outcome: 'unresolved', reason: 'capture-budget',
+                applicationReadiness: 'unknown' };
+              break;
+            }
             const cap = await capture();
             const closingStart = now();
             const closing = await scan(false);
@@ -294,6 +324,10 @@ export async function trial(cdp, method, url, task, directory, config) {
           const at = events.signal(method, loader, now());
           if (at !== null) {
             signal = at - t0;
+            if (deadline - now() < captureReserve) {
+              decision = { outcome: 'unresolved', reason: 'capture-budget' };
+              break;
+            }
             chosenCapture = await capture();
             decision = chosenCapture.correspondence
               ? { outcome: 'signalled', reason: method }
