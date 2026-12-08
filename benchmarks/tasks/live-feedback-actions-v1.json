@@ -66,16 +66,15 @@
       "root": "https://the-internet.herokuapp.com/dropdown",
       "source": "https://the-internet.herokuapp.com/dropdown",
       "actions": true,
-      "goal": "Select Option 2 in the dropdown and leave it selected.",
+      "goal": "Select Option 2 in the dropdown, leave it selected, and report the selected option's visible text.",
       "fields": {
         "selected": {
-          "selector": "#dropdown",
-          "attribute": "value",
-          "pattern": "^(2)$"
+          "selector": "#dropdown option:checked",
+          "pattern": "^(Option 2)$"
         }
       },
       "expected": {
-        "selected": "2"
+        "selected": "Option 2"
       },
       "admit": {
         "source": "https://the-internet.herokuapp.com/dropdown",
@@ -96,10 +95,10 @@
       "root": "https://the-internet.herokuapp.com/checkboxes",
       "source": "https://the-internet.herokuapp.com/checkboxes",
       "actions": true,
-      "goal": "Make sure the first checkbox is checked and leave it checked.",
+      "goal": "Make sure the first checkbox is checked and leave it checked. Report its checked state as exactly true or false.",
       "fields": {
         "first": {
-          "selector": "#checkboxes input",
+          "selector": "#checkboxes input:nth-of-type(1)",
           "attribute": "checked",
           "pattern": "^(true)$"
         }

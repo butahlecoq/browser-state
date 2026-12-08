@@ -11,6 +11,18 @@ compared with other browser tools. Development happens through OpenCode, so the
 runner drives external agent sessions rather than embedding an agent in the
 bridge.
 
+## Combined paired series: live-feedback-combined-v1
+
+`live-feedback-combined-v1.json` merges the six read-only tasks and the five
+interactive tasks into one 11-task matrix so a single paired run covers both.
+It is a **new series**: the state binary changed after the LF5 transport fix, so
+do not compare it cell-for-cell with the earlier 6-task baseline.
+
+```sh
+python3 benchmarks/runners/live_feedback.py preflight   --suite benchmarks/tasks/live-feedback-combined-v1.json --out NEW_DIR
+python3 benchmarks/runners/live_feedback.py run   --suite benchmarks/tasks/live-feedback-combined-v1.json --out NEW_DIR
+```
+
 ## Interactive suite: live-feedback-actions-v1
 
 `benchmarks/tasks/live-feedback-actions-v1.json` adds five interactive tasks on

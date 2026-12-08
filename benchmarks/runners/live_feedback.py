@@ -48,11 +48,11 @@ def expression(task):
         const found = [];
         for (const el of document.querySelectorAll(spec.selector)) {
           const text = spec.attribute ? el[spec.attribute] : el.innerText;
-          const m = (text || '').match(new RegExp(spec.pattern));
+          const m = String(text ?? '').match(new RegExp(spec.pattern));
           if (m) {
             const value = spec.value_selector ? el.querySelector(spec.value_selector)?.innerText : m[1];
             if (value) found.push(value.trim());
-            excerpts[key] = (text || '').slice(0, 1200);
+            excerpts[key] = String(text ?? '').slice(0, 1200);
           }
         }
         const unique = [...new Set(found)];
