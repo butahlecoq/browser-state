@@ -17,7 +17,9 @@ export function collectorSource(guard) {
 
 function install({ guard, limits, attrs }) {
   const allowed = new Set(attrs);
-  let activity = 0, material = 0, prior = null, stickyBusy = false;
+  let activity = 0, material = 0, prior = null, priorActivity = 0,
+    priorNative = null, priorNodes = 0, stickyBusy = false, stickyShadow = false,
+    primed = false;
   const observer = guard ? new MutationObserver(records => consume(records)) : null;
   function consume(records) {
     if (!records.length) return;
@@ -27,20 +29,55 @@ function install({ guard, limits, attrs }) {
           (r.oldValue === 'true' || r.target.getAttribute('aria-busy') === 'true')) {
         stickyBusy = true;
       }
+      // A host attached after the last full traversal cannot be covered until
+      // the next full scan; record that fact instead of ignoring it.
+      for (const node of r.addedNodes || []) {
+        if (node.nodeType === 1 && node.shadowRoot) stickyShadow = true;
+      }
     }
   }
   if (observer) observer.observe(document, {
     subtree: true, childList: true, characterData: true,
     attributes: true, attributeOldValue: true, attributeFilter: attrs,
   });
+  // Cheap per-sample evidence: reading live form-control state is O(controls),
+  // not O(nodes). Anything it misses is a declared limit, not silent equality.
+  function nativeDigest() {
+    const controls = document.querySelectorAll(
+      'input,select,textarea,option,[contenteditable=""],[contenteditable="true"]');
+    const limit = Math.min(controls.length, 4000);
+    let digest = '';
+    for (let i = 0; i < limit; i++) {
+      const n = controls[i];
+      digest += `${n.tagName}\u0001${n.value ?? ''}\u0001${n.checked ?? ''}\u0001${
+        n.selected ?? ''}\u0001${n.disabled ?? ''}\u0001${n.readOnly ?? ''}\u0001${
+        n.inert ?? ''}\n`;
+    }
+    return { digest, count: controls.length, truncated: controls.length > limit };
+  }
   const generation = crypto.randomUUID();
   function scan(full = false) {
-    const begun = performance.now(), common = [], native = [];
-    let bytes = 0, busy = stickyBusy, gap = null;
+    const begun = performance.now();
+    let busy = stickyBusy, gap = null;
     stickyBusy = false;
     if (observer) consume(observer.takeRecords());
     busy ||= stickyBusy;
     stickyBusy = false;
+    if (stickyShadow) gap = 'open-shadow-unimplemented';
+    if (!full && primed) {
+      const native = nativeDigest();
+      if (native.truncated) gap ||= 'native-control-budget';
+      if (activity !== priorActivity) { material++; priorActivity = activity; }
+      if (native.digest !== priorNative) { material++; priorNative = native.digest; }
+      if (!Number.isSafeInteger(activity + 1) || !Number.isSafeInteger(material + 1)) {
+        gap ||= 'counter-overflow';
+      }
+      return { generation, activity, material, busy, gap, nodes: priorNodes,
+        bytes: 0, scanMs: performance.now() - begun, url: location.href,
+        incremental: true };
+    }
+    const common = [], native = [];
+    let bytes = 0;
     const stack = [[document, -1, false]];
     while (stack.length) {
       if (common.length >= limits.nodes || bytes > limits.bytes ||
@@ -58,7 +95,6 @@ function install({ guard, limits, attrs }) {
       if (element) {
         busy ||= node.getAttribute('aria-busy') === 'true';
         if (node.localName === 'iframe' || node.localName === 'frame') gap = 'frames-unimplemented';
-        if (node.shadowRoot) gap = 'open-shadow-unimplemented';
         const style = getComputedStyle(node);
         const properties = {};
         for (const key of ['value', 'checked', 'disabled', 'selected', 'readOnly', 'inert']) {
@@ -67,9 +103,17 @@ function install({ guard, limits, attrs }) {
         native.push([index, properties, {
           display: style.display, visibility: style.visibility,
           contentVisibility: style.contentVisibility,
-          hidden: !node.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true,
+          opacity: style.opacity,
+          hidden: !node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true,
             contentVisibilityAuto: true }),
         }]);
+        // Open shadow roots are traversed in the same forest rather than
+        // declaring the whole document unsupported.
+        if (node.shadowRoot) {
+          for (let c = node.shadowRoot.lastChild; c; c = c.previousSibling) {
+            stack.push([c, index, skipText]);
+          }
+        }
       }
       for (let child = node.lastChild; child; child = child.previousSibling) {
         if (stack.length + common.length >= limits.nodes ||
@@ -82,8 +126,16 @@ function install({ guard, limits, attrs }) {
     if (bytes > limits.bytes) gap = 'material-byte-budget';
     if (!Number.isSafeInteger(activity + 1) || !Number.isSafeInteger(material + 1)) gap = 'counter-overflow';
     if (prior !== exact) { material++; prior = exact; }
+    const fresh = nativeDigest();
+    priorNative = fresh.digest;
+    priorActivity = activity;
+    priorNodes = common.length;
+    // A budget-truncated traversal is not a complete baseline. Do not let it
+    // enable incremental equality; a later scan must retry the full traversal.
+    if (!gap) primed = true;
+    if (!gap) stickyShadow = false;
     const result = { generation, activity, material, busy, gap, nodes: common.length,
-      bytes, scanMs: performance.now() - begun, url: location.href };
+      bytes, scanMs: performance.now() - begun, url: location.href, incremental: false };
     if (full) Object.assign(result, { common, native });
     return result;
   }

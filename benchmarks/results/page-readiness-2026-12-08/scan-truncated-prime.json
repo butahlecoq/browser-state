@@ -1,0 +1,229 @@
+{
+  "scope": "Diagnostic only: one full prime traversal then cheap incremental samples. Not a readiness result or speed claim.",
+  "rows": [
+    {
+      "task": "LF1",
+      "loadMs": 1148.295,
+      "prime": {
+        "transportMs": 65.161,
+        "scanMs": 41.700000047683716,
+        "nodes": 744,
+        "gap": "scan-budget",
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 44.378,
+          "scanMs": 42.200000047683716,
+          "nodes": 1259,
+          "gap": "scan-budget",
+          "material": 2,
+          "incremental": false
+        },
+        {
+          "transportMs": 41.736,
+          "scanMs": 39.299999952316284,
+          "nodes": 1380,
+          "gap": null,
+          "material": 3,
+          "incremental": false
+        },
+        {
+          "transportMs": 2.368,
+          "scanMs": 0.6999999284744263,
+          "nodes": 1380,
+          "gap": null,
+          "material": 3,
+          "incremental": true
+        },
+        {
+          "transportMs": 1.854,
+          "scanMs": 0.3999999761581421,
+          "nodes": 1380,
+          "gap": null,
+          "material": 3,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.596,
+          "scanMs": 0.6000000238418579,
+          "nodes": 1380,
+          "gap": null,
+          "material": 3,
+          "incremental": true
+        }
+      ]
+    },
+    {
+      "task": "LF2",
+      "error": "Error: command-deadline"
+    },
+    {
+      "task": "LF3",
+      "error": "Error: command-deadline"
+    },
+    {
+      "task": "LF4",
+      "loadMs": 1553.545,
+      "prime": {
+        "transportMs": 59.071,
+        "scanMs": 41.300000071525574,
+        "nodes": 602,
+        "gap": "scan-budget",
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 45.871,
+          "scanMs": 43.800000071525574,
+          "nodes": 2439,
+          "gap": "scan-budget",
+          "material": 2,
+          "incremental": false
+        },
+        {
+          "transportMs": 46.988,
+          "scanMs": 44.60000002384186,
+          "nodes": 2469,
+          "gap": "scan-budget",
+          "material": 3,
+          "incremental": false
+        },
+        {
+          "transportMs": 141.104,
+          "scanMs": 43.39999997615814,
+          "nodes": 2834,
+          "gap": "scan-budget",
+          "material": 4,
+          "incremental": false
+        },
+        {
+          "transportMs": 45.229,
+          "scanMs": 43.200000047683716,
+          "nodes": 3169,
+          "gap": "scan-budget",
+          "material": 5,
+          "incremental": false
+        },
+        {
+          "transportMs": 44.985,
+          "scanMs": 42.700000047683716,
+          "nodes": 2958,
+          "gap": "scan-budget",
+          "material": 6,
+          "incremental": false
+        }
+      ]
+    },
+    {
+      "task": "LF5",
+      "loadMs": 1436.976,
+      "prime": {
+        "transportMs": 77.454,
+        "scanMs": 44,
+        "nodes": 1029,
+        "gap": "scan-budget",
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 62.79,
+          "scanMs": 45.39999997615814,
+          "nodes": 2499,
+          "gap": "scan-budget",
+          "material": 2,
+          "incremental": false
+        },
+        {
+          "transportMs": 46.933,
+          "scanMs": 44.89999997615814,
+          "nodes": 2511,
+          "gap": "scan-budget",
+          "material": 3,
+          "incremental": false
+        },
+        {
+          "transportMs": 47.834,
+          "scanMs": 46.199999928474426,
+          "nodes": 3360,
+          "gap": "scan-budget",
+          "material": 4,
+          "incremental": false
+        },
+        {
+          "transportMs": 47.536,
+          "scanMs": 45.60000002384186,
+          "nodes": 3467,
+          "gap": "scan-budget",
+          "material": 5,
+          "incremental": false
+        },
+        {
+          "transportMs": 50.169,
+          "scanMs": 47.89999997615814,
+          "nodes": 2742,
+          "gap": "scan-budget",
+          "material": 6,
+          "incremental": false
+        }
+      ]
+    },
+    {
+      "task": "LF6",
+      "loadMs": 2007.138,
+      "prime": {
+        "transportMs": 60.029,
+        "scanMs": 43.799999952316284,
+        "nodes": 541,
+        "gap": "scan-budget",
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 45.441,
+          "scanMs": 43.299999952316284,
+          "nodes": 1597,
+          "gap": "scan-budget",
+          "material": 2,
+          "incremental": false
+        },
+        {
+          "transportMs": 55.595,
+          "scanMs": 53.200000047683716,
+          "nodes": 1753,
+          "gap": "scan-budget",
+          "material": 3,
+          "incremental": false
+        },
+        {
+          "transportMs": 46.487,
+          "scanMs": 44.5,
+          "nodes": 1272,
+          "gap": "scan-budget",
+          "material": 4,
+          "incremental": false
+        },
+        {
+          "transportMs": 46.558,
+          "scanMs": 44.09999990463257,
+          "nodes": 2416,
+          "gap": "scan-budget",
+          "material": 5,
+          "incremental": false
+        },
+        {
+          "transportMs": 47.386,
+          "scanMs": 44.60000002384186,
+          "nodes": 2823,
+          "gap": "scan-budget",
+          "material": 6,
+          "incremental": false
+        }
+      ]
+    }
+  ]
+}

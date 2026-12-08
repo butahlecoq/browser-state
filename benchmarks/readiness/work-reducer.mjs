@@ -1,5 +1,13 @@
 import { initial, step, POLICY } from './reducer.mjs';
-import { validWork, sameWork } from './work-ledger.mjs';
+import { sameWork, WORK_VERSION } from './work-ledger.mjs';
+
+// Tracking is usable when it was armed before navigation, has a known owner and
+// continuous coverage. Parser completion is a progressing state, not a defect.
+function tracked(work) {
+  return work?.version === WORK_VERSION && work.coverage === 'continuous' &&
+    work.armedBeforeNavigation === true &&
+    typeof work.owner === 'string' && !work.owner.endsWith('/null');
+}
 
 export function initialObservedWork(deadline, policy = POLICY) {
   return { semantic: initial(deadline, policy), work: null, candidateWork: null,
@@ -10,12 +18,24 @@ export function stepObservedWork(previous, input) {
   const state = structuredClone(previous);
   let semantic = state.semantic;
   if (input.kind === 'sample' || input.kind === 'fence') {
-    if (!validWork(input.work)) {
+    if (!tracked(input.work)) {
       const result = step(semantic, { kind: 'loss', now: input.now, reason: 'work-coverage-unavailable' });
       state.semantic = result.state;
       state.outcome = result.decision.outcome;
       state.candidateWork = null;
       return { state, decision: result.decision };
+    }
+    if (input.work.parser !== 'complete') {
+      // Waiting for parsing honours the fixed deadline and keeps the previous
+      // quiet credit cleared; it never becomes a positive sample.
+      const result = step(semantic, { kind: 'tick', now: input.now });
+      state.semantic = result.state;
+      state.outcome = result.decision.outcome;
+      state.work = input.work;
+      state.candidateWork = null;
+      state.materialStability = null;
+      return { state, decision: result.decision.outcome === 'pending'
+        ? { ...result.decision, reason: 'parser-pending' } : result.decision };
     }
     if (!sameWork(state.work, input.work) || input.workChangedDuringAcquisition) {
       semantic = { ...semantic, window: null, outcome: 'pending' };

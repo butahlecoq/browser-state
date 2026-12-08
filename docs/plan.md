@@ -204,6 +204,10 @@ product scope.
   dominated because a full per-sample traversal costs 73–546 ms and strict
   capture correspondence fails on dynamic pages, so no performance win is
   claimed. See `docs/reports/page-readiness-2026-12-08.md`.
+  Incremental sampling landed: full traversal once, then 0–6 ms per sample
+  (was 73–576 ms), with budget-truncated baselines refusing incremental
+  equality and parser-pending treated as waiting rather than failure. Capture/AX
+  is now the live limiter; still no task-level speed claim.
 - [ ] [#94 S6.64 Benchmark harness and competitor runs](https://github.com/butahlecoq/browser-state/issues/94) — `area/eval`, `type/test`; original expanded snapshot: both 4/14 (4/11 excluding unavailable menu), state 3.07× non-cache tokens; retained in `benchmarks/results/pass1-2026-12-06-final/`. Separate post-fix series completed: two observed completions each (AB3/AB4), state Hermitage evaluator-censored after quantity succeeds; common uncensored subset 2/13 each, state 3.63× recorded tokens across started attempts. No valid attempts replaced or retried. See `docs/reports/pass1-postfix-2026-12-07.md` and `docs/reports/pass1-failure-analysis-2026-12-07.md`; private originals retained with public receipts. Payment-guard false positives, oracle ambiguity and broader third-arm scope remain.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,

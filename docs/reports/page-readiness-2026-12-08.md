@@ -137,19 +137,46 @@ Changing it is a new variant, not a pass; the caps are recorded with any result.
   `unavailable` far too often and cannot be called fast or reliable. Reporting a
   win from the Ensembl directory alone would be cherry-picking.
 
-## Next step (specific, not speculative)
+## Incremental sampling: the measured fix
 
-1. Make sampling incremental: keep the MutationObserver revision and add cheap
-   native-property/visibility checks, doing a full traversal only at the final
-   capture fence. Target a sample cost under ~10 ms on a 35k-node page.
-2. Relax capture correspondence to "bracketed by matching revisions with an
-   explicit stale-evidence outcome" instead of requiring identical scans, and
-   test that a change during capture yields a nonpositive result rather than a
-   hang.
-3. Add open-shadow collection or declare it out of scope explicitly; MDN is
-   currently unobservable.
-4. Only then run the balanced five-repetition live comparison and look for a
-   latency win with zero observed false-ready results.
+The follow-up step removed the per-sample full traversal. The first scan after
+navigation builds the exact baseline once; later samples drain the
+MutationObserver and read live form-control state. Measured on the same six live
+sources:
+
+| Source | Full baseline | Incremental sample (median) |
+|---|---:|---:|
+| LF1 Python | 53 ms | 1 ms |
+| LF2 MDN | 107 ms | 1 ms |
+| LF3 Ensembl | 5 ms | 0 ms |
+| LF4 PostgreSQL | 80 ms | 1 ms |
+| LF6 Wikipedia | 317 ms | 4 ms |
+| LF5 Rust | 576 ms | 6 ms |
+
+That is roughly a 100× reduction in per-sample cost on the large pages, which is
+what makes a 50 ms cadence viable at all. A budget-truncated baseline no longer
+enables incremental equality: `primed` stays false and the next scan retries the
+full traversal, so a partial tree is never compared as though it were complete.
+This is a cost and correctness change, not yet a task-level latency result.
+
+Two integration defects found while running the above are also fixed: a sample
+that arrives before `DOMContentLoaded` is now a `pending` parser-wait state
+rather than a terminal `unavailable`, and the work ledger's first sample no
+longer kills the wait.
+
+With incremental sampling and a 900 ms baseline cap the live picture improves but
+is still not a win. LF3 (Ensembl) settles under `work-survey` at 928–1,209 ms.
+LF5 (Rust, 35k nodes) now reaches a fenced capture under `http-idle0-500ms` at
+1,175 ms, where it previously failed outright. But four of six sources still hit
+a capture-stage `command-deadline` or `capture-correspondence-race`: on large or
+constantly-updating pages the DOMSnapshot/AX capture, not sampling, is now the
+limiter. So the next bottleneck is the capture path, not the dwell loop.
+
+Verdict for this step: the stay-not-ready core is correct and verified, the
+per-sample cost is fixed and measured, and end-to-end live latency is **still not
+demonstrated**. No speed claim is made.
+
+## Next step (specific, not speculative)
 
 ## Reproduce
 

@@ -178,6 +178,19 @@ Raising the cap changes the variant, so record the caps with the results. A
 full traversal per sample cannot hold a 50 ms cadence on large pages; that is a
 measured design constraint, not a tuning detail.
 
+Sampling is now incremental. The first scan after navigation does one full
+traversal to build the exact baseline and detect frames/shadow roots; later
+samples drain the MutationObserver and read live form-control state, so they cost
+0–6 ms instead of 73–576 ms. A budget-truncated traversal does **not** enable
+incremental equality: `primed` stays false and the next scan retries the full
+traversal, so a partial tree is never treated as complete. A shadow host added
+after the baseline is recorded as an open-shadow gap at the next sample.
+
+Capture uses one full traversal plus a cheap closing scan instead of two full
+scans, and correspondence now means "material, activity and collector generation
+unchanged across the capture", not "two full projections are byte-identical".
+The latter never holds on a live page that updates.
+
 Supported scope is main-document light-tree semantic evidence. Any detected
 child frame or open shadow root is unavailable. Open-shadow and recursive OOPIF
 collection are unimplemented. Closed roots are undetectable from this collector

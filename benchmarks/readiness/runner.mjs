@@ -148,12 +148,13 @@ export async function trial(cdp, method, url, task, directory, config) {
       includeDOMRects: false, includePaintOrder: false,
     });
     const ax = await call('Accessibility.getFullAXTree');
-    const post = await scan(true);
+    // One full traversal supplies the projection and live native state; the
+    // closing scan is cheap and only proves nothing changed during capture.
+    const post = await scan(false);
     const end = now();
     const common = snapshotCommon(snapshot);
     const correspondence = !pre.gap && !post.gap && key === events.key() &&
-      equal(common, pre.common) && equal(common, post.common) &&
-      equal(pre.native, post.native) && pre.activity === post.activity &&
+      pre.material === post.material && pre.activity === post.activity &&
       pre.generation === post.generation &&
       snapshotNativeAgrees(snapshot, pre);
     const artifact = { start: start - t0, end: end - t0, key, pre, post, snapshot, ax, correspondence };
@@ -171,7 +172,7 @@ export async function trial(cdp, method, url, task, directory, config) {
       data = { gap: events.gap || 'frames-unimplemented' };
     } else if (method === 'snapshot') {
       cap = await capture();
-      const exact = JSON.stringify([cap.common, cap.post.native]);
+      const exact = JSON.stringify(cap.common);
       if (previousMaterial !== exact) { material++; previousMaterial = exact; }
       data = { ...cap.post, material, activity: 0 };
     } else data = await scan(false);
@@ -269,7 +270,7 @@ export async function trial(cdp, method, url, task, directory, config) {
               ? preMatches && current.input.material === cap.pre.material &&
                 current.input.activity === cap.pre.activity &&
                 current.input.generation === cap.pre.generation
-              : equal(previousMaterial, JSON.stringify([cap.common, cap.post.native])) &&
+              : equal(previousMaterial, JSON.stringify(cap.common)) &&
                 closing.material === cap.post.material && closing.generation === cap.post.generation;
             decision = reduced({
               kind: 'fence', now: closingEnd - t0, start: closingStart - t0, end: closingEnd - t0,

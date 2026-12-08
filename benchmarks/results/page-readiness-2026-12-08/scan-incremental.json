@@ -1,0 +1,329 @@
+{
+  "scope": "Diagnostic only: one full prime traversal then cheap incremental samples. Not a readiness result or speed claim.",
+  "rows": [
+    {
+      "task": "LF1",
+      "loadMs": 651.808,
+      "prime": {
+        "transportMs": 81.166,
+        "scanMs": 52.89999997615814,
+        "nodes": 1380,
+        "gap": null,
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 2.779,
+          "scanMs": 0.6000000238418579,
+          "nodes": 1380,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 3.02,
+          "scanMs": 0.5999999046325684,
+          "nodes": 1380,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.856,
+          "scanMs": 0.6000000238418579,
+          "nodes": 1380,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 3.159,
+          "scanMs": 0.6000000238418579,
+          "nodes": 1380,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 3.356,
+          "scanMs": 0.6999999284744263,
+          "nodes": 1380,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        }
+      ]
+    },
+    {
+      "task": "LF2",
+      "loadMs": 649.957,
+      "prime": {
+        "transportMs": 202.424,
+        "scanMs": 106.5,
+        "nodes": 3874,
+        "gap": null,
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 9.492,
+          "scanMs": 1,
+          "nodes": 3874,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 6.483,
+          "scanMs": 0.7999999523162842,
+          "nodes": 3874,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 12.993,
+          "scanMs": 0.3999999761581421,
+          "nodes": 3874,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 8.337,
+          "scanMs": 0.6000000238418579,
+          "nodes": 3874,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 4.247,
+          "scanMs": 0.6000000238418579,
+          "nodes": 3874,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        }
+      ]
+    },
+    {
+      "task": "LF3",
+      "loadMs": 512.076,
+      "prime": {
+        "transportMs": 8.409,
+        "scanMs": 4.600000023841858,
+        "nodes": 107,
+        "gap": null,
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 1.618,
+          "scanMs": 0,
+          "nodes": 107,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 1.267,
+          "scanMs": 0,
+          "nodes": 107,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 1.846,
+          "scanMs": 0.10000002384185791,
+          "nodes": 107,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.413,
+          "scanMs": 0.19999992847442627,
+          "nodes": 107,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.108,
+          "scanMs": 0.09999990463256836,
+          "nodes": 107,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        }
+      ]
+    },
+    {
+      "task": "LF4",
+      "loadMs": 1780.049,
+      "prime": {
+        "transportMs": 151.258,
+        "scanMs": 79.5,
+        "nodes": 3555,
+        "gap": null,
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 3.441,
+          "scanMs": 0.5,
+          "nodes": 3555,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.162,
+          "scanMs": 0.3999999761581421,
+          "nodes": 3555,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.808,
+          "scanMs": 0.8999999761581421,
+          "nodes": 3555,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.515,
+          "scanMs": 0.7999999523162842,
+          "nodes": 3555,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 2.536,
+          "scanMs": 0.7000000476837158,
+          "nodes": 3555,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        }
+      ]
+    },
+    {
+      "task": "LF5",
+      "loadMs": 1228.465,
+      "prime": {
+        "transportMs": 1070.576,
+        "scanMs": 576,
+        "nodes": 35023,
+        "gap": null,
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 132.443,
+          "scanMs": 3.399999976158142,
+          "nodes": 35023,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 5.425,
+          "scanMs": 3.399999976158142,
+          "nodes": 35023,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 8.645,
+          "scanMs": 6.5,
+          "nodes": 35023,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 8.149,
+          "scanMs": 6,
+          "nodes": 35023,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 8.791,
+          "scanMs": 6.399999976158142,
+          "nodes": 35023,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        }
+      ]
+    },
+    {
+      "task": "LF6",
+      "loadMs": 1201.284,
+      "prime": {
+        "transportMs": 623.31,
+        "scanMs": 317.10000002384186,
+        "nodes": 15161,
+        "gap": null,
+        "material": 1,
+        "incremental": false
+      },
+      "cheap": [
+        {
+          "transportMs": 5.523,
+          "scanMs": 3.5,
+          "nodes": 15161,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 6.175,
+          "scanMs": 3.700000047683716,
+          "nodes": 15161,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 6.228,
+          "scanMs": 3.899999976158142,
+          "nodes": 15161,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 5.347,
+          "scanMs": 3.5,
+          "nodes": 15161,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        },
+        {
+          "transportMs": 5.559,
+          "scanMs": 3.5999999046325684,
+          "nodes": 15161,
+          "gap": null,
+          "material": 1,
+          "incremental": true
+        }
+      ]
+    }
+  ]
+}

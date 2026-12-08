@@ -24,6 +24,15 @@ test('empty parsed work can bind; missing or v1 work never becomes empty debt', 
   assert.equal(advance(candidate().state, fence(parsed())).decision.outcome, 'settled');
   for (const work of [undefined, {}, { ...workSnapshot(parsed()), version: 1 },
     workSnapshot(committed()), { ...workSnapshot(parsed()), coverage: 'gap' }]) {
+    if (work?.parser === 'pending') {
+      // A committed document that has not finished parsing is a waiting state,
+      // not a defect: the next sample after DCL may still settle.
+      const waiting = advance(initialObservedWork(2_000_000),
+        { ...sample(1, 10, parsed()), work });
+      assert.equal(waiting.decision.outcome, 'pending');
+      assert.equal(waiting.decision.reason, 'parser-pending');
+      continue;
+    }
     assert.equal(advance(initialObservedWork(2_000_000), { ...sample(1, 10, parsed()), work }).decision.outcome, 'unavailable');
   }
 });
