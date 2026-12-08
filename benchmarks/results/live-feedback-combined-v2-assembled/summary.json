@@ -1,0 +1,507 @@
+{
+  "scope": "Assembled from three fresh series under one task set. HF3/HF4 were re-run after oracle clarification and an extractor fix; LF1-LF6, HF1, HF2, HF5 are first attempts. No valid cell was retried for success.",
+  "rows": [
+    {
+      "task": "HF1",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "result": "Hello World!",
+        "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      },
+      "wall_ms": 29339,
+      "tool_calls": 5,
+      "tokens": {
+        "input": 16472,
+        "output": 313,
+        "reasoning": 22,
+        "cache_read": 77440
+      },
+      "recorded_tokens_excluding_cache": 16807,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "HF1",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "result": "Hello World!",
+        "url": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      },
+      "wall_ms": 89384,
+      "tool_calls": 16,
+      "tokens": {
+        "input": 20457,
+        "output": 953,
+        "reasoning": 3939,
+        "cache_read": 162816
+      },
+      "recorded_tokens_excluding_cache": 25349,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "HF2",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "value": "42",
+        "url": "https://the-internet.herokuapp.com/inputs"
+      },
+      "wall_ms": 20540,
+      "tool_calls": 4,
+      "tokens": {
+        "input": 16096,
+        "output": 331,
+        "reasoning": 72,
+        "cache_read": 61824
+      },
+      "recorded_tokens_excluding_cache": 16499,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "HF2",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "value": "42",
+        "url": "https://the-internet.herokuapp.com/inputs"
+      },
+      "wall_ms": 30139,
+      "tool_calls": 6,
+      "tokens": {
+        "input": 8824,
+        "output": 380,
+        "reasoning": 965,
+        "cache_read": 36864
+      },
+      "recorded_tokens_excluding_cache": 10169,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "HF3",
+      "arm": "browse",
+      "series": "combined-2",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "selected": "Option 2",
+        "url": "https://the-internet.herokuapp.com/dropdown"
+      },
+      "wall_ms": 14960,
+      "tool_calls": 5,
+      "tokens": {
+        "input": 16419,
+        "output": 377,
+        "reasoning": 66,
+        "cache_read": 77568
+      },
+      "recorded_tokens_excluding_cache": 16862,
+      "source": "benchmarks/results/live-feedback-private-combined-2/summary.json"
+    },
+    {
+      "task": "HF3",
+      "arm": "state",
+      "series": "combined-2",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "selected": "Option 2",
+        "url": "https://the-internet.herokuapp.com/dropdown"
+      },
+      "wall_ms": 93625,
+      "tool_calls": 14,
+      "tokens": {
+        "input": 18940,
+        "output": 1069,
+        "reasoning": 4268,
+        "cache_read": 125312
+      },
+      "recorded_tokens_excluding_cache": 24277,
+      "source": "benchmarks/results/live-feedback-private-combined-2/summary.json"
+    },
+    {
+      "task": "HF4",
+      "arm": "browse",
+      "series": "combined-4",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "first": "true",
+        "url": "https://the-internet.herokuapp.com/checkboxes"
+      },
+      "wall_ms": 17532,
+      "tool_calls": 4,
+      "tokens": {
+        "input": 15995,
+        "output": 257,
+        "reasoning": 0,
+        "cache_read": 61696
+      },
+      "recorded_tokens_excluding_cache": 16252,
+      "source": "benchmarks/results/live-feedback-private-combined-4/summary.json"
+    },
+    {
+      "task": "HF4",
+      "arm": "state",
+      "series": "combined-4",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "first": "true",
+        "url": "https://the-internet.herokuapp.com/checkboxes"
+      },
+      "wall_ms": 10472,
+      "tool_calls": 2,
+      "tokens": {
+        "input": 6737,
+        "output": 179,
+        "reasoning": 72,
+        "cache_read": 9344
+      },
+      "recorded_tokens_excluding_cache": 6988,
+      "source": "benchmarks/results/live-feedback-private-combined-4/summary.json"
+    },
+    {
+      "task": "HF5",
+      "arm": "browse",
+      "series": "combined-2",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "flash": "You logged into a secure area!",
+        "url": "https://the-internet.herokuapp.com/secure"
+      },
+      "wall_ms": 42065,
+      "tool_calls": 10,
+      "tokens": {
+        "input": 16239,
+        "output": 664,
+        "reasoning": 1131,
+        "cache_read": 148224
+      },
+      "recorded_tokens_excluding_cache": 18034,
+      "source": "benchmarks/results/live-feedback-private-combined-2/summary.json"
+    },
+    {
+      "task": "HF5",
+      "arm": "state",
+      "series": "combined-2",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "flash": "You logged into a secure area!",
+        "url": "https://the-internet.herokuapp.com/secure"
+      },
+      "wall_ms": 88490,
+      "tool_calls": 16,
+      "tokens": {
+        "input": 24885,
+        "output": 1370,
+        "reasoning": 3507,
+        "cache_read": 203136
+      },
+      "recorded_tokens_excluding_cache": 29762,
+      "source": "benchmarks/results/live-feedback-private-combined-2/summary.json"
+    },
+    {
+      "task": "LF1",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "file_function": "tomllib.load",
+        "string_function": "tomllib.loads",
+        "exception": "tomllib.TOMLDecodeError",
+        "url": "https://docs.python.org/3.13/library/tomllib.html"
+      },
+      "wall_ms": 24635,
+      "tool_calls": 7,
+      "tokens": {
+        "input": 18055,
+        "output": 587,
+        "reasoning": 82,
+        "cache_read": 113408
+      },
+      "recorded_tokens_excluding_cache": 18724,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF1",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "file_function": "tomllib.load",
+        "string_function": "tomllib.loads",
+        "exception": "tomllib.TOMLDecodeError",
+        "url": "https://docs.python.org/3.13/library/tomllib.html"
+      },
+      "wall_ms": 18705,
+      "tool_calls": 5,
+      "tokens": {
+        "input": 20033,
+        "output": 414,
+        "reasoning": 372,
+        "cache_read": 56832
+      },
+      "recorded_tokens_excluding_cache": 20819,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF2",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "status": "429",
+        "name": "Too Many Requests",
+        "header": "Retry-After",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429"
+      },
+      "wall_ms": 25790,
+      "tool_calls": 4,
+      "tokens": {
+        "input": 17997,
+        "output": 247,
+        "reasoning": 203,
+        "cache_read": 63872
+      },
+      "recorded_tokens_excluding_cache": 18447,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF2",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "status": "429",
+        "name": "Too Many Requests",
+        "header": "Retry-After",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429"
+      },
+      "wall_ms": 27275,
+      "tool_calls": 6,
+      "tokens": {
+        "input": 29146,
+        "output": 498,
+        "reasoning": 499,
+        "cache_read": 64896
+      },
+      "recorded_tokens_excluding_cache": 30143,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF3",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz",
+        "url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/"
+      },
+      "wall_ms": 23581,
+      "tool_calls": 6,
+      "tokens": {
+        "input": 20325,
+        "output": 475,
+        "reasoning": 107,
+        "cache_read": 103808
+      },
+      "recorded_tokens_excluding_cache": 20907,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF3",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz",
+        "url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/"
+      },
+      "wall_ms": 23535,
+      "tool_calls": 5,
+      "tokens": {
+        "input": 26100,
+        "output": 348,
+        "reasoning": 168,
+        "cache_read": 99456
+      },
+      "recorded_tokens_excluding_cache": 26616,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF4",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "and_function": "bit_and",
+        "or_function": "bit_or",
+        "xor_function": "bit_xor",
+        "url": "https://www.postgresql.org/docs/17/functions-aggregate.html"
+      },
+      "wall_ms": 21387,
+      "tool_calls": 4,
+      "tokens": {
+        "input": 16905,
+        "output": 316,
+        "reasoning": 157,
+        "cache_read": 62080
+      },
+      "recorded_tokens_excluding_cache": 17378,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF4",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "and_function": "bit_and",
+        "or_function": "bit_or",
+        "xor_function": "bit_xor",
+        "url": "https://www.postgresql.org/docs/17/functions-aggregate.html"
+      },
+      "wall_ms": 21868,
+      "tool_calls": 3,
+      "tokens": {
+        "input": 9377,
+        "output": 395,
+        "reasoning": 187,
+        "cache_read": 16128
+      },
+      "recorded_tokens_excluding_cache": 9959,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF5",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "append": "push",
+        "remove_last": "pop",
+        "length": "len",
+        "url": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html"
+      },
+      "wall_ms": 27534,
+      "tool_calls": 6,
+      "tokens": {
+        "input": 17478,
+        "output": 886,
+        "reasoning": 151,
+        "cache_read": 94976
+      },
+      "recorded_tokens_excluding_cache": 18515,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF5",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "append": "push",
+        "remove_last": "pop",
+        "length": "len",
+        "url": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html"
+      },
+      "wall_ms": 89658,
+      "tool_calls": 9,
+      "tokens": {
+        "input": 76521,
+        "output": 616,
+        "reasoning": 1474,
+        "cache_read": 78848
+      },
+      "recorded_tokens_excluding_cache": 78611,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF6",
+      "arm": "browse",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "rank_1": "Mount Everest",
+        "rank_2": "K2",
+        "rank_3": "Kangchenjunga",
+        "url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth"
+      },
+      "wall_ms": 23237,
+      "tool_calls": 3,
+      "tokens": {
+        "input": 16891,
+        "output": 375,
+        "reasoning": 102,
+        "cache_read": 46720
+      },
+      "recorded_tokens_excluding_cache": 17368,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    },
+    {
+      "task": "LF6",
+      "arm": "state",
+      "series": "combined-1",
+      "status": "pass",
+      "reason": "exact answer and retained source evidence agree",
+      "answer": {
+        "rank_1": "Mount Everest",
+        "rank_2": "K2",
+        "rank_3": "Kangchenjunga",
+        "url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth"
+      },
+      "wall_ms": 25953,
+      "tool_calls": 4,
+      "tokens": {
+        "input": 10783,
+        "output": 258,
+        "reasoning": 232,
+        "cache_read": 19584
+      },
+      "recorded_tokens_excluding_cache": 11273,
+      "source": "benchmarks/results/live-feedback-private-combined-1/summary.json"
+    }
+  ],
+  "aggregates": {
+    "state": {
+      "cells": 11,
+      "passed": 11,
+      "failed": 0,
+      "invalid": 0,
+      "wall_ms": 519104,
+      "recorded_tokens_excluding_cache": 273966,
+      "tool_calls": 86
+    },
+    "browse": {
+      "cells": 11,
+      "passed": 11,
+      "failed": 0,
+      "invalid": 0,
+      "wall_ms": 270600,
+      "recorded_tokens_excluding_cache": 195793,
+      "tool_calls": 58
+    }
+  }
+}

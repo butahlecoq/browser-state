@@ -229,6 +229,12 @@ product scope.
   transport now allows a bounded 128 MiB message and a local regression reads a
   20 MiB message. Added `live-feedback-actions-v1`: five admitted interactive
   tasks (late content, number field, dropdown, checkbox, demo login).
+  Fresh 11-task paired matrix on the fixed binary: both arms 11/11; state 519.1 s
+  / 273,966 tokens / 86 calls versus browse 270.6 s / 195,793 / 58. Equal
+  completion, state slower and heavier; HF3/HF4 re-run after oracle-clarity and
+  extractor fixes, not retried for success. A repeated ~90 s state wall on
+  LF5/HF1/HF3/HF5 is unverified. See
+  `docs/reports/live-feedback-combined-2026-12-08.md`.
 - [ ] [#94 S6.64 Benchmark harness and competitor runs](https://github.com/butahlecoq/browser-state/issues/94) — `area/eval`, `type/test`; original expanded snapshot: both 4/14 (4/11 excluding unavailable menu), state 3.07× non-cache tokens; retained in `benchmarks/results/pass1-2026-12-06-final/`. Separate post-fix series completed: two observed completions each (AB3/AB4), state Hermitage evaluator-censored after quantity succeeds; common uncensored subset 2/13 each, state 3.63× recorded tokens across started attempts. No valid attempts replaced or retried. See `docs/reports/pass1-postfix-2026-12-07.md` and `docs/reports/pass1-failure-analysis-2026-12-07.md`; private originals retained with public receipts. Payment-guard false positives, oracle ambiguity and broader third-arm scope remain.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,
