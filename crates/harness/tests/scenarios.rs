@@ -1,0 +1,250 @@
+//! Per-commit regression scenarios through the real MCP surface and a real
+//! browser. Deterministic local fixtures only: no network, no model calls.
+//!
+//! These mirror the shapes of the live benchmark tasks (late content after a
+//! click, form fields, select, checkbox, submit with navigation) so a change to
+//! state logic that breaks a real scenario fails here in seconds.
+
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use serde_json::{Value, json};
+use state_harness::{BrowserSession, ToolServer};
+
+fn call(server: &mut ToolServer, tool: &str, arguments: &Value) -> Value {
+    server
+        .handle(&json!({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": { "name": tool, "arguments": arguments },
+        }))
+        .expect("response")["result"]
+        .clone()
+}
+
+fn content(response: &Value) -> Value {
+    assert_eq!(response["isError"], false, "{response}");
+    serde_json::from_str(response["content"][0]["text"].as_str().expect("text")).expect("JSON")
+}
+
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "every call site builds a json! literal; taking it by value keeps them short"
+)]
+fn tool(server: &mut ToolServer, name: &str, arguments: Value) -> Value {
+    content(&call(server, name, &arguments))
+}
+
+fn navigate(server: &mut ToolServer, url: &str) -> Value {
+    tool(server, "state_navigate", json!({ "url": url }))
+}
+
+fn action_id(view: &Value, name: &str, kind: &str) -> u32 {
+    let id = view["actions"]
+        .as_array()
+        .expect("actions")
+        .iter()
+        .find(|action| action["name"] == name && action["kind"] == kind)
+        .unwrap_or_else(|| panic!("missing {kind} action {name:?}: {view}"))["id"]
+        .as_u64()
+        .expect("action id");
+    u32::try_from(id).expect("action id fits u32")
+}
+
+fn act(
+    server: &mut ToolServer,
+    view: &Value,
+    name: &str,
+    kind: &str,
+    value: Option<&str>,
+) -> Value {
+    let id = action_id(view, name, kind);
+    let mut arguments = json!({ "state_id": view["state_id"], "action_id": id });
+    if let Some(value) = value {
+        arguments["value"] = json!(value);
+    }
+    tool(server, "state_act", arguments)
+}
+
+fn next_view(result: &Value) -> Value {
+    result
+        .get("next")
+        .cloned()
+        .unwrap_or_else(|| result.clone())
+}
+
+fn title(server: &mut ToolServer) -> String {
+    tool(server, "state_snapshot", json!({}))["title"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// Serves the fixture routes and returns the origin. The thread ends when the
+/// test process exits; each test uses its own listener.
+fn fixture_origin() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind fixture");
+    let origin = format!("http://{}", listener.local_addr().expect("addr"));
+    thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            // One thread per connection: the browser opens speculative
+            // connections that would otherwise block a sequential accept loop.
+            thread::spawn(move || {
+                let mut buffer = [0_u8; 8192];
+                let read = stream.read(&mut buffer).unwrap_or(0);
+                let request = String::from_utf8_lossy(&buffer[..read]);
+                let mut parts = request
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .split_whitespace();
+                let method = parts.next().unwrap_or_default();
+                let path = parts.next().unwrap_or_default();
+                let (status, location, body) = if method == "POST" && path == "/login" {
+                    ("303 See Other", "Location: /secure\r\n", String::new())
+                } else if path == "/late" {
+                    (
+                    "200 OK",
+                    "",
+                    r#"<title>late</title><button id="start">Start</button><div id="finish"></div>
+<script>document.getElementById('start').addEventListener('click',()=>{
+const f=document.getElementById('finish');f.textContent='Loading';
+setTimeout(()=>{f.textContent='Hello World!';document.title='late:done'},250)})</script>"#
+                        .to_owned(),
+                )
+                } else if path == "/form" {
+                    (
+                        "200 OK",
+                        "",
+                        r#"<title>starting</title>
+<input aria-label="Amount" type="number" oninput="document.title='value:'+this.value">
+<select aria-label="Choice" onchange="document.title='choice:'+this.value">
+<option value="1">Option 1</option><option value="2">Option 2</option></select>
+<input aria-label="Agree" type="checkbox" onchange="document.title='checked:'+this.checked">"#
+                            .to_owned(),
+                    )
+                } else if path == "/login" {
+                    (
+                    "200 OK",
+                    "",
+                    r#"<title>login</title><form method="post" action="/login">
+<input name="username" aria-label="Username"><input name="password" type="password" aria-label="Password">
+<button type="submit">Sign in</button></form>"#
+                        .to_owned(),
+                )
+                } else if path == "/secure" {
+                    (
+                    "200 OK",
+                    "",
+                    "<title>secure</title><h1>Secure Area</h1><div id=\"flash\">You logged into a secure area!</div>"
+                        .to_owned(),
+                )
+                } else {
+                    ("404 Not Found", "", "not found".to_owned())
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n{location}Connection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            });
+        }
+    });
+    origin
+}
+
+fn browser() -> Option<ToolServer> {
+    // The adapter resolves BROWSER_STATE_CHROMIUM, then /usr/bin/chromium, then
+    // chromium on PATH.
+    if std::env::var("BROWSER_STATE_CHROMIUM").is_err()
+        && !std::path::Path::new("/usr/bin/chromium").exists()
+    {
+        eprintln!("skipping scenario: no browser configured");
+        return None;
+    }
+    Some(ToolServer::new(
+        BrowserSession::launch().expect("launch browser"),
+    ))
+}
+
+#[test]
+fn late_content_after_click_becomes_observable() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/late"));
+    let after = act(&mut server, &view, "Start", "click", None);
+    assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let title = title(&mut server);
+        if title == "late:done" {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "late title never updated: {title}"
+        );
+        thread::sleep(Duration::from_millis(100));
+        tool(&mut server, "state_observe", json!({}));
+    }
+}
+
+#[test]
+fn filling_a_number_field_reaches_the_page() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/form"));
+    let after = act(&mut server, &view, "Amount", "fill", Some("42"));
+    assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    assert_eq!(title(&mut server), "value:42");
+}
+
+#[test]
+fn selecting_an_option_reaches_the_page() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/form"));
+    let after = act(&mut server, &view, "Choice", "select", Some("2"));
+    assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    assert_eq!(title(&mut server), "choice:2");
+}
+
+#[test]
+fn checking_a_box_reaches_the_page() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/form"));
+    let after = act(&mut server, &view, "Agree", "click", None);
+    assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    assert_eq!(title(&mut server), "checked:true");
+}
+
+#[test]
+fn submitting_a_form_navigates_and_exposes_the_result() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/login"));
+    let filled = act(&mut server, &view, "Username", "fill", Some("tomsmith"));
+    let view = next_view(&filled);
+    let filled = act(
+        &mut server,
+        &view,
+        "Password",
+        "fill",
+        Some("SuperSecretPassword"),
+    );
+    let view = next_view(&filled);
+    let after = act(&mut server, &view, "Sign in", "click", None);
+    assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    let snapshot = tool(&mut server, "state_snapshot", json!({}));
+    assert!(
+        snapshot["url"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("/secure"),
+        "{snapshot}"
+    );
+    assert_eq!(snapshot["title"], "secure", "{snapshot}");
+}

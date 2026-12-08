@@ -11,6 +11,24 @@ compared with other browser tools. Development happens through OpenCode, so the
 runner drives external agent sessions rather than embedding an agent in the
 bridge.
 
+## Per-commit scenario gate
+
+`crates/harness/tests/scenarios.rs` is the fast regression gate for state logic:
+five end-to-end scenarios through the real MCP surface and a real browser on a
+local fixture, no network and no model. It runs in about five seconds.
+
+```sh
+cargo test -p state-harness --test scenarios
+```
+
+It covers late content after a click, filling a number field, selecting an
+option, toggling a checkbox, and submitting a form that navigates to a new page.
+The suite caught a real gap: the projection advertised a `select` action that
+the executor did not implement; that path is now implemented and tested.
+
+The live real-site benchmarks below stay separate because they need the network,
+a model session and a competitor; they are not a per-commit gate.
+
 ## Combined paired series: live-feedback-combined-v1
 
 `live-feedback-combined-v1.json` merges the six read-only tasks and the five

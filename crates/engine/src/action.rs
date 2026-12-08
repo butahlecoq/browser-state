@@ -1133,7 +1133,7 @@ fn prepare_click(
 
 fn input_for(
     descriptor: &ActionDescriptor,
-    node: &DomNode,
+    _node: &DomNode,
     point: Option<(f64, f64)>,
 ) -> Result<Input, ActionError> {
     match &descriptor.kind {
@@ -1164,10 +1164,7 @@ fn input_for(
             delta_x: *delta_x,
             delta_y: *delta_y,
         }),
-        ActionKind::Select { .. } => Err(ActionError::UnsupportedAction {
-            kind: "select".to_owned(),
-            reason: format!("select is not implemented for node {}", node.node_name),
-        }),
+        ActionKind::Select { value } => Ok(Input::Select(value.clone())),
     }
 }
 
@@ -2145,7 +2142,7 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_select_is_explicit() {
+    fn select_dispatches_an_input_instead_of_being_rejected() {
         let (state, node) = demo_state();
         let mut adapter = adapter(node);
         let mut executor = Executor::new();
@@ -2154,10 +2151,11 @@ mod tests {
         descriptor.kind = ActionKind::Select {
             value: "x".to_owned(),
         };
-        let error = executor
+        let acknowledgment = executor
             .execute(&mut adapter, &state, &catalog, &descriptor, "run1-step7")
-            .expect_err("unsupported");
-        assert!(matches!(error, ActionError::UnsupportedAction { .. }));
+            .expect("select is an executable action");
+        assert_eq!(acknowledgment.dispatch, DispatchStatus::Acknowledged);
+        assert_eq!(adapter.dispatches().len(), 1);
     }
 
     #[test]

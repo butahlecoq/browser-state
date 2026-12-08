@@ -552,6 +552,41 @@ mod tests {
     }
 
     #[test]
+    fn query_selection_on_a_large_projection_stays_fast() {
+        let (mut projection, _, _) = fixture();
+        let base_entity = projection.entities.first().expect("entity").clone();
+        let base_action = projection.actions.first().expect("action").clone();
+        for index in 0..20_000u32 {
+            let mut entity = base_entity.clone();
+            entity.id = crate::projection::EntityId::new(10_000 + index);
+            entity.label = Some(format!("row {index}"));
+            entity.facts.insert(
+                "text".to_owned(),
+                Fact {
+                    value: FactValue::Text(format!("stable content {index}")),
+                    provenance: Provenance::Rule("test".to_owned()),
+                },
+            );
+            let mut action = base_action.clone();
+            action.id = ActionId::new(100_000 + index);
+            action.entity = entity.id;
+            action.name = format!("button {index}");
+            projection.actions.push(action);
+            projection.entities.push(entity);
+        }
+        let started = std::time::Instant::now();
+        let selected =
+            select(&projection, &Selection::Query("no such phrase".to_owned())).expect("select");
+        let elapsed = started.elapsed();
+        eprintln!(
+            "query selection over {} actions took {elapsed:?} ({} matched)",
+            projection.actions.len(),
+            selected.len()
+        );
+        assert!(elapsed < std::time::Duration::from_secs(3), "{elapsed:?}");
+    }
+
+    #[test]
     fn clean_bounded_surface_reports_the_envelope() {
         let (projection, context, binding) = fixture();
         let mut registry = ReadRegistry::new(4);

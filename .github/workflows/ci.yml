@@ -28,3 +28,18 @@ jobs:
           benchmarks/readiness/reducer-invariants.test.mjs
           benchmarks/readiness/admission.test.mjs
           benchmarks/readiness/capture-credit.test.mjs
+
+  scenarios:
+    # Deterministic end-to-end scenarios through the MCP surface on a real
+    # browser: late content after a click, fill, select, checkbox, form submit
+    # with navigation. This is the per-commit regression gate for state logic.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - run: cargo test -p state-harness --test scenarios
+        env:
+          BROWSER_STATE_CHROMIUM: ${{ steps.chrome.outputs.chrome-path }}

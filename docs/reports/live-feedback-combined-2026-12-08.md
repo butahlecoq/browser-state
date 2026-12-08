@@ -6,6 +6,30 @@ binary changed (LF5 transport fix). Do not compare cell-for-cell with it.
 
 ## Result
 
+## Расшифровка обозначений
+
+Идентификаторы в таблицах — машинные ключи из
+`benchmarks/tasks/live-feedback-v1.json` и
+`benchmarks/tasks/live-feedback-actions-v1.json`. Ниже они переведены в
+человеческий вид.
+
+| Ключ | Что это на самом деле |
+|---|---|
+| LF1 | Документация Python 3.13, страница `tomllib`: найти `load`, `loads` и `TOMLDecodeError` |
+| LF2 | MDN, статья о статусе HTTP 429: код, название статуса и заголовок `Retry-After` |
+| LF3 | FTP-архив Ensembl, релиз 101: выбрать основной файл аннотации, а не abinitio |
+| LF4 | Документация PostgreSQL 17: три строки таблицы агрегатных функций `bit_and`, `bit_or`, `bit_xor` |
+| LF5 | Документация Rust 1.85, страница `Vec` (около 35 тысяч узлов): методы `push`, `pop`, `len` |
+| LF6 | Википедия, список высочайших гор: названия первых трёх в таблице |
+| HF1 | Демо-страница `the-internet.herokuapp.com/dynamic_loading/2`: контент появляется после клика по Start |
+| HF2 | Демо-страница `.../inputs`: вписать 42 в числовое поле |
+| HF3 | Демо-страница `.../dropdown`: выбрать «Option 2» |
+| HF4 | Демо-страница `.../checkboxes`: сделать первый чекбокс отмеченным |
+| HF5 | Демо-страница `.../login`: войти демонстрационным аккаунтом, получить сообщение об успехе |
+
+«State» в таблицах — наш сервер browser-state, «browse» — OpenCode browse.
+
+
 **11/11 for both arms.** Browser-state and OpenCode browse each completed every
 task in the combined suite: six read-only real-site tasks and five interactive
 tasks. No task failed for either arm.

@@ -20,11 +20,18 @@ open an issue with the alternatives before implementing one.
 ```bash
 mise install
 cargo test --workspace
+cargo test -p state-harness --test scenarios   # real-browser e2e, ~5 s
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 ```
 
-CI runs the same three checks. Do not weaken lints to avoid fixing a real
+`scenarios` is the per-commit gate for state logic: it drives the real MCP
+surface against a local browser fixture (late content after a click, fill,
+select, checkbox, form submit with navigation). It needs a browser; set
+`BROWSER_STATE_CHROMIUM` or install Chromium. CI runs it in its own job with a
+downloaded Chrome.
+
+CI runs the same checks. Do not weaken lints to avoid fixing a real
 problem; allow a specific lint locally with a short reason only when the pattern
 is intentional.
 

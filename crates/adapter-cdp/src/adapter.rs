@@ -1315,6 +1315,51 @@ impl CdpAdapter {
         Ok(())
     }
 
+    fn dispatch_select(
+        &mut self,
+        session: &str,
+        backend: u64,
+        value: &str,
+    ) -> Result<(), AdapterError> {
+        let resolved = self.call(
+            Some(session),
+            "DOM.resolveNode",
+            json!({ "backendNodeId": backend }),
+        )?;
+        let object_id = resolved
+            .get("object")
+            .and_then(|object| object.get("objectId"))
+            .and_then(Value::as_str)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "DOM.resolveNode".to_owned(),
+                reason: "no objectId for the select target".to_owned(),
+            })?;
+        let applied = self.call(
+            Some(session),
+            "Runtime.callFunctionOn",
+            json!({
+                "objectId": object_id,
+                "functionDeclaration": "function(wanted) { if (this.tagName !== 'SELECT') return 'not-select'; if (![...this.options].some((o) => o.value === wanted)) return 'no-option'; this.value = wanted; this.dispatchEvent(new Event('input', { bubbles: true })); this.dispatchEvent(new Event('change', { bubbles: true })); return this.value === wanted ? 'ok' : 'rejected'; }",
+                "arguments": [{ "value": value }],
+                "returnByValue": true,
+                "silent": true,
+            }),
+        )?;
+        let outcome = applied
+            .get("result")
+            .and_then(|result| result.get("value"))
+            .and_then(Value::as_str)
+            .unwrap_or("rejected");
+        if outcome == "ok" {
+            Ok(())
+        } else {
+            Err(AdapterError::Protocol {
+                method: "select".to_owned(),
+                message: format!("option {value:?} cannot be selected ({outcome})"),
+            })
+        }
+    }
+
     fn dispatch_key(
         &mut self,
         session: &str,
@@ -1974,7 +2019,9 @@ impl BrowserAdapter for CdpAdapter {
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
         let capability = match request.input {
-            Input::Text(_) | Input::Fill(_) | Input::Key { .. } => Capability::KeyboardInput,
+            Input::Text(_) | Input::Fill(_) | Input::Select(_) | Input::Key { .. } => {
+                Capability::KeyboardInput
+            }
             Input::Click { .. } | Input::Move { .. } | Input::Scroll { .. } => {
                 Capability::PointerInput
             }
@@ -2000,6 +2047,7 @@ impl BrowserAdapter for CdpAdapter {
             Input::Move { x, y } => self.dispatch_move(&session, *x, *y)?,
             Input::Text(text) => self.dispatch_text(&session, text)?,
             Input::Fill(text) => self.dispatch_fill(&session, backend, text)?,
+            Input::Select(value) => self.dispatch_select(&session, backend, value)?,
             Input::Key {
                 key,
                 code,

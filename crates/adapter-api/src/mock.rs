@@ -287,9 +287,10 @@ impl BrowserAdapter for MockAdapter {
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
         let capability = match request.input {
-            crate::Input::Text(_) | crate::Input::Fill(_) | crate::Input::Key { .. } => {
-                Capability::KeyboardInput
-            }
+            crate::Input::Text(_)
+            | crate::Input::Fill(_)
+            | crate::Input::Select(_)
+            | crate::Input::Key { .. } => Capability::KeyboardInput,
             crate::Input::Click { .. }
             | crate::Input::Move { .. }
             | crate::Input::Scroll { .. } => Capability::PointerInput,

@@ -330,6 +330,8 @@ pub enum Input {
     Text(String),
     /// Replace the target's current value with this text.
     Fill(String),
+    /// Choose the option whose value is this string in a `<select>`.
+    Select(String),
     /// Press a key.
     Key {
         /// Key value.
