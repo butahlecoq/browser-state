@@ -51,8 +51,12 @@ const curated = [
     { kind: 'tick', now: 5 }]],
 ];
 if (variant === 'without-success') {
-  for (const index of [0, 21]) {
-    curated[index][1][2] = { ...curated[index][1][2], matchesCapture: false };
+  // Remove every settlement regardless of the fence-gap policy: no fence may
+  // match its capture, so the checker must reject a trace that settles nothing.
+  for (const [, inputs] of curated) {
+    for (const input of inputs) {
+      if (input.kind === 'fence') input.matchesCapture = false;
+    }
   }
 } else if (variant !== undefined) {
   throw new Error('unknown trace variant');

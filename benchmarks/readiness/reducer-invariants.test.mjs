@@ -53,15 +53,26 @@ test('deadline is fixed and terminal even across backward or invalid subsequent 
   assert.equal(step(candidate(), fence(20)).decision.outcome, 'deadline');
 });
 
-test('closing fence obeys the same inclusive freshness gap as ordinary samples', () => {
-  assert.equal(step(candidate(), fence(7)).decision.outcome, 'settled');
-  for (const start of [8, 16]) {
-    const rejected = step(candidate(), fence(start));
+test('closing fence bounds candidate-to-capture and capture-to-closing gaps', () => {
+  // captureStart must follow the candidate within maxGap (3), and the closing
+  // sample must follow the capture end within maxGap. Capture length itself is
+  // unbounded, so a slow capture still settles.
+  const cand = () => step(step(initial(2000, { quiet: 2, maxGap: 3 }), sample(1, 1)).state,
+    sample(2, 4)).state;
+  const good = { ...sample(3, 6), kind: 'fence', captureStart: 6, captureEnd: 6, matchesCapture: true };
+  assert.equal(step(cand(), good).decision.outcome, 'settled');
+  const long = { ...sample(3, 901), kind: 'fence', captureStart: 6, captureEnd: 900,
+    start: 901, end: 910, now: 910, matchesCapture: true };
+  assert.equal(step(cand(), long).decision.outcome, 'settled');
+  for (const input of [
+    // Candidate to capture too stale.
+    { ...sample(3, 20), kind: 'fence', captureStart: 20, captureEnd: 20, matchesCapture: true },
+    // Capture to closing too stale.
+    { ...sample(3, 20), kind: 'fence', captureStart: 6, captureEnd: 6, start: 20, end: 20, now: 20, matchesCapture: true },
+  ]) {
+    const rejected = step(cand(), input);
     assert.equal(rejected.decision.outcome, 'pending');
     assert.equal(rejected.decision.reason, 'capture-fence-rejected');
     assert.equal(rejected.state.window, null);
-    const fresh = step(rejected.state, sample(3, start + 1));
-    assert.equal(fresh.decision.outcome, 'pending');
-    assert.equal(fresh.state.window.count, 1);
   }
 });

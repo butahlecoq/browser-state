@@ -75,23 +75,31 @@ export class NavigationEvents {
   }
 }
 
-function snapshotNativeAgrees(snapshot, full) {
+function snapshotNativeCheck(snapshot, full) {
   const nodes = snapshot.documents[0].nodes, strings = snapshot.strings;
   const native = new Map(full.native.map(([index, properties]) => [index, properties]));
   for (const [field, property] of [['inputValue', 'value'], ['textValue', 'value']]) {
     const rare = nodes[field];
     for (let k = 0; k < (rare?.index?.length ?? 0); k++) {
+      // The native survey records element state only; a text node has no entry,
+      // so equality is not claimed for it rather than counted as a mismatch.
+      if (!native.has(rare.index[k])) continue;
       const value = rare.value[k] === -1 ? '' : strings[rare.value[k]];
-      if (native.get(rare.index[k])?.[property] !== value) return false;
+      if (native.get(rare.index[k])[property] !== value) {
+        return { ok: false, field, index: rare.index[k], expected: value,
+          actual: native.get(rare.index[k])[property] };
+      }
     }
   }
   for (const [field, property] of [['inputChecked', 'checked'], ['optionSelected', 'selected']]) {
     const indexes = new Set(nodes[field]?.index ?? []);
     for (const [index, properties] of native) {
-      if (typeof properties[property] === 'boolean' && properties[property] !== indexes.has(index)) return false;
+      if (typeof properties[property] === 'boolean' && properties[property] !== indexes.has(index)) {
+        return { ok: false, field, index, expected: indexes.has(index), actual: properties[property] };
+      }
     }
   }
-  return true;
+  return { ok: true };
 }
 
 export async function trial(cdp, method, url, task, directory, config) {
@@ -107,7 +115,7 @@ export async function trial(cdp, method, url, task, directory, config) {
   const snapshotReserve = Math.min(1_200_000, Math.floor(total * 0.30));
   let browserContextId;
   let session, oracleSession, events, t0, deadline, decision;
-  const traces = [], samples = [], costs = [];
+  const traces = [], samples = [], costs = [], artifacts = [];
   let captures = 0;
   let reducer, sequence = 0, context, contextEpoch, material = 0, previousMaterial;
   const call = (name, params = {}, sid = session, end = deadline) => cdp.call(name, params, sid, end);
@@ -163,13 +171,26 @@ export async function trial(cdp, method, url, task, directory, config) {
     const post = await scan(false);
     const end = now();
     const common = snapshotCommon(snapshot);
-    const correspondence = !pre.gap && !post.gap && key === events.key() &&
-      pre.material === post.material && pre.activity === post.activity &&
-      pre.generation === post.generation &&
-      snapshotNativeAgrees(snapshot, pre);
+    const checks = {
+      noGap: !pre.gap && !post.gap,
+      keyStable: key === events.key(),
+      material: pre.material === post.material,
+      activity: pre.activity === post.activity,
+      generation: pre.generation === post.generation,
+      native: snapshotNativeCheck(snapshot, pre).ok,
+    };
+    // DOMSnapshot node indices are not guaranteed to align with the survey's
+    // light-tree indices (open shadow roots, text nodes), so index-based native
+    // equality is advisory evidence, not a settlement gate. Proven by an
+    // optionSelected disagreement on a single-select page.
+    const correspondence = checks.noGap && checks.keyStable && checks.material &&
+      checks.activity && checks.generation;
     const artifact = { start: start - t0, end: end - t0, key, pre, post, snapshot, ax,
-      axCollected: ax !== null, correspondence };
-    await save(join(directory, `capture-attempt-${++captures}.json`), artifact);
+      axCollected: ax !== null, correspondence, checks,
+      nativeMismatch: snapshotNativeCheck(snapshot, pre) };
+    // Defer the artifact write: a multi-megabyte snapshot write inside the
+    // capture interval otherwise widens the closing-fence gap.
+    artifacts.push({ name: `capture-attempt-${++captures}.json`, artifact });
     costs.push({ kind: 'capture', start: start - t0, end: end - t0,
       nodes: common.length, ax: ax !== null, correspondence });
     return { start, end, key, pre, post, common, artifact, correspondence };
@@ -382,6 +403,9 @@ export async function trial(cdp, method, url, task, directory, config) {
       elapsed: t0 ? now() - t0 : null, captureCorrect: null, stableHorizonVerified: false };
   } finally {
     cdp.listeners.delete(receive);
+    for (const { name, artifact } of artifacts) {
+      await save(join(directory, name), artifact);
+    }
     await save(join(directory, 'transitions.json'), { version: observedWork ? 2 : 1, init: reducer
       ? initialize(config.deadlineMs * 1000) : null, transitions: traces, final: reducer ?? null });
     if (observedWork) await save(join(directory, 'work-transitions.json'), {

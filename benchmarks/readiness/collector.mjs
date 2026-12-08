@@ -125,8 +125,14 @@ function install({ guard, limits, attrs }) {
     bytes += JSON.stringify(native).length * 2;
     if (bytes > limits.bytes) gap = 'material-byte-budget';
     if (!Number.isSafeInteger(activity + 1) || !Number.isSafeInteger(material + 1)) gap = 'counter-overflow';
-    if (prior !== exact) { material++; prior = exact; }
+    prior = exact;
     const fresh = nativeDigest();
+    // The same revision rule must apply after a full scan, or a cheap sample and
+    // a full capture fence describe different counters for the same material.
+    if (primed) {
+      if (activity !== priorActivity) material++;
+      if (fresh.digest !== priorNative) material++;
+    }
     priorNative = fresh.digest;
     priorActivity = activity;
     priorNodes = common.length;

@@ -29,7 +29,10 @@ MUTANTS = {
     "monotonic-call": ("input.now < state.lastNow", "false"),
     "call-high-water": ("state.lastNow = input.now;", "state.lastNow = state.lastEnd;"),
     "deadline-terminal": ("if (state.outcome === 'deadline') return finish('deadline', 'budget');", ""),
-    "fence-freshness": ("input.start - w.last.end > state.policy.maxGap", "false"),
+    "fence-freshness": (
+        "input.captureStart - w.last.end > state.policy.maxGap ||\n        input.start - input.captureEnd > state.policy.maxGap",
+        "false",
+    ),
 }
 
 

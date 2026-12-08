@@ -1,0 +1,55 @@
+{
+  "scope": "Raw Network event probe: are lingering work-ledger requests genuinely open? Not a readiness verdict.",
+  "report": {
+    "LF1": {
+      "slowest": [
+        {
+          "id": "177192.40",
+          "finishedMs": 655,
+          "type": "Other",
+          "url": "https://docs.python.org/3.13/_static/py.svg"
+        },
+        {
+          "id": "177192.29",
+          "finishedMs": 624,
+          "type": "Stylesheet",
+          "url": "https://docs.python.org/3.13/_static/pydoctheme_dark.css"
+        },
+        {
+          "id": "177192.9",
+          "finishedMs": 538,
+          "type": "Script",
+          "url": "https://analytics.python.org/js/script.file-downloads.outbound-links.js"
+        }
+      ],
+      "started": 20,
+      "finished": 20,
+      "open": []
+    },
+    "LF4": {
+      "slowest": [
+        {
+          "id": "177402.63",
+          "finishedMs": 2049,
+          "type": "Fetch",
+          "url": "https://www.google-analytics.com/g/collect"
+        },
+        {
+          "id": "177402.62",
+          "finishedMs": 1817,
+          "type": "Script",
+          "url": "https://www.googletagmanager.com/gtag/js"
+        },
+        {
+          "id": "177402.61",
+          "finishedMs": 1667,
+          "type": "Other",
+          "url": "https://www.postgresql.org/favicon.ico"
+        }
+      ],
+      "started": 18,
+      "finished": 18,
+      "open": []
+    }
+  }
+}

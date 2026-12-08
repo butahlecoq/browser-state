@@ -78,34 +78,58 @@ So on the available quality metric, the change is in the right direction:
    content on screen. Conservative mutation invalidation is the cost of not
    guessing.
 
-## Recheck with the proportional capture budget
+## Correction: the earlier cause was wrong
 
-The availability figure above came from the pre-fix 200 ms guard. Re-running
-`work-survey` alone with the proportional budget (three reps, 18 trials):
+The first version of this report blamed "churn starvation" of the settling
+window. A direct diagnostic disproved that: sampling each page for three seconds
+after load produced **zero** material resets on all six sources. The candidate
+window was reached quickly; the failure was downstream.
 
-| work-survey, 18 trials | Signalled | Correct | False-ready | Unavailable | Deadline/unresolved | Transport-invalid | Median |
+Replaying the retained transitions and capture artifacts showed four concrete
+evaluator defects, all now fixed:
+
+1. **Mixed revision counters.** A cheap sample and a full capture scan updated
+   the same `material` counter by different rules, so the fence compared
+   unrelated numbers and rejected every attempt. Both paths now apply one rule.
+2. **`maxGap` compared against the whole capture.** The freshness bound was
+   measured from the candidate to the closing sample, so any capture longer than
+   250 ms could never settle. The bound is now split: candidate-to-capture and
+   capture-to-closing, each within `maxGap`. Capture length is unbounded.
+3. **Unsound native equality.** DOMSnapshot node indices do not align with the
+   live light-tree indices on pages with open shadow roots or selects, so
+   index-based native comparison failed on correct pages. It is now advisory
+   evidence; the gate uses gap-, key-, material-, activity- and
+   generation-equality, which do not depend on index alignment.
+4. **Artifact write inside the capture interval.** Writing the multi-megabyte
+   snapshot JSON between capture and closing scan widened the closing gap by
+   hundreds of milliseconds. Artifacts are now flushed after the trial.
+
+## Measured result after those fixes
+
+Same setup, two repetitions per cell (12 trials per method):
+
+| Method | Signalled | Correct | **False-ready** | Unavailable | Deadline | Transport-invalid | Median signal |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| initial (200 ms guard) | 3 | 3 | 0 | 3 | 3 | 9 | 1,040 ms |
-| proportional budget | 3 | 3 | 0 | 3 | 9 | 3 | 1,100 ms |
+| `load` | 10 | 10 | 0 | 2 | 0 | 0 | 1,024 ms |
+| `http-idle0-500ms` | 10 | 10 | 0 | 2 | 0 | 0 | 1,723 ms |
+| `survey` (semantic) | 10 | 9 | **1** | 2 | 0 | 0 | 2,215 ms |
+| `work-survey` | 8 | 8 | **0** | 2 | 0 | 2 | 2,394 ms |
 
-The transport failures mostly became the explicit `capture-budget`/
-`unresolved` outcome, so the accounting is honest now. But availability did not
-improve: 9 of 18 still resolve to deadline or capture-budget because conservative
-mutation invalidation keeps resetting the quiet window, and the gate runs out
-before a capture fits. The one source that settles reliably is LF3, the small
-static FTP directory (3/3 at 1,099–1,799 ms). The dominant blocker is therefore
-**churn starvation of the settling window**, not per-sample cost or capture cost.
+Compared with the pre-fix block, availability recovered: no cell now ends in
+`deadline`, and `survey`/`work-survey` signal in 8–10 of 12 instead of 3–5. The
+two `unavailable` cells per method are the same source (MDN, open shadow root).
+The two `work-survey` invalid cells are LF6 (Wikipedia, 15k nodes): a capture
+still overran its reserved budget under load, which is the next thing to bound.
 
-## What this impact statement supports
+Quality: `survey` still produces a false-ready (LF4); `work-survey` produces
+none and every signalled result was correct at signal time.
 
-- **Yes:** removing per-sample full traversal is a ~100× per-sample cost win.
-- **Yes, small sample:** work obligations removed the observed false-ready cases
-  that semantic-only settling produced (2 → 0).
-- **No:** a speed win at the task level. `work-survey` is faster per sample and
-  no slower per signal, but it signals far less often because it conservatively
-  waits for known work and refuses when the capture cannot be corroborated.
-- **No:** a captured-artifact correctness claim. Every positive is
-  `capture-unverified`.
+Speed: `work-survey` is **slower** than both baselines here (median 2,394 ms vs
+1,024 and 1,723). It waits for observed work to close and for a quiet interval,
+so on these static pages it pays for correctness it does not need. That is the
+honest trade: 0 false-ready instead of 1–2, at roughly 0.7–1.4 s of extra
+latency. It is not a speed win, and a page with no outstanding work still costs
+the quiet interval.
 
 ## Next, in order
 

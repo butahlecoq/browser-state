@@ -48,7 +48,8 @@ export function step(previous, input) {
         !Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end) ||
         input.captureStart < w.last.end || input.captureEnd < input.captureStart ||
         input.start < input.captureEnd || input.end < input.start || input.now < input.end ||
-        input.start - w.last.end > state.policy.maxGap) {
+        input.captureStart - w.last.end > state.policy.maxGap ||
+        input.start - input.captureEnd > state.policy.maxGap) {
       state.window = null;
       return finish('pending', 'capture-fence-rejected');
     }

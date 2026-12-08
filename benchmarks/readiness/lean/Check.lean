@@ -86,7 +86,7 @@ def fenceOK (s : State) (w : Window) (i : Input) : Bool :=
   i.busy == 0 && i.matchesCapture &&
   i.captureStart >= w.last.end && i.captureEnd >= i.captureStart &&
   i.start >= i.captureEnd && i.end >= i.start && i.now >= i.end &&
-  i.start - w.last.end <= s.maxGap
+  i.captureStart - w.last.end <= s.maxGap && i.start - i.captureEnd <= s.maxGap
 
 def finish (s : State) (outcome reason : String) (witness : Option Witness := none) :
     State × Decision :=
@@ -205,7 +205,7 @@ theorem model_preserves_call_high_water (s : State) (i : Input) :
 
 theorem fence_is_fresh (s : State) (w : Window) (i : Input)
     (h : fenceOK s w i = true) :
-    i.start - w.last.end <= s.maxGap := by
+    i.captureStart - w.last.end <= s.maxGap ∧ i.start - i.captureEnd <= s.maxGap := by
   simp [fenceOK, Bool.and_eq_true] at h
   grind
 
@@ -285,7 +285,8 @@ def check (trace : Trace) (strict : Bool) : IO Unit := do
           violations := violations + 1
         if row.after.outcome == "settled" then
           if let some w := row.before.window then
-            if row.input.start - w.last.end > row.before.maxGap then
+            if row.input.captureStart - w.last.end > row.before.maxGap ||
+                row.input.start - row.input.captureEnd > row.before.maxGap then
               report "fresh-capture-fence"
               violations := violations + 1
       previous := row.after

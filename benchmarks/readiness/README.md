@@ -187,9 +187,17 @@ traversal, so a partial tree is never treated as complete. A shadow host added
 after the baseline is recorded as an open-shadow gap at the next sample.
 
 Capture uses one full traversal plus a cheap closing scan instead of two full
-scans, and correspondence now means "material, activity and collector generation
-unchanged across the capture", not "two full projections are byte-identical".
-The latter never holds on a live page that updates.
+scans, and correspondence now means gap-free, stable key, material, activity and
+collector generation across the capture, not "two full projections are
+byte-identical". Two further rules matter and are covered by tests:
+
+- the freshness bound is split into candidate-to-capture and capture-to-closing,
+  each within `maxGap`, so a slow capture is allowed but a stale fence is not;
+- DOMSnapshot-versus-survey comparison by node index is advisory only, because
+  indices do not align on pages with open shadow roots or selects.
+
+Capture artifacts are flushed after the trial so a multi-megabyte write never
+widens the closing-fence gap.
 
 AX collection is not used by the readiness decision and is the dominant capture
 cost on large pages, so it is opt-in via `READINESS_AX=1` and recorded as

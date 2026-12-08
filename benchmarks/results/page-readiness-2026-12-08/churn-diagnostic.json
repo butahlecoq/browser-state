@@ -1,0 +1,59 @@
+{
+  "scope": "Diagnostic: how often unchanged-content pages reset the material window. Not a readiness verdict.",
+  "rows": [
+    {
+      "task": "LF1",
+      "primeMs": 68,
+      "nodes": 1380,
+      "samples": 57,
+      "resets": 0,
+      "resetsPerSecond": 0,
+      "gap": null
+    },
+    {
+      "task": "LF2",
+      "primeMs": 105,
+      "nodes": 3874,
+      "samples": 56,
+      "resets": 0,
+      "resetsPerSecond": 0,
+      "gap": null
+    },
+    {
+      "task": "LF3",
+      "primeMs": 7,
+      "nodes": 107,
+      "samples": 57,
+      "resets": 0,
+      "resetsPerSecond": 0,
+      "gap": null
+    },
+    {
+      "task": "LF4",
+      "primeMs": 77,
+      "nodes": 3555,
+      "samples": 55,
+      "resets": 0,
+      "resetsPerSecond": 0,
+      "gap": null
+    },
+    {
+      "task": "LF5",
+      "primeMs": 539,
+      "nodes": 35023,
+      "samples": 50,
+      "resets": 0,
+      "resetsPerSecond": 0,
+      "gap": null
+    },
+    {
+      "task": "LF6",
+      "primeMs": 301,
+      "nodes": 15155,
+      "samples": 53,
+      "resets": 0,
+      "resetsPerSecond": 0,
+      "gap": null
+    }
+  ]
+}
