@@ -1,0 +1,11 @@
+{
+  "method": "survey",
+  "case": "pending-fetch",
+  "quietUs": 200000,
+  "classification": "false-ready",
+  "signalMs": 344911,
+  "decision": "settled",
+  "reason": "capture-bound",
+  "immediateCorrect": false,
+  "auditCorrect": true
+}

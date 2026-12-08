@@ -1,7 +1,12 @@
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 
-export const POLICY = Object.freeze({ quiet: 200_000, maxGap: 250_000 });
+// Quiet interval and maximum sample gap are experiment parameters; the live
+// comparison records whichever values it ran with.
+export const POLICY = Object.freeze({
+  quiet: Number(process.env.READINESS_QUIET_US || 200_000),
+  maxGap: Number(process.env.READINESS_MAX_GAP_US || 250_000),
+});
 const evidence = input => input.coverage === 'complete' && typeof input.busy === 'boolean' &&
   ['key', 'generation'].every(key => typeof input[key] === 'string' && input[key].length > 0) &&
   ['material', 'activity'].every(key => Number.isSafeInteger(input[key]) && input[key] >= 0);

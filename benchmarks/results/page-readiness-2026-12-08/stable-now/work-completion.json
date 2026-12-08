@@ -1,0 +1,11 @@
+{
+  "method": "work-survey",
+  "case": "pending-fetch",
+  "quietUs": 200000,
+  "classification": "capture-unverified",
+  "signalMs": 1140923,
+  "decision": "settled",
+  "reason": "capture-bound",
+  "immediateCorrect": true,
+  "auditCorrect": true
+}

@@ -1,0 +1,11 @@
+{
+  "method": "work-survey",
+  "case": "useful-long-poll",
+  "quietUs": 200000,
+  "classification": "stable-but-pending",
+  "signalMs": 354770,
+  "decision": "stable-but-pending",
+  "reason": "observed-work-pending",
+  "immediateCorrect": true,
+  "auditCorrect": true
+}

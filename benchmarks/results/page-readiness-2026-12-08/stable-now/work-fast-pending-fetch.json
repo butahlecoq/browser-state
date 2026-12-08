@@ -1,0 +1,11 @@
+{
+  "method": "work-survey",
+  "case": "pending-fetch",
+  "quietUs": 200000,
+  "classification": "stable-but-pending",
+  "signalMs": 340774,
+  "decision": "stable-but-pending",
+  "reason": "observed-work-pending",
+  "immediateCorrect": false,
+  "auditCorrect": true
+}

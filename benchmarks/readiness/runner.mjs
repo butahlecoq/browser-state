@@ -107,6 +107,7 @@ export async function trial(cdp, method, url, task, directory, config) {
   const semanticSurvey = method === 'survey' || observedWork;
   const initialize = observedWork ? initialObservedWork : initial;
   const withAx = process.env.READINESS_AX === '1';
+  const returnOnStable = process.env.READINESS_RETURN === 'stable';
   // Reserves scale with the configured gate so short fixture budgets are not
   // blocked by a constant meant for a multi-second live gate.
   const total = config.deadlineMs * 1000;
@@ -302,6 +303,15 @@ export async function trial(cdp, method, url, task, directory, config) {
           const current = await sample();
           decision = reduced(current.input);
           if (decision.outcome === 'unavailable') break;
+          // Fast honest mode: the content is stable and the still-open work is
+          // attached, so return now instead of blocking for completion.
+          if (returnOnStable && decision.outcome === 'stable-but-pending') {
+            if (deadline - now() >= captureReserve) {
+              try { chosenCapture = await capture(); } catch { chosenCapture = null; }
+            }
+            signal = now() - t0;
+            break;
+          }
           if (decision.outcome === 'candidate') {
             const candidateWork = observedWork ? workSnapshot(events.work) : null;
             // A capture that cannot finish inside the gate deadline is a
@@ -336,6 +346,13 @@ export async function trial(cdp, method, url, task, directory, config) {
                 cap.key === current.input.key,
             });
             if (decision.outcome === 'settled') {
+              chosenCapture = cap;
+              signal = closingEnd - t0;
+              break;
+            }
+            // Fast honest mode: return the stable observation now, with the
+            // still-open work debt attached, instead of blocking for completion.
+            if (returnOnStable && decision.outcome === 'stable-but-pending') {
               chosenCapture = cap;
               signal = closingEnd - t0;
               break;

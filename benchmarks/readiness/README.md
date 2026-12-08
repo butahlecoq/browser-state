@@ -312,3 +312,28 @@ adding an MDN rule. Test Behavior, Not Implementation required the actual trial
 and CLI boundaries to reject false credit and preserve failures. Model the
 Domain kept admission failure classes separate. The Benchmark Checklist limited
 these runs to correctness evidence rather than a speed claim.
+
+## Observation frontier (decision)
+
+Readiness is not a completion flag. The measured evidence:
+
+- lowering quiet from 200 ms to 33 ms gave a false-ready at 173 ms instead of
+  345 ms, so quiet duration is not the lever;
+- the same page settles correctly at 1,141 ms once observed work closes;
+- with a persistent request, completion never arrives (deadline) while a correct
+  stable observation exists at 355 ms.
+
+This matches the external record: Time to Interactive was removed from
+Lighthouse as unstable, and Playwright waits per element (stable = same bounding
+box over two animation frames), not for a page-ready flag.
+
+The prototype therefore exposes scope stability, work evidence
+(`pending`/`none_observed`/`unknown`) and `future_work: unknown`, and lets the
+caller choose. `READINESS_RETURN=stable` returns `stable-but-pending` at the
+stable observation instead of blocking for completion:
+
+```sh
+READINESS_RETURN=stable node benchmarks/readiness/runner.mjs smoke ...
+```
+
+See `docs/reports/page-readiness-decision-2026-12-08.md`.
