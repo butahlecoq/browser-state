@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { LIMITS } from './collector.mjs';
@@ -73,7 +74,7 @@ export class CDP {
 
 export async function ownedBrowser(rawDirectory) {
   await mkdir(rawDirectory, { recursive: true });
-  const profile = await mkdtemp(join(process.env.HOME, '.cache/opencode-tmp/opencode/readiness-'));
+  const profile = await mkdtemp(join(tmpdir(), 'browser-state-readiness-readiness-'));
   const binary = process.env.CHROMIUM || '/usr/bin/chromium';
   const child = spawn(binary, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,

@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { trial } from './runner.mjs';
 
 test('a pending retained capture cannot earn correct-ready from later correct live reads', async () => {
   for (const auditMs of [0, 100]) {
-    const directory = await mkdtemp(join(process.env.HOME, '.cache/opencode-tmp/opencode/capture-credit-'));
+    const directory = await mkdtemp(join(tmpdir(), 'browser-state-readiness-capture-credit-'));
     const common = [[-1, 9, '#document', '', []], [0, 1, 'P', '', []],
       [1, 3, '#text', 'pending', []]];
     const full = { generation: 'gen', activity: 0, material: 1, busy: false, gap: null,

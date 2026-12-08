@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 test('CLI retains failed admissions and exits nonzero, including a poisoned connection', async () => {
   for (const poison of [false, true]) {
-    const base = await mkdtemp(join(process.env.HOME, '.cache/opencode-tmp/opencode/admission-cli-'));
+    const base = await mkdtemp(join(tmpdir(), 'browser-state-readiness-admission-cli-'));
     const out = join(base, 'run');
     const preload = `import { CDP } from ${JSON.stringify(new URL('./cdp.mjs', import.meta.url).href)};
       const call = CDP.prototype.call;

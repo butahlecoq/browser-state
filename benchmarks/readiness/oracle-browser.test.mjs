@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CDP, ownedBrowser } from './cdp.mjs';
 import { expression } from './oracle.mjs';
 
 test('oracle extracts rendered text, including boxless roots, without hidden bait', async () => {
-  const directory = await mkdtemp(join(process.env.HOME, '.cache/opencode-tmp/opencode/oracle-regression-'));
+  const directory = await mkdtemp(join(tmpdir(), 'browser-state-readiness-oracle-regression-'));
   const browser = await ownedBrowser(directory);
   const cdp = new CDP(browser.socket);
   try {

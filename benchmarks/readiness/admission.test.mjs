@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { preflight, admit } from './runner.mjs';
@@ -9,7 +10,7 @@ import { expression, judge } from './oracle.mjs';
 const task = { id: 'test', source: 'https://example.test/', fields: {
   answer: { selector: 'main', pattern: '(correct)' },
 }, expected: { answer: 'correct' } };
-const directory = () => mkdtemp(join(process.env.HOME, '.cache/opencode-tmp/opencode/admission-regression-'));
+const directory = () => mkdtemp(join(tmpdir(), 'browser-state-readiness-admission-regression-'));
 const read = async path => JSON.parse(await readFile(path, 'utf8'));
 
 function connection(failAt, poison = false) {
