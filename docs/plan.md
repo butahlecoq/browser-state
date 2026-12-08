@@ -217,6 +217,13 @@ product scope.
   latency cost versus load and network-idle. MDN still needs open-shadow capture
   and LF6 capture overrun needs bounding. See
   `docs/reports/page-readiness-measurement-2026-12-08.md`.
+  Decision recorded: readiness is an observation frontier, not a completion
+  flag. External precedent (TTI removed from Lighthouse as unstable; Playwright
+  waits per-element stability, not page-ready) plus our data (33 ms quiet →
+  false-ready at 173 ms; correct only at 1141 ms when debt closes; correct
+  stable observation at 355 ms on a never-completing request) support exposing
+  scope stability + explicit work evidence + future=unknown, with completion as
+  an optional caller wait. See `docs/reports/page-readiness-decision-2026-12-08.md`.
 - [ ] [#94 S6.64 Benchmark harness and competitor runs](https://github.com/butahlecoq/browser-state/issues/94) — `area/eval`, `type/test`; original expanded snapshot: both 4/14 (4/11 excluding unavailable menu), state 3.07× non-cache tokens; retained in `benchmarks/results/pass1-2026-12-06-final/`. Separate post-fix series completed: two observed completions each (AB3/AB4), state Hermitage evaluator-censored after quantity succeeds; common uncensored subset 2/13 each, state 3.63× recorded tokens across started attempts. No valid attempts replaced or retried. See `docs/reports/pass1-postfix-2026-12-07.md` and `docs/reports/pass1-failure-analysis-2026-12-07.md`; private originals retained with public receipts. Payment-guard false positives, oracle ambiguity and broader third-arm scope remain.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,
