@@ -356,8 +356,9 @@ def run(args, tasks, manifest):
                 if previous:
                     row["previous_invalid"] = str(args.recover_from / f"{task['id']}-{arm}.json")
                 try:
-                    source_before = probe(args.endpoint, task)
-                    if not valid_source(task, source_before):
+                    probe_task = admit_task(task)
+                    source_before = probe(args.endpoint, probe_task)
+                    if not valid_source(probe_task, source_before):
                         raise RuntimeError("source changed before agent start")
                     if not root_probe(args.endpoint, task).get("values", {}).get("body"):
                         raise RuntimeError("start page unavailable before agent start")
