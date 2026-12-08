@@ -21,6 +21,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
+
+/// Largest WebSocket payload accepted from Chromium. A full AX tree for a very
+/// large document can reach tens of megabytes; this ceiling keeps a single
+/// message bounded while allowing legitimate page snapshots.
+const MAX_WEBSOCKET_MESSAGE_BYTES: usize = 128 * 1024 * 1024;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
@@ -159,8 +164,16 @@ impl fmt::Debug for CdpClient {
 impl CdpClient {
     /// Connects to a browser or page WebSocket URL and performs the handshake.
     pub fn connect(ws_url: &str) -> Result<Self, CdpError> {
-        let (ws, _response) =
-            tungstenite::connect(ws_url).map_err(|error| websocket_error(ws_url, error))?;
+        // `Accessibility.getFullAXTree` on a large document legitimately exceeds
+        // tungstenite's 16 MiB default frame limit (a 35k-node page produced a
+        // 19 MB tree). Raise both limits to a documented ceiling: above it the
+        // message is still rejected, but a real AX payload is not mistaken for a
+        // transport failure.
+        let config = tungstenite::protocol::WebSocketConfig::default()
+            .max_frame_size(Some(MAX_WEBSOCKET_MESSAGE_BYTES))
+            .max_message_size(Some(MAX_WEBSOCKET_MESSAGE_BYTES));
+        let (ws, _response) = tungstenite::client::connect_with_config(ws_url, Some(config), 3)
+            .map_err(|error| websocket_error(ws_url, error))?;
         Ok(Self {
             ws,
             next_id: 1,
