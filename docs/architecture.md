@@ -125,6 +125,16 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
     admissible until the agent expands the relevant part of the state; the state
     may expose more than one observation shows.
 
+### Formal protocol checks
+
+`specs/tla/` models invariants 4, 5, 7 and 8 as small TLA+ state machines:
+epoch-scoped refs, lookalike rejection, independent dispatch/effect axes, and
+no retry after a possible send. TLC runs in the `tla` CI job. Each guard has a
+mutant config that removes it; the mutant must be rejected, and each spec has a
+no-progress mutant that must fail liveness. The models check protocol ordering
+and terminality only. They do not verify Rust, the DOM, CDP, hit-testing or
+wall-clock behavior; `scenarios` remains the runtime gate.
+
 Scroll is a viewport operation, not a DOM action. `state_scroll` dispatches a
 wheel event, recaptures, and returns a new observation and `state_id`; it does
 not consume an action id or change the semantic state. The caller acts on an id
