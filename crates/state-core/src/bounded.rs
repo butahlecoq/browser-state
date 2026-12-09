@@ -119,6 +119,8 @@ pub struct BoundedObservation {
     pub total_actions: usize,
     /// Number of actions delivered.
     pub shown: usize,
+    /// Offset of this page within the selection.
+    pub offset: usize,
     /// Cap applied to this page.
     pub cap: usize,
 }
@@ -316,6 +318,7 @@ pub fn deliver_window(
         omitted_actions,
         total_actions,
         shown,
+        offset,
         cap,
     })
 }

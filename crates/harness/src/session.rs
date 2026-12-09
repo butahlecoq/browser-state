@@ -216,6 +216,8 @@ pub struct EntityListView {
     pub shown: usize,
     /// Matching entities in page order.
     pub entities: Vec<EntityView>,
+    /// Accounting for delivered, omitted, and truncated items.
+    pub ledger: crate::surface::OmissionLedger,
     /// How to narrow or widen the result.
     pub hint: String,
 }
@@ -637,11 +639,34 @@ impl BrowserSession {
                 .collect()
         };
         let matched = selected.len();
-        let entities = selected
-            .into_iter()
-            .take(cap)
-            .map(|entity| self.entity_view(projection, entity, include_fields))
-            .collect::<Vec<_>>();
+        let mut omitted_ids = Vec::new();
+        let mut entities = Vec::new();
+        for (index, entity) in selected.into_iter().enumerate() {
+            if index < cap {
+                entities.push(self.entity_view(projection, entity, include_fields));
+            } else {
+                omitted_ids.push(entity.id);
+            }
+        }
+        let shown = entities.len();
+        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
+        let fetch_base = if let Some(region_id) = region {
+            format!("state_entities region={region_id}")
+        } else if let Some(query) = query {
+            format!("state_entities query={query}")
+        } else {
+            "state_entities entity_ids".to_owned()
+        };
+        let ledger = crate::surface::entity_ledger(
+            context,
+            matched,
+            shown,
+            query,
+            cap,
+            &fetch_base,
+            &omitted_ids,
+            &entities,
+        );
         let hint = if matched > cap {
             format!(
                 "{} more entities match; narrow the query, choose a smaller region, or raise cap.",
@@ -655,8 +680,9 @@ impl BrowserSession {
             region,
             query: query.map(ToOwned::to_owned),
             matched,
-            shown: entities.len(),
+            shown,
             entities,
+            ledger,
             hint,
         })
     }

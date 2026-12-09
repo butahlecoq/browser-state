@@ -17,9 +17,11 @@ use state_core::bounded::{
     self, ActionDelivery, BoundedError, BoundedObservation, RegionDelivery, Selection,
 };
 use state_core::delivery::{FactPolicy, display_fact};
-use state_core::projection::Projection;
+use state_core::projection::{EntityId, Projection};
 
-use crate::session::{EntitySummary, ObservedState, RegionView, SnapshotView, action_view};
+use crate::session::{
+    EntitySummary, EntityView, ObservedState, RegionView, SnapshotView, action_view,
+};
 
 /// Default number of actions on the first observation.
 pub const DEFAULT_CAP: usize = 24;
@@ -80,6 +82,124 @@ pub struct OmissionView {
     pub count: usize,
 }
 
+/// The unit counted by one omission ledger.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LedgerUnit {
+    /// Actions selected by an action read.
+    Actions,
+    /// Entities selected by an entity read.
+    Entities,
+    /// Facts selected by an entity read.
+    Facts,
+}
+
+/// Whether a ledger covers one page or the whole read.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LedgerScope {
+    /// Counts and entries are for this page only.
+    Page,
+    /// Counts and entries accumulate across pages.
+    Cumulative,
+}
+
+/// Why a read is empty or incomplete.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadStatus {
+    /// The read delivered every selected item.
+    Complete,
+    /// The query or region selected no items.
+    NoMatch,
+    /// Selected items exist but were not delivered.
+    NotDelivered,
+    /// Coverage or freshness cannot support an absence claim.
+    ScopeUnknown,
+    /// The budget could not fit the requested read.
+    BudgetTooSmall,
+}
+
+/// One explicit omission, truncation, or hidden entity.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct OmissionEntry {
+    /// `action`, `entity`, `fact`, or `truncation`.
+    pub kind: String,
+    /// Stable key for the hidden item, when one is known.
+    pub key: String,
+    /// Why the item was hidden or shortened.
+    pub reason: String,
+    /// How to fetch the item, when the read can name a path.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fetch: Option<String>,
+    /// Number of items represented by this entry.
+    pub count: usize,
+    /// Whether the entry is relevant to the current query.
+    pub query_relevant: bool,
+}
+
+impl OmissionEntry {
+    fn new(
+        kind: &str,
+        key: impl Into<String>,
+        reason: impl Into<String>,
+        fetch: Option<String>,
+        count: usize,
+        query_relevant: bool,
+    ) -> Self {
+        Self {
+            kind: kind.to_owned(),
+            key: key.into(),
+            reason: reason.into(),
+            fetch,
+            count,
+            query_relevant,
+        }
+    }
+}
+
+/// One accounting ledger for a read.
+///
+/// `captured = delivered + omitted` for the ledger's unit. `remaining` counts
+/// selected items after this page, so a page-local ledger never hides the next
+/// page. Truncations are a subset of delivered values and never count as
+/// omissions.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct OmissionLedger {
+    /// Unit counted by `captured`, `delivered`, and `omitted`.
+    pub unit: LedgerUnit,
+    /// Whether this ledger is page-local or cumulative.
+    pub scope: LedgerScope,
+    /// Items selected for this read or page.
+    pub captured: usize,
+    /// Items delivered to the caller.
+    pub delivered: usize,
+    /// Items selected but not delivered.
+    pub omitted: usize,
+    /// Selected items after this page.
+    pub remaining: usize,
+    /// Explicit omissions, including cap and query omissions.
+    pub entries: Vec<OmissionEntry>,
+    /// Delivered values whose text was shortened.
+    pub truncated: Vec<OmissionEntry>,
+    /// Omission entries relevant to the current query.
+    pub matched_omitted: Vec<OmissionEntry>,
+    /// Why the read is empty or incomplete.
+    pub status: ReadStatus,
+}
+
+impl OmissionLedger {
+    fn finish(mut self) -> Self {
+        self.matched_omitted = self
+            .entries
+            .iter()
+            .filter(|entry| entry.query_relevant)
+            .cloned()
+            .collect();
+        self
+    }
+}
+
 /// A compact observation of the current state.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ObserveView {
@@ -115,6 +235,8 @@ pub struct ObserveView {
     pub navigation_error: Option<String>,
     /// Every hidden action or fact, with a reason and a count.
     pub omissions: Vec<OmissionView>,
+    /// Accounting for delivered, omitted, and truncated items.
+    pub ledger: OmissionLedger,
     /// How to see more.
     pub hint: String,
 }
@@ -143,6 +265,8 @@ pub struct ExpandView {
     pub surface: String,
     /// Every hidden action or fact, with a reason and a count.
     pub omissions: Vec<OmissionView>,
+    /// Accounting for delivered, omitted, and truncated items.
+    pub ledger: OmissionLedger,
     /// How to narrow or widen the result.
     pub hint: String,
 }
@@ -205,7 +329,9 @@ pub fn observe(
         projection, context, binding, &selected, policy, cap, registry,
     )?;
     let (surface, shown, mut omissions, collapsed) = format_actions(&bounded.actions, true);
+    let display_omissions = omissions.clone();
     add_cap_omission(&bounded, &mut omissions);
+    let ledger = action_ledger(&bounded, context, None, shown, &display_omissions);
     let mut envelope = bounded.envelope;
     mark_collapsed(&mut envelope, collapsed > 0);
     let data = data_previews(projection);
@@ -236,6 +362,7 @@ pub fn observe(
         dirty_scopes: observed.dirty_scopes.clone(),
         navigation_error: observed.navigation_error.clone(),
         omissions,
+        ledger,
         hint,
     })
 }
@@ -308,6 +435,7 @@ pub fn expand(
     };
     let (surface, shown, mut omissions, _) = format_actions(&bounded.actions, false);
     add_cap_omission(&bounded, &mut omissions);
+    let ledger = action_ledger(&bounded, context, selected_query.as_deref(), shown, &[]);
     let hint = if bounded.envelope.next_cursor.is_some() {
         "More results remain; pass envelope.next_cursor to state_expand to continue.".to_owned()
     } else if bounded.total_actions == 0 {
@@ -339,6 +467,7 @@ pub fn expand(
         shown,
         surface,
         omissions,
+        ledger,
         hint,
     })
 }
@@ -497,6 +626,177 @@ fn add_cap_omission(bounded: &BoundedObservation, omissions: &mut Vec<OmissionVi
             count,
         });
     }
+}
+
+fn read_status(context: &ReadContext, captured: usize, omitted: usize) -> ReadStatus {
+    if !context.coverage.is_complete() || !context.freshness.is_observed() {
+        ReadStatus::ScopeUnknown
+    } else if captured == 0 {
+        ReadStatus::NoMatch
+    } else if omitted > 0 {
+        ReadStatus::NotDelivered
+    } else {
+        ReadStatus::Complete
+    }
+}
+
+fn action_ledger(
+    bounded: &BoundedObservation,
+    context: &ReadContext,
+    query: Option<&str>,
+    delivered: usize,
+    collapse: &[OmissionView],
+) -> OmissionLedger {
+    let captured = bounded.total_actions.saturating_sub(bounded.offset);
+    let omitted = captured.saturating_sub(delivered);
+    let remaining = captured.saturating_sub(bounded.shown);
+    let query_relevant = query.is_some();
+    let fetch_all = match query {
+        Some(query) => format!(
+            "state_expand query={query} cap={}",
+            captured.max(bounded.cap).max(1)
+        ),
+        None => format!("state_observe cap={}", captured.max(bounded.cap).max(1)),
+    };
+    let mut entries = Vec::new();
+    let mut truncated = Vec::new();
+
+    for (key, reason) in &bounded.omitted_actions {
+        entries.push(OmissionEntry::new(
+            "action",
+            key.clone(),
+            reason.clone(),
+            Some(fetch_all.clone()),
+            1,
+            query_relevant,
+        ));
+    }
+    for omission in collapse.iter().filter(|entry| entry.kind == "action") {
+        entries.push(OmissionEntry::new(
+            "action",
+            "",
+            omission.reason.clone(),
+            Some(fetch_all.clone()),
+            omission.count,
+            query_relevant,
+        ));
+    }
+    for action in &bounded.actions {
+        let fetch = format!("state_read entity_id={}", action.entity);
+        for omission in &action.omitted_facts {
+            entries.push(OmissionEntry::new(
+                "fact",
+                format!("action:{}:fact:{}", action.id, omission.name),
+                omission.reason.clone(),
+                Some(fetch.clone()),
+                1,
+                query_relevant,
+            ));
+        }
+        for truncation in &action.truncated_facts {
+            truncated.push(OmissionEntry::new(
+                "truncation",
+                format!("action:{}:fact:{}", action.id, truncation.name),
+                truncation.reason.clone(),
+                Some(fetch.clone()),
+                1,
+                query_relevant,
+            ));
+        }
+    }
+    for region in &bounded.regions {
+        let fetch = format!("state_entities region={}", region.id);
+        for omission in &region.omitted_facts {
+            entries.push(OmissionEntry::new(
+                "fact",
+                format!("region:{}:fact:{}", region.id, omission.name),
+                omission.reason.clone(),
+                Some(fetch.clone()),
+                1,
+                false,
+            ));
+        }
+    }
+
+    OmissionLedger {
+        unit: LedgerUnit::Actions,
+        scope: LedgerScope::Page,
+        captured,
+        delivered,
+        omitted,
+        remaining,
+        entries,
+        truncated,
+        matched_omitted: Vec::new(),
+        status: read_status(context, captured, omitted),
+    }
+    .finish()
+}
+
+#[allow(clippy::too_many_arguments)] // ledger inputs plus the entity page window
+pub(crate) fn entity_ledger(
+    context: &ReadContext,
+    matched: usize,
+    shown: usize,
+    query: Option<&str>,
+    cap: usize,
+    fetch_base: &str,
+    omitted_ids: &[EntityId],
+    entities: &[EntityView],
+) -> OmissionLedger {
+    let omitted = matched.saturating_sub(shown);
+    let query_relevant = query.is_some();
+    let fetch = format!("{fetch_base} cap={}", matched.max(cap).max(1));
+    let mut entries = Vec::new();
+    let mut truncated = Vec::new();
+
+    for id in omitted_ids {
+        entries.push(OmissionEntry::new(
+            "entity",
+            format!("entity:{id}"),
+            format!("entity cap {cap} reached"),
+            Some(fetch.clone()),
+            1,
+            query_relevant,
+        ));
+    }
+    for entity in entities {
+        let fetch = format!("state_read entity_id={}", entity.id);
+        for omission in &entity.omitted_facts {
+            entries.push(OmissionEntry::new(
+                "fact",
+                format!("entity:{}:fact:{}", entity.id, omission.name),
+                omission.reason.clone(),
+                Some(fetch.clone()),
+                1,
+                query_relevant,
+            ));
+        }
+        for truncation in &entity.truncated_facts {
+            truncated.push(OmissionEntry::new(
+                "truncation",
+                format!("entity:{}:fact:{}", entity.id, truncation.name),
+                truncation.reason.clone(),
+                Some(fetch.clone()),
+                1,
+                query_relevant,
+            ));
+        }
+    }
+
+    OmissionLedger {
+        unit: LedgerUnit::Entities,
+        scope: LedgerScope::Page,
+        captured: matched,
+        delivered: shown,
+        omitted,
+        remaining: omitted,
+        entries,
+        truncated,
+        matched_omitted: Vec::new(),
+        status: read_status(context, matched, omitted),
+    }
+    .finish()
 }
 
 fn format_actions(
@@ -666,9 +966,9 @@ fn clip(value: &str, limit: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use state_core::api::{BudgetEstimate, Envelope};
-    use state_core::bounded::FactOmission;
-    use state_core::coverage::{Coverage, Freshness, ScopeId};
+    use state_core::api::{BudgetEstimate, Envelope, ReadContext};
+    use state_core::bounded::{FactOmission, FactTruncation};
+    use state_core::coverage::{Coverage, Freshness, ScopeId, Timestamp};
     use state_core::ids::{ObservationId, StateId};
     use state_core::projection::{ProjectionActionKind, RegionKind};
 
@@ -743,8 +1043,90 @@ mod tests {
             omitted_actions: BTreeMap::new(),
             total_actions: 0,
             shown: 0,
+            offset: 0,
             cap: 64,
         }
+    }
+
+    fn ledger_context() -> ReadContext {
+        ReadContext {
+            state_id: StateId::new(1),
+            observation_id: ObservationId::new(2),
+            scope: ScopeId::from("page"),
+            coverage: Coverage::CompleteInScope,
+            freshness: Freshness::Observed {
+                checked_at: Timestamp::from_millis(10),
+            },
+            projection: "test".to_owned(),
+        }
+    }
+
+    #[test]
+    fn ledger_accounts_for_cap_facts_and_truncation() {
+        let mut bounded = empty_bounded();
+        bounded.total_actions = 3;
+        bounded.shown = 1;
+        bounded
+            .omitted_actions
+            .insert("action:2".to_owned(), "action cap 1 reached".to_owned());
+        bounded
+            .omitted_actions
+            .insert("action:3".to_owned(), "action cap 1 reached".to_owned());
+        let mut delivered = action(1, 10, 1, ProjectionActionKind::Click);
+        delivered.omitted_facts.push(FactOmission {
+            name: "text".to_owned(),
+            reason: "omitted by the selected fact set".to_owned(),
+        });
+        delivered.truncated_facts.push(FactTruncation {
+            name: "value".to_owned(),
+            reason: "value clipped to 200 characters".to_owned(),
+        });
+        bounded.actions.push(delivered);
+
+        let ledger = action_ledger(&bounded, &ledger_context(), Some("open"), 1, &[]);
+        assert_eq!(ledger.captured, 3);
+        assert_eq!(ledger.delivered, 1);
+        assert_eq!(ledger.omitted, 2);
+        assert_eq!(ledger.remaining, 2);
+        assert_eq!(ledger.captured, ledger.delivered + ledger.omitted);
+        assert_eq!(ledger.status, ReadStatus::NotDelivered);
+        assert_eq!(
+            ledger
+                .entries
+                .iter()
+                .filter(|entry| entry.kind == "action")
+                .count(),
+            2
+        );
+        assert_eq!(
+            ledger
+                .entries
+                .iter()
+                .filter(|entry| entry.kind == "fact")
+                .count(),
+            1
+        );
+        assert_eq!(ledger.truncated.len(), 1);
+        assert_eq!(ledger.matched_omitted.len(), 3);
+        assert!(ledger.entries.iter().all(|entry| entry.fetch.is_some()));
+    }
+
+    #[test]
+    fn a_cursor_page_ledger_counts_only_that_page() {
+        let mut bounded = empty_bounded();
+        bounded.total_actions = 5;
+        bounded.offset = 2;
+        bounded.shown = 2;
+        bounded
+            .omitted_actions
+            .insert("action:5".to_owned(), "action cap 2 reached".to_owned());
+
+        let ledger = action_ledger(&bounded, &ledger_context(), None, 2, &[]);
+        assert_eq!(ledger.captured, 3);
+        assert_eq!(ledger.delivered, 2);
+        assert_eq!(ledger.omitted, 1);
+        assert_eq!(ledger.remaining, 1);
+        assert_eq!(ledger.captured, ledger.delivered + ledger.omitted);
     }
 
     #[test]

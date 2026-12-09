@@ -264,6 +264,15 @@ Every state read returns `state_id`, `observation_id`, `scope`, `coverage`,
 Budgets apply to whole records; required identifiers and incompleteness markers
 are never truncated. If the envelope itself does not fit: `BUDGET_TOO_SMALL`.
 
+A read that can hide items also returns an omission ledger: unit, page scope,
+captured/delivered/omitted/remaining counts, entries with a reason and fetch
+path, truncated values, query-matched omissions, and a status. The invariant is
+`captured = delivered + omitted`; truncation is a subset of delivered, never an
+omission. Query and find preserve the omission of every captured item matching
+the query, even when that item was not delivered. Status distinguishes
+`complete`, `no_match`, `not_delivered`, `scope_unknown`, and `budget_too_small`;
+an unknown scope is never rendered as an empty success.
+
 Cursors are opaque and bound to state, scope, query, projection version, and
 order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `NEEDS_OBSERVATION`, `RESYNC_REQUIRED`, `UNSUPPORTED_CAPABILITY`,

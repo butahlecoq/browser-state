@@ -56,12 +56,33 @@ Model-checked invariants:
 Liveness: `<>done` under per-action weak fairness. The no-progress mutant sets
 `EffectEnabled = FALSE` and must fail this property.
 
+### `Omissions.tla`
+
+Every captured fact is either delivered or has an omission reason. A query
+result preserves the omission of every captured fact matching the query, even
+when the fact was not delivered. Truncation is a property of a delivered fact
+and never counts as an omission.
+
+Model-checked invariants:
+
+| Invariant | Meaning |
+|---|---|
+| `TypeOK` | Every variable stays in its declared domain. |
+| `Accounting` | `delivered` is a subset of `captured`, and the omission domain is exactly `captured \ delivered`. |
+| `NoSilentLoss` | `captured = delivered ∪ DOMAIN omitted`. |
+| `FindPreservesOmission` | Every captured fact matching the query is either in `findDelivered` or has a find omission. |
+| `TruncationVisible` | Every truncated fact was delivered. |
+| `NoPhantom` | `findDelivered` never contains an uncaptured fact. |
+
+Liveness: `<>done` under weak fairness of `Find`. The no-progress mutant sets
+`TerminalEnabled = FALSE` and must fail this property.
+
 ## Bounds and mutants
 
 The bounds are deliberately small: two connections, two documents, three nodes,
-two actions. They are enough to reach every guard boundary without making TLC
-slow. The models are protocol abstractions; they do not claim that the real
-browser has only these values.
+two actions, three facts and a delivery budget of two. They are enough to reach
+every guard boundary without making TLC slow. The models are protocol
+abstractions; they do not claim that the real browser has only these values.
 
 | Config | Expected result |
 |---|---|
@@ -73,6 +94,10 @@ browser has only these values.
 | `DispatchRetryUnknownMutant.cfg` (`RetryGuard = FALSE`) | `NoRetryAfterSend` or `UnknownTerminal` violated. |
 | `DispatchRetryUnvalidatedMutant.cfg` (`ValidationGuard = FALSE`) | `NotSentMayRetryOnlyAfterValidation` violated. |
 | `DispatchNoProgress.cfg` (`EffectEnabled = FALSE`) | `Liveness` violated. |
+| `Omissions.cfg` | Pass. |
+| `OmissionsDropMutant.cfg` (`FindGuard = FALSE`) | `FindPreservesOmission` violated. |
+| `OmissionsLossMutant.cfg` (`LossGuard = FALSE`) | `Accounting` or `NoSilentLoss` violated. |
+| `OmissionsNoProgress.cfg` (`TerminalEnabled = FALSE`) | `Liveness` violated. |
 
 The guard constants are part of the model. A mutant config disables the guard
 that the real implementation must keep; TLC must then find a counterexample.
@@ -87,6 +112,7 @@ This is the same idea as the Lean readiness checker's real-source mutants.
 | `Dispatch.tla` dispatch/effect axes | `crates/engine/src/action.rs` `DispatchStatus`, `EffectStatus`, and the possible-send branch that records `Unknown` / `Inconclusive`. | `crates/engine/src/action.rs` `lost_response_is_unknown_and_not_retried`; `crates/harness/tests/keyboard.rs`. |
 | `Dispatch.tla` no blind retry | `crates/engine/src/action.rs` dispatch path: a possible send is journaled as unknown without re-preparation or redispatch. | `crates/engine/src/action.rs` retry/dedup tests; `crates/harness/tests/scenarios.rs`. |
 | `Dispatch.tla` validation guard | `crates/engine/src/action.rs` `prepare_action`, `compare_material`, and the preparation loop. | Material-context tests and the scenario gate. |
+| `Omissions.tla` accounting and find preservation | `crates/state-core/src/bounded.rs` (`deliver_window`, `omitted_actions`); `crates/state-core/src/api.rs` (`Envelope`, `ReadPage.omitted`); `crates/harness/src/surface.rs` (`OmissionLedger`, `action_ledger`, `entity_ledger`); `crates/harness/src/session.rs` (`state_entities`). | `crates/harness/src/surface.rs` ledger tests; `crates/harness/tests/mcp.rs` query cap, no-match, cursor page and entity cap cases. |
 
 The table is a review map, not a refinement proof. TLA+ checks the model; the
 Rust tests check that the implementation's observable transitions match the
@@ -94,9 +120,9 @@ intended contract for the covered cases.
 
 ## Trust boundary
 
-- Model-checked: ordering, epoch validity, terminality, per-field/batch
-  accounting added by later modules, domain membership, settle soundness, and
-  result/retry protocols.
+- Model-checked: ordering, epoch validity, terminality, omission accounting,
+  per-field/batch accounting added by later modules, domain membership, settle
+  soundness, and result/retry protocols.
 - Runtime-tested: capture completeness, DOM/AX identity, hit-testing, input
   delivery, network quiet detection, wall-clock deadlines, JavaScript realms.
 - Not checked here: that the Rust code refines the TLA+ model for all inputs.

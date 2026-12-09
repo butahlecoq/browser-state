@@ -157,6 +157,33 @@ fn table_capture(url: &str) -> PageCapture {
     }
 }
 
+fn multi_action_capture(url: &str) -> PageCapture {
+    let mut capture = capture(url);
+    for (index, name) in ["Open", "Open details", "Open menu"].iter().enumerate() {
+        let backend = 5 + index as u64;
+        capture.documents[0].nodes.push(node(
+            backend,
+            Some(1),
+            NodeType::Element,
+            "BUTTON",
+            &[("aria-label", name)],
+        ));
+        capture.ax_nodes.push(AxNodeCapture {
+            target: None,
+            frame: None,
+            ax_id: format!("ax-{backend}"),
+            parent_id: None,
+            ignored: false,
+            role: Some("button".to_owned()),
+            name: Some((*name).to_owned()),
+            description: None,
+            backend_node_id: Some(backend),
+            properties: BTreeMap::new(),
+        });
+    }
+    capture
+}
+
 fn adapter(capture: PageCapture) -> MockAdapter {
     MockAdapter::new()
         .with_target(TargetInfo {
@@ -751,6 +778,175 @@ fn expand_by_query_matches_facts_and_labels() {
     assert!(view["region"].is_null());
     let surface = view["surface"].as_str().expect("surface");
     assert_ne!(surface, "");
+}
+
+#[test]
+fn expand_query_reports_cap_omissions_in_the_ledger() {
+    let mut server = server(adapter(multi_action_capture("https://example.test/")));
+    call(&mut server, 1, "state_observe", &json!({}));
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "query": "open", "cap": 1 }),
+    ));
+    assert_eq!(view["matched"], 3, "{view}");
+    assert_eq!(view["shown"], 1, "{view}");
+    assert_eq!(view["ledger"]["captured"], 3, "{view}");
+    assert_eq!(view["ledger"]["delivered"], 1, "{view}");
+    assert_eq!(view["ledger"]["omitted"], 2, "{view}");
+    assert_eq!(view["ledger"]["remaining"], 2, "{view}");
+    assert_eq!(view["ledger"]["status"], "not_delivered", "{view}");
+    let matched_omitted = view["ledger"]["matched_omitted"]
+        .as_array()
+        .expect("matched omissions");
+    assert_eq!(
+        matched_omitted
+            .iter()
+            .filter(|entry| entry["kind"] == "action")
+            .count(),
+        2,
+        "{view}"
+    );
+    assert!(
+        matched_omitted
+            .iter()
+            .all(|entry| entry["fetch"].as_str().is_some()),
+        "{view}"
+    );
+}
+
+#[test]
+fn expand_query_with_no_match_is_not_an_empty_success() {
+    let mut server = server(adapter(multi_action_capture("https://example.test/")));
+    call(&mut server, 1, "state_observe", &json!({}));
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "query": "no such control" }),
+    ));
+    assert_eq!(view["matched"], 0, "{view}");
+    assert_eq!(view["shown"], 0, "{view}");
+    assert_eq!(view["ledger"]["captured"], 0, "{view}");
+    assert_eq!(view["ledger"]["omitted"], 0, "{view}");
+    assert_eq!(view["ledger"]["status"], "no_match", "{view}");
+}
+
+#[test]
+fn unknown_scope_is_not_an_empty_query_success() {
+    let mut capture = capture("https://example.test/");
+    capture
+        .scopes
+        .insert(ScopeId::from("page"), Coverage::Partial);
+    let mut server = server(adapter(capture));
+    call(&mut server, 1, "state_observe", &json!({}));
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "query": "no such control" }),
+    ));
+    assert_eq!(view["matched"], 0, "{view}");
+    assert_eq!(view["ledger"]["captured"], 0, "{view}");
+    assert_eq!(view["ledger"]["status"], "scope_unknown", "{view}");
+}
+
+#[test]
+fn expand_cursor_page_ledger_counts_only_that_page() {
+    let mut server = server(adapter(multi_action_capture("https://example.test/")));
+    let first = content_json(&call(&mut server, 1, "state_observe", &json!({ "cap": 1 })));
+    assert_eq!(first["ledger"]["captured"], 5, "{first}");
+    assert_eq!(first["ledger"]["delivered"], 1, "{first}");
+    assert_eq!(first["ledger"]["omitted"], 4, "{first}");
+    assert_eq!(first["ledger"]["remaining"], 4, "{first}");
+    let cursor = first["envelope"]["next_cursor"]
+        .as_str()
+        .expect("continuation cursor")
+        .to_owned();
+    let second = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "cursor": cursor, "cap": 1 }),
+    ));
+    assert_eq!(second["ledger"]["scope"], "page", "{second}");
+    assert_eq!(second["ledger"]["captured"], 4, "{second}");
+    assert_eq!(second["ledger"]["delivered"], 1, "{second}");
+    assert_eq!(second["ledger"]["omitted"], 3, "{second}");
+    assert_eq!(second["ledger"]["remaining"], 3, "{second}");
+}
+
+#[test]
+fn entity_query_reports_cap_omissions_in_the_ledger() {
+    let mut server = server_with_fact_set(
+        adapter(table_capture("https://example.test/")),
+        FactSet::Decision,
+    );
+    call(&mut server, 1, "state_snapshot", &json!({}));
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_entities",
+        &json!({ "query": "sep", "cap": 1 }),
+    ));
+    assert_eq!(view["matched"], 2, "{view}");
+    assert_eq!(view["shown"], 1, "{view}");
+    assert_eq!(view["ledger"]["captured"], 2, "{view}");
+    assert_eq!(view["ledger"]["delivered"], 1, "{view}");
+    assert_eq!(view["ledger"]["omitted"], 1, "{view}");
+    assert_eq!(view["ledger"]["status"], "scope_unknown", "{view}");
+    let omitted = view["ledger"]["matched_omitted"]
+        .as_array()
+        .expect("matched omissions");
+    let entity = omitted
+        .iter()
+        .find(|entry| entry["kind"] == "entity")
+        .expect("omitted entity");
+    assert_eq!(entity["key"], "entity:2", "{view}");
+    assert!(
+        entity["fetch"]
+            .as_str()
+            .is_some_and(|fetch| fetch.contains("state_entities query=sep")),
+        "{view}"
+    );
+}
+
+#[test]
+fn entity_query_keeps_truncation_in_the_ledger() {
+    let mut capture = table_capture("https://example.test/");
+    let cell = capture.documents[0]
+        .nodes
+        .iter_mut()
+        .find(|node| node.backend_node_id == 10)
+        .expect("first table cell");
+    cell.node_value = Some(format!("Sep 7 {}", "x".repeat(700)));
+    let mut server = server_with_fact_set(adapter(capture), FactSet::Decision);
+    call(&mut server, 1, "state_snapshot", &json!({}));
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_entities",
+        &json!({ "query": "sep", "cap": 10 }),
+    ));
+    assert!(
+        view["entities"][0]["truncated_facts"]
+            .as_array()
+            .is_some_and(|reasons| !reasons.is_empty()),
+        "{view}"
+    );
+    let truncated = view["ledger"]["truncated"]
+        .as_array()
+        .expect("ledger truncations");
+    assert!(
+        truncated.iter().any(|entry| {
+            entry["kind"] == "truncation"
+                && entry["fetch"]
+                    .as_str()
+                    .is_some_and(|fetch| fetch.contains("state_read entity_id"))
+        }),
+        "{view}"
+    );
 }
 
 #[test]
