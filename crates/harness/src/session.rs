@@ -11,10 +11,11 @@ use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use state_core::api::{ReadBinding, ReadContext, ReadRegistry};
+use state_core::api::{ReadBinding, ReadContext, ReadRegistry, full_view_records};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts, searchable_fact};
-use state_core::ids::{ConnectionEpoch, ObservationId, TargetId};
+use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
+use state_core::patch::{Patch, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
     SemanticProjector,
@@ -269,6 +270,27 @@ pub struct PlanView {
     pub complete: bool,
 }
 
+/// A delta from a caller-held observation, or an explicit checkpoint request.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct DeltaView {
+    /// Observation the caller said it held.
+    pub base_observation_id: u64,
+    /// Observation produced by the read.
+    pub to_observation_id: u64,
+    /// State the caller said it held.
+    pub from_state_id: u64,
+    /// State produced by the read.
+    pub to_state_id: u64,
+    /// Patch from the base to the new observation, when one is usable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub patch: Option<Patch>,
+    /// Whether the caller must take a full checkpoint.
+    pub checkpoint_required: bool,
+    /// Why a checkpoint is required.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
 /// The result of one validated action.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ActResult {
@@ -282,6 +304,9 @@ pub struct ActResult {
     pub effect: String,
     /// Extra detail, such as a lost response.
     pub detail: Option<String>,
+    /// Optional delta from the caller's base observation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delta: Option<DeltaView>,
     /// Pinned next state, when capture succeeded. Rendered by the caller.
     #[serde(skip)]
     pub next: Option<ObservedState>,
@@ -452,6 +477,38 @@ impl BrowserSession {
         self.last_binding = Some(binding);
         self.last_dirty = dirty;
         Ok(handle)
+    }
+
+    /// Captures the current page and optionally returns a delta from a base.
+    pub fn observe_with_delta(
+        &mut self,
+        base_observation_id: Option<u64>,
+    ) -> Result<(ObservedState, Option<DeltaView>), SessionError> {
+        let previous_projection = self.projection.clone();
+        let previous_observation = self
+            .last_context
+            .as_ref()
+            .map(|context| context.observation_id);
+        let previous_epochs = self.state.as_ref().map(epoch_key);
+        let observed = self.observe_state()?;
+        let next_epochs = self.state.as_ref().map(epoch_key);
+        let to_observation = self
+            .last_context
+            .as_ref()
+            .map(|context| context.observation_id);
+        let delta = base_observation_id.map(|base| {
+            delta_view(
+                base,
+                previous_observation,
+                previous_epochs.as_ref(),
+                previous_projection.as_ref(),
+                self.projection.as_ref(),
+                next_epochs.as_ref(),
+                to_observation,
+                self.last_context.as_ref(),
+            )
+        });
+        Ok((observed, delta))
     }
 
     /// Returns the pinned handle of the stored state without capturing.
@@ -840,6 +897,22 @@ impl BrowserSession {
 
     /// Validates and executes one action, then captures the resulting state.
     pub fn act(&mut self, request: &ActRequest) -> Result<ActResult, SessionError> {
+        self.act_with_delta(request, None)
+    }
+
+    /// Validates and executes one action, optionally returning a delta from the
+    /// caller's base observation.
+    pub fn act_with_delta(
+        &mut self,
+        request: &ActRequest,
+        base_observation_id: Option<u64>,
+    ) -> Result<ActResult, SessionError> {
+        let previous_projection = self.projection.clone();
+        let previous_observation = self
+            .last_context
+            .as_ref()
+            .map(|context| context.observation_id);
+        let previous_epochs = self.state.as_ref().map(epoch_key);
         let prepared = {
             let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
             if projection.state_id.get() != request.state_id {
@@ -893,6 +966,23 @@ impl BrowserSession {
             Ok(observed) => (Some(observed), None),
             Err(error) => (None, Some(error.to_string())),
         };
+        let next_epochs = self.state.as_ref().map(epoch_key);
+        let to_observation = self
+            .last_context
+            .as_ref()
+            .map(|context| context.observation_id);
+        let delta = base_observation_id.map(|base| {
+            delta_view(
+                base,
+                previous_observation,
+                previous_epochs.as_ref(),
+                previous_projection.as_ref(),
+                self.projection.as_ref(),
+                next_epochs.as_ref(),
+                to_observation,
+                self.last_context.as_ref(),
+            )
+        });
 
         Ok(ActResult {
             action_id: request.action_id,
@@ -900,6 +990,7 @@ impl BrowserSession {
             dispatch: dispatch_name(outcome.dispatch),
             effect: effect_name(outcome.effect),
             detail: outcome.detail,
+            delta,
             next,
             capture_error,
         })
@@ -1144,6 +1235,96 @@ fn entity_matches(
         }
     }
     haystack.to_lowercase().contains(needle)
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct EpochKey {
+    connection: ConnectionEpoch,
+    documents: Vec<DocumentEpoch>,
+}
+
+fn epoch_key(state: &CanonicalState) -> EpochKey {
+    EpochKey {
+        connection: state.connection_epoch(),
+        documents: state
+            .documents()
+            .iter()
+            .map(state_core::state::DocumentState::document_epoch)
+            .collect(),
+    }
+}
+
+#[allow(clippy::too_many_arguments)] // base identity plus the two projections
+fn delta_view(
+    base: u64,
+    old_observation: Option<ObservationId>,
+    old_epochs: Option<&EpochKey>,
+    previous: Option<&Projection>,
+    next: Option<&Projection>,
+    new_epochs: Option<&EpochKey>,
+    to_observation: Option<ObservationId>,
+    context: Option<&ReadContext>,
+) -> DeltaView {
+    let mut view = DeltaView {
+        base_observation_id: base,
+        to_observation_id: to_observation.map_or(0, ObservationId::get),
+        from_state_id: previous.map_or(0, |projection| projection.state_id.get()),
+        to_state_id: next.map_or(0, |projection| projection.state_id.get()),
+        patch: None,
+        checkpoint_required: false,
+        reason: None,
+    };
+    let (
+        Some(old_observation),
+        Some(old_epochs),
+        Some(previous),
+        Some(next),
+        Some(new_epochs),
+        Some(to_observation),
+    ) = (
+        old_observation,
+        old_epochs,
+        previous,
+        next,
+        new_epochs,
+        to_observation,
+    )
+    else {
+        view.checkpoint_required = true;
+        view.reason = Some("base or capture is unavailable".to_owned());
+        return view;
+    };
+    if old_observation.get() != base {
+        view.checkpoint_required = true;
+        view.reason = Some("stale base observation".to_owned());
+        return view;
+    }
+    if old_epochs != new_epochs {
+        view.checkpoint_required = true;
+        view.reason = Some("document or connection epoch changed".to_owned());
+        return view;
+    }
+    let Some(context) = context else {
+        view.checkpoint_required = true;
+        view.reason = Some("scope context is unavailable".to_owned());
+        return view;
+    };
+    if !context.coverage.is_complete() || !context.freshness.is_observed() {
+        view.checkpoint_required = true;
+        view.reason = Some("scope is unknown or stale; a delta cannot certify it".to_owned());
+        return view;
+    }
+    let mut patch = patch_diff(previous, next, old_observation, to_observation);
+    patch.scope.clone_from(&context.scope);
+    let full_bytes =
+        serde_json::to_vec(&full_view_records(next)).map_or(usize::MAX, |bytes| bytes.len());
+    if patch.serialized_cost() >= full_bytes {
+        view.checkpoint_required = true;
+        view.reason = Some("patch is not smaller than the full observation".to_owned());
+        return view;
+    }
+    view.patch = Some(patch);
+    view
 }
 
 fn not_attempted(action_id: u32, error: String) -> BatchItemResult {

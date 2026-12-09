@@ -1615,6 +1615,196 @@ fn batch_rejects_a_repeated_action_id_before_dispatch() {
 }
 
 #[test]
+fn act_delta_from_the_current_observation_is_a_patch() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let base = snapshot["observation_id"]
+        .as_u64()
+        .expect("base observation");
+    let destination = action_id(&snapshot, "Destination");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id": state_id,
+            "action_id": destination,
+            "value": "Tokyo",
+            "base_observation_id": base
+        }),
+    ));
+    let delta = &result["delta"];
+    assert_eq!(delta["checkpoint_required"], false, "{result}");
+    assert_eq!(
+        delta["patch"]["ops"]
+            .as_array()
+            .expect("patch operations")
+            .len(),
+        0,
+        "an unchanged capture is an empty delta: {result}"
+    );
+}
+
+#[test]
+fn act_delta_rejects_a_stale_base() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let base = snapshot["observation_id"].as_u64().expect("base") + 1;
+    let destination = action_id(&snapshot, "Destination");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id": state_id,
+            "action_id": destination,
+            "value": "Tokyo",
+            "base_observation_id": base
+        }),
+    ));
+    assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
+    assert!(result["delta"]["patch"].is_null(), "{result}");
+    assert!(
+        result["delta"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("stale base")),
+        "{result}"
+    );
+}
+
+#[test]
+fn act_delta_rejects_a_document_epoch_change() {
+    let initial = capture("https://example.test/");
+    let mut changed = capture("https://example.test/");
+    changed.documents[0].document_epoch = DocumentEpoch::new(9);
+    let mut adapter = adapter(initial).with_capture_after_dispatch(changed);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let base = snapshot["observation_id"].as_u64().expect("base");
+    let destination = action_id(&snapshot, "Destination");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id": state_id,
+            "action_id": destination,
+            "value": "Tokyo",
+            "base_observation_id": base
+        }),
+    ));
+    assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
+    assert!(
+        result["delta"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("epoch changed")),
+        "{result}"
+    );
+}
+
+#[test]
+fn act_delta_refuses_an_unknown_scope() {
+    let mut capture = capture("https://example.test/");
+    capture
+        .scopes
+        .insert(ScopeId::from("page"), Coverage::Partial);
+    let mut adapter = adapter(capture);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let base = snapshot["observation_id"].as_u64().expect("base");
+    let destination = action_id(&snapshot, "Destination");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id": state_id,
+            "action_id": destination,
+            "value": "Tokyo",
+            "base_observation_id": base
+        }),
+    ));
+    assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
+    assert!(
+        result["delta"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("scope is unknown")),
+        "{result}"
+    );
+}
+
+#[test]
+fn act_delta_names_a_removed_record() {
+    let mut initial = capture("https://example.test/");
+    initial.documents[0].nodes.push(node(
+        5,
+        Some(1),
+        NodeType::Element,
+        "BUTTON",
+        &[("aria-label", "Extra")],
+    ));
+    let changed = capture("https://example.test/");
+    let mut adapter = adapter(initial).with_capture_after_dispatch(changed);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let base = snapshot["observation_id"].as_u64().expect("base");
+    let destination = action_id(&snapshot, "Destination");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id": state_id,
+            "action_id": destination,
+            "value": "Tokyo",
+            "base_observation_id": base
+        }),
+    ));
+    assert_eq!(result["delta"]["checkpoint_required"], false, "{result}");
+    assert!(
+        result["delta"]["patch"]["ops"]
+            .as_array()
+            .expect("patch operations")
+            .iter()
+            .any(|op| op["op"] == "remove"),
+        "a removed control must be an explicit remove: {result}"
+    );
+}
+
+#[test]
+fn observe_delta_rejects_a_stale_base() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let first = content_json(&call(&mut server, 1, "state_observe", &json!({})));
+    let base = first["observation_id"].as_u64().expect("base");
+    let current = content_json(&call(
+        &mut server,
+        2,
+        "state_observe",
+        &json!({ "base_observation_id": base }),
+    ));
+    assert_eq!(current["delta"]["checkpoint_required"], false, "{current}");
+    let stale = content_json(&call(
+        &mut server,
+        3,
+        "state_observe",
+        &json!({ "base_observation_id": base }),
+    ));
+    assert_eq!(stale["delta"]["checkpoint_required"], true, "{stale}");
+}
+
+#[test]
 fn act_rejects_unknown_action_ids() {
     let mut server = server(adapter(capture("https://example.test/")));
     call(&mut server, 1, "state_snapshot", &json!({}));

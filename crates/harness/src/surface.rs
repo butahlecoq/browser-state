@@ -20,7 +20,7 @@ use state_core::delivery::{FactPolicy, display_fact};
 use state_core::projection::{EntityId, Projection};
 
 use crate::session::{
-    EntitySummary, EntityView, ObservedState, RegionView, SnapshotView, action_view,
+    DeltaView, EntitySummary, EntityView, ObservedState, RegionView, SnapshotView, action_view,
 };
 
 /// Default number of actions on the first observation.
@@ -237,6 +237,9 @@ pub struct ObserveView {
     pub omissions: Vec<OmissionView>,
     /// Accounting for delivered, omitted, and truncated items.
     pub ledger: OmissionLedger,
+    /// Optional delta from a caller-held observation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delta: Option<DeltaView>,
     /// How to see more.
     pub hint: String,
 }
@@ -363,6 +366,7 @@ pub fn observe(
         navigation_error: observed.navigation_error.clone(),
         omissions,
         ledger,
+        delta: None,
         hint,
     })
 }

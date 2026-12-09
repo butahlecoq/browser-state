@@ -195,16 +195,27 @@ impl ToolServer {
             "state_observe" => {
                 let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
                 let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
-                let observed = if refresh {
-                    self.session.observe_state()
+                let base_observation_id = optional_u64(arguments, "base_observation_id")?;
+                let view = if refresh {
+                    let (observed, delta) = self
+                        .session
+                        .observe_with_delta(base_observation_id)
+                        .map_err(|error| session_error(&error))?;
+                    let mut view = self
+                        .session
+                        .compact_view(&observed, cap)
+                        .map_err(|error| session_error(&error))?;
+                    view.delta = delta;
+                    view
                 } else {
-                    self.session.stored_state()
-                }
-                .map_err(|error| session_error(&error))?;
-                let view = self
-                    .session
-                    .compact_view(&observed, cap)
-                    .map_err(|error| session_error(&error))?;
+                    let observed = self
+                        .session
+                        .stored_state()
+                        .map_err(|error| session_error(&error))?;
+                    self.session
+                        .compact_view(&observed, cap)
+                        .map_err(|error| session_error(&error))?
+                };
                 Ok(self.attach_plan(to_value(&view)?))
             }
             "state_scroll" => {
@@ -330,6 +341,7 @@ impl ToolServer {
                             "code",
                             "compact",
                             "cap",
+                            "base_observation_id",
                         ]
                         .contains(&field.as_str())
                         {
@@ -339,6 +351,7 @@ impl ToolServer {
                 }
                 let state_id = required_u64(arguments, "state_id")?;
                 let action_id = required_u32(arguments, "action_id")?;
+                let base_observation_id = optional_u64(arguments, "base_observation_id")?;
                 let request = ActRequest {
                     operation: match optional_string(arguments, "operation")?.as_deref() {
                         None | Some("default") => ActionOperation::Default,
@@ -358,7 +371,7 @@ impl ToolServer {
                 let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
                 let result = self
                     .session
-                    .act(&request)
+                    .act_with_delta(&request, base_observation_id)
                     .map_err(|error| session_error(&error))?;
                 let next = match result.next.as_ref() {
                     Some(observed) => Some(self.render(observed, compact, cap)?),
@@ -408,12 +421,13 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_observe",
-            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions (default 24, max 32). Use state_expand for a region, query, or larger page. Set refresh=false to format the stored state without capturing again.",
+            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions (default 24, max 32). Use state_expand for a region, query, or larger page. Set refresh=false to format the stored state without capturing again. Pass base_observation_id to receive a delta from that observation, or an explicit checkpoint_required result when the base is stale or the epoch changed.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
-                    "refresh": { "type": "boolean" }
+                    "refresh": { "type": "boolean" },
+                    "base_observation_id": { "type": "integer", "minimum": 0 }
                 },
                 "additionalProperties": false
             }
@@ -507,7 +521,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_act",
-            "description": "Validate and execute an opaque action from the current state, then capture the next state. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Set compact=true for bounded output.",
+            "description": "Validate and execute an opaque action from the current state, then capture the next state. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Pass base_observation_id to receive a delta or an explicit checkpoint_required result. Set compact=true for bounded output.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -518,7 +532,8 @@ pub fn tool_definitions() -> Vec<Value> {
                     "key": { "type": "string" },
                     "code": { "type": "string" },
                     "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
+                    "base_observation_id": { "type": "integer", "minimum": 0 }
                 },
                 "required": ["state_id", "action_id"],
                 "additionalProperties": false
@@ -692,6 +707,16 @@ fn optional_string(arguments: &Value, key: &str) -> Result<Option<String>, Strin
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(value)) => Ok(Some(value.clone())),
         Some(_) => Err(format!("argument {key} must be a string")),
+    }
+}
+
+fn optional_u64(arguments: &Value, key: &str) -> Result<Option<u64>, String> {
+    match arguments.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_u64()
+            .map(Some)
+            .ok_or_else(|| format!("argument {key} must be a non-negative integer")),
     }
 }
 

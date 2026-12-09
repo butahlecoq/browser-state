@@ -282,6 +282,15 @@ aggregate. A final capture verifies values that are still addressable by the
 original action ids. The single-action `state_act` path and its journal are
 unchanged.
 
+`state_act` and `state_observe` accept an optional `base_observation_id`. When
+the base matches the observation the caller held, the result carries a patch
+from that base to the new observation; removed records are explicit operations,
+and a no-op is an empty patch. A stale base, a document or connection epoch
+change, incomplete coverage, unknown freshness, a failed capture, or a patch
+larger than the full view returns `checkpoint_required` with a reason and no
+patch. The delta path reads stored projections only; it never observes or
+mutates the browser.
+
 Cursors are opaque and bound to state, scope, query, projection version, and
 order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `NEEDS_OBSERVATION`, `RESYNC_REQUIRED`, `UNSUPPORTED_CAPABILITY`,

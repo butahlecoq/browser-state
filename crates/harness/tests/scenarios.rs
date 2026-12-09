@@ -114,6 +114,15 @@ const f=document.getElementById('finish');f.textContent='Loading';
 setTimeout(()=>{f.textContent='Hello World!';document.title='late:done'},250)})</script>"#
                         .to_owned(),
                 )
+                } else if path == "/delta" {
+                    (
+                        "200 OK",
+                        "",
+                        r#"<title>delta</title><button id="target" aria-label="Old">Old</button>
+<button id="change" onclick="let t=document.getElementById('target');t.textContent='New';t.setAttribute('aria-label','New')">Change</button>
+<button id="remove" onclick="document.getElementById('target').remove()">Remove</button>"#
+                            .to_owned(),
+                    )
                 } else if path == "/form" {
                     (
                         "200 OK",
@@ -199,6 +208,63 @@ fn filling_a_number_field_reaches_the_page() {
     let after = act(&mut server, &view, "Amount", "fill", Some("42"));
     assert_eq!(after["dispatch"], "acknowledged", "{after}");
     assert_eq!(title(&mut server), "value:42");
+}
+
+#[test]
+fn action_delta_reports_change_and_removal() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/delta"));
+    let base = view["observation_id"].as_u64().expect("base");
+    let change = action_id(&view, "Change", "click");
+    let changed = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id": view["state_id"],
+            "action_id": change,
+            "base_observation_id": base
+        }),
+    );
+    assert_eq!(changed["delta"]["checkpoint_required"], false, "{changed}");
+    assert!(
+        changed["delta"]["patch"]["ops"]
+            .as_array()
+            .expect("ops")
+            .iter()
+            .any(|op| op["op"] == "upsert"),
+        "{changed}"
+    );
+
+    let next = next_view(&changed);
+    let base = next["observation_id"].as_u64().expect("base");
+    let remove = action_id(&next, "Remove", "click");
+    let removed = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id": next["state_id"],
+            "action_id": remove,
+            "base_observation_id": base
+        }),
+    );
+    if removed["delta"]["checkpoint_required"] == true {
+        assert!(
+            removed["delta"]["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("not smaller")),
+            "a small page may prefer a checkpoint: {removed}"
+        );
+    } else {
+        assert!(
+            removed["delta"]["patch"]["ops"]
+                .as_array()
+                .expect("ops")
+                .iter()
+                .any(|op| op["op"] == "remove"),
+            "{removed}"
+        );
+    }
 }
 
 #[test]

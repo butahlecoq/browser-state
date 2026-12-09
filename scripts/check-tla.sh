@@ -85,6 +85,7 @@ baseline Refs.cfg Refs.tla
 baseline Dispatch.cfg Dispatch.tla
 baseline Omissions.cfg Omissions.tla
 baseline Batch.cfg Batch.tla
+baseline Delta.cfg Delta.tla
 
 mutant RefsEpochMutant.cfg Refs.tla \
     "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
@@ -110,5 +111,13 @@ mutant BatchUnverifiedMutant.cfg Batch.tla \
     "Invariant FilledVerified is violated"
 mutant BatchNoProgress.cfg Batch.tla \
     "Temporal property Liveness was violated"
+mutant DeltaStaleMutant.cfg Delta.tla \
+    "Invariant StaleRejected is violated"
+mutant DeltaEpochMutant.cfg Delta.tla \
+    "Invariant NoCrossEpoch is violated"
+mutant DeltaRemovalMutant.cfg Delta.tla \
+    "Invariant RemovalExplicit is violated"
+mutant DeltaNoProgress.cfg Delta.tla \
+    "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 4 baselines, 12 mutants rejected"
+echo "TLA+ checks passed: 5 baselines, 16 mutants rejected"
