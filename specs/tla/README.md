@@ -77,10 +77,33 @@ Model-checked invariants:
 Liveness: `<>done` under weak fairness of `Find`. The no-progress mutant sets
 `TerminalEnabled = FALSE` and must fail this property.
 
+### `Batch.tla`
+
+Fields are processed in order. A normal failure is reported and the batch
+continues. An unknown dispatch stops later fields; they are not attempted and
+are never dispatched. A field is `filled` only when its observed value equals
+the requested value. The aggregate is `complete` only when every field is
+filled, and `unknown` wins over every other aggregate.
+
+Model-checked invariants:
+
+| Invariant | Meaning |
+|---|---|
+| `TypeOK` | Every variable stays in its declared domain. |
+| `OneOutcomePerField` | Each field has exactly one status. |
+| `ReportCoversFields` | A finished batch reports every field as filled, failed, unknown, or not attempted. |
+| `FilledVerified` | A filled field's observed value equals the request. |
+| `CompleteAllFilled` | `complete` implies every field is filled. |
+| `UnknownStops` | No field after an unknown dispatch is filled or failed. |
+| `NoRetryAfterUnknown` | An unknown field was attempted once. |
+
+Liveness: `<>done` under weak fairness of `NextField` and `Finish`. The
+no-progress mutant disables `Finish` and must fail this property.
+
 ## Bounds and mutants
 
 The bounds are deliberately small: two connections, two documents, three nodes,
-two actions, three facts and a delivery budget of two. They are enough to reach
+two actions, three facts, three batch fields and a delivery budget of two. They are enough to reach
 every guard boundary without making TLC slow. The models are protocol
 abstractions; they do not claim that the real browser has only these values.
 
@@ -98,6 +121,10 @@ abstractions; they do not claim that the real browser has only these values.
 | `OmissionsDropMutant.cfg` (`FindGuard = FALSE`) | `FindPreservesOmission` violated. |
 | `OmissionsLossMutant.cfg` (`LossGuard = FALSE`) | `Accounting` or `NoSilentLoss` violated. |
 | `OmissionsNoProgress.cfg` (`TerminalEnabled = FALSE`) | `Liveness` violated. |
+| `Batch.cfg` | Pass. |
+| `BatchUnknownContinuesMutant.cfg` (`StopGuard = FALSE`) | `UnknownStops` violated. |
+| `BatchUnverifiedMutant.cfg` (`VerifyGuard = FALSE`) | `FilledVerified` violated. |
+| `BatchNoProgress.cfg` (`FinishEnabled = FALSE`) | `Liveness` violated. |
 
 The guard constants are part of the model. A mutant config disables the guard
 that the real implementation must keep; TLC must then find a counterexample.
@@ -112,6 +139,7 @@ This is the same idea as the Lean readiness checker's real-source mutants.
 | `Dispatch.tla` dispatch/effect axes | `crates/engine/src/action.rs` `DispatchStatus`, `EffectStatus`, and the possible-send branch that records `Unknown` / `Inconclusive`. | `crates/engine/src/action.rs` `lost_response_is_unknown_and_not_retried`; `crates/harness/tests/keyboard.rs`. |
 | `Dispatch.tla` no blind retry | `crates/engine/src/action.rs` dispatch path: a possible send is journaled as unknown without re-preparation or redispatch. | `crates/engine/src/action.rs` retry/dedup tests; `crates/harness/tests/scenarios.rs`. |
 | `Dispatch.tla` validation guard | `crates/engine/src/action.rs` `prepare_action`, `compare_material`, and the preparation loop. | Material-context tests and the scenario gate. |
+| `Batch.tla` per-field and aggregate outcomes | `crates/harness/src/session.rs` (`act_batch`, `batch_status`, `BatchItemResult`); `crates/harness/src/mcp.rs` (`state_act_batch`); `crates/engine/src/action.rs` (`prepare_action`, `execute_prepared`, dispatch/effect). | `crates/harness/src/session.rs` `batch_status_is_conservative`; `crates/harness/tests/mcp.rs` complete, partial, unknown-stop and duplicate-id cases. |
 | `Omissions.tla` accounting and find preservation | `crates/state-core/src/bounded.rs` (`deliver_window`, `omitted_actions`); `crates/state-core/src/api.rs` (`Envelope`, `ReadPage.omitted`); `crates/harness/src/surface.rs` (`OmissionLedger`, `action_ledger`, `entity_ledger`); `crates/harness/src/session.rs` (`state_entities`). | `crates/harness/src/surface.rs` ledger tests; `crates/harness/tests/mcp.rs` query cap, no-match, cursor page and entity cap cases. |
 
 The table is a review map, not a refinement proof. TLA+ checks the model; the

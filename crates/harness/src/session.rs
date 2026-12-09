@@ -4,6 +4,8 @@
 //! only read the projected state and act through an opaque action id. No tool
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
+use std::collections::BTreeSet;
+
 use adapter_api::{BrowserAdapter, DispatchRequest, Input, TargetInfo, TargetKind, WaitPredicate};
 use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
@@ -302,6 +304,58 @@ pub struct ActRequest {
     pub key: Option<String>,
     /// Physical code for press actions.
     pub code: Option<String>,
+}
+
+/// One item in an ordered batch action.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct BatchItemRequest {
+    /// Explicit operation, or the projected action kind by default.
+    pub operation: ActionOperation,
+    /// Action id from the batch state.
+    pub action_id: u32,
+    /// Text for fill, type, or select.
+    pub value: Option<String>,
+    /// Key for press.
+    pub key: Option<String>,
+    /// Physical code for press.
+    pub code: Option<String>,
+}
+
+/// The result of one batch item.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct BatchItemResult {
+    /// Action id from the batch state.
+    pub action_id: u32,
+    /// Whether the item reached dispatch.
+    pub attempted: bool,
+    /// Dispatch axis.
+    pub dispatch: String,
+    /// Effect axis.
+    pub effect: String,
+    /// Value observed after the batch, when the action is still addressable.
+    pub observed_value: Option<String>,
+    /// Whether the observed value or effect verified the item.
+    pub verified: bool,
+    /// Preparation or dispatch error for this item.
+    pub error: Option<String>,
+    /// Extra detail, such as a lost response.
+    pub detail: Option<String>,
+}
+
+/// The result of an ordered batch action.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct BatchActResult {
+    /// State the batch was validated against.
+    pub state_id: u64,
+    /// `complete`, `partial`, `failed`, or `unknown`.
+    pub status: String,
+    /// Per-item outcomes in request order.
+    pub items: Vec<BatchItemResult>,
+    /// Pinned next state, when capture succeeded.
+    #[serde(skip)]
+    pub next: Option<ObservedState>,
+    /// Capture failure after a dispatched batch. The actions may have happened.
+    pub capture_error: Option<String>,
 }
 
 /// Owns the browser, the capture session, and the executor for one bridge.
@@ -851,6 +905,150 @@ impl BrowserSession {
         })
     }
 
+    /// Executes an ordered batch against one state.
+    ///
+    /// Each item is prepared and validated independently. A normal failure is
+    /// reported for that item and the batch continues. A possible send with an
+    /// unknown outcome stops the batch; later items are `not_attempted` and are
+    /// never dispatched. The final capture verifies values that are still
+    /// addressable by the original action ids.
+    #[allow(clippy::too_many_lines)] // ordered execution plus final verification
+    pub fn act_batch(
+        &mut self,
+        state_id: u64,
+        requests: &[BatchItemRequest],
+    ) -> Result<BatchActResult, SessionError> {
+        if requests.is_empty() {
+            return Err(SessionError::Expand(
+                "state_act_batch needs at least one item".to_owned(),
+            ));
+        }
+        let prepared = {
+            let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+            if projection.state_id.get() != state_id {
+                return Err(SessionError::UnknownState(state_id));
+            }
+            let mut seen = BTreeSet::new();
+            for request in requests {
+                if !seen.insert(request.action_id) {
+                    return Err(SessionError::Expand(format!(
+                        "batch item {} repeats an action id",
+                        request.action_id
+                    )));
+                }
+                projection
+                    .action(ActionId::new(request.action_id))
+                    .ok_or(SessionError::UnknownAction(request.action_id))?;
+            }
+            requests
+                .iter()
+                .map(|request| {
+                    prepare_action(
+                        projection,
+                        request.action_id,
+                        ActionInput {
+                            operation: request.operation,
+                            value: request.value.clone(),
+                            key: request.key.clone(),
+                            code: request.code.clone(),
+                        },
+                    )
+                    .map_err(|error| error.to_string())
+                })
+                .collect::<Vec<_>>()
+        };
+
+        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
+        let mut items = Vec::with_capacity(requests.len());
+        let mut stop = false;
+        for (index, (request, prepared)) in requests.iter().zip(prepared).enumerate() {
+            if stop {
+                items.push(not_attempted(
+                    request.action_id,
+                    "not attempted after an unknown dispatch".to_owned(),
+                ));
+                continue;
+            }
+            match prepared {
+                Err(error) => items.push(not_attempted(request.action_id, error)),
+                Ok(prepared) => {
+                    let request_id = format!("tool:batch:{state_id}:{index}:{}", request.action_id);
+                    match self.executor.execute_prepared(
+                        &mut *self.adapter,
+                        state,
+                        &prepared,
+                        &request_id,
+                    ) {
+                        Ok(outcome) => {
+                            let unknown = outcome.dispatch == DispatchStatus::Unknown;
+                            items.push(BatchItemResult {
+                                action_id: request.action_id,
+                                attempted: true,
+                                dispatch: dispatch_name(outcome.dispatch),
+                                effect: effect_name(outcome.effect),
+                                observed_value: None,
+                                verified: false,
+                                error: None,
+                                detail: outcome.detail,
+                            });
+                            if unknown {
+                                stop = true;
+                            }
+                        }
+                        Err(error) => items.push(BatchItemResult {
+                            action_id: request.action_id,
+                            attempted: true,
+                            dispatch: dispatch_name(DispatchStatus::NotSent),
+                            effect: effect_name(EffectStatus::Inconclusive),
+                            observed_value: None,
+                            verified: false,
+                            error: Some(error.to_string()),
+                            detail: None,
+                        }),
+                    }
+                }
+            }
+        }
+
+        let (next, capture_error) = match self.observe_state() {
+            Ok(observed) => (Some(observed), None),
+            Err(error) => (None, Some(error.to_string())),
+        };
+        if capture_error.is_none()
+            && let Some(projection) = self.projection.as_ref()
+        {
+            for (item, request) in items.iter_mut().zip(requests) {
+                if !item.attempted || item.error.is_some() || item.dispatch == "unknown" {
+                    continue;
+                }
+                if let Some(expected) = &request.value {
+                    if let Some(observed) = action_value(projection, request.action_id) {
+                        item.observed_value = Some(observed.clone());
+                        let matches = if request.operation == ActionOperation::Type {
+                            observed.contains(expected)
+                        } else {
+                            observed == *expected
+                        };
+                        if matches {
+                            item.verified = true;
+                            item.effect = effect_name(EffectStatus::Satisfied);
+                        }
+                    }
+                } else if item.effect == effect_name(EffectStatus::Satisfied) {
+                    item.verified = true;
+                }
+            }
+        }
+        let status = batch_status(&items);
+        Ok(BatchActResult {
+            state_id,
+            status,
+            items,
+            next,
+            capture_error,
+        })
+    }
+
     fn page_target(&mut self) -> Result<TargetId, SessionError> {
         if let Some(target) = self.target {
             return Ok(target);
@@ -946,6 +1144,41 @@ fn entity_matches(
         }
     }
     haystack.to_lowercase().contains(needle)
+}
+
+fn not_attempted(action_id: u32, error: String) -> BatchItemResult {
+    BatchItemResult {
+        action_id,
+        attempted: false,
+        dispatch: dispatch_name(DispatchStatus::NotSent),
+        effect: effect_name(EffectStatus::Inconclusive),
+        observed_value: None,
+        verified: false,
+        error: Some(error),
+        detail: None,
+    }
+}
+
+fn action_value(projection: &Projection, action_id: u32) -> Option<String> {
+    let action = projection.action(ActionId::new(action_id))?;
+    let entity = projection.entity(action.entity)?;
+    match &entity.facts.get("value")?.value {
+        FactValue::Text(text) => Some(text.clone()),
+        _ => None,
+    }
+}
+
+fn batch_status(items: &[BatchItemResult]) -> String {
+    if items.iter().any(|item| item.dispatch == "unknown") {
+        return "unknown".to_owned();
+    }
+    if items.iter().all(|item| item.verified) {
+        return "complete".to_owned();
+    }
+    if items.iter().any(|item| item.verified) {
+        return "partial".to_owned();
+    }
+    "failed".to_owned()
 }
 
 fn actions_for(projection: &Projection, entity: EntityId) -> Vec<ActionView> {
@@ -1137,6 +1370,45 @@ mod tests {
             ..base.clone()
         };
         assert_ne!(request_id(&base), request_id(&insertion));
+    }
+
+    fn batch_item(dispatch: &str, verified: bool) -> BatchItemResult {
+        BatchItemResult {
+            action_id: 1,
+            attempted: true,
+            dispatch: dispatch.to_owned(),
+            effect: "inconclusive".to_owned(),
+            observed_value: None,
+            verified,
+            error: None,
+            detail: None,
+        }
+    }
+
+    #[test]
+    fn batch_status_is_conservative() {
+        assert_eq!(
+            batch_status(&[
+                batch_item("acknowledged", true),
+                batch_item("acknowledged", true)
+            ]),
+            "complete"
+        );
+        assert_eq!(
+            batch_status(&[
+                batch_item("acknowledged", true),
+                batch_item("acknowledged", false)
+            ]),
+            "partial"
+        );
+        assert_eq!(
+            batch_status(&[batch_item("not_sent", false), batch_item("not_sent", false)]),
+            "failed"
+        );
+        assert_eq!(
+            batch_status(&[batch_item("unknown", true), batch_item("not_sent", false)]),
+            "unknown"
+        );
     }
 
     #[test]

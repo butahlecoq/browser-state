@@ -184,6 +184,32 @@ fn multi_action_capture(url: &str) -> PageCapture {
     capture
 }
 
+fn two_field_capture(url: &str, destination: &str, guests: &str) -> PageCapture {
+    let mut capture = capture(url);
+    capture.documents[0].nodes.push(node(
+        5,
+        Some(1),
+        NodeType::Element,
+        "INPUT",
+        &[("aria-label", "Guests"), ("name", "guests")],
+    ));
+    for (backend, value) in [(3, destination), (5, guests)] {
+        let input = capture.documents[0]
+            .nodes
+            .iter_mut()
+            .find(|node| node.backend_node_id == backend)
+            .expect("field");
+        if value.is_empty() {
+            input.attributes.remove("value");
+        } else {
+            input
+                .attributes
+                .insert("value".to_owned(), value.to_owned());
+        }
+    }
+    capture
+}
+
 fn adapter(capture: PageCapture) -> MockAdapter {
     MockAdapter::new()
         .with_target(TargetInfo {
@@ -193,6 +219,17 @@ fn adapter(capture: PageCapture) -> MockAdapter {
             title: "blank".to_owned(),
         })
         .with_capture(capture)
+}
+
+fn queue_validation(adapter: &mut MockAdapter) {
+    adapter.push_validation(TargetValidation {
+        material: ValidatedMaterial::default(),
+        exists: true,
+        route_matches: true,
+        attached: true,
+        hit: None,
+        checked_at: Timestamp::from_millis(3),
+    });
 }
 
 fn server(mut adapter: MockAdapter) -> ToolServer {
@@ -240,6 +277,17 @@ fn content_json(response: &Value) -> Value {
     serde_json::from_str(&content_text(response)).expect("json content")
 }
 
+fn action_id(snapshot: &Value, name: &str) -> u64 {
+    snapshot["actions"]
+        .as_array()
+        .expect("actions")
+        .iter()
+        .find(|action| action["name"] == name)
+        .unwrap_or_else(|| panic!("action {name} not found in {snapshot}"))["id"]
+        .as_u64()
+        .expect("action id")
+}
+
 #[test]
 fn initialize_ping_and_tools_list() {
     let mut server = server(adapter(capture("https://example.test/")));
@@ -282,7 +330,8 @@ fn initialize_ping_and_tools_list() {
             "state_entities",
             "state_plan",
             "state_read",
-            "state_act"
+            "state_act",
+            "state_act_batch"
         ]
     );
 }
@@ -1366,6 +1415,203 @@ fn act_rejects_an_action_from_another_state() {
     );
     assert_eq!(response["result"]["isError"], true);
     assert!(content_text(&response).contains("is not the current state"));
+}
+
+#[test]
+fn batch_fills_two_fields_and_verifies_the_result() {
+    let initial = two_field_capture("https://example.test/", "", "");
+    let final_capture = two_field_capture("https://example.test/", "Tokyo", "2");
+    let mut adapter = adapter(initial).with_capture_after_dispatch(final_capture);
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let destination = action_id(&snapshot, "Destination");
+    let guests = action_id(&snapshot, "Guests");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id": state_id,
+            "items": [
+                { "action_id": destination, "value": "Tokyo" },
+                { "action_id": guests, "value": "2" }
+            ]
+        }),
+    ));
+    assert_eq!(result["status"], "complete", "{result}");
+    assert_eq!(result["items"].as_array().expect("items").len(), 2);
+    assert_eq!(result["items"][0]["verified"], true, "{result}");
+    assert_eq!(result["items"][0]["observed_value"], "Tokyo", "{result}");
+    assert_eq!(result["items"][1]["verified"], true, "{result}");
+    assert_eq!(result["items"][1]["observed_value"], "2", "{result}");
+    assert!(result["next"].is_object(), "{result}");
+}
+
+#[test]
+fn batch_reports_partial_when_one_field_does_not_take() {
+    let initial = two_field_capture("https://example.test/", "", "");
+    let final_capture = two_field_capture("https://example.test/", "Tokyo", "");
+    let mut adapter = adapter(initial).with_capture_after_dispatch(final_capture);
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let destination = action_id(&snapshot, "Destination");
+    let guests = action_id(&snapshot, "Guests");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id": state_id,
+            "items": [
+                { "action_id": destination, "value": "Tokyo" },
+                { "action_id": guests, "value": "2" }
+            ]
+        }),
+    ));
+    assert_eq!(result["status"], "partial", "{result}");
+    assert_eq!(result["items"][0]["verified"], true, "{result}");
+    assert_eq!(result["items"][1]["verified"], false, "{result}");
+}
+
+#[test]
+fn batch_does_not_verify_when_the_final_capture_fails() {
+    let mut adapter = adapter(two_field_capture("https://example.test/", "", ""));
+    adapter.push_capture_success();
+    adapter.push_capture_error(AdapterError::Timeout {
+        operation: "capture".to_owned(),
+    });
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let destination = action_id(&snapshot, "Destination");
+    let guests = action_id(&snapshot, "Guests");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id": state_id,
+            "items": [
+                { "action_id": destination, "value": "Tokyo" },
+                { "action_id": guests, "value": "2" }
+            ]
+        }),
+    ));
+    assert!(result["capture_error"].is_string(), "{result}");
+    assert_eq!(result["items"][0]["verified"], false, "{result}");
+    assert_eq!(result["items"][1]["verified"], false, "{result}");
+    assert_eq!(result["status"], "failed", "{result}");
+}
+
+#[test]
+fn batch_stops_after_an_unknown_dispatch() {
+    let initial = two_field_capture("https://example.test/", "", "");
+    let mut adapter = adapter(initial).with_dispatch_error(AdapterError::Timeout {
+        operation: "input".to_owned(),
+    });
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let destination = action_id(&snapshot, "Destination");
+    let guests = action_id(&snapshot, "Guests");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id": state_id,
+            "items": [
+                { "action_id": destination, "value": "Tokyo" },
+                { "action_id": guests, "value": "2" }
+            ]
+        }),
+    ));
+    assert_eq!(result["status"], "unknown", "{result}");
+    assert_eq!(result["items"][0]["dispatch"], "unknown", "{result}");
+    assert_eq!(result["items"][1]["attempted"], false, "{result}");
+    assert!(
+        result["items"][1]["error"]
+            .as_str()
+            .is_some_and(|error| error.contains("not attempted")),
+        "{result}"
+    );
+}
+
+#[test]
+fn batch_rejects_a_stale_field_before_dispatch() {
+    let mut adapter = adapter(two_field_capture("https://example.test/", "", ""));
+    queue_validation(&mut adapter);
+    adapter.push_validation(TargetValidation {
+        material: ValidatedMaterial {
+            name: Some("Changed".to_owned()),
+            ..ValidatedMaterial::default()
+        },
+        exists: true,
+        route_matches: true,
+        attached: true,
+        hit: None,
+        checked_at: Timestamp::from_millis(3),
+    });
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let first = action_id(&snapshot, "Destination");
+    let second = action_id(&snapshot, "Guests");
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id": state_id,
+            "items": [
+                { "action_id": first, "value": "Tokyo" },
+                { "action_id": second, "value": "2" }
+            ]
+        }),
+    ));
+    assert_eq!(result["items"][0]["dispatch"], "acknowledged", "{result}");
+    assert_eq!(result["items"][1]["dispatch"], "not_sent", "{result}");
+    assert!(
+        result["items"][1]["error"]
+            .as_str()
+            .is_some_and(|error| error.contains("binding changed")),
+        "{result}"
+    );
+}
+
+#[test]
+fn batch_rejects_a_repeated_action_id_before_dispatch() {
+    let mut server = server(adapter(two_field_capture("https://example.test/", "", "")));
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let destination = action_id(&snapshot, "Destination");
+    let response = call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id": state_id,
+            "items": [
+                { "action_id": destination, "value": "Tokyo" },
+                { "action_id": destination, "value": "Osaka" }
+            ]
+        }),
+    );
+    assert_eq!(response["result"]["isError"], true, "{response}");
+    assert!(
+        content_text(&response).contains("repeats an action id"),
+        "{response}"
+    );
 }
 
 #[test]

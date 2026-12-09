@@ -202,6 +202,29 @@ fn filling_a_number_field_reaches_the_page() {
 }
 
 #[test]
+fn batch_fills_two_fields_reaches_the_page() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/form"));
+    let amount = action_id(&view, "Amount", "fill");
+    let choice = action_id(&view, "Choice", "select");
+    let result = tool(
+        &mut server,
+        "state_act_batch",
+        json!({
+            "state_id": view["state_id"],
+            "items": [
+                { "action_id": amount, "value": "42" },
+                { "action_id": choice, "value": "2" }
+            ]
+        }),
+    );
+    assert_eq!(result["items"][0]["dispatch"], "acknowledged", "{result}");
+    assert_eq!(result["items"][1]["dispatch"], "acknowledged", "{result}");
+    assert_eq!(title(&mut server), "choice:2");
+}
+
+#[test]
 fn selecting_an_option_reaches_the_page() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();

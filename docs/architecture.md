@@ -273,6 +273,15 @@ the query, even when that item was not delivered. Status distinguishes
 `complete`, `no_match`, `not_delivered`, `scope_unknown`, and `budget_too_small`;
 an unknown scope is never rendered as an empty success.
 
+`state_act_batch` executes ordered items against one state. Each item is
+prepared and validated independently; a normal failure is reported and the
+batch continues. A possible send with an unknown outcome stops the batch and
+later items are `not_attempted`, never dispatched. The aggregate is `complete`
+only when every item is filled and verified; `unknown` wins over every other
+aggregate. A final capture verifies values that are still addressable by the
+original action ids. The single-action `state_act` path and its journal are
+unchanged.
+
 Cursors are opaque and bound to state, scope, query, projection version, and
 order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `NEEDS_OBSERVATION`, `RESYNC_REQUIRED`, `UNSUPPORTED_CAPABILITY`,

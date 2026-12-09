@@ -12,7 +12,9 @@ use thiserror::Error;
 use state_core::projection::FactSet;
 use state_engine::action::ActionOperation;
 
-use crate::session::{ActRequest, BrowserSession, ObservedState, PlanView, SessionError};
+use crate::session::{
+    ActRequest, BatchItemRequest, BrowserSession, ObservedState, PlanView, SessionError,
+};
 use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP, MAX_OBSERVE_CAP};
 
 /// The stdio server could not start or read its input.
@@ -290,6 +292,32 @@ impl ToolServer {
                     .map_err(|error| session_error(&error))?;
                 Ok(self.attach_plan(to_value(&view)?))
             }
+            "state_act_batch" => {
+                if let Some(fields) = arguments.as_object() {
+                    for field in fields.keys() {
+                        if !["state_id", "items", "compact", "cap"].contains(&field.as_str()) {
+                            return Err(format!("unknown state_act_batch argument {field}"));
+                        }
+                    }
+                }
+                let state_id = required_u64(arguments, "state_id")?;
+                let items = batch_items(arguments)?;
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let result = self
+                    .session
+                    .act_batch(state_id, &items)
+                    .map_err(|error| session_error(&error))?;
+                let next = match result.next.as_ref() {
+                    Some(observed) => Some(self.render(observed, compact, cap)?),
+                    None => None,
+                };
+                let mut value = to_value(&result)?;
+                if let Value::Object(fields) = &mut value {
+                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+                }
+                Ok(value)
+            }
             "state_act" => {
                 if let Some(fields) = arguments.as_object() {
                     for field in fields.keys() {
@@ -496,6 +524,37 @@ pub fn tool_definitions() -> Vec<Value> {
                 "additionalProperties": false
             }
         }),
+        json!({
+            "name": "state_act_batch",
+            "description": "Validate and execute an ordered batch of opaque actions against one state. Each item has action_id plus optional operation, value, key, and code. A normal field failure is reported and the batch continues; a possible send with an unknown outcome stops it and later items are not attempted. The batch returns per-item dispatch/effect/observed value/verified status and a final capture. Use distinct action ids.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "state_id": { "type": "integer", "minimum": 0 },
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 32,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "action_id": { "type": "integer", "minimum": 0 },
+                                "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
+                                "value": { "type": "string" },
+                                "key": { "type": "string" },
+                                "code": { "type": "string" }
+                            },
+                            "required": ["action_id"],
+                            "additionalProperties": false
+                        }
+                    },
+                    "compact": { "type": "boolean" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
+                "required": ["state_id", "items"],
+                "additionalProperties": false
+            }
+        }),
     ]
 }
 
@@ -563,6 +622,59 @@ fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, S
                 None => None,
             };
             Ok((id, text, status))
+        })
+        .collect()
+}
+
+const MAX_BATCH_ITEMS: usize = 32;
+
+fn batch_items(arguments: &Value) -> Result<Vec<BatchItemRequest>, String> {
+    let items = arguments
+        .get("items")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "state_act_batch needs an items array".to_owned())?;
+    if items.is_empty() {
+        return Err("state_act_batch needs at least one item".to_owned());
+    }
+    if items.len() > MAX_BATCH_ITEMS {
+        return Err(format!(
+            "state_act_batch accepts at most {MAX_BATCH_ITEMS} items"
+        ));
+    }
+    items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| {
+            let fields = item
+                .as_object()
+                .ok_or_else(|| format!("batch item {index} must be an object"))?;
+            for field in fields.keys() {
+                if !["action_id", "operation", "value", "key", "code"].contains(&field.as_str()) {
+                    return Err(format!("unknown batch item {index} argument {field}"));
+                }
+            }
+            let action_id = item
+                .get("action_id")
+                .and_then(Value::as_u64)
+                .and_then(|value| u32::try_from(value).ok())
+                .ok_or_else(|| format!("batch item {index} needs a non-negative action_id"))?;
+            let operation = match item.get("operation").and_then(Value::as_str) {
+                None | Some("default") => ActionOperation::Default,
+                Some("press") => ActionOperation::Press,
+                Some("type") => ActionOperation::Type,
+                Some(other) => {
+                    return Err(format!(
+                        "batch item {index} operation must be default, press, or type, not {other}"
+                    ));
+                }
+            };
+            Ok(BatchItemRequest {
+                operation,
+                action_id,
+                value: optional_string(item, "value")?,
+                key: optional_string(item, "key")?,
+                code: optional_string(item, "code")?,
+            })
         })
         .collect()
 }

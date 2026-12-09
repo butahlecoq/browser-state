@@ -19,6 +19,7 @@ pub struct MockAdapter {
     targets: Vec<TargetInfo>,
     frames: BTreeMap<TargetId, Vec<FrameInfo>>,
     capture: Option<PageCapture>,
+    capture_after_dispatch: Option<PageCapture>,
     capture_calls: u64,
     capture_errors: VecDeque<Option<AdapterError>>,
     events: Vec<AdapterEvent>,
@@ -62,6 +63,7 @@ impl MockAdapter {
             targets: Vec::new(),
             frames: BTreeMap::new(),
             capture: None,
+            capture_after_dispatch: None,
             capture_calls: 0,
             capture_errors: VecDeque::new(),
             events: Vec::new(),
@@ -103,6 +105,16 @@ impl MockAdapter {
     #[must_use]
     pub fn with_capture(mut self, capture: PageCapture) -> Self {
         self.capture = Some(capture);
+        self
+    }
+
+    /// Replaces the capture after the next successful dispatch.
+    ///
+    /// This lets a test model a page whose field values change after input
+    /// without making the mock stateful in production code.
+    #[must_use]
+    pub fn with_capture_after_dispatch(mut self, capture: PageCapture) -> Self {
+        self.capture_after_dispatch = Some(capture);
         self
     }
 
@@ -300,6 +312,9 @@ impl BrowserAdapter for MockAdapter {
             return Err(error);
         }
         self.dispatches.push(request.clone());
+        if let Some(capture) = &self.capture_after_dispatch {
+            self.capture = Some(capture.clone());
+        }
         Ok(DispatchReceipt {
             acknowledged: true,
             sent_at: Timestamp::from_millis(0),

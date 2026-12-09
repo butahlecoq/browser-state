@@ -84,6 +84,7 @@ mutant() {
 baseline Refs.cfg Refs.tla
 baseline Dispatch.cfg Dispatch.tla
 baseline Omissions.cfg Omissions.tla
+baseline Batch.cfg Batch.tla
 
 mutant RefsEpochMutant.cfg Refs.tla \
     "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
@@ -103,5 +104,11 @@ mutant OmissionsLossMutant.cfg Omissions.tla \
     "Invariant (Accounting|NoSilentLoss) is violated"
 mutant OmissionsNoProgress.cfg Omissions.tla \
     "Temporal property Liveness was violated"
+mutant BatchUnknownContinuesMutant.cfg Batch.tla \
+    "Invariant UnknownStops is violated"
+mutant BatchUnverifiedMutant.cfg Batch.tla \
+    "Invariant FilledVerified is violated"
+mutant BatchNoProgress.cfg Batch.tla \
+    "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 3 baselines, 9 mutants rejected"
+echo "TLA+ checks passed: 4 baselines, 12 mutants rejected"
