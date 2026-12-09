@@ -1,0 +1,103 @@
+# TLA+ protocol models
+
+These models check the small protocols that protect working state and action
+semantics. They do not verify the browser, the DOM, JavaScript, hit-testing,
+network timing, or Rust code. Those remain covered by the real-browser scenario
+gate and the live suites.
+
+Run from the repository root:
+
+```bash
+mise install                 # installs Rust and the JDK
+scripts/check-tla.sh
+```
+
+The script pins `tla2tools.jar` `v1.8.0`, verifies its SHA-256, runs TLC with
+one worker, and rejects any baseline failure. It also runs mutant configs that
+remove one guard each; a mutant that passes is a failure of the harness.
+
+## Modules
+
+### `Refs.tla`
+
+A ref is valid only in the connection and document epoch that created it. A
+document or connection change invalidates every earlier ref. Resolution never
+crosses an epoch and never transfers a lookalike token to an older ref.
+
+Model-checked invariants:
+
+| Invariant | Meaning |
+|---|---|
+| `TypeOK` | Every variable stays in its declared domain. |
+| `RefStaysInEpoch` | A resolved ref belongs to the current connection and document. |
+| `StaleNeverResolves` | A ref from an older document has no resolution. |
+| `NoLookalikeInheritance` | A resolution never transfers a different token to a ref. |
+
+Liveness: `<>done` under weak fairness of `ResolveAny`. The no-progress mutant
+sets `TerminalEnabled = FALSE` and must fail this property.
+
+### `Dispatch.tla`
+
+Dispatch and effect are separate axes. A lost response after a possible send is
+`unknown` and terminal for that attempt; it is never blind-retried. A retry from
+`not_sent` is allowed only after validation.
+
+Model-checked invariants:
+
+| Invariant | Meaning |
+|---|---|
+| `TypeOK` | Every variable stays in its declared domain. |
+| `NoRetryAfterSend` | A `sent` dispatch never follows an `unknown` dispatch in one attempt. |
+| `UnknownTerminal` | `unknown` is the last dispatch status in an attempt. |
+| `EffectIndependent` | A satisfied effect may follow `sent`, `acknowledged` or `unknown`; it is not tied to acknowledgment. |
+| `EffectOnlyAfterSend` | An effect is never reported before a send. |
+| `NotSentMayRetryOnlyAfterValidation` | A `not_sent` retry never bypasses validation. |
+
+Liveness: `<>done` under per-action weak fairness. The no-progress mutant sets
+`EffectEnabled = FALSE` and must fail this property.
+
+## Bounds and mutants
+
+The bounds are deliberately small: two connections, two documents, three nodes,
+two actions. They are enough to reach every guard boundary without making TLC
+slow. The models are protocol abstractions; they do not claim that the real
+browser has only these values.
+
+| Config | Expected result |
+|---|---|
+| `Refs.cfg` | Pass. |
+| `RefsEpochMutant.cfg` (`EpochGuard = FALSE`) | `RefStaysInEpoch` or `StaleNeverResolves` violated. |
+| `RefsLookalikeMutant.cfg` (`LookalikeGuard = FALSE`) | `NoLookalikeInheritance` violated. |
+| `RefsNoProgress.cfg` (`TerminalEnabled = FALSE`) | `Liveness` violated. |
+| `Dispatch.cfg` | Pass. |
+| `DispatchRetryUnknownMutant.cfg` (`RetryGuard = FALSE`) | `NoRetryAfterSend` or `UnknownTerminal` violated. |
+| `DispatchRetryUnvalidatedMutant.cfg` (`ValidationGuard = FALSE`) | `NotSentMayRetryOnlyAfterValidation` violated. |
+| `DispatchNoProgress.cfg` (`EffectEnabled = FALSE`) | `Liveness` violated. |
+
+The guard constants are part of the model. A mutant config disables the guard
+that the real implementation must keep; TLC must then find a counterexample.
+This is the same idea as the Lean readiness checker's real-source mutants.
+
+## Correspondence to code
+
+| Model | Rust implementation | Runtime evidence |
+|---|---|---|
+| `Refs.tla` epoch and token guards | `crates/state-core/src/ids.rs` (`NodeRef` carries the document epoch); `crates/state-core/src/state.rs` (`node()` matches target, frame and document epoch); `crates/state-core/src/builder.rs` (rejects stale connection/document captures). | `crates/engine/src/action.rs` `live_click_aborts_changed_material_route_or_disabled_state_without_retry`; `crates/harness/tests/scenarios.rs`. |
+| `Refs.tla` lookalike guard | `crates/engine/src/action.rs` material revalidation (`compare_material`, `current_material`) before dispatch. | `crates/engine/src/action.rs` material tests; scenario gate. |
+| `Dispatch.tla` dispatch/effect axes | `crates/engine/src/action.rs` `DispatchStatus`, `EffectStatus`, and the possible-send branch that records `Unknown` / `Inconclusive`. | `crates/engine/src/action.rs` `lost_response_is_unknown_and_not_retried`; `crates/harness/tests/keyboard.rs`. |
+| `Dispatch.tla` no blind retry | `crates/engine/src/action.rs` dispatch path: a possible send is journaled as unknown without re-preparation or redispatch. | `crates/engine/src/action.rs` retry/dedup tests; `crates/harness/tests/scenarios.rs`. |
+| `Dispatch.tla` validation guard | `crates/engine/src/action.rs` `prepare_action`, `compare_material`, and the preparation loop. | Material-context tests and the scenario gate. |
+
+The table is a review map, not a refinement proof. TLA+ checks the model; the
+Rust tests check that the implementation's observable transitions match the
+intended contract for the covered cases.
+
+## Trust boundary
+
+- Model-checked: ordering, epoch validity, terminality, per-field/batch
+  accounting added by later modules, domain membership, settle soundness, and
+  result/retry protocols.
+- Runtime-tested: capture completeness, DOM/AX identity, hit-testing, input
+  delivery, network quiet detection, wall-clock deadlines, JavaScript realms.
+- Not checked here: that the Rust code refines the TLA+ model for all inputs.
+  The README mapping and the scenario gate are the correspondence evidence.

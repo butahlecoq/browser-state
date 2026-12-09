@@ -23,6 +23,7 @@ cargo test --workspace
 cargo test -p state-harness --test scenarios   # real-browser e2e, ~5 s
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
+scripts/check-tla.sh                           # TLA+ protocol models, needs JDK 21
 ```
 
 `scenarios` is the per-commit gate for state logic: it drives the real MCP
@@ -44,6 +45,8 @@ is intentional.
 - `crates/engine/` — capture session, actions, `TaskSpec`, trace recorder.
 - `crates/eval/` — run harness, replay, live protocol, oracle, reports.
 - `crates/harness/` — minimal MCP tool bridge over canonical state and CDP.
+- `specs/tla/` — TLA+ protocol models for ref epochs and dispatch/effect; TLC
+  runs in CI and mutant configs must be rejected.
 
 Keep modules deep: a small public interface over a meaningful implementation.
 Do not expose backend details (Flat/BP) through semantic APIs.

@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Model-check the protocol specs in specs/tla/ with TLC.
+#
+# Baselines must pass. Mutants remove one guard each and must be rejected with
+# the named invariant or liveness property. A mutant that passes means the
+# corresponding spec no longer checks the working pattern.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SPEC_DIR="$ROOT/specs/tla"
+
+JAR_VERSION="v1.8.0"
+JAR_SHA256="28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b"
+JAR_URL="https://github.com/tlaplus/tlaplus/releases/download/${JAR_VERSION}/tla2tools.jar"
+CACHE_DIR="${TLA_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/tla2tools}"
+JAR="${TLA2TOOLS_JAR:-$CACHE_DIR/tla2tools.jar}"
+JAVA_BIN="${JAVA_BIN:-java}"
+
+if ! command -v "$JAVA_BIN" >/dev/null 2>&1; then
+    echo "error: Java 17+ is required to run TLC." >&2
+    echo "       Install a JDK (mise install, or set JAVA_BIN)." >&2
+    exit 1
+fi
+
+if [ ! -f "$JAR" ]; then
+    echo "downloading tla2tools ${JAR_VERSION} to ${JAR}" >&2
+    mkdir -p "$(dirname "$JAR")"
+    tmp="${JAR}.tmp.$$"
+    trap 'rm -f "$tmp"' EXIT
+    curl -fsSL -o "$tmp" "$JAR_URL"
+    mv "$tmp" "$JAR"
+    trap - EXIT
+fi
+
+echo "${JAR_SHA256}  ${JAR}" | sha256sum -c - >/dev/null
+echo "TLC ${JAR_VERSION}: $(basename "$JAR") checksum verified"
+
+mkdir -p "$ROOT/target"
+WORK="$(mktemp -d "$ROOT/target/tla-check.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+cp "$SPEC_DIR"/*.tla "$SPEC_DIR"/*.cfg "$WORK"/
+mkdir -p "$WORK/meta"
+
+run_tlc() {
+    local cfg="$1"
+    local module="$2"
+    ( cd "$WORK" && "$JAVA_BIN" -cp "$JAR" tlc2.TLC \
+        -workers 1 -config "$cfg" -metadir "$WORK/meta" "$module" )
+}
+
+baseline() {
+    local cfg="$1"
+    local module="$2"
+    local log="$WORK/${cfg}.log"
+    if run_tlc "$cfg" "$module" >"$log" 2>&1; then
+        echo "PASS baseline ${cfg}"
+    else
+        echo "FAIL baseline ${cfg}" >&2
+        cat "$log" >&2
+        exit 1
+    fi
+}
+
+mutant() {
+    local cfg="$1"
+    local module="$2"
+    local expected="$3"
+    local log="$WORK/${cfg}.log"
+    if run_tlc "$cfg" "$module" >"$log" 2>&1; then
+        echo "FAIL mutant ${cfg}: TLC accepted a removed guard" >&2
+        cat "$log" >&2
+        exit 1
+    fi
+    local matched
+    matched="$(grep -E "$expected" "$log" | head -n 1 || true)"
+    if [ -z "$matched" ]; then
+        echo "FAIL mutant ${cfg}: expected rejection matching '${expected}'" >&2
+        cat "$log" >&2
+        exit 1
+    fi
+    echo "PASS mutant ${cfg}: ${matched}"
+}
+
+baseline Refs.cfg Refs.tla
+baseline Dispatch.cfg Dispatch.tla
+
+mutant RefsEpochMutant.cfg Refs.tla \
+    "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
+mutant RefsLookalikeMutant.cfg Refs.tla \
+    "Invariant NoLookalikeInheritance is violated"
+mutant RefsNoProgress.cfg Refs.tla \
+    "Temporal property Liveness was violated"
+mutant DispatchRetryUnknownMutant.cfg Dispatch.tla \
+    "Invariant (NoRetryAfterSend|UnknownTerminal) is violated"
+mutant DispatchRetryUnvalidatedMutant.cfg Dispatch.tla \
+    "Invariant NotSentMayRetryOnlyAfterValidation is violated"
+mutant DispatchNoProgress.cfg Dispatch.tla \
+    "Temporal property Liveness was violated"
+
+echo "TLA+ checks passed: 2 baselines, 6 mutants rejected"

@@ -29,6 +29,22 @@ jobs:
           benchmarks/readiness/admission.test.mjs
           benchmarks/readiness/capture-credit.test.mjs
 
+  tla:
+    # Protocol models for epoch-scoped refs and dispatch/effect. The script
+    # runs TLC on the baselines and requires every mutant to be rejected.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/tla2tools
+          key: tla2tools-v1.8.0-28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b
+      - run: scripts/check-tla.sh
+
   scenarios:
     # Deterministic end-to-end scenarios through the MCP surface on a real
     # browser: late content after a click, fill, select, checkbox, form submit
