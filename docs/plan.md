@@ -252,6 +252,19 @@ product scope.
   within-step residuals on shared successes; see
   `docs/reports/live-feedback-v1-timing.md`. No product speed fix or causal
   model/engine split is claimed from those intervals.
+Browse-parity adoption: seven items from the reference study, in adoption order.
+S6.65 is the shared TLA+ foundation; each feature issue names the
+model-checked invariant and the runtime-test boundary. These are general state
+contracts, not site rules.
+
+- [ ] [#95 S6.65 Add a TLA+ model harness for ref epochs and dispatch/effect](https://github.com/butahlecoq/browser-state/issues/95) — `area/core`, `type/test`; `specs/tla/Refs.tla` and `Dispatch.tla`, TLC in a `tla` CI job, checksum-pinned `tla2tools.jar`, and mutant specs that must be rejected; baseline for S6.66–S6.71.
+- [ ] [#96 S6.66 Keep omission notes through find, query, and truncation](https://github.com/butahlecoq/browser-state/issues/96) — `area/projection`, `area/api`, `type/feature`, `hypothesis/H4`; one ledger (`captured = delivered ∪ omitted`), query/find reports `matched_omitted`, empty results distinguish no-match/not-delivered/unknown/budget; TLA+ `Omissions.tla`.
+- [ ] [#97 S6.67 Batch action with per-field partial reporting](https://github.com/butahlecoq/browser-state/issues/97) — `area/actions`, `area/api`, `type/feature`; ordered fields, per-field dispatch/effect, `complete` only when all verified, unknown stops and is never retried; TLA+ `Batch.tla`.
+- [ ] [#98 S6.68 Return a post-action delta with a checkpoint fallback](https://github.com/butahlecoq/browser-state/issues/98) — `area/api`, `area/core`, `type/feature`, `hypothesis/H6`; base-bound delta, explicit removals, stale or epoch change returns `checkpoint_required`; TLA+ `Delta.tla`.
+- [ ] [#99 S6.69 Report the argument domain when a control value misses](https://github.com/butahlecoq/browser-state/issues/99) — `area/actions`, `type/feature`; native-select miss returns bounded observed options without mutation, custom widgets return `unsupported_control`; TLA+ `Domain.tla`.
+- [ ] [#100 S6.70 Add explicit wait_for with a bounded per-document settle](https://github.com/butahlecoq/browser-state/issues/100) — `area/api`, `area/core`, `type/feature`; conditions plus a short young-document settle, once per document, verified after capture, timeout is not success; TLA+ `Settle.tla`.
+- [ ] [#101 S6.71 Add explicit eval in an isolated world as a fallback](https://github.com/butahlecoq/browser-state/issues/101) — `area/api`, `area/adapter`, `type/feature`; explicit only, isolated default, main opt-in, timeout after a side effect is `unknown`, result bounded; TLA+ `Eval.tla`.
+- [ ] [#102 S6.72 Pin cross-implementation conformance and expected divergences](https://github.com/butahlecoq/browser-state/issues/102) — `area/eval`, `area/api`, `type/test`; normalized MCP records, pinned divergence ledger that fails if a divergence disappears, offline Chrome gate; no TLA+ (test-harness accounting).
 - [ ] [#81 S6.51 Compare observation patches with browse snapshot diffs](https://github.com/butahlecoq/browser-state/issues/81) — `area/eval`, `type/spike`; patch 527 B vs full 958 B; browse 109 B vs 156 B; see `docs/reports/diff-comparison-2026-12-04.md`
 - [ ] [#82 S6.52 Measure whether observation diffs help or hurt the agent](https://github.com/butahlecoq/browser-state/issues/82) — `area/eval`, `type/spike`; text diff regressed B1, not landed; see `docs/reports/diff-agent-cost-2026-12-04.md`
 - [ ] [#83 S6.53 Add an independent answer verifier](https://github.com/butahlecoq/browser-state/issues/83) — `area/eval`, `type/feature`; verifier layer; B1 600 s success with dates retained; see `docs/reports/verifier-2026-12-04.md`
