@@ -82,6 +82,6 @@ invariant-to-code table is a review map, not a refinement proof. The real-browse
 
 ## Next
 
-S6.67–S6.71 add their own modules (`Batch`, `Delta`, `Domain`, `Settle`,
-`Eval`) on this harness. `Omissions` landed with S6.66. S6.72 is the
+S6.68–S6.71 add their own modules (`Delta`, `Domain`, `Settle`, `Eval`) on
+this harness. `Omissions` and `Batch` landed with S6.66 and S6.67. S6.72 is the
 deterministic conformance runner and is not a TLA+ target.
