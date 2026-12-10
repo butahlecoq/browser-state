@@ -204,13 +204,14 @@ pub enum Provenance {
 ///
 /// Capture-health facts (`ax`, `attached`, `detached`, `viewport`) are not
 /// here; they name how the capture ran, not what the page offers.
-pub const DECISION_FACTS: [&str; 16] = [
+pub const DECISION_FACTS: [&str; 17] = [
     "label",
     "value",
     "price",
     "prices",
     "labels",
     "text",
+    "context",
     "key",
     "cells",
     "checked",
@@ -618,6 +619,8 @@ impl Builder {
             }
         }
 
+        let sections = SectionText::build(document, topology);
+
         let mut covered = vec![false; document.nodes().len()];
 
         // A blocking dialog takes precedence over any landmark or form that
@@ -649,6 +652,7 @@ impl Builder {
                     &mut covered,
                     document,
                     topology,
+                    &sections,
                 );
                 let _ = region_id;
             }
@@ -722,6 +726,7 @@ impl Builder {
                 &mut covered,
                 document,
                 topology,
+                &sections,
             );
             let _ = region_id;
         }
@@ -737,6 +742,7 @@ impl Builder {
         covered: &mut [bool],
         document: &DocumentState,
         topology: &dyn Topology,
+        sections: &SectionText,
     ) -> RegionId {
         let region_id = RegionId::new(self.next_region);
         self.next_region += 1;
@@ -764,7 +770,15 @@ impl Builder {
             }
             let entity_range = topology.subtree_range(index);
             entity_ranges.push((entity_range.start, entity_range.end));
-            let entity_id = self.entity(region_id, document, topology, index, entity_range, card);
+            let entity_id = self.entity(
+                region_id,
+                document,
+                topology,
+                sections,
+                index,
+                entity_range,
+                card,
+            );
             entity_ids.push(entity_id);
         }
 
@@ -780,6 +794,7 @@ impl Builder {
                 region_id,
                 document,
                 topology,
+                sections,
                 range.start,
                 entity_range,
                 false,
@@ -798,12 +813,13 @@ impl Builder {
         region_id
     }
 
-    #[allow(clippy::too_many_lines)]
+    #[allow(clippy::too_many_lines, clippy::too_many_arguments)]
     fn entity(
         &mut self,
         region: RegionId,
         document: &DocumentState,
         topology: &dyn Topology,
+        sections: &SectionText,
         index: NodeIndex,
         range: std::ops::Range<NodeIndex>,
         card: bool,
@@ -841,6 +857,18 @@ impl Builder {
                 provenance: Provenance::Text,
             },
         );
+        if label.as_deref() == Some(text.as_str())
+            && text.chars().count() <= 120
+            && let Some(context) = sections.context(index)
+        {
+            facts.insert(
+                "context".to_owned(),
+                Fact {
+                    value: FactValue::Text(context.to_owned()),
+                    provenance: Provenance::Rule("section-context".to_owned()),
+                },
+            );
+        }
         if node.node_name.eq_ignore_ascii_case("SELECT") {
             facts.insert(
                 "options".to_owned(),
@@ -2374,6 +2402,86 @@ fn text_content(document: &DocumentState, topology: &dyn Topology, index: NodeIn
     parts.join(" ")
 }
 
+/// Longest section digest attached to a term entity.
+const SECTION_CONTEXT_CHARS: usize = 400;
+
+struct SectionText {
+    of: Vec<Option<NodeIndex>>,
+    text: BTreeMap<NodeIndex, String>,
+}
+
+impl SectionText {
+    fn build(document: &DocumentState, topology: &dyn Topology) -> Self {
+        let mut of = vec![None; topology.len()];
+        for index in 0..topology.len() {
+            let index = u32::try_from(index).expect("node index fits u32");
+            let Some(node) = document.node(index) else {
+                continue;
+            };
+            of[index as usize] = if is_section_root(node) {
+                Some(index)
+            } else {
+                topology
+                    .parent(index)
+                    .and_then(|parent| of[parent as usize])
+            };
+        }
+        let roots = of
+            .iter()
+            .flatten()
+            .copied()
+            .collect::<BTreeSet<NodeIndex>>();
+        let mut text = BTreeMap::new();
+        for root in roots {
+            let digest = text_content_limited(document, topology, root, SECTION_CONTEXT_CHARS);
+            if !digest.is_empty() {
+                text.insert(root, digest);
+            }
+        }
+        Self { of, text }
+    }
+
+    fn context(&self, index: NodeIndex) -> Option<&str> {
+        let root = self.of.get(index as usize).copied().flatten()?;
+        self.text.get(&root).map(String::as_str)
+    }
+}
+
+fn is_section_root(node: &DomNode) -> bool {
+    let tag = node.node_name.to_ascii_lowercase();
+    matches!(tag.as_str(), "section" | "article" | "details")
+        || node
+            .attributes
+            .get("role")
+            .is_some_and(|role| matches!(role.as_str(), "region" | "article"))
+}
+
+fn text_content_limited(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+    limit: usize,
+) -> String {
+    let mut parts = Vec::new();
+    let mut chars = 0;
+    for node_index in topology.subtree_range(index) {
+        if let Some(node) = document.node(node_index)
+            && let Some(value) = &node.node_value
+        {
+            let value = normalize(value);
+            if value.is_empty() {
+                continue;
+            }
+            chars += value.chars().count() + 1;
+            parts.push(value);
+            if chars >= limit {
+                break;
+            }
+        }
+    }
+    truncate(parts.join(" "), limit)
+}
+
 fn select_options(
     document: &DocumentState,
     topology: &dyn Topology,
@@ -2956,6 +3064,48 @@ mod tests {
         assert_eq!(
             entity.facts["click_listener"].provenance,
             Provenance::Rule("adapter-observed-click-listener".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_term_entity_carries_its_section_digest() {
+        let nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(2, Some(0), NodeType::Element, "SECTION", &[]),
+            node(3, Some(1), NodeType::Element, "UL", &[]),
+            node(4, Some(2), NodeType::Element, "LI", &[]),
+            node(5, Some(3), NodeType::Text, "push", &[]),
+            node(6, Some(1), NodeType::Element, "P", &[]),
+            node(
+                7,
+                Some(5),
+                NodeType::Text,
+                "Appends an element to the back of a collection.",
+                &[],
+            ),
+        ];
+        let state = state_from(nodes, Vec::new());
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        let entity = flat
+            .entities
+            .iter()
+            .find(|entity| entity.label.as_deref() == Some("push"))
+            .expect("term entity");
+        let context = match &entity.facts["context"].value {
+            FactValue::Text(context) => context,
+            other => panic!("unexpected context {other:?}"),
+        };
+        assert!(
+            context.contains("Appends an element to the back of a collection."),
+            "{context}"
+        );
+        assert_eq!(
+            entity.facts["context"].provenance,
+            Provenance::Rule("section-context".to_owned())
         );
     }
 
