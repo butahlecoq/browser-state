@@ -364,7 +364,7 @@ fn failed_navigation_returns_the_reached_state_and_reason() {
         &mut server,
         1,
         "state_navigate",
-        &json!({ "url": "https://example.test/" }),
+        &json!({ "url": "https://example.test/", "compact": false }),
     );
     assert_eq!(response["result"]["isError"], false, "{response}");
     let view = content_json(&response);
@@ -535,7 +535,7 @@ fn state_scroll_can_target_one_action() {
         &mut server,
         1,
         "state_navigate",
-        &json!({ "url": "https://example.test/" }),
+        &json!({ "url": "https://example.test/", "compact": false }),
     );
     let view = content_json(&navigation);
     let state_id = view["state_id"].as_u64().expect("state id");

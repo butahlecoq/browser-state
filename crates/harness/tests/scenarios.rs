@@ -37,7 +37,11 @@ fn tool(server: &mut ToolServer, name: &str, arguments: Value) -> Value {
 }
 
 fn navigate(server: &mut ToolServer, url: &str) -> Value {
-    tool(server, "state_navigate", json!({ "url": url }))
+    tool(
+        server,
+        "state_navigate",
+        json!({ "url": url, "compact": false }),
+    )
 }
 
 fn action_id(view: &Value, name: &str, kind: &str) -> u32 {

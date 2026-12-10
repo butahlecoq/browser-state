@@ -180,7 +180,7 @@ impl ToolServer {
             "state_navigate" => {
                 let url = required_string(arguments, "url")?;
                 let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(true);
                 let observed = self
                     .session
                     .navigate_state(&url)
@@ -497,7 +497,7 @@ pub fn tool_definitions() -> Vec<Value> {
     vec![
         json!({
             "name": "state_navigate",
-            "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view (default 24, max 32 actions); use state_expand for more.",
+            "description": "Navigate the page target, wait for the document, and return the bounded structural view (default 24, max 32 actions). Set compact=false for the full compatibility snapshot, or use state_expand for more.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

@@ -52,7 +52,7 @@ fn navigate(server: &mut ToolServer, html: &str) -> Value {
     call(
         server,
         "state_navigate",
-        &json!({ "url": format!("data:text/html;charset=utf-8,{encoded}") }),
+        &json!({ "url": format!("data:text/html;charset=utf-8,{encoded}"), "compact": false }),
     )
 }
 

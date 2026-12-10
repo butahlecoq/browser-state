@@ -42,7 +42,8 @@ fn unnamed_disclosure_and_swatch_dispatch_without_semantic_guessing() {
         &mut server,
         "state_navigate",
         &json!({
-            "url": format!("data:text/html;charset=utf-8,{encoded}")
+            "url": format!("data:text/html;charset=utf-8,{encoded}"),
+            "compact": false
         }),
     );
     // Role + local fixture order locates the opaque refs for this test only.
