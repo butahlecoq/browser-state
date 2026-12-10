@@ -126,3 +126,28 @@ within that uncertainty until the suite is repeated.
 
 Next: repeat the suite on a fixed commit and report means; then target the
 remaining verification evals (HF1 3, HF5 5), not the projection.
+
+## Repeat run and the honest comparison
+
+`c10` is a second full run of the same `43e10e4` configuration:
+
+| Run | State wall / tokens / calls | Browse wall / tokens / calls | Quality |
+|---|---:|---:|---|
+| `c6b` (`531234e`) | 250.4 s / 130.0k / 53 | 220.7 s / 177.4k / 53 | 11/11 both |
+| `c9` (`43e10e4`) | 267.5 s / 165.2k / 63 | 199.4 s / 168.9k / 49 | state 11/11, browse 10/11 |
+| `c10` (`24c77b4`, same binary) | 238.5 s / 155.5k / 61 | 190.1 s / 174.1k / 46 | state 11/11, browse 9/11 |
+
+Means: state **253.0 s / 160.3k / 62**, browse **203.4 s / 173.5k / 49**.
+State uses 0.92× browse tokens and has not lost a cell in these runs; browse
+failed LF1 and HF5 in two of the last three runs. State is still 1.24× slower
+and makes 1.26× more calls.
+
+`c6b` remains the best token run (0.73×) but is one sample; the repeat mean is
+the honest figure. The remaining gap is call count on action tasks, not
+projection or capture: HF3 10 vs 4, HF5 11 vs 5, LF6 4 vs 2 in `c10`. The agent
+still evals to confirm select and flash state, and the select action path
+(fill/first attempt/End key) is inefficient.
+
+No overtake is claimed. Next experiments: make the select action accept a label
+or value in one call and return the observed domain; make the post-submit flash
+text a first-class text result; then repeat the suite.
