@@ -1201,6 +1201,38 @@ fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
 }
 
 #[test]
+fn read_accepts_several_entities_in_one_call() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let ids = snapshot["entities"]
+        .as_array()
+        .expect("entities")
+        .iter()
+        .take(2)
+        .map(|entity| entity["id"].as_u64().expect("entity id"))
+        .collect::<Vec<_>>();
+    assert_eq!(ids.len(), 2);
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_read",
+        &json!({ "entity_ids": ids }),
+    ));
+    let entities = view["entities"].as_array().expect("entities");
+    assert_eq!(entities.len(), 2);
+    assert_eq!(entities[0]["id"], ids[0]);
+    assert_eq!(entities[1]["id"], ids[1]);
+
+    let both = call(
+        &mut server,
+        3,
+        "state_read",
+        &json!({ "entity_id": ids[0], "entity_ids": ids }),
+    );
+    assert_eq!(both["result"]["isError"], true, "{both}");
+}
+
+#[test]
 fn entities_list_text_only_rows_and_search_them_without_actions() {
     let mut server = server_with_fact_set(
         adapter(table_capture("https://example.test/")),

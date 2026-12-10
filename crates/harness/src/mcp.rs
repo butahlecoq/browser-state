@@ -298,12 +298,34 @@ impl ToolServer {
                 }
             }
             "state_read" => {
-                let entity_id = required_u32(arguments, "entity_id")?;
-                let view = self
-                    .session
-                    .read(entity_id)
-                    .map_err(|error| session_error(&error))?;
-                Ok(self.attach_plan(to_value(&view)?))
+                let entity_id = optional_u32(arguments, "entity_id")?;
+                let entity_ids = optional_u32_array(arguments, "entity_ids")?;
+                match (entity_id, entity_ids) {
+                    (Some(entity_id), None) => {
+                        let view = self
+                            .session
+                            .read(entity_id)
+                            .map_err(|error| session_error(&error))?;
+                        Ok(self.attach_plan(to_value(&view)?))
+                    }
+                    (None, Some(entity_ids))
+                        if !entity_ids.is_empty() && entity_ids.len() <= 32 =>
+                    {
+                        let mut views = Vec::with_capacity(entity_ids.len());
+                        for entity_id in entity_ids {
+                            let view = self
+                                .session
+                                .read(entity_id)
+                                .map_err(|error| session_error(&error))?;
+                            views.push(to_value(&view)?);
+                        }
+                        Ok(self.attach_plan(json!({ "entities": views })))
+                    }
+                    _ => Err(
+                        "state_read needs exactly one of entity_id or entity_ids (1..32)"
+                            .to_owned(),
+                    ),
+                }
             }
             "state_eval" => {
                 if let Some(fields) = arguments.as_object() {
@@ -610,11 +632,18 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_read",
-            "description": "Read one entity's facts and actions from the current state. This does not touch the browser.",
+            "description": "Read one entity's facts and actions from the current state, or several in one call with entity_ids (1..32). This does not touch the browser.",
             "inputSchema": {
                 "type": "object",
-                "properties": { "entity_id": { "type": "integer", "minimum": 0 } },
-                "required": ["entity_id"],
+                "properties": {
+                    "entity_id": { "type": "integer", "minimum": 0 },
+                    "entity_ids": {
+                        "type": "array",
+                        "items": { "type": "integer", "minimum": 0 },
+                        "minItems": 1,
+                        "maxItems": 32
+                    }
+                },
                 "additionalProperties": false
             }
         }),
