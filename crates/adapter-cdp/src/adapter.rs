@@ -66,6 +66,8 @@ pub struct CdpAdapter {
     session_targets: HashMap<String, TargetId>,
     captured_frames: BTreeSet<(TargetId, FrameId)>,
     pending_loaders: BTreeMap<TargetId, String>,
+    pending_network: BTreeMap<TargetId, usize>,
+    network_last_activity: BTreeMap<TargetId, Instant>,
     events: VecDeque<AdapterEvent>,
     next_target: u64,
     next_frame: u64,
@@ -230,6 +232,8 @@ impl CdpAdapter {
             session_targets: HashMap::new(),
             captured_frames: BTreeSet::new(),
             pending_loaders: BTreeMap::new(),
+            pending_network: BTreeMap::new(),
+            network_last_activity: BTreeMap::new(),
             events: VecDeque::new(),
             next_target: 1,
             next_frame: 1,
@@ -446,6 +450,10 @@ impl CdpAdapter {
             self.forget_session(&session);
             return Err(error);
         }
+        if let Err(error) = self.call(Some(&session), "Network.enable", json!({})) {
+            self.forget_session(&session);
+            return Err(error);
+        }
         // Pin the viewport so geometry, hit-testing, and token counts are
         // comparable across attempts and machines.
         if let Err(error) = self.call(
@@ -472,6 +480,8 @@ impl CdpAdapter {
                     state.accessibility_enabled = false;
                 }
             }
+            self.pending_network.remove(&target);
+            self.network_last_activity.remove(&target);
         }
     }
 
@@ -633,6 +643,10 @@ impl CdpAdapter {
             | "DOM.childNodeRemoved"
             | "DOM.attributeModified"
             | "DOM.characterDataModified" => self.handle_dom_node_event(event),
+            "Network.requestWillBeSent" => self.handle_network_request(event),
+            "Network.loadingFinished" | "Network.loadingFailed" => {
+                self.handle_network_finished(event);
+            }
             "Accessibility.nodesUpdated" => {
                 if let Some(target) = self.event_target(event) {
                     let at = self.now();
@@ -649,6 +663,24 @@ impl CdpAdapter {
             }
             _ => {}
         }
+    }
+
+    fn handle_network_request(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            return;
+        };
+        *self.pending_network.entry(target).or_default() += 1;
+        self.network_last_activity.insert(target, Instant::now());
+    }
+
+    fn handle_network_finished(&mut self, event: &CdpEvent) {
+        let Some(target) = self.event_target(event) else {
+            return;
+        };
+        if let Some(pending) = self.pending_network.get_mut(&target) {
+            *pending = pending.saturating_sub(1);
+        }
+        self.network_last_activity.insert(target, Instant::now());
     }
 
     fn handle_detached_target(&mut self, event: &CdpEvent) {
@@ -2087,13 +2119,22 @@ impl BrowserAdapter for CdpAdapter {
         Ok(())
     }
 
+    #[allow(clippy::too_many_lines)] // bounded wait branches share one poll loop
     fn wait(&mut self, predicate: &WaitPredicate) -> Result<WaitOutcome, AdapterError> {
-        let target = match predicate {
+        let (target, deadline) = match predicate {
             WaitPredicate::NavigationComplete { target }
-            | WaitPredicate::Expression { target, .. } => *target,
+            | WaitPredicate::Expression { target, .. } => (*target, Instant::now() + DEFAULT_WAIT),
+            WaitPredicate::BoundedExpression {
+                target, timeout_ms, ..
+            }
+            | WaitPredicate::NetworkIdle {
+                target, timeout_ms, ..
+            } => (
+                *target,
+                Instant::now() + Duration::from_millis((*timeout_ms).clamp(1, 10_000)),
+            ),
         };
         let session = self.ensure_session(target)?;
-        let deadline = Instant::now() + DEFAULT_WAIT;
         let mut last_value = None;
 
         loop {
@@ -2140,6 +2181,11 @@ impl BrowserAdapter for CdpAdapter {
                     expression,
                     expected,
                     ..
+                }
+                | WaitPredicate::BoundedExpression {
+                    expression,
+                    expected,
+                    ..
                 } => {
                     let value = self.call(
                         Some(&session),
@@ -2165,6 +2211,17 @@ impl BrowserAdapter for CdpAdapter {
                             None => js_truthy(result),
                         }
                     }
+                }
+                WaitPredicate::NetworkIdle {
+                    target, quiet_ms, ..
+                } => {
+                    self.ingest_transport_events();
+                    let pending = self.pending_network.get(target).copied().unwrap_or(0);
+                    let quiet = self.network_last_activity.get(target).is_none_or(|at| {
+                        at.elapsed() >= Duration::from_millis((*quiet_ms).clamp(1, 10_000))
+                    });
+                    last_value = Some(pending.to_string());
+                    pending == 0 && quiet
                 }
             };
 

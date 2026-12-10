@@ -398,6 +398,26 @@ pub enum WaitPredicate {
         /// Expected string form, or truthiness when `None`.
         expected: Option<String>,
     },
+    /// Wait for an expression with an explicit bound in milliseconds.
+    BoundedExpression {
+        /// Target route.
+        target: TargetId,
+        /// JavaScript expression.
+        expression: String,
+        /// Expected string form, or truthiness when `None`.
+        expected: Option<String>,
+        /// Maximum wait in milliseconds.
+        timeout_ms: u64,
+    },
+    /// Wait for the target's network request count to stay at zero.
+    NetworkIdle {
+        /// Target route.
+        target: TargetId,
+        /// Required quiet time in milliseconds.
+        quiet_ms: u64,
+        /// Maximum wait in milliseconds.
+        timeout_ms: u64,
+    },
 }
 
 /// The outcome of a bounded wait.

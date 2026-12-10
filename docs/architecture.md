@@ -297,6 +297,13 @@ domain, or a disabled option, before dispatch; the error names the observed
 options and the control is not mutated. Custom comboboxes remain
 click-observe-click; they are not given a fabricated native domain.
 
+`state_wait` exposes explicit text appear/disappear and URL substring/regex
+conditions with a bounded timeout. A timeout is not success. An optional settle
+first requires the adapter's pending network request count to stay at zero for
+120 ms, then two captures 120 ms apart with the same document epoch and the same
+full-view records. It runs at most once per document and returns `scope_stable`
+with the observed document; it does not claim application completeness.
+
 Cursors are opaque and bound to state, scope, query, projection version, and
 order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `NEEDS_OBSERVATION`, `RESYNC_REQUIRED`, `UNSUPPORTED_CAPABILITY`,

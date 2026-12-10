@@ -5,8 +5,11 @@
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
 use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
 
-use adapter_api::{BrowserAdapter, DispatchRequest, Input, TargetInfo, TargetKind, WaitPredicate};
+use adapter_api::{
+    BrowserAdapter, DispatchRequest, Input, TargetInfo, TargetKind, WaitOutcome, WaitPredicate,
+};
 use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
@@ -367,6 +370,53 @@ pub struct BatchItemResult {
     pub detail: Option<String>,
 }
 
+/// How a URL wait matches.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum UrlMatch {
+    /// Substring match.
+    Contains,
+    /// JavaScript regular expression.
+    Regex,
+}
+
+/// One explicit wait request.
+#[derive(Clone, Copy, Debug)]
+pub struct WaitRequest<'a> {
+    /// Text that must appear.
+    pub text: Option<&'a str>,
+    /// Interpret `text` as text that must disappear.
+    pub text_disappears: bool,
+    /// URL that must match.
+    pub url: Option<&'a str>,
+    /// URL matching mode.
+    pub url_match: UrlMatch,
+    /// Run a bounded per-document settle after the condition.
+    pub settle: bool,
+    /// Condition timeout in milliseconds.
+    pub timeout_ms: u64,
+}
+
+/// The result of one wait.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct WaitResult {
+    /// State the wait ended on.
+    pub state_id: u64,
+    /// Observation delivered with the result.
+    pub observation_id: u64,
+    /// `satisfied`, `timeout`, `settled`, `already_settled`, `navigation`, or
+    /// `scope_unknown`.
+    pub status: String,
+    /// Description of the requested condition.
+    pub condition: Option<String>,
+    /// Last observed value or stability evidence.
+    pub evidence: Option<String>,
+    /// Extra detail, such as a timeout reason.
+    pub detail: Option<String>,
+    /// Pinned next state, when capture succeeded.
+    #[serde(skip)]
+    pub next: Option<ObservedState>,
+}
+
 /// The result of an ordered batch action.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct BatchActResult {
@@ -397,6 +447,7 @@ pub struct BrowserSession {
     last_binding: Option<ReadBinding>,
     last_dirty: Vec<String>,
     registry: ReadRegistry,
+    settled_epochs: BTreeSet<EpochKey>,
     plan: Vec<PlanItem>,
     next_plan_id: u32,
 }
@@ -418,6 +469,7 @@ impl BrowserSession {
             last_binding: None,
             last_dirty: Vec::new(),
             registry: ReadRegistry::new(64),
+            settled_epochs: BTreeSet::new(),
             plan: Vec::new(),
             next_plan_id: 1,
         }
@@ -509,6 +561,158 @@ impl BrowserSession {
             )
         });
         Ok((observed, delta))
+    }
+
+    /// Waits for an explicit condition and optionally a bounded document settle.
+    #[allow(clippy::too_many_lines)] // condition and bounded settle share one deadline
+    pub fn wait_for(&mut self, request: &WaitRequest<'_>) -> Result<WaitResult, SessionError> {
+        let (condition, expression) = wait_condition(request)?;
+        let timeout_ms = request.timeout_ms.clamp(1, 10_000);
+        let target = self.page_target()?;
+        let outcome = if let Some(expression) = expression {
+            self.adapter.wait(&WaitPredicate::BoundedExpression {
+                target,
+                expression,
+                expected: None,
+                timeout_ms,
+            })?
+        } else {
+            WaitOutcome {
+                satisfied: true,
+                timed_out: false,
+                last_value: None,
+            }
+        };
+        let mut current = self.observe_state()?;
+        if !outcome.satisfied {
+            return Ok(wait_result(
+                "timeout",
+                Some(condition),
+                outcome.last_value,
+                Some("condition timed out".to_owned()),
+                current,
+            ));
+        }
+        if !request.settle {
+            return Ok(wait_result(
+                "satisfied",
+                Some(condition),
+                outcome.last_value,
+                None,
+                current,
+            ));
+        }
+        if let Some(epoch) = self.state.as_ref().map(epoch_key)
+            && self.settled_epochs.contains(&epoch)
+        {
+            return Ok(wait_result(
+                "already_settled",
+                Some(condition),
+                Some("document epoch already settled".to_owned()),
+                None,
+                current,
+            ));
+        }
+        let network = self.adapter.wait(&WaitPredicate::NetworkIdle {
+            target,
+            quiet_ms: 120,
+            timeout_ms: 1_000,
+        })?;
+        if !network.satisfied {
+            return Ok(wait_result(
+                "timeout",
+                Some(condition),
+                network.last_value,
+                Some("network did not become quiet".to_owned()),
+                current,
+            ));
+        }
+        current = self.observe_state()?;
+        let Some(epoch) = self.state.as_ref().map(epoch_key) else {
+            return Ok(wait_result(
+                "scope_unknown",
+                Some(condition),
+                None,
+                Some("no captured state".to_owned()),
+                current,
+            ));
+        };
+        if self.settled_epochs.contains(&epoch) {
+            return Ok(wait_result(
+                "already_settled",
+                Some(condition),
+                Some("document epoch already settled".to_owned()),
+                None,
+                current,
+            ));
+        }
+        let deadline = Instant::now() + Duration::from_secs(1);
+        loop {
+            let Some(sample_epoch) = self.state.as_ref().map(epoch_key) else {
+                return Ok(wait_result(
+                    "scope_unknown",
+                    Some(condition),
+                    None,
+                    Some("no captured state".to_owned()),
+                    current,
+                ));
+            };
+            let context_ok = self.last_context.as_ref().is_some_and(|context| {
+                context.coverage.is_complete() && context.freshness.is_observed()
+            });
+            if !context_ok {
+                return Ok(wait_result(
+                    "scope_unknown",
+                    Some(condition),
+                    None,
+                    Some("coverage or freshness cannot support a settle claim".to_owned()),
+                    current,
+                ));
+            }
+            let before = self
+                .projection
+                .as_ref()
+                .and_then(|projection| serde_json::to_vec(&full_view_records(projection)).ok());
+            if Instant::now() >= deadline {
+                return Ok(wait_result(
+                    "timeout",
+                    Some(condition),
+                    Some("document kept changing".to_owned()),
+                    Some("settle deadline expired".to_owned()),
+                    current,
+                ));
+            }
+            std::thread::sleep(Duration::from_millis(120));
+            let next = self.observe_state()?;
+            let next_epoch = self.state.as_ref().map(epoch_key);
+            if Some(&sample_epoch) != next_epoch.as_ref() {
+                return Ok(wait_result(
+                    "navigation",
+                    Some(condition),
+                    Some("document epoch changed during settle".to_owned()),
+                    None,
+                    next,
+                ));
+            }
+            let after = self
+                .projection
+                .as_ref()
+                .and_then(|projection| serde_json::to_vec(&full_view_records(projection)).ok());
+            if before.is_some() && before == after {
+                self.settled_epochs.insert(sample_epoch);
+                return Ok(wait_result(
+                    "scope_stable",
+                    Some(condition),
+                    Some(
+                        "DOM stable for 120 ms; network quiet was not independently observed"
+                            .to_owned(),
+                    ),
+                    None,
+                    next,
+                ));
+            }
+            current = next;
+        }
     }
 
     /// Returns the pinned handle of the stored state without capturing.
@@ -1237,7 +1441,7 @@ fn entity_matches(
     haystack.to_lowercase().contains(needle)
 }
 
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 struct EpochKey {
     connection: ConnectionEpoch,
     documents: Vec<DocumentEpoch>,
@@ -1325,6 +1529,80 @@ fn delta_view(
     }
     view.patch = Some(patch);
     view
+}
+
+fn wait_condition(request: &WaitRequest<'_>) -> Result<(String, Option<String>), SessionError> {
+    let mut clauses = Vec::new();
+    let mut descriptions = Vec::new();
+    if let Some(text) = request.text {
+        if text.trim().is_empty() {
+            return Err(SessionError::Expand(
+                "wait text must not be empty".to_owned(),
+            ));
+        }
+        let encoded = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".to_owned());
+        if request.text_disappears {
+            clauses.push(format!(
+                "document.body && !document.body.innerText.includes({encoded})"
+            ));
+            descriptions.push(format!("text {text:?} disappears"));
+        } else {
+            clauses.push(format!(
+                "document.body && document.body.innerText.includes({encoded})"
+            ));
+            descriptions.push(format!("text {text:?} appears"));
+        }
+    }
+    if let Some(url) = request.url {
+        if url.trim().is_empty() {
+            return Err(SessionError::Expand(
+                "wait url must not be empty".to_owned(),
+            ));
+        }
+        let encoded = serde_json::to_string(url).unwrap_or_else(|_| "\"\"".to_owned());
+        match request.url_match {
+            UrlMatch::Contains => {
+                clauses.push(format!("location.href.includes({encoded})"));
+                descriptions.push(format!("url contains {url:?}"));
+            }
+            UrlMatch::Regex => {
+                clauses.push(format!("new RegExp({encoded}).test(location.href)"));
+                descriptions.push(format!("url matches /{url}/"));
+            }
+        }
+    }
+    if clauses.is_empty() && !request.settle {
+        return Err(SessionError::Expand(
+            "state_wait needs text, url, or settle".to_owned(),
+        ));
+    }
+    let description = if descriptions.is_empty() {
+        "settle".to_owned()
+    } else {
+        descriptions.join(" and ")
+    };
+    Ok((
+        description,
+        (!clauses.is_empty()).then(|| clauses.join(" && ")),
+    ))
+}
+
+fn wait_result(
+    status: &str,
+    condition: Option<String>,
+    evidence: Option<String>,
+    detail: Option<String>,
+    observed: ObservedState,
+) -> WaitResult {
+    WaitResult {
+        state_id: observed.state_id,
+        observation_id: observed.observation_id,
+        status: status.to_owned(),
+        condition,
+        evidence,
+        detail,
+        next: Some(observed),
+    }
 }
 
 fn not_attempted(action_id: u32, error: String) -> BatchItemResult {

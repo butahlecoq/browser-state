@@ -201,6 +201,31 @@ fn late_content_after_click_becomes_observable() {
 }
 
 #[test]
+fn explicit_wait_finds_late_content_and_settles_once() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/late"));
+    let after = act(&mut server, &view, "Start", "click", None);
+    assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    let waited = tool(
+        &mut server,
+        "state_wait",
+        json!({ "text": "Hello World!", "timeout_ms": 3000 }),
+    );
+    assert_eq!(waited["status"], "satisfied", "{waited}");
+    let timeout = tool(
+        &mut server,
+        "state_wait",
+        json!({ "text": "never appears", "timeout_ms": 100 }),
+    );
+    assert_eq!(timeout["status"], "timeout", "{timeout}");
+    let settled = tool(&mut server, "state_wait", json!({ "settle": true }));
+    assert_eq!(settled["status"], "scope_stable", "{settled}");
+    let again = tool(&mut server, "state_wait", json!({ "settle": true }));
+    assert_eq!(again["status"], "already_settled", "{again}");
+}
+
+#[test]
 fn filling_a_number_field_reaches_the_page() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();

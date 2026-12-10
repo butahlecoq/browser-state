@@ -87,6 +87,7 @@ baseline Omissions.cfg Omissions.tla
 baseline Batch.cfg Batch.tla
 baseline Delta.cfg Delta.tla
 baseline Domain.cfg Domain.tla
+baseline Settle.cfg Settle.tla
 
 mutant RefsEpochMutant.cfg Refs.tla \
     "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
@@ -128,5 +129,13 @@ mutant DomainStaleMutant.cfg Domain.tla \
     "Invariant StaleNotOffered is violated"
 mutant DomainNoProgress.cfg Domain.tla \
     "Temporal property Liveness was violated"
+mutant SettleUnsoundMutant.cfg Settle.tla \
+    "Invariant SettleSound is violated"
+mutant SettleCrossDocMutant.cfg Settle.tla \
+    "Invariant NoCrossDoc is violated"
+mutant SettleTwiceMutant.cfg Settle.tla \
+    "Invariant OncePerDoc is violated"
+mutant SettleNoProgress.cfg Settle.tla \
+    "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 6 baselines, 20 mutants rejected"
+echo "TLA+ checks passed: 7 baselines, 24 mutants rejected"

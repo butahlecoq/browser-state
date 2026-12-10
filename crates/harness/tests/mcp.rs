@@ -331,6 +331,7 @@ fn initialize_ping_and_tools_list() {
             "state_plan",
             "state_read",
             "state_act",
+            "state_wait",
             "state_act_batch"
         ]
     );
@@ -1802,6 +1803,83 @@ fn observe_delta_rejects_a_stale_base() {
         &json!({ "base_observation_id": base }),
     ));
     assert_eq!(stale["delta"]["checkpoint_required"], true, "{stale}");
+}
+
+#[test]
+fn state_wait_reports_satisfied_and_timeout() {
+    let mut first_adapter = adapter(capture("https://example.test/"));
+    first_adapter.push_wait(WaitOutcome {
+        satisfied: true,
+        timed_out: false,
+        last_value: Some("true".to_owned()),
+    });
+    let mut first_server = server(first_adapter);
+    let satisfied = content_json(&call(
+        &mut first_server,
+        1,
+        "state_wait",
+        &json!({ "text": "Dest", "timeout_ms": 100 }),
+    ));
+    assert_eq!(satisfied["status"], "satisfied", "{satisfied}");
+    assert!(
+        satisfied["condition"]
+            .as_str()
+            .is_some_and(|condition| condition.contains("Dest")),
+        "{satisfied}"
+    );
+    assert!(satisfied["next"].is_object(), "{satisfied}");
+
+    let mut timeout_adapter = adapter(capture("https://example.test/"));
+    timeout_adapter.push_wait(WaitOutcome {
+        satisfied: false,
+        timed_out: true,
+        last_value: Some("false".to_owned()),
+    });
+    let mut timeout_server = server(timeout_adapter);
+    let timeout = content_json(&call(
+        &mut timeout_server,
+        1,
+        "state_wait",
+        &json!({ "text": "never", "timeout_ms": 100 }),
+    ));
+    assert_eq!(timeout["status"], "timeout", "{timeout}");
+    assert!(timeout["next"].is_object(), "{timeout}");
+}
+
+#[test]
+fn state_wait_settles_once_per_document() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let first = content_json(&call(
+        &mut server,
+        1,
+        "state_wait",
+        &json!({ "settle": true }),
+    ));
+    assert_eq!(first["status"], "scope_stable", "{first}");
+    assert!(
+        first["evidence"]
+            .as_str()
+            .is_some_and(|evidence| evidence.contains("DOM stable")),
+        "{first}"
+    );
+    let second = content_json(&call(
+        &mut server,
+        2,
+        "state_wait",
+        &json!({ "settle": true }),
+    ));
+    assert_eq!(second["status"], "already_settled", "{second}");
+}
+
+#[test]
+fn state_wait_requires_a_condition_or_settle() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(&mut server, 1, "state_wait", &json!({}));
+    assert_eq!(response["result"]["isError"], true, "{response}");
+    assert!(
+        content_text(&response).contains("needs text, url, or settle"),
+        "{response}"
+    );
 }
 
 #[test]

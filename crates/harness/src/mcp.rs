@@ -13,7 +13,8 @@ use state_core::projection::FactSet;
 use state_engine::action::ActionOperation;
 
 use crate::session::{
-    ActRequest, BatchItemRequest, BrowserSession, ObservedState, PlanView, SessionError,
+    ActRequest, BatchItemRequest, BrowserSession, ObservedState, PlanView, SessionError, UrlMatch,
+    WaitRequest,
 };
 use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP, MAX_OBSERVE_CAP};
 
@@ -303,6 +304,58 @@ impl ToolServer {
                     .map_err(|error| session_error(&error))?;
                 Ok(self.attach_plan(to_value(&view)?))
             }
+            "state_wait" => {
+                if let Some(fields) = arguments.as_object() {
+                    for field in fields.keys() {
+                        if ![
+                            "text",
+                            "text_disappears",
+                            "url",
+                            "url_match",
+                            "settle",
+                            "timeout_ms",
+                            "compact",
+                            "cap",
+                        ]
+                        .contains(&field.as_str())
+                        {
+                            return Err(format!("unknown state_wait argument {field}"));
+                        }
+                    }
+                }
+                let text = optional_string(arguments, "text")?;
+                let url = optional_string(arguments, "url")?;
+                let url_match = match optional_string(arguments, "url_match")?.as_deref() {
+                    None | Some("contains") => UrlMatch::Contains,
+                    Some("regex") => UrlMatch::Regex,
+                    Some(other) => {
+                        return Err(format!("url_match must be contains or regex, not {other}"));
+                    }
+                };
+                let request = WaitRequest {
+                    text: text.as_deref(),
+                    text_disappears: optional_bool(arguments, "text_disappears")?.unwrap_or(false),
+                    url: url.as_deref(),
+                    url_match,
+                    settle: optional_bool(arguments, "settle")?.unwrap_or(false),
+                    timeout_ms: optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000),
+                };
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let result = self
+                    .session
+                    .wait_for(&request)
+                    .map_err(|error| session_error(&error))?;
+                let next = match result.next.as_ref() {
+                    Some(observed) => Some(self.render(observed, compact, cap)?),
+                    None => None,
+                };
+                let mut value = to_value(&result)?;
+                if let Value::Object(fields) = &mut value {
+                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+                }
+                Ok(value)
+            }
             "state_act_batch" => {
                 if let Some(fields) = arguments.as_object() {
                     for field in fields.keys() {
@@ -536,6 +589,24 @@ pub fn tool_definitions() -> Vec<Value> {
                     "base_observation_id": { "type": "integer", "minimum": 0 }
                 },
                 "required": ["state_id", "action_id"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_wait",
+            "description": "Wait for page text to appear or disappear, or for the URL to match a substring or regular expression. Optionally run a bounded per-document settle after the condition: it reports DOM stability for 120 ms, does not claim application completeness, and runs at most once per document. A timeout is not success. Pass at least one of text, url, or settle.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": { "type": "string" },
+                    "text_disappears": { "type": "boolean" },
+                    "url": { "type": "string" },
+                    "url_match": { "type": "string", "enum": ["contains", "regex"], "default": "contains" },
+                    "settle": { "type": "boolean" },
+                    "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                    "compact": { "type": "boolean" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
                 "additionalProperties": false
             }
         }),

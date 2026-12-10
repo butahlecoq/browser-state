@@ -142,11 +142,33 @@ Model-checked invariants:
 Liveness: `<>done` under weak fairness of `SelectAny`. The no-progress mutant
 disables the terminal result and must fail this property.
 
+### `Settle.tla`
+
+A settle is sound only after a short quiet window in the current document. A
+navigation invalidates the window. A timeout is not a settle. A settle runs at
+most once per document and names the observed document; it never claims
+application completeness.
+
+Model-checked invariants:
+
+| Invariant | Meaning |
+|---|---|
+| `TypeOK` | Every variable stays in its declared domain. |
+| `SettleSound` | A settle implies a quiet window in the current document. |
+| `NoCrossDoc` | A settled window and result belong to the current document. |
+| `TimeoutNotSuccess` | A timeout is never a settle. |
+| `OncePerDoc` | A document is settled at most once. |
+| `NoGlobalReady` | A settle names one document, not a global ready flag. |
+
+Liveness: `<>done` under strong fairness of `Timeout` and weak fairness of
+`SampleAny`. The no-progress mutant disables both terminal actions and must fail
+this property.
+
 ## Bounds and mutants
 
 The bounds are deliberately small: two connections, two documents, three nodes,
 two actions, three facts, three batch fields, three delta versions, three
-select options and a delivery budget of two. They are enough to reach
+select options, two documents, three settle ticks and a delivery budget of two. They are enough to reach
 every guard boundary without making TLC slow. The models are protocol
 abstractions; they do not claim that the real browser has only these values.
 
@@ -178,6 +200,11 @@ abstractions; they do not claim that the real browser has only these values.
 | `DomainOfferMutant.cfg` (`OfferGuard = FALSE`) | `MissReportsDomain` violated. |
 | `DomainStaleMutant.cfg` (`FreshGuard = FALSE`) | `StaleNotOffered` violated. |
 | `DomainNoProgress.cfg` (`TerminalEnabled = FALSE`) | `Liveness` violated. |
+| `Settle.cfg` | Pass. |
+| `SettleUnsoundMutant.cfg` (`SoundGuard = FALSE`) | `SettleSound` violated. |
+| `SettleCrossDocMutant.cfg` (`CrossDocGuard = FALSE`, no reset) | `NoCrossDoc` violated. |
+| `SettleTwiceMutant.cfg` (`OnceGuard = FALSE`) | `OncePerDoc` violated. |
+| `SettleNoProgress.cfg` (both terminal actions disabled) | `Liveness` violated. |
 
 The guard constants are part of the model. A mutant config disables the guard
 that the real implementation must keep; TLC must then find a counterexample.
@@ -192,6 +219,7 @@ This is the same idea as the Lean readiness checker's real-source mutants.
 | `Dispatch.tla` dispatch/effect axes | `crates/engine/src/action.rs` `DispatchStatus`, `EffectStatus`, and the possible-send branch that records `Unknown` / `Inconclusive`. | `crates/engine/src/action.rs` `lost_response_is_unknown_and_not_retried`; `crates/harness/tests/keyboard.rs`. |
 | `Dispatch.tla` no blind retry | `crates/engine/src/action.rs` dispatch path: a possible send is journaled as unknown without re-preparation or redispatch. | `crates/engine/src/action.rs` retry/dedup tests; `crates/harness/tests/scenarios.rs`. |
 | `Dispatch.tla` validation guard | `crates/engine/src/action.rs` `prepare_action`, `compare_material`, and the preparation loop. | Material-context tests and the scenario gate. |
+| `Settle.tla` quiet-window, cross-document and once guards | `crates/harness/src/session.rs` (`wait_for`, `WaitRequest`, `settled_epochs`); `crates/adapter-api/src/lib.rs` (`WaitPredicate::BoundedExpression`, `NetworkIdle`); `crates/adapter-cdp/src/adapter.rs` (bounded expression and network-idle waits). | `crates/harness/tests/mcp.rs` satisfied/timeout/settle-once cases; `crates/harness/tests/scenarios.rs` late-content wait, timeout and settle-once. |
 | `Domain.tla` select-domain guards | `crates/state-core/src/projection.rs` (`SelectOption`, `FactValue::Options`, `select_options`); `crates/engine/src/action.rs` (`check_select_value`, `UnknownOption`); `crates/harness/src/mcp.rs` (`state_act` error). | `crates/state-core/src/projection.rs` `a_select_carries_its_observed_option_domain`; `crates/harness/tests/scenarios.rs` `selecting_an_absent_option_reports_the_domain_without_mutating`. |
 | `Delta.tla` base, epoch and removal guards | `crates/harness/src/session.rs` (`delta_view`, `act_with_delta`, `observe_with_delta`, `EpochKey`); `crates/state-core/src/patch.rs` (`diff`, `Patch`); `crates/state-core/src/api.rs` (`Envelope.state_id`, `Envelope.observation_id`). | `crates/harness/tests/mcp.rs` delta patch, stale base, epoch change, removal and unknown-scope cases; `crates/state-core/src/patch.rs` verified apply tests. |
 | `Batch.tla` per-field and aggregate outcomes | `crates/harness/src/session.rs` (`act_batch`, `batch_status`, `BatchItemResult`); `crates/harness/src/mcp.rs` (`state_act_batch`); `crates/engine/src/action.rs` (`prepare_action`, `execute_prepared`, dispatch/effect). | `crates/harness/src/session.rs` `batch_status_is_conservative`; `crates/harness/tests/mcp.rs` complete, partial, unknown-stop and duplicate-id cases. |
