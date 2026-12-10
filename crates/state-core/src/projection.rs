@@ -905,6 +905,22 @@ impl Builder {
                 provenance: Provenance::Text,
             },
         );
+        if node.node_name.eq_ignore_ascii_case("DT")
+            && let Some((name, _)) = text.split_once('(')
+        {
+            let name = name.trim();
+            if !name.is_empty() && name.chars().count() <= 120 {
+                label = Some(name.to_owned());
+                label_provenance = Provenance::Rule("definition-term-name".to_owned());
+                facts.insert(
+                    "label".to_owned(),
+                    Fact {
+                        value: FactValue::Text(name.to_owned()),
+                        provenance: label_provenance.clone(),
+                    },
+                );
+            }
+        }
         if label.as_deref() == Some(text.as_str())
             && text.chars().count() <= 120
             && let Some(context) = sections.context(index)
@@ -3339,7 +3355,13 @@ mod tests {
             node(1, None, NodeType::Document, "#document", &[]),
             node(2, Some(0), NodeType::Element, "DL", &[]),
             node(3, Some(1), NodeType::Element, "DT", &[]),
-            node(4, Some(2), NodeType::Text, "tomllib.load", &[]),
+            node(
+                4,
+                Some(2),
+                NodeType::Text,
+                "tomllib.load(fp, /, *, parse_float=float)",
+                &[],
+            ),
             node(5, Some(1), NodeType::Element, "DD", &[]),
             node(6, Some(4), NodeType::Text, "Parse TOML from a file.", &[]),
         ];
@@ -3365,6 +3387,10 @@ mod tests {
         assert_eq!(
             entity.facts["definition"].provenance,
             Provenance::Rule("definition-list".to_owned())
+        );
+        assert_eq!(
+            entity.facts["label"].provenance,
+            Provenance::Rule("definition-term-name".to_owned())
         );
     }
 

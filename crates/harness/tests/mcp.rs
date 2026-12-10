@@ -1146,6 +1146,21 @@ fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
     let mut server = server(adapter(capture));
     let snapshot_response = call(&mut server, 1, "state_snapshot", &json!({}));
     let snapshot = content_json(&snapshot_response);
+    assert_eq!(
+        snapshot["actions"].as_array().expect("actions").len(),
+        MAX_ENTITY_ACTIONS
+    );
+    let omitted = snapshot["actions_omitted"]
+        .as_u64()
+        .expect("actions omitted");
+    assert!(omitted > 0);
+    assert_eq!(snapshot["entities_omitted"].as_u64().unwrap_or(0), 0);
+    assert!(
+        snapshot["hint"]
+            .as_str()
+            .is_some_and(|hint| hint.contains("state_expand")),
+        "{snapshot}"
+    );
     let container = snapshot["entities"]
         .as_array()
         .expect("entities")
@@ -1158,6 +1173,9 @@ fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
         .expect("action-heavy container")
         .clone();
     let id = container["id"].clone();
+    let entity_omitted = container["actions_omitted"]
+        .as_u64()
+        .expect("entity actions omitted");
 
     let response = call(&mut server, 2, "state_read", &json!({ "entity_id": id }));
     let view = content_json(&response);
@@ -1165,7 +1183,7 @@ fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
         view["actions"].as_array().expect("actions").len(),
         MAX_ENTITY_ACTIONS
     );
-    assert_eq!(view["actions_omitted"], 41 - MAX_ENTITY_ACTIONS);
+    assert_eq!(view["actions_omitted"], entity_omitted);
     assert!(
         view["actions_hint"]
             .as_str()
@@ -1185,13 +1203,13 @@ fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
         &json!({ "entity_ids": [id] }),
     ));
     let entity = &listed["entities"][0];
-    assert_eq!(entity["actions_omitted"], 41 - MAX_ENTITY_ACTIONS);
+    assert_eq!(entity["actions_omitted"], entity_omitted);
     assert!(
         listed["ledger"]["entries"]
             .as_array()
             .is_some_and(|entries| entries.iter().any(|entry| {
                 entry["kind"] == "action"
-                    && entry["count"] == 41 - MAX_ENTITY_ACTIONS
+                    && entry["count"] == entity_omitted
                     && entry["fetch"]
                         .as_str()
                         .is_some_and(|fetch| fetch.contains("state_expand"))
