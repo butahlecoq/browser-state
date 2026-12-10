@@ -43,6 +43,9 @@ pub struct DocumentState {
     title: String,
     nodes: Vec<DomNode>,
     parents: Vec<Option<NodeIndex>>,
+    index_by_ref: BTreeMap<NodeRef, NodeIndex>,
+    id_index: BTreeMap<String, NodeIndex>,
+    label_for: BTreeMap<String, NodeIndex>,
 }
 
 impl DocumentState {
@@ -55,6 +58,32 @@ impl DocumentState {
         nodes: Vec<DomNode>,
         parents: Vec<Option<NodeIndex>>,
     ) -> Self {
+        let index_by_ref = nodes
+            .iter()
+            .enumerate()
+            .map(|(index, node)| {
+                (
+                    node.node_ref,
+                    NodeIndex::try_from(index).expect("document node index fits u32"),
+                )
+            })
+            .collect();
+        let mut id_index = BTreeMap::new();
+        let mut label_for = BTreeMap::new();
+        for (index, node) in nodes.iter().enumerate() {
+            let index = NodeIndex::try_from(index).expect("document node index fits u32");
+            if let Some(id) = node.attributes.get("id")
+                && !id.is_empty()
+            {
+                id_index.entry(id.clone()).or_insert(index);
+            }
+            if node.node_name.eq_ignore_ascii_case("LABEL")
+                && let Some(target) = node.attributes.get("for")
+                && !target.is_empty()
+            {
+                label_for.entry(target.clone()).or_insert(index);
+            }
+        }
         Self {
             target,
             frame,
@@ -63,6 +92,9 @@ impl DocumentState {
             title,
             nodes,
             parents,
+            index_by_ref,
+            id_index,
+            label_for,
         }
     }
 
@@ -122,6 +154,24 @@ impl DocumentState {
     pub fn node(&self, index: NodeIndex) -> Option<&DomNode> {
         self.nodes.get(index as usize)
     }
+
+    /// Preorder index of a node reference.
+    #[must_use]
+    pub fn index_of(&self, node_ref: NodeRef) -> Option<NodeIndex> {
+        self.index_by_ref.get(&node_ref).copied()
+    }
+
+    /// Preorder index of the first node with this DOM id.
+    #[must_use]
+    pub fn index_of_id(&self, id: &str) -> Option<NodeIndex> {
+        self.id_index.get(id).copied()
+    }
+
+    /// Preorder index of the first label whose `for` names this id.
+    #[must_use]
+    pub fn label_for(&self, id: &str) -> Option<NodeIndex> {
+        self.label_for.get(id).copied()
+    }
 }
 
 /// Index into [`AxForest::nodes`].
@@ -168,6 +218,7 @@ pub struct AxIssue {
 pub struct AxForest {
     nodes: Vec<AxNode>,
     by_id: BTreeMap<String, AxIndex>,
+    by_id_in: BTreeMap<(TargetId, FrameId, String), AxIndex>,
     issues: Vec<AxIssue>,
 }
 
@@ -177,9 +228,19 @@ impl AxForest {
         by_id: BTreeMap<String, AxIndex>,
         issues: Vec<AxIssue>,
     ) -> Self {
+        let mut by_id_in = BTreeMap::new();
+        for (index, node) in nodes.iter().enumerate() {
+            if let (Some(target), Some(frame)) = (node.target, node.frame) {
+                let index = AxIndex::try_from(index).expect("AX node index fits u32");
+                by_id_in
+                    .entry((target, frame, node.ax_id.clone()))
+                    .or_insert(index);
+            }
+        }
         Self {
             nodes,
             by_id,
+            by_id_in,
             issues,
         }
     }
@@ -202,9 +263,9 @@ impl AxForest {
     /// An AX node by target, frame, and CDP id.
     #[must_use]
     pub fn by_id_in(&self, target: TargetId, frame: FrameId, ax_id: &str) -> Option<&AxNode> {
-        self.nodes.iter().find(|node| {
-            node.target == Some(target) && node.frame == Some(frame) && node.ax_id == ax_id
-        })
+        self.by_id_in
+            .get(&(target, frame, ax_id.to_owned()))
+            .map(|index| &self.nodes[*index as usize])
     }
 
     /// Explicit gaps, such as a parent outside the captured forest.

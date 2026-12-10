@@ -59,3 +59,25 @@ action.
 A1 should prototype a scoped capture **and** a scoped/incremental projection,
 then measure the same page against the 11-task quality gate. A2 adds the event
 mirror and full-capture fallback.
+
+## A1 first slice: keyed AX and id indexes
+
+The projection was doing repeated linear scans:
+
+- `AxForest::by_id_in` scanned every AX node for every DOM node.
+- `node_index` scanned every DOM node for every name lookup.
+- `aria-labelledby`/`label-for` scanned every node for each id.
+
+The A1 slice adds keyed `(target, frame, ax_id)`, `NodeRef -> NodeIndex`, DOM id
+and `label for` indexes. Same release example, same page, run sequentially
+under the same host load:
+
+| Stage | Before | After |
+|---|---:|---:|
+| capture | 18.9 s | 5.8 s |
+| Flat projection | 14.5 s | **0.14 s** |
+| BP projection | 17.0 s | 3.0 s |
+| nodes/entities/actions | 36,147 / 304 / 3,201 | same |
+
+The projection improvement is the algorithmic result. The capture difference is
+under load and is not claimed as a fix; capture is still the next target.

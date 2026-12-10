@@ -1349,12 +1349,9 @@ fn node_dependencies(
 }
 
 fn by_id<'a>(document: &'a DocumentState, id: &str) -> Option<&'a DomNode> {
-    document.nodes().iter().find(|candidate| {
-        candidate
-            .attributes
-            .get("id")
-            .is_some_and(|candidate_id| candidate_id == id)
-    })
+    document
+        .index_of_id(id)
+        .and_then(|index| document.node(index))
 }
 
 fn is_labelable(node: &DomNode) -> bool {
@@ -1637,10 +1634,7 @@ fn region_name(
 
 fn node_index(document: &DocumentState, node: &DomNode) -> NodeIndex {
     document
-        .nodes()
-        .iter()
-        .position(|candidate| candidate.node_ref == node.node_ref)
-        .and_then(|index| u32::try_from(index).ok())
+        .index_of(node.node_ref)
         .expect("node belongs to document")
 }
 
@@ -1652,15 +1646,10 @@ fn aria_labelledby(
     let ids = node.attributes.get("aria-labelledby")?;
     let mut parts = Vec::new();
     for id in ids.split_whitespace() {
-        let Some(found) = document.nodes().iter().find(|candidate| {
-            candidate
-                .attributes
-                .get("id")
-                .is_some_and(|candidate_id| candidate_id == id)
-        }) else {
+        let Some(index) = document.index_of_id(id) else {
             continue;
         };
-        let text = text_content(document, topology, node_index(document, found));
+        let text = text_content(document, topology, index);
         if !text.trim().is_empty() {
             parts.push(text.trim().to_owned());
         }
@@ -2317,21 +2306,11 @@ pub fn computed_name(
     if let Some(text) = aria_labelledby(document, topology, node) {
         return Some((text, Provenance::Rule("aria-labelledby".to_owned())));
     }
-    if let Some(id) = node.attributes.get("id") {
-        let labelled = document.nodes().iter().find_map(|candidate| {
-            if candidate.node_name.eq_ignore_ascii_case("LABEL")
-                && candidate
-                    .attributes
-                    .get("for")
-                    .is_some_and(|target| target == id)
-            {
-                let text = text_content(document, topology, node_index(document, candidate));
-                (!text.is_empty()).then_some(text)
-            } else {
-                None
-            }
-        });
-        if let Some(text) = labelled {
+    if let Some(id) = node.attributes.get("id")
+        && let Some(index) = document.label_for(id)
+    {
+        let text = text_content(document, topology, index);
+        if !text.is_empty() {
             return Some((text, Provenance::Rule("label-for".to_owned())));
         }
     }

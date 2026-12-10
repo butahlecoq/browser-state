@@ -56,7 +56,8 @@ scan.
 - **A1 — scoped/partial capture.** A flag-gated prototype that captures only
   the visible/interactive subtree plus explicit coverage. Gate: identical
   action results on the scenario fixture; LF5 latency and tokens measured; no
-  silent omission.
+  silent omission. First slice landed: keyed AX/id/node indexes cut LF5 Flat
+  projection from 14.5 s to 0.14 s; capture is still the next target.
 - **A2 — event mirror.** A flag-gated mirror with full-capture fallback. Gate:
   epoch/coverage invariants, event-gap and navigation tests, and a TLA+ model
   of mirror + patch + fallback.
