@@ -17,13 +17,15 @@ LF5 (Rust `Vec`, ~35k nodes) alone is 90.2 s / 72.4k tokens state versus
 28.7 s / 16.7k browse. It accounts for the whole wall gap and about 67% of the
 token gap. HF3 (native select) is 10 calls / 36 s state versus 4 / 21 s browse.
 
-The projection itself is tens of milliseconds. The expensive path is the full
-capture after each action:
+On a 4,242-node page the projection is tens of milliseconds. On LF5 it is not
+small: A0 measured 15.5 s capture plus 11.5 s Flat projection (14.6 s BP) on
+36,147 nodes. The expensive path is the full capture **and full projection**
+after each action:
 
 - `BrowserSession::act_with_delta` calls `observe_state` after dispatch.
 - `observe_state` calls `CaptureSession::observe_best_effort`, which captures
   `DOMSnapshot.captureSnapshot` and `Accessibility.getFullAXTree` and rebuilds
-  the full projection.
+  the full projection. On LF5 the projection alone is 11.5 s.
 - On LF5 the AX tree is about 19 MB. The transport ceiling already allows it,
   but parsing and rebuilding it again after every action is the cost.
 
@@ -41,8 +43,9 @@ scan.
 2. Invalidate only affected scopes and nodes.
 3. Capture changed subtrees with `Accessibility.getPartialAXTree` and scoped
    DOM reads; compute layout only when an action or query needs it.
-4. Patch the canonical state through the existing `ObservationStore`/patch
-   machinery.
+4. Patch the canonical state and the projection through the existing
+   `ObservationStore`/patch machinery; scoped capture without scoped
+   projection is not enough on LF5.
 5. Fall back to a full capture on an event gap, ambiguous restore, document or
    connection epoch change, unknown coverage, or any mirror invariant failure.
 

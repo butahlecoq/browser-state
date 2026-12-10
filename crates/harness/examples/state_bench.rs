@@ -37,7 +37,7 @@ fn main() {
         .target;
 
     println!(
-        "url,navigate_ms,capture_ms,project_ms,capture_attempts,nodes,regions,entities,actions,set,cap,deliver_ms,tokens,json_bytes,shown"
+        "url,navigate_ms,capture_ms,flat_ms,bp_ms,equal,capture_attempts,nodes,regions,entities,actions,set,cap,deliver_ms,tokens,json_bytes,shown"
     );
     for url in urls {
         let started = Instant::now();
