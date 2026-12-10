@@ -244,7 +244,7 @@ run: state 308.8 s / 259,458 recorded tokens / 55 calls versus browse 261.4 s /
 State now uses **0.73× browse tokens** with equal calls and is still 1.13×
 slower in wall. See `docs/reports/live-feedback-combined-v3-2026-12-10.md`,
 `docs/reports/live-feedback-combined-v3-r2-2026-12-10.md`, and
-`docs/reports/observation-budget-2026-12-11.md`. The C7/C9 follow-up (`c9`, commit `43e10e4`) is 11/11 state but 267.5 s / 165.2k / 63 versus browse 199.4 s / 168.9k / 49; a same-binary LF2 repeat was 16.8k / 4 calls versus 31.4k / 10 in the suite, so one run cannot attribute the aggregate delta. Default compact was reverted; see the report.
+`docs/reports/observation-budget-2026-12-11.md`. The C7/C9 follow-up (`c9`, commit `43e10e4`) is 11/11 state but 267.5 s / 165.2k / 63 versus browse 199.4 s / 168.9k / 49; a same-binary LF2 repeat was 16.8k / 4 calls versus 31.4k / 10 in the suite, so one run cannot attribute the aggregate delta. Default compact was reverted; see the report. The final series (`c18`, commit `b75bc5c`) is state 11/11 at 238.6 s / 130.8k / 59 versus browse 10/11 at 235.7 s / 177.7k / 62: wall 1.01×, tokens 0.74×, calls 0.95×. That is the best recorded series; the repeat mean remains the conservative figure.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,
   exact grounded oracles with wrong/partial/unknown negatives, and explicit

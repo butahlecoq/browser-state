@@ -163,3 +163,38 @@ reads with one:
 | batch read (`2db0f31`) | 17.4 s | **9,866** | **2** |
 
 This matches browse's two calls and removes 14k tokens from the task.
+
+## Final series: bounded full snapshot and definition terms
+
+`c18` on `b75bc5c` is the best recorded series:
+
+| Metric | State | Browse | Ratio |
+|---|---:|---:|---:|
+| Pass | **11/11** | 10/11 (LF1 failed) | state better |
+| Wall | 238.6 s | 235.7 s | **1.01×** |
+| Recorded tokens | **130,826** | 177,731 | **0.74×** |
+| Calls | **59** | 62 | **0.95×** |
+
+State matches browse wall within 1.2%, uses 26% fewer tokens and 5% fewer
+calls, and passes every cell while browse failed LF1 on a structured answer.
+
+Changes in this series:
+
+- `a195986` — the full compatibility snapshot bounds `entities` and `actions`
+  at the requested cap and each entity action-id list at `MAX_ENTITY_ACTIONS`,
+  with explicit omitted counts and a fetch hint (#111).
+- `9cddfa8` — `dt` is an entity root and carries a bounded `definition` fact
+  from the next sibling `dd` (#110).
+- `b75bc5c` — a `dt` signature keeps the identifier as `label`/`text` and puts
+  the parameter list in a separate searchable `signature` fact; this fixed LF1
+  returning `tomllib.load(fp, ...)` instead of `tomllib.load`.
+
+LF1 now passes at 18.4 s / 17.3k / 5 calls in `c18` (browse failed the cell).
+The remaining per-task wall losses are HF3 (24.7 vs 18.4), LF2 (23.6 vs 16.2),
+LF5 (28.4 vs 15.1), and HF1 (23.8 vs 19.8); the wins are HF2, HF4, HF5, LF1,
+LF3, LF4, and LF6.
+
+One run remains one sample; the earlier repeat mean (state 253.0 s / 160.3k /
+62 versus browse 203.4 s / 173.5k / 49) is the conservative comparison. `c18`
+shows the current configuration can reach wall parity while staying below
+browse tokens and calls.
