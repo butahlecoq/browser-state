@@ -204,7 +204,7 @@ pub enum Provenance {
 ///
 /// Capture-health facts (`ax`, `attached`, `detached`, `viewport`) are not
 /// here; they name how the capture ran, not what the page offers.
-pub const DECISION_FACTS: [&str; 18] = [
+pub const DECISION_FACTS: [&str; 19] = [
     "label",
     "value",
     "price",
@@ -213,6 +213,7 @@ pub const DECISION_FACTS: [&str; 18] = [
     "text",
     "context",
     "definition",
+    "signature",
     "key",
     "cells",
     "checked",
@@ -893,7 +894,7 @@ impl Builder {
                 provenance: label_provenance,
             },
         );
-        let text = text_content(document, topology, index);
+        let mut text = text_content(document, topology, index);
         facts.insert(
             "text".to_owned(),
             Fact {
@@ -905,20 +906,37 @@ impl Builder {
                 provenance: Provenance::Text,
             },
         );
-        if node.node_name.eq_ignore_ascii_case("DT")
-            && let Some((name, _)) = text.split_once('(')
-        {
-            let name = name.trim();
-            if !name.is_empty() && name.chars().count() <= 120 {
-                label = Some(name.to_owned());
-                label_provenance = Provenance::Rule("definition-term-name".to_owned());
-                facts.insert(
-                    "label".to_owned(),
-                    Fact {
-                        value: FactValue::Text(name.to_owned()),
-                        provenance: label_provenance.clone(),
-                    },
-                );
+        if node.node_name.eq_ignore_ascii_case("DT") {
+            let signature = text.clone();
+            if let Some((name, _)) = signature.split_once('(') {
+                let name = name.trim();
+                if !name.is_empty() && name.chars().count() <= 120 {
+                    let name = name.to_owned();
+                    text.clone_from(&name);
+                    label = Some(name.clone());
+                    label_provenance = Provenance::Rule("definition-term-name".to_owned());
+                    facts.insert(
+                        "label".to_owned(),
+                        Fact {
+                            value: FactValue::Text(name.clone()),
+                            provenance: label_provenance.clone(),
+                        },
+                    );
+                    facts.insert(
+                        "text".to_owned(),
+                        Fact {
+                            value: FactValue::Text(name),
+                            provenance: label_provenance.clone(),
+                        },
+                    );
+                    facts.insert(
+                        "signature".to_owned(),
+                        Fact {
+                            value: FactValue::Text(signature),
+                            provenance: Provenance::Rule("definition-term-signature".to_owned()),
+                        },
+                    );
+                }
             }
         }
         if label.as_deref() == Some(text.as_str())
@@ -3391,6 +3409,18 @@ mod tests {
         assert_eq!(
             entity.facts["label"].provenance,
             Provenance::Rule("definition-term-name".to_owned())
+        );
+        assert_eq!(
+            entity.facts["text"].value,
+            FactValue::Text("tomllib.load".to_owned())
+        );
+        assert!(matches!(
+            &entity.facts["signature"].value,
+            FactValue::Text(signature) if signature.contains("(fp")
+        ));
+        assert_eq!(
+            entity.facts["signature"].provenance,
+            Provenance::Rule("definition-term-signature".to_owned())
         );
     }
 
