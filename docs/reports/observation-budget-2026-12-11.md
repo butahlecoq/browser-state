@@ -88,3 +88,41 @@ alone was 489,669 bytes.
   `opencode-go/deepseek-v4.1-flash`, 420 s / 60 turns / 1M tokens.
 - CI for `531234e`: `48651192781` green.
 - Admission invalid: `lf-combined-v3-c6-2026-12-11/admission.json`.
+
+## Follow-up: live AX state, effect verification, and variance
+
+After the recorded series:
+
+- `d6e0e6b` projects live AX `checked`/`selected`/`expanded`/`pressed`/`value` into entity facts (#106).
+- `5d8e87e` verifies a stateful control change after dispatch and reports `effect: satisfied` with `checked false -> true` (#108).
+- `fb3e142` made compact navigation the default (#107). The `c8` suite regressed
+  state to 302.0 s / 160.6k tokens / 66 calls (LF2 16.4k → 42.6k, LF1 4 → 8
+  calls), so it was reverted in `43e10e4`.
+
+The `c9` suite on `43e10e4` (C7 + C9, no C8) is 11/11 state and 10/11 browse
+(HF5 browse failed its own structured answer):
+
+| Metric | State | Browse |
+|---|---:|---:|
+| Wall | 267.5 s | 199.4 s |
+| Recorded tokens | 165,165 | 168,856 |
+| Calls | 63 | 49 |
+
+The aggregate did not improve, but the per-task effect of live AX state is
+clear where it applies:
+
+| Task | Before (`c6b`) | After (`c9`) |
+|---|---:|---:|
+| HF4 | 23.1 s / 9.8k / 7 calls / 3 evals | **12.7 s / 9.0k / 3 calls / 0 evals** |
+| HF1 | 34.1 s / 9.8k / 9 calls / 4 evals | 25.9 s / 6.9k / 6 calls / 3 evals |
+| HF3 | 28.7 s / 9.0k / 8 calls | 27.6 s / 8.2k / 8 calls |
+
+The rest is model-path variance, not a product effect. A targeted repeat on the
+same `43e10e4` binary gave LF2 **20.1 s / 16.8k / 4 calls**, versus 40.5 s /
+31.4k / 10 calls in the `c9` suite; LF5 gave 30.2 s / 26.7k / 6 versus 30.2 s /
+19.3k / 5. One run per configuration is not enough to attribute 10–30% aggregate
+deltas. The `c6b` token result (0.73× browse) and the `c9` parity result are both
+within that uncertainty until the suite is repeated.
+
+Next: repeat the suite on a fixed commit and report means; then target the
+remaining verification evals (HF1 3, HF5 5), not the projection.
