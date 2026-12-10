@@ -365,6 +365,13 @@ fn envelope_for(
     }
 }
 
+/// Longest field considered when matching a free-text query.
+///
+/// Aggregate entities carry the whole page as one label or text fact. A search
+/// over such a field makes every descendant action match every query, so
+/// fields above this bound are not search keys.
+pub const MAX_QUERY_FIELD_CHARS: usize = 400;
+
 /// Selects actions from the projection without touching the browser.
 pub fn select<'a>(
     projection: &'a Projection,
@@ -412,7 +419,13 @@ pub fn select<'a>(
                     let mut haystack =
                         format!("{} {} {}", action.name, action.role, action.kind.as_str());
                     if let Some(entity) = entity {
-                        if let Some(label) = &entity.label {
+                        // A page-level container's label and text can contain
+                        // the whole document. Searching those fields would make
+                        // every descendant action match every query, so only
+                        // bounded fields are searchable.
+                        if let Some(label) = &entity.label
+                            && label.chars().count() <= MAX_QUERY_FIELD_CHARS
+                        {
                             haystack.push(' ');
                             haystack.push_str(label);
                         }
@@ -421,7 +434,9 @@ pub fn select<'a>(
                             haystack.push_str(name);
                         }
                         for value in entity.facts.values() {
-                            if let Some(text) = delivery::searchable_fact(&value.value) {
+                            if let Some(text) = delivery::searchable_fact(&value.value)
+                                && text.chars().count() <= MAX_QUERY_FIELD_CHARS
+                            {
                                 haystack.push(' ');
                                 haystack.push_str(&text);
                             }
@@ -552,6 +567,35 @@ mod tests {
             order: "page".to_owned(),
         };
         (projection, context, binding)
+    }
+
+    #[test]
+    fn query_ignores_unbounded_aggregate_fields() {
+        let (mut projection, _, _) = fixture();
+        let entity_id = projection.actions[0].entity;
+        {
+            let entity = projection
+                .entities
+                .iter_mut()
+                .find(|entity| entity.id == entity_id)
+                .expect("entity");
+            entity.label = Some(format!("push {}", "x".repeat(2_000)));
+            entity.facts.insert(
+                "text".to_owned(),
+                Fact {
+                    value: FactValue::Text("push ".repeat(1_000)),
+                    provenance: Provenance::Rule("test".to_owned()),
+                },
+            );
+        }
+        projection.actions[0].name = "unrelated".to_owned();
+        let mut named = projection.actions[0].clone();
+        named.id = ActionId::new(named.id.get() + 1);
+        named.name = "push".to_owned();
+        projection.actions.push(named);
+        let selected = select(&projection, &Selection::Query("push".to_owned())).expect("select");
+        assert_eq!(selected.len(), 1, "{selected:?}");
+        assert_eq!(selected[0].name, "push");
     }
 
     #[test]
