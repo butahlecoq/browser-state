@@ -239,10 +239,12 @@ product scope.
 Combined v3 (2026-12-10, suite SHA `c5a4b156…`) is 11/11 for both arms. First
 run: state 308.8 s / 259,458 recorded tokens / 55 calls versus browse 261.4 s /
 176,532 / 66. Post-projection run on commit `733e9c1`: state 290.1 s / 257,926 /
-59 versus browse 237.3 s / 174,158 / 56; LF5 state fell 90.2 → 47.5 s but
-capture is still dominant. Quality is at parity; state remains 1.22× slower and
-1.48× heavier. See `docs/reports/live-feedback-combined-v3-2026-12-10.md` and
-`docs/reports/live-feedback-combined-v3-r2-2026-12-10.md`.
+59 versus browse 237.3 s / 174,158 / 56. Observation-budget run on commit
+`531234e`: state 250.4 s / **129,997** / 53 versus browse 220.7 s / 177,428 / 53.
+State now uses **0.73× browse tokens** with equal calls and is still 1.13×
+slower in wall. See `docs/reports/live-feedback-combined-v3-2026-12-10.md`,
+`docs/reports/live-feedback-combined-v3-r2-2026-12-10.md`, and
+`docs/reports/observation-budget-2026-12-11.md`.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,
   exact grounded oracles with wrong/partial/unknown negatives, and explicit

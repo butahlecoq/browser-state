@@ -1,0 +1,90 @@
+# Observation budget: from 786 KB to 130k tokens
+
+Date 2026-12-11. Suite `live-feedback-combined-v3`, SHA-256
+`c5a4b156b9dda8def5117f396cef161d67a117188882876902824eb58fc41210`.
+Product commit `531234e`. Complete valid pairing: 22/22 cells.
+
+This is the Path C0 slice from `docs/state-directions-2026-12-10.md`: bound the
+observation before changing capture. Issues #104 and #105.
+
+## Result
+
+**11/11 both arms.** State now uses 27% fewer recorded tokens than browse and
+the same number of calls; wall is still 1.13x.
+
+| Metric | State | Browse | State / browse |
+|---|---:|---:|---:|
+| Pass | 11/11 | 11/11 | equal |
+| Wall | 250.4 s | 220.7 s | 1.13x |
+| Recorded tokens | 129,997 | 177,428 | **0.73x** |
+| Tool calls | 53 | 53 | 1.00x |
+
+Previous post-projection run on `733e9c1`: state 290.1 s / 257,926 / 59 versus
+browse 237.3 s / 174,158 / 56. Tokens fell 50% and wall 14%.
+
+| Task | State wall / browse | State tokens / browse | Calls state / browse |
+|---|---:|---:|---:|
+| LF1 | 15.8 / 13.9 s | 27.5 / 16.2 k | 4 / 4 |
+| LF2 | 18.2 / 20.1 s | 16.4 / 15.4 k | 4 / 4 |
+| LF3 | 18.2 / 15.5 s | 8.4 / 15.3 k | 4 / 4 |
+| LF4 | 15.4 / 15.1 s | 7.2 / 14.8 k | 2 / 3 |
+| LF5 | 33.9 / 25.2 s | 10.9 / 20.1 k | 5 / 5 |
+| LF6 | 19.3 / 13.7 s | 9.8 / 19.3 k | 4 / 2 |
+| HF1 | 34.1 / 23.5 s | 9.8 / 15.0 k | 9 / 6 |
+| HF2 | 13.5 / 22.3 s | 4.9 / 15.2 k | 3 / 6 |
+| HF3 | 28.7 / 16.7 s | 9.0 / 14.0 k | 8 / 4 |
+| HF4 | 23.1 / 16.4 s | 9.8 / 14.9 k | 7 / 5 |
+| HF5 | 30.3 / 38.5 s | 16.2 / 17.3 k | 3 / 10 |
+
+State wins tokens on 9 of 11 tasks, loses on LF1 and LF2. Wall is mixed: state
+wins HF2, HF5, LF2, and ties LF4; the loss is concentrated in call-heavy tasks
+(HF1, HF3, HF4, LF6).
+
+## What changed
+
+1. `95e5153` — entity action lists capped at 24 with `actions_omitted` and a
+   `state_expand` fetch path; computed names clipped at 200 characters.
+2. `1d6dfcd` — omission ledgers above 24 entries grouped by kind and reason with
+   preserved counts and query relevance.
+3. `3af2f1e` — action search ignores label/text fields above 400 characters, so
+   a page container cannot make every descendant action match.
+4. `8479f01` — term entities get a bounded 400-character section digest from the
+   nearest `section`/`article`/`details`, computed once per section.
+5. `531234e` — the section digest is not repeated on action lines.
+
+## LF5 progression
+
+| Stage | Wall | Tokens | Calls | Evals |
+|---|---:|---:|---:|---:|
+| v3 post-projection | 47.5 s | 74.2 k | 8 | 3 |
+| action cap + name clip | 57.5 s | 52.1 k | 11 | 8 |
+| ledger aggregation | 48.7 s | 46.2 k | 6 | 0 |
+| search field bound | 74.2 s | 25.2 k | 16 | 6 |
+| section digest | 54.5 s | 26.9 k | 11 | 0 |
+| full suite (`531234e`) | 33.9 s | 10.9 k | 5 | 0 |
+
+The first measurement found the real payload bomb: a page-level entity returned
+2,969 actions (786 KB of JSON) and one computed name reached 236,926 characters.
+The client truncated the response at 50 KB, the next model step reported 40,413
+input tokens, and the agent fell back to DOM evals. The compact navigate ledger
+alone was 489,669 bytes.
+
+## Caveats
+
+- Wall is model- and host-sensitive. The same browse arm ranged 21–38 s across
+  LF5 runs; do not read a single wall delta as a product effect.
+- The first full-suite attempt (`lf-combined-v3-c6-2026-12-11`) stopped at
+  admission because the first Wikipedia probe for LF6 returned an error page;
+  no cell started. The rerun is the recorded series.
+- LF1 still spends 27.5k tokens against 16.2k browse and is the next token
+  target.
+- HF1/HF3/HF4/LF6 still use more calls than browse; live AX control state
+  (#106) is the next experiment.
+
+## Evidence
+
+- Run: `~/.cache/opencode-tmp/opencode/lf-combined-v3-c6b-2026-12-11/`.
+- Manifest: product commit `531234e`, suite SHA above, model
+  `opencode-go/deepseek-v4.1-flash`, 420 s / 60 turns / 1M tokens.
+- CI for `531234e`: `48651192781` green.
+- Admission invalid: `lf-combined-v3-c6-2026-12-11/admission.json`.
