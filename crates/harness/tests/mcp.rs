@@ -1151,9 +1151,9 @@ fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
         .expect("entities")
         .iter()
         .find(|entity| {
-            entity["actions"]
-                .as_array()
-                .is_some_and(|actions| actions.len() > MAX_ENTITY_ACTIONS)
+            entity["actions_omitted"]
+                .as_u64()
+                .is_some_and(|omitted| omitted > 0)
         })
         .expect("action-heavy container")
         .clone();
