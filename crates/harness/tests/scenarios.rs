@@ -114,6 +114,13 @@ const f=document.getElementById('finish');f.textContent='Loading';
 setTimeout(()=>{f.textContent='Hello World!';document.title='late:done'},250)})</script>"#
                         .to_owned(),
                 )
+                } else if path == "/eval" {
+                    (
+                        "200 OK",
+                        "",
+                        r"<title>eval</title><script>window.secret='main-secret'</script>"
+                            .to_owned(),
+                    )
                 } else if path == "/delta" {
                     (
                         "200 OK",
@@ -198,6 +205,86 @@ fn late_content_after_click_becomes_observable() {
         thread::sleep(Duration::from_millis(100));
         tool(&mut server, "state_observe", json!({}));
     }
+}
+
+#[test]
+fn explicit_eval_isolates_worlds_and_reports_results() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/eval"));
+    let isolated = tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id": view["state_id"],
+            "expression": "window.secret"
+        }),
+    );
+    assert_eq!(isolated["world"], "isolated", "{isolated}");
+    assert!(
+        isolated["value"]
+            .as_str()
+            .is_none_or(|value| !value.contains("main-secret")),
+        "{isolated}"
+    );
+
+    let next = next_view(&isolated);
+    let main = tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id": next["state_id"],
+            "expression": "window.secret",
+            "world": "main"
+        }),
+    );
+    assert_eq!(main["world"], "main", "{main}");
+    assert!(
+        main["value"]
+            .as_str()
+            .is_some_and(|value| value.contains("main-secret")),
+        "{main}"
+    );
+
+    let next = next_view(&main);
+    let mutated = tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id": next["state_id"],
+            "expression": "document.title='eval-done'"
+        }),
+    );
+    assert_eq!(mutated["next"]["title"], "eval-done", "{mutated}");
+
+    let next = next_view(&mutated);
+    let exception = tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id": next["state_id"],
+            "expression": "throw new Error('boom')"
+        }),
+    );
+    assert!(
+        exception["exception"]
+            .as_str()
+            .is_some_and(|value| value.contains("boom")),
+        "{exception}"
+    );
+
+    let next = next_view(&exception);
+    let timeout = tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id": next["state_id"],
+            "expression": "new Promise(()=>{})",
+            "timeout_ms": 100
+        }),
+    );
+    assert_eq!(timeout["timed_out"], true, "{timeout}");
+    assert_eq!(timeout["dispatch"], "unknown", "{timeout}");
 }
 
 #[test]

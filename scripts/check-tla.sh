@@ -88,6 +88,7 @@ baseline Batch.cfg Batch.tla
 baseline Delta.cfg Delta.tla
 baseline Domain.cfg Domain.tla
 baseline Settle.cfg Settle.tla
+baseline Eval.cfg Eval.tla
 
 mutant RefsEpochMutant.cfg Refs.tla \
     "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
@@ -137,5 +138,15 @@ mutant SettleTwiceMutant.cfg Settle.tla \
     "Invariant OncePerDoc is violated"
 mutant SettleNoProgress.cfg Settle.tla \
     "Temporal property Liveness was violated"
+mutant EvalDefaultMutant.cfg Eval.tla \
+    "Invariant DefaultIsolated is violated"
+mutant EvalTimeoutMutant.cfg Eval.tla \
+    "Invariant TimeoutUnknown is violated"
+mutant EvalRetryMutant.cfg Eval.tla \
+    "Invariant NoBlindRetry is violated"
+mutant EvalImplicitMutant.cfg Eval.tla \
+    "Invariant ExplicitOnly is violated"
+mutant EvalNoProgress.cfg Eval.tla \
+    "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 7 baselines, 24 mutants rejected"
+echo "TLA+ checks passed: 8 baselines, 29 mutants rejected"

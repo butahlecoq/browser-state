@@ -9,6 +9,7 @@ use std::io::{BufRead, Write};
 use serde_json::{Value, json};
 use thiserror::Error;
 
+use adapter_api::EvalWorld;
 use state_core::projection::FactSet;
 use state_engine::action::ActionOperation;
 
@@ -304,6 +305,49 @@ impl ToolServer {
                     .map_err(|error| session_error(&error))?;
                 Ok(self.attach_plan(to_value(&view)?))
             }
+            "state_eval" => {
+                if let Some(fields) = arguments.as_object() {
+                    for field in fields.keys() {
+                        if ![
+                            "state_id",
+                            "expression",
+                            "world",
+                            "timeout_ms",
+                            "compact",
+                            "cap",
+                        ]
+                        .contains(&field.as_str())
+                        {
+                            return Err(format!("unknown state_eval argument {field}"));
+                        }
+                    }
+                }
+                let state_id = required_u64(arguments, "state_id")?;
+                let expression = required_string(arguments, "expression")?;
+                let world = match optional_string(arguments, "world")?.as_deref() {
+                    None | Some("isolated") => EvalWorld::Isolated,
+                    Some("main") => EvalWorld::Main,
+                    Some(other) => {
+                        return Err(format!("world must be isolated or main, not {other}"));
+                    }
+                };
+                let timeout_ms = optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000);
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let result = self
+                    .session
+                    .eval(state_id, &expression, world, timeout_ms)
+                    .map_err(|error| session_error(&error))?;
+                let next = match result.next.as_ref() {
+                    Some(observed) => Some(self.render(observed, compact, cap)?),
+                    None => None,
+                };
+                let mut value = to_value(&result)?;
+                if let Value::Object(fields) = &mut value {
+                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+                }
+                Ok(value)
+            }
             "state_wait" => {
                 if let Some(fields) = arguments.as_object() {
                     for field in fields.keys() {
@@ -589,6 +633,23 @@ pub fn tool_definitions() -> Vec<Value> {
                     "base_observation_id": { "type": "integer", "minimum": 0 }
                 },
                 "required": ["state_id", "action_id"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_eval",
+            "description": "Evaluate explicit JavaScript against the current state. The default world is isolated; world=main is an explicit opt-in. Returns the serialized value or exception, a timeout flag, dispatch/effect status, and the captured next state. A timed-out evaluation is unknown, not success, and is never retried automatically. Do not use this as the primary page-reading path.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "state_id": { "type": "integer", "minimum": 0 },
+                    "expression": { "type": "string" },
+                    "world": { "type": "string", "enum": ["isolated", "main"], "default": "isolated" },
+                    "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                    "compact": { "type": "boolean" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
+                "required": ["state_id", "expression"],
                 "additionalProperties": false
             }
         }),

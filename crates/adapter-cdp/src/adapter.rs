@@ -13,9 +13,9 @@ use std::time::{Duration, Instant};
 
 use adapter_api::{
     AdapterError, AdapterEvent, AdapterEventKind, BrowserAdapter, Capabilities, Capability,
-    CaptureRequest, DispatchReceipt, DispatchRequest, FrameInfo, Input, LiveClickPoint,
-    MouseButton, Support, TargetInfo, TargetKind, TargetValidation, ValidatedMaterial, WaitOutcome,
-    WaitPredicate,
+    CaptureRequest, DispatchReceipt, DispatchRequest, EvalOutcome, EvalWorld, FrameInfo, Input,
+    LiveClickPoint, MouseButton, Support, TargetInfo, TargetKind, TargetValidation,
+    ValidatedMaterial, WaitOutcome, WaitPredicate,
 };
 use serde_json::{Value, json};
 use state_core::capture::{
@@ -209,6 +209,7 @@ impl CdpAdapter {
             Capability::KeyboardInput,
             Capability::Navigation,
             Capability::Waits,
+            Capability::JavaScript,
         ] {
             capabilities.support(capability);
         }
@@ -483,6 +484,33 @@ impl CdpAdapter {
             self.pending_network.remove(&target);
             self.network_last_activity.remove(&target);
         }
+    }
+
+    fn create_isolated_world(&mut self, session: &str) -> Result<i64, AdapterError> {
+        let tree = self.call(Some(session), "Page.getFrameTree", json!({}))?;
+        let frame_id = tree
+            .pointer("/frameTree/frame/id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Page.getFrameTree".to_owned(),
+                reason: "frame tree has no main frame id".to_owned(),
+            })?;
+        let world = self.call(
+            Some(session),
+            "Page.createIsolatedWorld",
+            json!({
+                "frameId": frame_id,
+                "worldName": "browser-state-eval",
+                "grantUniveralAccess": false
+            }),
+        )?;
+        world
+            .get("executionContextId")
+            .and_then(Value::as_i64)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Page.createIsolatedWorld".to_owned(),
+                reason: "result has no executionContextId".to_owned(),
+            })
     }
 
     fn enable_accessibility(
@@ -2117,6 +2145,90 @@ impl BrowserAdapter for CdpAdapter {
             self.pending_loaders.insert(target, loader.to_owned());
         }
         Ok(())
+    }
+
+    #[allow(clippy::too_many_lines)] // bounded wait branches share one poll loop
+    fn evaluate(
+        &mut self,
+        target: TargetId,
+        expression: &str,
+        world: EvalWorld,
+        timeout_ms: u64,
+    ) -> Result<EvalOutcome, AdapterError> {
+        let session = self.ensure_session(target)?;
+        let context_id = match world {
+            EvalWorld::Main => None,
+            EvalWorld::Isolated => Some(self.create_isolated_world(&session)?),
+        };
+        let bounded = timeout_ms.clamp(1, 10_000);
+        let encoded = serde_json::to_string(expression).unwrap_or_else(|_| "\"\"".to_owned());
+        let wrapped = format!(
+            "Promise.race([(async () => (0, eval)({encoded}))(), new Promise((_, reject) => setTimeout(() => reject(new Error('__browser_state_eval_timeout__')), {bounded}))])"
+        );
+        let mut params = json!({
+            "expression": wrapped,
+            "returnByValue": true,
+            "awaitPromise": true,
+            "timeout": bounded + 500
+        });
+        if let Some(context_id) = context_id {
+            params["contextId"] = json!(context_id);
+        }
+        let result = self.client.call_session_with_timeout(
+            &session,
+            "Runtime.evaluate",
+            params,
+            Duration::from_millis(bounded + 100),
+        );
+        self.ingest_transport_events();
+        match result {
+            Err(CdpError::Timeout { .. }) => Ok(EvalOutcome {
+                value: None,
+                exception: None,
+                timed_out: true,
+                world,
+            }),
+            Err(error) => Err(self.map_cdp_error("Runtime.evaluate", error)),
+            Ok(value) => {
+                if let Some(exception) = value.get("exceptionDetails") {
+                    let text = exception
+                        .pointer("/exception/description")
+                        .and_then(Value::as_str)
+                        .or_else(|| exception.get("text").and_then(Value::as_str))
+                        .unwrap_or("JavaScript exception")
+                        .to_owned();
+                    if text.contains("__browser_state_eval_timeout__") {
+                        return Ok(EvalOutcome {
+                            value: None,
+                            exception: None,
+                            timed_out: true,
+                            world,
+                        });
+                    }
+                    return Ok(EvalOutcome {
+                        value: None,
+                        exception: Some(text),
+                        timed_out: false,
+                        world,
+                    });
+                }
+                let result = value.get("result").unwrap_or(&Value::Null);
+                let rendered = if let Some(value) = result.get("value") {
+                    serde_json::to_string(value).ok()
+                } else {
+                    result
+                        .get("description")
+                        .and_then(Value::as_str)
+                        .map(ToOwned::to_owned)
+                };
+                Ok(EvalOutcome {
+                    value: rendered,
+                    exception: None,
+                    timed_out: false,
+                    world,
+                })
+            }
+        }
     }
 
     #[allow(clippy::too_many_lines)] // bounded wait branches share one poll loop

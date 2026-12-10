@@ -9,8 +9,8 @@ use std::io::Cursor;
 
 use adapter_api::mock::MockAdapter;
 use adapter_api::{
-    AdapterError, AdapterEvent, AdapterEventKind, TargetInfo, TargetKind, TargetValidation,
-    ValidatedMaterial, WaitOutcome,
+    AdapterError, AdapterEvent, AdapterEventKind, EvalOutcome, EvalWorld, TargetInfo, TargetKind,
+    TargetValidation, ValidatedMaterial, WaitOutcome,
 };
 use serde_json::{Value, json};
 use state_core::capture::{
@@ -331,6 +331,7 @@ fn initialize_ping_and_tools_list() {
             "state_plan",
             "state_read",
             "state_act",
+            "state_eval",
             "state_wait",
             "state_act_batch"
         ]
@@ -1803,6 +1804,45 @@ fn observe_delta_rejects_a_stale_base() {
         &json!({ "base_observation_id": base }),
     ));
     assert_eq!(stale["delta"]["checkpoint_required"], true, "{stale}");
+}
+
+#[test]
+fn state_eval_reports_world_value_and_timeout() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    adapter.push_eval(EvalOutcome {
+        value: Some("\"ok\"".to_owned()),
+        exception: None,
+        timed_out: false,
+        world: EvalWorld::Isolated,
+    });
+    adapter.push_eval(EvalOutcome {
+        value: None,
+        exception: None,
+        timed_out: true,
+        world: EvalWorld::Isolated,
+    });
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state_id = snapshot["state_id"].as_u64().expect("state id");
+    let value = content_json(&call(
+        &mut server,
+        2,
+        "state_eval",
+        &json!({ "state_id": state_id, "expression": "1+1" }),
+    ));
+    assert_eq!(value["world"], "isolated", "{value}");
+    assert_eq!(value["value"], "\"ok\"", "{value}");
+    assert_eq!(value["dispatch"], "acknowledged", "{value}");
+    assert!(value["next"].is_object(), "{value}");
+    let next_state = value["next"]["state_id"].as_u64().expect("next state");
+    let timeout = content_json(&call(
+        &mut server,
+        3,
+        "state_eval",
+        &json!({ "state_id": next_state, "expression": "await new Promise(()=>{})", "timeout_ms": 10 }),
+    ));
+    assert_eq!(timeout["timed_out"], true, "{timeout}");
+    assert_eq!(timeout["dispatch"], "unknown", "{timeout}");
 }
 
 #[test]

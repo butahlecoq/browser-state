@@ -8,8 +8,8 @@ use state_core::ids::{NodeRef, TargetId};
 
 use crate::{
     AdapterError, AdapterEvent, BrowserAdapter, Capabilities, Capability, CaptureRequest,
-    DispatchReceipt, DispatchRequest, FrameInfo, Support, TargetInfo, TargetValidation,
-    WaitOutcome, WaitPredicate,
+    DispatchReceipt, DispatchRequest, EvalOutcome, EvalWorld, FrameInfo, Support, TargetInfo,
+    TargetValidation, WaitOutcome, WaitPredicate,
 };
 
 /// A scripted adapter. It never touches a browser.
@@ -33,6 +33,7 @@ pub struct MockAdapter {
     dispatch_error: Option<AdapterError>,
     navigations: Vec<(TargetId, String)>,
     waits: VecDeque<WaitOutcome>,
+    eval_results: VecDeque<EvalOutcome>,
 }
 
 impl MockAdapter {
@@ -55,6 +56,7 @@ impl MockAdapter {
             Capability::Navigation,
             Capability::Waits,
             Capability::OopifRouting,
+            Capability::JavaScript,
         ] {
             capabilities.support(capability);
         }
@@ -77,6 +79,7 @@ impl MockAdapter {
             dispatch_error: None,
             navigations: Vec::new(),
             waits: VecDeque::new(),
+            eval_results: VecDeque::new(),
         }
     }
 
@@ -183,6 +186,11 @@ impl MockAdapter {
     #[must_use]
     pub fn navigations(&self) -> &[(TargetId, String)] {
         &self.navigations
+    }
+
+    /// Queues one explicit JavaScript evaluation result.
+    pub fn push_eval(&mut self, outcome: EvalOutcome) {
+        self.eval_results.push_back(outcome);
     }
 
     /// Makes the next dispatch fail with this adapter error.
@@ -333,6 +341,22 @@ impl BrowserAdapter for MockAdapter {
             operation: "wait".to_owned(),
             reason: "mock has no wait outcome queued".to_owned(),
         })
+    }
+
+    fn evaluate(
+        &mut self,
+        _target: TargetId,
+        _expression: &str,
+        world: EvalWorld,
+        _timeout_ms: u64,
+    ) -> Result<EvalOutcome, AdapterError> {
+        self.capabilities.require(Capability::JavaScript)?;
+        Ok(self.eval_results.pop_front().unwrap_or(EvalOutcome {
+            value: Some("null".to_owned()),
+            exception: None,
+            timed_out: false,
+            world,
+        }))
     }
 }
 

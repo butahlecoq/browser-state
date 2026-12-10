@@ -304,6 +304,14 @@ first requires the adapter's pending network request count to stay at zero for
 full-view records. It runs at most once per document and returns `scope_stable`
 with the observed document; it does not claim application completeness.
 
+`state_eval` is an explicit fallback for custom widgets. It runs in a fresh
+isolated JavaScript world by default; `world=main` is an explicit opt-in. The
+result names the world, carries the serialized value or exception, and reports a
+timeout as dispatch `unknown`. A timed-out evaluation may have had side effects
+and is never retried automatically. The tool is never used implicitly by
+projection, observation, or action discovery, and a DOM mutation remains visible
+in the next capture.
+
 Cursors are opaque and bound to state, scope, query, projection version, and
 order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `NEEDS_OBSERVATION`, `RESYNC_REQUIRED`, `UNSUPPORTED_CAPABILITY`,

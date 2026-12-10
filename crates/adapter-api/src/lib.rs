@@ -45,6 +45,8 @@ pub enum Capability {
     Waits,
     /// Route out-of-process iframe documents.
     OopifRouting,
+    /// Evaluate explicit JavaScript in an isolated or main world.
+    JavaScript,
 }
 
 impl fmt::Display for Capability {
@@ -64,6 +66,7 @@ impl fmt::Display for Capability {
             Self::Navigation => "navigation",
             Self::Waits => "waits",
             Self::OopifRouting => "oopif_routing",
+            Self::JavaScript => "javascript",
         })
     }
 }
@@ -420,6 +423,28 @@ pub enum WaitPredicate {
     },
 }
 
+/// The world an explicit JavaScript evaluation runs in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EvalWorld {
+    /// Shared page globals.
+    Main,
+    /// A fresh JavaScript realm with the same DOM.
+    Isolated,
+}
+
+/// The result of one explicit JavaScript evaluation.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct EvalOutcome {
+    /// Serialized result, when the expression returned a value.
+    pub value: Option<String>,
+    /// Exception text, when the expression threw.
+    pub exception: Option<String>,
+    /// Whether the evaluation exceeded its deadline.
+    pub timed_out: bool,
+    /// World the expression ran in.
+    pub world: EvalWorld,
+}
+
 /// The outcome of a bounded wait.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct WaitOutcome {
@@ -476,6 +501,23 @@ pub trait BrowserAdapter {
 
     /// Waits for a bounded, observable condition.
     fn wait(&mut self, predicate: &WaitPredicate) -> Result<WaitOutcome, AdapterError>;
+
+    /// Evaluates explicit JavaScript in a chosen world.
+    ///
+    /// The default implementation reports unsupported. A timed-out evaluation
+    /// may have had side effects; callers must not retry it blindly.
+    fn evaluate(
+        &mut self,
+        _target: TargetId,
+        _expression: &str,
+        _world: EvalWorld,
+        _timeout_ms: u64,
+    ) -> Result<EvalOutcome, AdapterError> {
+        Err(AdapterError::UnsupportedCapability {
+            capability: Capability::JavaScript,
+            reason: "the adapter does not expose explicit JavaScript".to_owned(),
+        })
+    }
 }
 
 /// Adapter failures. Every unsupported case carries a reason.

@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use adapter_api::{
-    BrowserAdapter, DispatchRequest, Input, TargetInfo, TargetKind, WaitOutcome, WaitPredicate,
+    BrowserAdapter, DispatchRequest, EvalWorld, Input, TargetInfo, TargetKind, WaitOutcome,
+    WaitPredicate,
 };
 use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
@@ -396,6 +397,32 @@ pub struct WaitRequest<'a> {
     pub timeout_ms: u64,
 }
 
+/// The result of one explicit JavaScript evaluation.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct EvalResult {
+    /// State the evaluation was requested against.
+    pub state_id: u64,
+    /// Observation produced after the evaluation.
+    pub observation_id: u64,
+    /// `isolated` or `main`.
+    pub world: String,
+    /// Serialized result, when a value was returned.
+    pub value: Option<String>,
+    /// Exception text, when the expression threw.
+    pub exception: Option<String>,
+    /// Whether the evaluation exceeded its deadline.
+    pub timed_out: bool,
+    /// Dispatch axis.
+    pub dispatch: String,
+    /// Effect axis.
+    pub effect: String,
+    /// Capture failure after the evaluation. The expression may have run.
+    pub capture_error: Option<String>,
+    /// Pinned next state, when capture succeeded.
+    #[serde(skip)]
+    pub next: Option<ObservedState>,
+}
+
 /// The result of one wait.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct WaitResult {
@@ -561,6 +588,56 @@ impl BrowserSession {
             )
         });
         Ok((observed, delta))
+    }
+
+    /// Evaluates explicit JavaScript and captures the resulting state.
+    pub fn eval(
+        &mut self,
+        state_id: u64,
+        expression: &str,
+        world: EvalWorld,
+        timeout_ms: u64,
+    ) -> Result<EvalResult, SessionError> {
+        if expression.trim().is_empty() {
+            return Err(SessionError::Expand(
+                "state_eval expression must not be empty".to_owned(),
+            ));
+        }
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        if projection.state_id.get() != state_id {
+            return Err(SessionError::UnknownState(state_id));
+        }
+        let target = self.page_target()?;
+        let outcome = self
+            .adapter
+            .evaluate(target, expression, world, timeout_ms)?;
+        let (next, capture_error) = match self.observe_state() {
+            Ok(observed) => (Some(observed), None),
+            Err(error) => (None, Some(error.to_string())),
+        };
+        let observation_id = self
+            .last_context
+            .as_ref()
+            .map_or(0, |context| context.observation_id.get());
+        Ok(EvalResult {
+            state_id,
+            observation_id,
+            world: match outcome.world {
+                EvalWorld::Main => "main".to_owned(),
+                EvalWorld::Isolated => "isolated".to_owned(),
+            },
+            value: outcome.value,
+            exception: outcome.exception,
+            timed_out: outcome.timed_out,
+            dispatch: if outcome.timed_out {
+                "unknown".to_owned()
+            } else {
+                "acknowledged".to_owned()
+            },
+            effect: "inconclusive".to_owned(),
+            capture_error,
+            next,
+        })
     }
 
     /// Waits for an explicit condition and optionally a bounded document settle.
