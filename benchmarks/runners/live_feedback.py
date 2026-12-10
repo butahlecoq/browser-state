@@ -77,6 +77,14 @@ def valid_source(task, page):
     return same_page(page.get("location", ""), task["source"]) and page.get("values") == task["expected"]
 
 
+def close_target(endpoint, target):
+    try:
+        pass1.cdp(endpoint, [{"method": "Target.closeTarget", "params": {"targetId": target}}])
+    except RuntimeError as error:
+        if "No target with given id found" not in str(error):
+            raise
+
+
 def probe_ready(task, page):
     if page.get("ready") != "complete":
         return False
@@ -104,7 +112,7 @@ def probe(endpoint, task, url=None):
             time.sleep(0.25)
         return last
     finally:
-        pass1.cdp(endpoint, [{"method": "Target.closeTarget", "params": {"targetId": target}}])
+        close_target(endpoint, target)
 
 
 def parse_answer(texts, keys):
@@ -412,8 +420,7 @@ def run(args, tasks, manifest):
                 finally:
                     for page in pass1.pages(args.endpoint):
                         if page["targetId"] not in before:
-                            pass1.cdp(args.endpoint, [{"method": "Target.closeTarget",
-                                "params": {"targetId": page["targetId"]}}])
+                            close_target(args.endpoint, page["targetId"])
                 pass1.save(path, row)
                 rows.append(row)
                 pass1.save(args.out / "summary.json", rows)

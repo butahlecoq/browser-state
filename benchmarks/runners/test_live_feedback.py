@@ -36,6 +36,15 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(extract.call_count, 3)
         self.assertEqual(cdp.call_args.args[1][0]["params"]["targetId"], "owned-probe")
 
+    def test_close_target_ignores_a_target_that_already_vanished(self):
+        with patch.object(feedback.pass1, "cdp",
+                          side_effect=RuntimeError("No target with given id found")):
+            feedback.close_target("endpoint", "gone")
+        with patch.object(feedback.pass1, "cdp",
+                          side_effect=RuntimeError("other CDP failure")):
+            with self.assertRaises(RuntimeError):
+                feedback.close_target("endpoint", "still-there")
+
     def test_readiness_does_not_confuse_unknown_with_expected_none(self):
         task = {**self.tasks[0], "availability_only": True, "expected": {"body": None}}
         page = {"location": task["source"], "ready": "complete", "heading": "Header",
