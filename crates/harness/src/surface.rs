@@ -32,6 +32,12 @@ pub const MAX_OBSERVE_CAP: usize = 32;
 pub const DEFAULT_EXPAND_CAP: usize = 120;
 /// Largest run shown in full before it is collapsed.
 const MAX_RUN: usize = 4;
+/// Largest omission ledger kept in one delivery.
+///
+/// Ledgers account for every hidden item, but one entry per hidden action is
+/// itself an unbounded payload: a page with 3,000 omitted actions produced a
+/// 489 KB ledger. Above this limit entries are grouped by reason and count.
+const MAX_LEDGER_ENTRIES: usize = 24;
 
 /// A region summary in a compact observation.
 pub type RegionSummary = RegionDelivery;
@@ -191,6 +197,51 @@ pub struct OmissionLedger {
 
 impl OmissionLedger {
     fn finish(mut self) -> Self {
+        if self.entries.len() > MAX_LEDGER_ENTRIES {
+            let mut grouped: BTreeMap<(String, String), (usize, Option<String>, bool)> =
+                BTreeMap::new();
+            for entry in std::mem::take(&mut self.entries) {
+                let slot = grouped
+                    .entry((entry.kind, entry.reason))
+                    .or_insert_with(|| (0, None, false));
+                slot.0 += entry.count;
+                slot.2 |= entry.query_relevant;
+                if slot.1.is_none() {
+                    slot.1 = entry.fetch;
+                }
+            }
+            let mut grouped: Vec<_> = grouped.into_iter().collect();
+            grouped.sort_by(|a, b| b.1.0.cmp(&a.1.0).then_with(|| a.0.cmp(&b.0)));
+            for ((kind, reason), (count, fetch, query_relevant)) in grouped {
+                self.entries.push(OmissionEntry::new(
+                    &kind,
+                    "",
+                    reason,
+                    fetch,
+                    count,
+                    query_relevant,
+                ));
+            }
+        }
+        if self.entries.len() > MAX_LEDGER_ENTRIES {
+            let tail = self.entries.split_off(MAX_LEDGER_ENTRIES - 1);
+            let mut by_kind: BTreeMap<String, (usize, bool)> = BTreeMap::new();
+            for entry in tail {
+                let slot = by_kind.entry(entry.kind).or_insert((0, false));
+                slot.0 += entry.count;
+                slot.1 |= entry.query_relevant;
+            }
+            for (kind, (count, query_relevant)) in by_kind {
+                self.entries.push(OmissionEntry::new(
+                    &kind,
+                    "",
+                    "additional omissions",
+                    None,
+                    count,
+                    query_relevant,
+                ));
+            }
+        }
         self.matched_omitted = self
             .entries
             .iter()
@@ -1020,6 +1071,83 @@ mod tests {
         assert_eq!(line.matches("Select dates").count(), 1, "{line}");
         assert!(!line.contains("label="), "{line}");
         assert!(!line.contains("text="), "{line}");
+    }
+
+    #[test]
+    fn a_large_omission_ledger_is_grouped_and_stays_bounded() {
+        let entries = (0..100)
+            .map(|id| {
+                OmissionEntry::new(
+                    "action",
+                    format!("action:{id}"),
+                    "outside the page window",
+                    Some("state_expand".to_owned()),
+                    1,
+                    false,
+                )
+            })
+            .collect();
+        let ledger = OmissionLedger {
+            unit: LedgerUnit::Actions,
+            scope: LedgerScope::Page,
+            captured: 101,
+            delivered: 1,
+            omitted: 100,
+            remaining: 100,
+            entries,
+            truncated: Vec::new(),
+            matched_omitted: Vec::new(),
+            status: ReadStatus::NotDelivered,
+        }
+        .finish();
+        assert_eq!(ledger.entries.len(), 1, "{:?}", ledger.entries);
+        assert_eq!(
+            ledger
+                .entries
+                .iter()
+                .map(|entry| entry.count)
+                .sum::<usize>(),
+            100
+        );
+
+        let entries = (0..60)
+            .map(|id| {
+                OmissionEntry::new(
+                    "fact",
+                    format!("fact:{id}"),
+                    format!("reason {id}"),
+                    None,
+                    1,
+                    false,
+                )
+            })
+            .collect();
+        let ledger = OmissionLedger {
+            unit: LedgerUnit::Facts,
+            scope: LedgerScope::Page,
+            captured: 60,
+            delivered: 0,
+            omitted: 60,
+            remaining: 60,
+            entries,
+            truncated: Vec::new(),
+            matched_omitted: Vec::new(),
+            status: ReadStatus::NotDelivered,
+        }
+        .finish();
+        assert!(
+            ledger.entries.len() <= MAX_LEDGER_ENTRIES + 4,
+            "{} entries",
+            ledger.entries.len()
+        );
+        assert_eq!(
+            ledger
+                .entries
+                .iter()
+                .map(|entry| entry.count)
+                .sum::<usize>(),
+            60
+        );
     }
 
     #[test]
