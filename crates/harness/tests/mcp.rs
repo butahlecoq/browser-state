@@ -19,7 +19,7 @@ use state_core::capture::{
 use state_core::coverage::{Consistency, Coverage, ScopeId, Timestamp};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, NodeRef, TargetId};
 use state_core::projection::FactSet;
-use state_harness::session::BrowserSession;
+use state_harness::session::{BrowserSession, MAX_ENTITY_ACTIONS};
 use state_harness::{ActRequest, ActionOperation, ToolServer};
 
 const STATE_ONE: u64 = (1 << 32) | 1;
@@ -1128,6 +1128,75 @@ fn read_uses_the_stored_projection_and_keeps_unknown_explicit() {
         view["actions"]
             .as_array()
             .is_some_and(|actions| !actions.is_empty())
+    );
+}
+
+#[test]
+fn entity_action_lists_are_bounded_and_omissions_are_explicit() {
+    let mut capture = capture("https://example.test/");
+    let nodes = &mut capture.documents[0].nodes;
+    let mut container = node(10, Some(0), NodeType::Element, "DIV", &[]);
+    container.click_listener = Some(true);
+    nodes.push(container);
+    for index in 0..40 {
+        let mut span = node(100 + index, Some(4), NodeType::Element, "SPAN", &[]);
+        span.click_listener = Some(true);
+        nodes.push(span);
+    }
+    let mut server = server(adapter(capture));
+    let snapshot_response = call(&mut server, 1, "state_snapshot", &json!({}));
+    let snapshot = content_json(&snapshot_response);
+    let container = snapshot["entities"]
+        .as_array()
+        .expect("entities")
+        .iter()
+        .find(|entity| {
+            entity["actions"]
+                .as_array()
+                .is_some_and(|actions| actions.len() > MAX_ENTITY_ACTIONS)
+        })
+        .expect("action-heavy container")
+        .clone();
+    let id = container["id"].clone();
+
+    let response = call(&mut server, 2, "state_read", &json!({ "entity_id": id }));
+    let view = content_json(&response);
+    assert_eq!(
+        view["actions"].as_array().expect("actions").len(),
+        MAX_ENTITY_ACTIONS
+    );
+    assert_eq!(view["actions_omitted"], 41 - MAX_ENTITY_ACTIONS);
+    assert!(
+        view["actions_hint"]
+            .as_str()
+            .is_some_and(|hint| hint.contains("state_expand")),
+        "{view}"
+    );
+    assert!(
+        content_text(&response).len() < 20_000,
+        "entity response is not bounded: {}",
+        content_text(&response).len()
+    );
+
+    let listed = content_json(&call(
+        &mut server,
+        3,
+        "state_entities",
+        &json!({ "entity_ids": [id] }),
+    ));
+    let entity = &listed["entities"][0];
+    assert_eq!(entity["actions_omitted"], 41 - MAX_ENTITY_ACTIONS);
+    assert!(
+        listed["ledger"]["entries"]
+            .as_array()
+            .is_some_and(|entries| entries.iter().any(|entry| {
+                entry["kind"] == "action"
+                    && entry["count"] == 41 - MAX_ENTITY_ACTIONS
+                    && entry["fetch"]
+                        .as_str()
+                        .is_some_and(|fetch| fetch.contains("state_expand"))
+            })),
+        "{listed}"
     );
 }
 

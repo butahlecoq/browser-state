@@ -104,6 +104,12 @@ a decision.
 **Gate:** same tasks, lower tokens/calls, no loss of needed facts. This is
 context research, not prompt tuning.
 
+First C0 slice landed as #104: a page-level entity returned its whole action
+inventory (2 969 actions, 786 KB) and a computed name reached 236 926
+characters, so the client truncated the response at 50 KB. Delivery now caps
+actions per entity and clips computed names with explicit omissions; the
+canonical projection is unchanged.
+
 ## Path D — quality benchmark redesign
 
 **Goal:** measure the properties that make browser-state different, instead of
@@ -129,12 +135,15 @@ taxonomy from retained v2/v3 traces first.
 ## Order
 
 1. A0 instrumentation.
-2. A1 scoped capture spike.
-3. A2 event-mirror spike with TLA+ model.
-4. B query/affordance prototype in parallel once A0 data is in.
-5. C representation work only after B exposes the decision-relevant shape.
-6. D benchmark redesign with the user; it defines what "overtake" means.
-7. E succinct/index revisit only with a live-state query workload.
+2. C0 observation budget: no unbounded action list or computed name in a
+   delivered response. Landed as #104; measure before changing capture.
+3. A1 scoped capture spike.
+4. A2 event-mirror spike with TLA+ model; only when a task with post-action
+   recapture shows it dominates.
+5. B query/affordance prototype in parallel once A0 data is in.
+6. C representation work after B exposes the decision-relevant shape.
+7. D benchmark redesign with the user; it defines what "overtake" means.
+8. E succinct/index revisit only with a live-state query workload.
 
 ## Non-goals
 

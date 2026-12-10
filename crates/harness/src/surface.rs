@@ -20,7 +20,8 @@ use state_core::delivery::{FactPolicy, display_fact};
 use state_core::projection::{EntityId, Projection};
 
 use crate::session::{
-    DeltaView, EntitySummary, EntityView, ObservedState, RegionView, SnapshotView, action_view,
+    DeltaView, EntitySummary, EntityView, MAX_ENTITY_ACTIONS, ObservedState, RegionView,
+    SnapshotView, action_view,
 };
 
 /// Default number of actions on the first observation.
@@ -783,6 +784,19 @@ pub(crate) fn entity_ledger(
                 truncation.reason.clone(),
                 Some(fetch.clone()),
                 1,
+                query_relevant,
+            ));
+        }
+        if entity.actions_omitted > 0 {
+            entries.push(OmissionEntry::new(
+                "action",
+                format!("entity:{}:actions", entity.id),
+                format!(
+                    "entity action cap {MAX_ENTITY_ACTIONS} reached; {} actions omitted",
+                    entity.actions_omitted
+                ),
+                Some(format!("state_expand region={}", entity.region)),
+                entity.actions_omitted,
                 query_relevant,
             ));
         }

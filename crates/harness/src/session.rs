@@ -185,6 +185,13 @@ pub struct ObservedState {
     pub navigation_error: Option<String>,
 }
 
+/// Maximum actions delivered with one entity.
+///
+/// The canonical projection keeps every action; delivery is bounded so a
+/// page-level container cannot return the whole action inventory in one
+/// response. Omitted actions stay reachable through `state_expand`.
+pub const MAX_ENTITY_ACTIONS: usize = 24;
+
 /// One entity with its facts and actions.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct EntityView {
@@ -206,6 +213,20 @@ pub struct EntityView {
     pub truncated_facts: Vec<state_core::bounded::FactTruncation>,
     /// Actions available on this entity.
     pub actions: Vec<ActionView>,
+    /// Actions on this entity that were not delivered.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub actions_omitted: usize,
+    /// How to reach the omitted actions, when any.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub actions_hint: String,
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes the field by reference"
+)]
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 /// A bounded list of entities from the stored state.
@@ -1179,6 +1200,7 @@ impl BrowserSession {
             .iter()
             .map(|(name, fact)| (name.clone(), fact_json(fact)))
             .collect();
+        let (actions, actions_omitted) = actions_for(projection, entity.id, MAX_ENTITY_ACTIONS);
         EntityView {
             state_id: projection.state_id.get(),
             id: entity.id.get(),
@@ -1188,7 +1210,16 @@ impl BrowserSession {
             facts,
             omitted_facts: delivery.omissions,
             truncated_facts: delivery.truncated,
-            actions: actions_for(projection, entity.id),
+            actions,
+            actions_omitted,
+            actions_hint: if actions_omitted == 0 {
+                String::new()
+            } else {
+                format!(
+                    "{actions_omitted} more actions on this entity; use state_expand query=<text> or region={} to reach them.",
+                    entity.region.get()
+                )
+            },
         }
     }
 
@@ -1733,13 +1764,21 @@ fn batch_status(items: &[BatchItemResult]) -> String {
     "failed".to_owned()
 }
 
-fn actions_for(projection: &Projection, entity: EntityId) -> Vec<ActionView> {
-    projection
+fn actions_for(projection: &Projection, entity: EntityId, cap: usize) -> (Vec<ActionView>, usize) {
+    let mut actions = Vec::new();
+    let mut omitted = 0;
+    for action in projection
         .actions
         .iter()
         .filter(|action| action.entity == entity)
-        .map(action_view)
-        .collect()
+    {
+        if actions.len() < cap {
+            actions.push(action_view(action));
+        } else {
+            omitted += 1;
+        }
+    }
+    (actions, omitted)
 }
 
 pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {

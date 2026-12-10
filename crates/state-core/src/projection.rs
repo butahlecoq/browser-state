@@ -2292,7 +2292,23 @@ pub fn role_from_parts(tag: &str, role_attribute: Option<&str>) -> String {
     )
 }
 
+/// Longest computed name kept in the projection.
+///
+/// A container with a click listener can otherwise borrow the text of its
+/// entire subtree as its name, so one page-level control would carry the whole
+/// document. The clip is explicit: the name ends with `…`.
+pub const MAX_COMPUTED_NAME_CHARS: usize = 200;
+
 pub fn computed_name(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    node: &DomNode,
+) -> Option<(String, Provenance)> {
+    computed_name_raw(document, topology, node)
+        .map(|(text, provenance)| (truncate(text, MAX_COMPUTED_NAME_CHARS), provenance))
+}
+
+fn computed_name_raw(
     document: &DocumentState,
     topology: &dyn Topology,
     node: &DomNode,
@@ -2940,6 +2956,48 @@ mod tests {
         assert_eq!(
             entity.facts["click_listener"].provenance,
             Provenance::Rule("adapter-observed-click-listener".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_container_click_name_is_clipped_to_the_name_limit() {
+        let text = "pop ".repeat(120);
+        let mut nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(2, Some(0), NodeType::Element, "DIV", &[]),
+            node(3, Some(1), NodeType::Text, &text, &[]),
+        ];
+        nodes[1].click_listener = Some(true);
+        let state = state_from(nodes, Vec::new());
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        let action = flat
+            .actions
+            .iter()
+            .find(|action| action.node_ref.backend_node_id() == 2)
+            .expect("container action");
+        assert_eq!(
+            action.name.chars().count(),
+            MAX_COMPUTED_NAME_CHARS + 1,
+            "{}",
+            action.name
+        );
+        assert!(action.name.ends_with('…'), "{}", action.name);
+        let entity = flat
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("container entity");
+        assert!(
+            entity
+                .label
+                .as_deref()
+                .is_some_and(|label| label.ends_with('…')),
+            "{:?}",
+            entity.label
         );
     }
 
