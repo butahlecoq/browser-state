@@ -86,6 +86,7 @@ baseline Dispatch.cfg Dispatch.tla
 baseline Omissions.cfg Omissions.tla
 baseline Batch.cfg Batch.tla
 baseline Delta.cfg Delta.tla
+baseline Domain.cfg Domain.tla
 
 mutant RefsEpochMutant.cfg Refs.tla \
     "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
@@ -119,5 +120,13 @@ mutant DeltaRemovalMutant.cfg Delta.tla \
     "Invariant RemovalExplicit is violated"
 mutant DeltaNoProgress.cfg Delta.tla \
     "Temporal property Liveness was violated"
+mutant DomainSelectMutant.cfg Domain.tla \
+    "Invariant (SuccessInDomain|MutationInDomain) is violated"
+mutant DomainOfferMutant.cfg Domain.tla \
+    "Invariant MissReportsDomain is violated"
+mutant DomainStaleMutant.cfg Domain.tla \
+    "Invariant StaleNotOffered is violated"
+mutant DomainNoProgress.cfg Domain.tla \
+    "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 5 baselines, 16 mutants rejected"
+echo "TLA+ checks passed: 6 baselines, 20 mutants rejected"

@@ -12,7 +12,9 @@ use adapter_api::{
     TargetValidation, WaitPredicate,
 };
 use state_core::ids::{ActionRef, ActionRevision, BindingRevision, EntityRef, NodeRef, StateId};
-use state_core::projection::{ActionId, ProjectedAction, Projection, ProjectionActionKind};
+use state_core::projection::{
+    ActionId, FactValue, ProjectedAction, Projection, ProjectionActionKind, SelectOption,
+};
 use state_core::state::{CanonicalState, DomNode};
 use thiserror::Error;
 
@@ -206,6 +208,18 @@ pub struct ExecutionOutcome {
 /// Why an action was rejected or could not be sent.
 #[derive(Clone, Debug, Error)]
 pub enum ActionError {
+    /// A select value is not in the observed option domain.
+    #[error(
+        "option {value:?} is not in the observed domain for action {action_id}; options: {options:?}"
+    )]
+    UnknownOption {
+        /// Projected action id.
+        action_id: u32,
+        /// Requested value.
+        value: String,
+        /// Observed options.
+        options: Vec<SelectOption>,
+    },
     /// Arguments conflict with the requested operation or target.
     #[error("invalid input for action {action_id}: {reason}")]
     InvalidInput {
@@ -390,6 +404,9 @@ pub fn prepare_action(
         .action(ActionId::new(action_id))
         .ok_or(ActionError::UnknownProjectedAction { action_id })?;
     let (kind, preconditions) = prepare_kind(action, input)?;
+    if let ActionKind::Select { value } = &kind {
+        check_select_value(projection, action, value)?;
+    }
     let current = current_action(action);
     let descriptor = ActionDescriptor {
         action_ref: current.action_ref,
@@ -413,6 +430,31 @@ pub fn prepare_action(
     Ok(PreparedAction {
         state_id: projection.state_id,
         descriptor,
+    })
+}
+
+fn check_select_value(
+    projection: &Projection,
+    action: &ProjectedAction,
+    value: &str,
+) -> Result<(), ActionError> {
+    let options = projection
+        .entity(action.entity)
+        .and_then(|entity| match &entity.facts.get("options")?.value {
+            FactValue::Options(options) => Some(options.clone()),
+            _ => None,
+        })
+        .unwrap_or_default();
+    if options
+        .iter()
+        .any(|option| !option.disabled && option.value == value)
+    {
+        return Ok(());
+    }
+    Err(ActionError::UnknownOption {
+        action_id: action.id.get(),
+        value: value.to_owned(),
+        options,
     })
 }
 

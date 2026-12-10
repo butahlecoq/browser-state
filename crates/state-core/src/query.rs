@@ -180,6 +180,9 @@ pub fn evaluate(projection: &Projection, entity: &Entity, predicate: &Predicate)
         Predicate::TextContains { value } => match entity.facts.get("text") {
             Some(fact) => match &fact.value {
                 FactValue::Text(text) => Tri::from(contains(text, value)),
+                FactValue::Options(options) => Tri::from(options.iter().any(|option| {
+                    contains(&option.label, value) || contains(&option.value, value)
+                })),
                 FactValue::Unknown => Tri::Unknown,
                 _ => Tri::False,
             },

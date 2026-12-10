@@ -291,6 +291,12 @@ larger than the full view returns `checkpoint_required` with a reason and no
 patch. The delta path reads stored projections only; it never observes or
 mutates the browser.
 
+A native `<select>` carries an `options` fact with the captured value, label,
+disabled and selected flags. Action preparation rejects a value outside that
+domain, or a disabled option, before dispatch; the error names the observed
+options and the control is not mutated. Custom comboboxes remain
+click-observe-click; they are not given a fabricated native domain.
+
 Cursors are opaque and bound to state, scope, query, projection version, and
 order. Errors: `READ_EXPIRED`, `CURSOR_MISMATCH`, `BUDGET_TOO_SMALL`,
 `NEEDS_OBSERVATION`, `RESYNC_REQUIRED`, `UNSUPPORTED_CAPABILITY`,

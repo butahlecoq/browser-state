@@ -130,7 +130,7 @@ setTimeout(()=>{f.textContent='Hello World!';document.title='late:done'},250)})<
                         r#"<title>starting</title>
 <input aria-label="Amount" type="number" oninput="document.title='value:'+this.value">
 <select aria-label="Choice" onchange="document.title='choice:'+this.value">
-<option value="1">Option 1</option><option value="2">Option 2</option></select>
+<option value="1">Option 1</option><option value="2">Option 2</option><option value="3" disabled>Disabled</option></select>
 <input aria-label="Agree" type="checkbox" onchange="document.title='checked:'+this.checked">"#
                             .to_owned(),
                     )
@@ -298,6 +298,34 @@ fn selecting_an_option_reaches_the_page() {
     let after = act(&mut server, &view, "Choice", "select", Some("2"));
     assert_eq!(after["dispatch"], "acknowledged", "{after}");
     assert_eq!(title(&mut server), "choice:2");
+}
+
+#[test]
+fn selecting_an_absent_option_reports_the_domain_without_mutating() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/form"));
+    let choice = action_id(&view, "Choice", "select");
+    for value in ["nope", "3"] {
+        let response = call(
+            &mut server,
+            "state_act",
+            &json!({
+                "state_id": view["state_id"],
+                "action_id": choice,
+                "value": value
+            }),
+        );
+        assert_eq!(response["isError"], true, "{response}");
+        let text = response["content"][0]["text"].as_str().expect("error text");
+        assert!(text.contains("not in the observed domain"), "{text}");
+        assert!(text.contains("Option 1"), "{text}");
+        assert!(text.contains("Option 2"), "{text}");
+        if value == "3" {
+            assert!(text.contains("Disabled"), "{text}");
+        }
+    }
+    assert_eq!(title(&mut server), "starting");
 }
 
 #[test]

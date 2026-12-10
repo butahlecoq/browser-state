@@ -150,6 +150,19 @@ impl Entity {
     }
 }
 
+/// One option observed inside a native select.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct SelectOption {
+    /// Submitted value.
+    pub value: String,
+    /// Visible label.
+    pub label: String,
+    /// Whether the option is disabled.
+    pub disabled: bool,
+    /// Whether the option is selected in the capture.
+    pub selected: bool,
+}
+
 /// A fact value. Unknown is explicit.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -162,6 +175,8 @@ pub enum FactValue {
     Number(i64),
     /// A count whose precision is part of the value.
     Count(Count),
+    /// A native select's observed domain.
+    Options(Vec<SelectOption>),
     /// Not observed.
     Unknown,
 }
@@ -189,7 +204,7 @@ pub enum Provenance {
 ///
 /// Capture-health facts (`ax`, `attached`, `detached`, `viewport`) are not
 /// here; they name how the capture ran, not what the page offers.
-pub const DECISION_FACTS: [&str; 15] = [
+pub const DECISION_FACTS: [&str; 16] = [
     "label",
     "value",
     "price",
@@ -205,6 +220,7 @@ pub const DECISION_FACTS: [&str; 15] = [
     "aria-expanded",
     "aria-current",
     "disabled",
+    "options",
 ];
 
 /// How much of the observed fact set an observation carries.
@@ -825,6 +841,15 @@ impl Builder {
                 provenance: Provenance::Text,
             },
         );
+        if node.node_name.eq_ignore_ascii_case("SELECT") {
+            facts.insert(
+                "options".to_owned(),
+                Fact {
+                    value: FactValue::Options(select_options(document, topology, index)),
+                    provenance: Provenance::Rule("select-options".to_owned()),
+                },
+            );
+        }
         if card {
             facts.insert(
                 "card".to_owned(),
@@ -2354,6 +2379,54 @@ fn text_content(document: &DocumentState, topology: &dyn Topology, index: NodeIn
     parts.join(" ")
 }
 
+fn select_options(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    index: NodeIndex,
+) -> Vec<SelectOption> {
+    let mut options = Vec::new();
+    for descendant in topology.descendants(index) {
+        let Some(node) = document.node(descendant) else {
+            continue;
+        };
+        if !node.node_name.eq_ignore_ascii_case("OPTION") {
+            continue;
+        }
+        let label = normalize(&text_content(document, topology, descendant));
+        let value = node
+            .attributes
+            .get("value")
+            .cloned()
+            .unwrap_or_else(|| label.clone());
+        let disabled = node
+            .attributes
+            .get("disabled")
+            .is_some_and(|value| value != "false")
+            || node
+                .attributes
+                .get("aria-disabled")
+                .is_some_and(|value| value == "true");
+        let selected = node
+            .attributes
+            .get("selected")
+            .is_some_and(|value| value != "false")
+            || node
+                .attributes
+                .get("aria-selected")
+                .is_some_and(|value| value == "true");
+        options.push(SelectOption {
+            value,
+            label,
+            disabled,
+            selected,
+        });
+        if options.len() >= 128 {
+            break;
+        }
+    }
+    options
+}
+
 fn normalize(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -3669,6 +3742,59 @@ mod tests {
         assert_eq!(role_from_parts("DIV", None), "generic");
         assert_eq!(role_from_parts("SPAN", Some("combobox")), "combobox");
         assert_eq!(role_from_parts("BUTTON", Some("none")), "none");
+    }
+
+    #[test]
+    fn a_select_carries_its_observed_option_domain() {
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "SELECT",
+                    &[("aria-label", "Choice")],
+                ),
+                node(3, Some(1), NodeType::Element, "OPTION", &[("value", "1")]),
+                node(4, Some(2), NodeType::Text, "One", &[]),
+                node(
+                    5,
+                    Some(1),
+                    NodeType::Element,
+                    "OPTION",
+                    &[("value", "2"), ("disabled", "")],
+                ),
+                node(6, Some(4), NodeType::Text, "Two", &[]),
+            ],
+            Vec::new(),
+        );
+        let projection = SemanticProjector::flat(&state);
+        let select = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("select entity");
+        let FactValue::Options(options) = &select.facts["options"].value else {
+            panic!("select must carry an options fact: {:?}", select.facts);
+        };
+        assert_eq!(
+            options,
+            &vec![
+                SelectOption {
+                    value: "1".to_owned(),
+                    label: "One".to_owned(),
+                    disabled: false,
+                    selected: false,
+                },
+                SelectOption {
+                    value: "2".to_owned(),
+                    label: "Two".to_owned(),
+                    disabled: true,
+                    selected: false,
+                },
+            ]
+        );
     }
 
     #[test]

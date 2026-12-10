@@ -222,6 +222,7 @@ pub fn display_fact(value: &FactValue) -> Option<String> {
         FactValue::Bool(false) => None,
         FactValue::Number(value) => Some(value.to_string()),
         FactValue::Count(count) => Some(count.to_string()),
+        FactValue::Options(options) => Some(format!("{} options", options.len())),
         FactValue::Unknown => Some("unknown".to_owned()),
     }
 }
