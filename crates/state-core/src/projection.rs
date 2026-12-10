@@ -653,6 +653,7 @@ impl Builder {
                     document,
                     topology,
                     &sections,
+                    ax,
                 );
                 let _ = region_id;
             }
@@ -727,6 +728,7 @@ impl Builder {
                 document,
                 topology,
                 &sections,
+                ax,
             );
             let _ = region_id;
         }
@@ -743,6 +745,7 @@ impl Builder {
         document: &DocumentState,
         topology: &dyn Topology,
         sections: &SectionText,
+        ax: &crate::state::AxForest,
     ) -> RegionId {
         let region_id = RegionId::new(self.next_region);
         self.next_region += 1;
@@ -775,6 +778,7 @@ impl Builder {
                 document,
                 topology,
                 sections,
+                ax,
                 index,
                 entity_range,
                 card,
@@ -795,6 +799,7 @@ impl Builder {
                 document,
                 topology,
                 sections,
+                ax,
                 range.start,
                 entity_range,
                 false,
@@ -820,6 +825,7 @@ impl Builder {
         document: &DocumentState,
         topology: &dyn Topology,
         sections: &SectionText,
+        ax: &crate::state::AxForest,
         index: NodeIndex,
         range: std::ops::Range<NodeIndex>,
         card: bool,
@@ -937,6 +943,31 @@ impl Builder {
                         provenance: Provenance::Attribute(attribute.to_owned()),
                     },
                 );
+            }
+        }
+        if let Some(ax_id) = &node.ax_node_id
+            && let Some(ax_node) = ax
+                .by_id_in(document.target(), document.frame(), ax_id)
+                .or_else(|| ax.by_id(ax_id))
+        {
+            for (property, name) in [
+                ("checked", "checked"),
+                ("selected", "selected"),
+                ("expanded", "expanded"),
+                ("pressed", "pressed"),
+                ("value", "value"),
+            ] {
+                if let Some(value) = ax_node.properties.get(property)
+                    && let Some(value) = ax_fact(property, value)
+                {
+                    facts.insert(
+                        name.to_owned(),
+                        Fact {
+                            value,
+                            provenance: Provenance::Rule("accessibility-property".to_owned()),
+                        },
+                    );
+                }
             }
         }
         let disabled = disabled_reason(document, topology, index).is_some()
@@ -1658,6 +1689,19 @@ fn region_name(
                     (!text.is_empty()).then_some(text)
                 })
         })
+}
+
+/// Interprets one accessibility property as a decision fact.
+fn ax_fact(property: &str, value: &str) -> Option<FactValue> {
+    match property {
+        "value" => (!value.is_empty()).then(|| FactValue::Text(value.to_owned())),
+        _ => match value {
+            "true" => Some(FactValue::Bool(true)),
+            "false" => Some(FactValue::Bool(false)),
+            "mixed" => Some(FactValue::Text("mixed".to_owned())),
+            _ => None,
+        },
+    }
 }
 
 fn node_index(document: &DocumentState, node: &DomNode) -> NodeIndex {
@@ -3106,6 +3150,77 @@ mod tests {
         assert_eq!(
             entity.facts["context"].provenance,
             Provenance::Rule("section-context".to_owned())
+        );
+    }
+
+    #[test]
+    fn accessibility_properties_supply_live_control_state() {
+        let mut checkbox = node(
+            2,
+            Some(0),
+            NodeType::Element,
+            "INPUT",
+            &[("type", "checkbox")],
+        );
+        checkbox.ax_node_id = Some("ax-box".to_owned());
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: "https://example.test/".to_owned(),
+                title: "Live".to_owned(),
+                nodes: vec![
+                    node(1, None, NodeType::Document, "#document", &[]),
+                    checkbox,
+                ],
+            }],
+            ax_nodes: vec![AxNodeCapture {
+                target: None,
+                frame: None,
+                ax_id: "ax-box".to_owned(),
+                parent_id: None,
+                ignored: false,
+                role: Some("checkbox".to_owned()),
+                name: Some("Choice".to_owned()),
+                description: None,
+                backend_node_id: Some(2),
+                properties: BTreeMap::from([
+                    ("checked".to_owned(), "false".to_owned()),
+                    ("value".to_owned(), "on".to_owned()),
+                ]),
+            }],
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        };
+        let state = StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state;
+        let projection = SemanticProjector::flat(&state);
+        let entity = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 2)
+            .expect("checkbox entity");
+        assert_eq!(entity.facts["checked"].value, FactValue::Bool(false));
+        assert_eq!(
+            entity.facts["checked"].provenance,
+            Provenance::Rule("accessibility-property".to_owned())
+        );
+        assert_eq!(
+            entity.facts["value"].value,
+            FactValue::Text("on".to_owned())
         );
     }
 

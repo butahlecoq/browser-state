@@ -12,6 +12,12 @@ use serde::{Deserialize, Serialize};
 use crate::coverage::Count;
 use crate::projection::{Entity, FactSet, FactValue, Projection};
 
+/// Facts whose `false` value is decision-relevant and is printed.
+///
+/// Hiding a false checkbox or option makes a known state look unknown. Pure
+/// provenance booleans (`click_listener`, `detached`) stay omitted.
+const EXPLICIT_FALSE_FACTS: [&str; 4] = ["checked", "selected", "expanded", "pressed"];
+
 /// Per-field character limits for a delivered fact.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct FactLimits {
@@ -154,7 +160,9 @@ pub fn deliver_entity_facts(
             });
             continue;
         }
-        if matches!(&fact.value, FactValue::Bool(false)) {
+        if matches!(&fact.value, FactValue::Bool(false))
+            && !EXPLICIT_FALSE_FACTS.contains(&name.as_str())
+        {
             delivery.omissions.push(FactOmission {
                 name: name.clone(),
                 reason: "false value is not printed".to_owned(),
@@ -219,7 +227,7 @@ pub fn display_fact(value: &FactValue) -> Option<String> {
             (!text.is_empty()).then(|| text.to_owned())
         }
         FactValue::Bool(true) => Some("true".to_owned()),
-        FactValue::Bool(false) => None,
+        FactValue::Bool(false) => Some("false".to_owned()),
         FactValue::Number(value) => Some(value.to_string()),
         FactValue::Count(count) => Some(count.to_string()),
         FactValue::Options(options) => Some(format!("{} options", options.len())),
@@ -369,6 +377,18 @@ mod tests {
                 .any(|reason| reason.name == "value"
                     && reason.reason.contains("clipped to 3 characters"))
         );
+    }
+
+    #[test]
+    fn explicit_false_state_is_delivered() {
+        let projection = projection_with(&[
+            ("label", FactValue::Text("Choice".to_owned())),
+            ("checked", FactValue::Bool(false)),
+            ("disabled", FactValue::Bool(false)),
+        ]);
+        let delivery = deliver(&projection, FactSet::Decision);
+        assert_eq!(delivery.fact("checked"), Some(&FactValue::Bool(false)));
+        assert!(!delivery.contains("disabled"));
     }
 
     #[test]
