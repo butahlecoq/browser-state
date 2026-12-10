@@ -412,6 +412,8 @@ pub struct EvalResult {
     pub exception: Option<String>,
     /// Whether the evaluation exceeded its deadline.
     pub timed_out: bool,
+    /// Whether the serialized result was clipped.
+    pub truncated: bool,
     /// Dispatch axis.
     pub dispatch: String,
     /// Effect axis.
@@ -619,6 +621,14 @@ impl BrowserSession {
             .last_context
             .as_ref()
             .map_or(0, |context| context.observation_id.get());
+        let (value, truncated) = match outcome.value {
+            Some(value) if value.chars().count() > 8_000 => {
+                let mut clipped = value.chars().take(8_000).collect::<String>();
+                clipped.push('…');
+                (Some(clipped), true)
+            }
+            value => (value, false),
+        };
         Ok(EvalResult {
             state_id,
             observation_id,
@@ -626,9 +636,10 @@ impl BrowserSession {
                 EvalWorld::Main => "main".to_owned(),
                 EvalWorld::Isolated => "isolated".to_owned(),
             },
-            value: outcome.value,
+            value,
             exception: outcome.exception,
             timed_out: outcome.timed_out,
+            truncated,
             dispatch: if outcome.timed_out {
                 "unknown".to_owned()
             } else {

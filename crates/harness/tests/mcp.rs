@@ -1821,6 +1821,12 @@ fn state_eval_reports_world_value_and_timeout() {
         timed_out: true,
         world: EvalWorld::Isolated,
     });
+    adapter.push_eval(EvalOutcome {
+        value: Some("x".repeat(9_000)),
+        exception: None,
+        timed_out: false,
+        world: EvalWorld::Isolated,
+    });
     let mut server = server(adapter);
     let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
     let state_id = snapshot["state_id"].as_u64().expect("state id");
@@ -1843,6 +1849,20 @@ fn state_eval_reports_world_value_and_timeout() {
     ));
     assert_eq!(timeout["timed_out"], true, "{timeout}");
     assert_eq!(timeout["dispatch"], "unknown", "{timeout}");
+    let next_state = timeout["next"]["state_id"].as_u64().expect("next state");
+    let clipped = content_json(&call(
+        &mut server,
+        4,
+        "state_eval",
+        &json!({ "state_id": next_state, "expression": "big" }),
+    ));
+    assert_eq!(clipped["truncated"], true, "{clipped}");
+    assert!(
+        clipped["value"]
+            .as_str()
+            .is_some_and(|value| value.chars().count() <= 8_001),
+        "{clipped}"
+    );
 }
 
 #[test]
