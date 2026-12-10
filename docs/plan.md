@@ -236,11 +236,13 @@ product scope.
   LF5/HF1/HF3/HF5 is unverified. See
   `docs/reports/live-feedback-combined-2026-12-08.md`.
 - [ ] [#94 S6.64 Benchmark harness and competitor runs](https://github.com/butahlecoq/browser-state/issues/94) — `area/eval`, `type/test`; original expanded snapshot: both 4/14 (4/11 excluding unavailable menu), state 3.07× non-cache tokens; retained in `benchmarks/results/pass1-2026-12-06-final/`. Separate post-fix series completed: two observed completions each (AB3/AB4), state Hermitage evaluator-censored after quantity succeeds; common uncensored subset 2/13 each, state 3.63× recorded tokens across started attempts. No valid attempts replaced or retried. See `docs/reports/pass1-postfix-2026-12-07.md` and `docs/reports/pass1-failure-analysis-2026-12-07.md`; private originals retained with public receipts. Payment-guard false positives, oracle ambiguity and broader third-arm scope remain.
-Combined v3 (2026-12-10, suite SHA `c5a4b156…`) is 11/11 for both arms: state
-308.8 s / 259,458 recorded tokens / 55 calls versus browse 261.4 s / 176,532 /
-66. Quality is at parity; state remains 1.18× slower and 1.47× heavier, with
-fewer calls. LF5 is still the dominant state cost. See
-`docs/reports/live-feedback-combined-v3-2026-12-10.md`.
+Combined v3 (2026-12-10, suite SHA `c5a4b156…`) is 11/11 for both arms. First
+run: state 308.8 s / 259,458 recorded tokens / 55 calls versus browse 261.4 s /
+176,532 / 66. Post-projection run on commit `733e9c1`: state 290.1 s / 257,926 /
+59 versus browse 237.3 s / 174,158 / 56; LF5 state fell 90.2 → 47.5 s but
+capture is still dominant. Quality is at parity; state remains 1.22× slower and
+1.48× heavier. See `docs/reports/live-feedback-combined-v3-2026-12-10.md` and
+`docs/reports/live-feedback-combined-v3-r2-2026-12-10.md`.
   Active iteration inventory is separately versioned **live-feedback-v1**: six
   real-site read-only navigation/extraction tasks, browser source admission,
   exact grounded oracles with wrong/partial/unknown negatives, and explicit
