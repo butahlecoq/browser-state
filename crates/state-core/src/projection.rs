@@ -506,6 +506,47 @@ impl Projection {
     }
 }
 
+/// Describes a changed stateful control fact between two projections.
+///
+/// This is an observed effect, not a caller-chosen postcondition: a checkbox,
+/// option, disclosure, or text entry whose `checked`, `selected`, `expanded`,
+/// or `value` fact changed after the action has a satisfied effect. The entity
+/// is matched by `node_ref`, so projection-local action and entity ids may
+/// shift between captures.
+#[must_use]
+pub fn control_delta(
+    before: &Projection,
+    after: &Projection,
+    action_id: ActionId,
+) -> Option<String> {
+    let action = before.action(action_id)?;
+    let before_entity = before.entity(action.entity)?;
+    let after_entity = after
+        .entities
+        .iter()
+        .find(|entity| entity.node_ref == before_entity.node_ref)?;
+    let mut changes = Vec::new();
+    for name in ["checked", "selected", "expanded", "value"] {
+        let old = before_entity.facts.get(name).map(|fact| &fact.value);
+        let new = after_entity.facts.get(name).map(|fact| &fact.value);
+        if old != new {
+            changes.push(format!("{name} {} -> {}", fact_text(old), fact_text(new)));
+        }
+    }
+    (!changes.is_empty()).then(|| changes.join("; "))
+}
+
+fn fact_text(value: Option<&FactValue>) -> String {
+    match value {
+        Some(FactValue::Text(text)) => text.clone(),
+        Some(FactValue::Bool(value)) => value.to_string(),
+        Some(FactValue::Number(number)) => number.to_string(),
+        Some(FactValue::Count(count)) => count.to_string(),
+        Some(FactValue::Options(options)) => format!("{} options", options.len()),
+        Some(FactValue::Unknown) | None => "unknown".to_owned(),
+    }
+}
+
 /// Builds projections from canonical states.
 pub struct SemanticProjector;
 
@@ -3222,6 +3263,45 @@ mod tests {
             entity.facts["value"].value,
             FactValue::Text("on".to_owned())
         );
+    }
+
+    #[test]
+    fn control_delta_reports_a_changed_checkbox() {
+        let build = |checked: bool| {
+            let mut input = node(
+                2,
+                Some(0),
+                NodeType::Element,
+                "INPUT",
+                &[("type", "checkbox")],
+            );
+            input.ax_node_id = Some("ax-box".to_owned());
+            state_from(
+                vec![node(1, None, NodeType::Document, "#document", &[]), input],
+                vec![AxNodeCapture {
+                    target: None,
+                    frame: None,
+                    ax_id: "ax-box".to_owned(),
+                    parent_id: None,
+                    ignored: false,
+                    role: Some("checkbox".to_owned()),
+                    name: Some("Choice".to_owned()),
+                    description: None,
+                    backend_node_id: Some(2),
+                    properties: BTreeMap::from([("checked".to_owned(), checked.to_string())]),
+                }],
+            )
+        };
+        let before = SemanticProjector::flat(&build(false));
+        let after = SemanticProjector::flat(&build(true));
+        let action = before
+            .actions
+            .iter()
+            .find(|action| action.node_ref.backend_node_id() == 2)
+            .expect("checkbox action");
+        let delta = control_delta(&before, &after, action.id).expect("changed state");
+        assert!(delta.contains("checked false -> true"), "{delta}");
+        assert_eq!(control_delta(&before, &before, action.id), None);
     }
 
     #[test]

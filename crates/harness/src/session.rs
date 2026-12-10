@@ -22,7 +22,7 @@ use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
 use state_core::patch::{Patch, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
-    SemanticProjector,
+    SemanticProjector, control_delta,
 };
 use state_core::state::CanonicalState;
 use state_engine::action::{
@@ -1311,13 +1311,33 @@ impl BrowserSession {
                 self.last_context.as_ref(),
             )
         });
+        let effect_change = if matches!(outcome.effect, EffectStatus::Inconclusive) {
+            previous_projection
+                .as_ref()
+                .zip(self.projection.as_ref())
+                .and_then(|(before, after)| {
+                    control_delta(before, after, ActionId::new(request.action_id))
+                })
+        } else {
+            None
+        };
+        let (effect, detail) = match effect_change {
+            Some(change) => (
+                EffectStatus::Satisfied,
+                Some(match outcome.detail {
+                    Some(detail) => format!("{detail}; {change}"),
+                    None => change,
+                }),
+            ),
+            None => (outcome.effect, outcome.detail),
+        };
 
         Ok(ActResult {
             action_id: request.action_id,
             state_id: request.state_id,
             dispatch: dispatch_name(outcome.dispatch),
-            effect: effect_name(outcome.effect),
-            detail: outcome.detail,
+            effect: effect_name(effect),
+            detail,
             delta,
             next,
             capture_error,

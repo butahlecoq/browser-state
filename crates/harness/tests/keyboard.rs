@@ -37,8 +37,13 @@ fn act(server: &mut ToolServer, view: &Value, name: &str, mut input: Value) -> V
     input["action_id"] = json!(action(view, name));
     let result = call(server, "state_act", &input);
     assert_eq!(result["dispatch"], "acknowledged", "{result}");
-    // A native effect checked by this fixture is not a product effect oracle.
-    assert_eq!(result["effect"], "inconclusive");
+    // The effect axis stays independent of dispatch. A stateful control whose
+    // fact changed is reported as satisfied; other native effects remain
+    // inconclusive rather than being guessed by this fixture.
+    assert!(
+        result["effect"] == "satisfied" || result["effect"] == "inconclusive",
+        "{result}"
+    );
     assert!(result["capture_error"].is_null(), "{result}");
     assert_ne!(result["next"]["state_id"], view["state_id"]);
     result["next"].clone()
