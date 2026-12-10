@@ -330,7 +330,9 @@ pub struct ExpandView {
 ///
 /// This is the full form; [`observe`] is the compact form. Both render the
 /// same captured state and never re-capture.
-pub(crate) fn full(observed: &ObservedState, projection: &Projection) -> SnapshotView {
+pub(crate) fn full(observed: &ObservedState, projection: &Projection, cap: usize) -> SnapshotView {
+    let entities_omitted = projection.entities.len().saturating_sub(cap);
+    let actions_omitted = projection.actions.len().saturating_sub(cap);
     SnapshotView {
         state_id: observed.state_id,
         observation_id: observed.observation_id,
@@ -349,15 +351,36 @@ pub(crate) fn full(observed: &ObservedState, projection: &Projection) -> Snapsho
         entities: projection
             .entities
             .iter()
+            .take(cap)
             .map(|entity| EntitySummary {
                 id: entity.id.get(),
                 region: entity.region.get(),
                 role: entity.role.clone(),
                 label: entity.label.clone(),
-                actions: entity.actions.iter().map(|id| id.get()).collect(),
+                actions: entity
+                    .actions
+                    .iter()
+                    .take(MAX_ENTITY_ACTIONS)
+                    .map(|id| id.get())
+                    .collect(),
+                actions_omitted: entity.actions.len().saturating_sub(MAX_ENTITY_ACTIONS),
             })
             .collect(),
-        actions: projection.actions.iter().map(action_view).collect(),
+        actions: projection
+            .actions
+            .iter()
+            .take(cap)
+            .map(action_view)
+            .collect(),
+        actions_omitted,
+        entities_omitted,
+        hint: if entities_omitted == 0 && actions_omitted == 0 {
+            String::new()
+        } else {
+            format!(
+                "{entities_omitted} entities and {actions_omitted} actions omitted; use state_expand or state_entities to narrow."
+            )
+        },
         global: projection
             .global
             .iter()

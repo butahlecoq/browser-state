@@ -2327,7 +2327,7 @@ fn one_action_outcome_renders_both_forms() {
         .expect("act");
     assert!(result.capture_error.is_none(), "{result:?}");
     let observed = result.next.expect("next handle");
-    let full = session.full_view(&observed).expect("full view");
+    let full = session.full_view(&observed, state_harness::surface::DEFAULT_CAP).expect("full view");
     let compact = session.compact_view(&observed, 64).expect("compact view");
     assert_eq!(full.state_id, compact.state_id);
     assert_eq!(full.observation_id, compact.observation_id);
@@ -2337,7 +2337,7 @@ fn one_action_outcome_renders_both_forms() {
 
     let stale = observed.clone();
     session.observe_state().expect("second capture");
-    let full_error = session.full_view(&stale).expect_err("stale full");
+    let full_error = session.full_view(&stale, state_harness::surface::DEFAULT_CAP).expect_err("stale full");
     let compact_error = session.compact_view(&stale, 64).expect_err("stale compact");
     assert!(
         full_error.to_string().contains("not the current state"),

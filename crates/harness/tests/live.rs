@@ -55,7 +55,7 @@ fn live_session_navigates_clicks_and_recaptures() {
     assert_eq!(result.dispatch, "acknowledged", "{result:?}");
     assert!(result.capture_error.is_none(), "{result:?}");
     let next = result.next.expect("next state");
-    let next = session.full_view(&next).expect("render next state");
+    let next = session.full_view(&next, state_harness::surface::DEFAULT_CAP).expect("render next state");
     assert_ne!(next.state_id, snapshot.state_id);
 }
 
@@ -238,7 +238,7 @@ fn act(session: &mut BrowserSession, snapshot: &SnapshotView, action: u32) -> Sn
         code: None,
     }) {
         Ok(result) => match result.next {
-            Some(observed) => session.full_view(&observed).expect("render next state"),
+            Some(observed) => session.full_view(&observed, state_harness::surface::DEFAULT_CAP).expect("render next state"),
             None => session.snapshot().expect("re-capture"),
         },
         Err(_) => session

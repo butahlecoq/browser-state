@@ -165,7 +165,7 @@ impl ToolServer {
         } else {
             let view = self
                 .session
-                .full_view(observed)
+                .full_view(observed, cap)
                 .map_err(|error| session_error(&error))?;
             Ok(self.attach_plan(to_value(&view)?))
         }

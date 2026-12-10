@@ -132,6 +132,9 @@ pub struct EntitySummary {
     pub label: Option<String>,
     /// Actions available on this entity.
     pub actions: Vec<u32>,
+    /// Actions on this entity that were not delivered.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub actions_omitted: usize,
 }
 
 /// The state visible to a tool caller.
@@ -151,6 +154,15 @@ pub struct SnapshotView {
     pub entities: Vec<EntitySummary>,
     /// Actions in entity order.
     pub actions: Vec<ActionView>,
+    /// Actions beyond the delivery cap.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub actions_omitted: usize,
+    /// Entities beyond the delivery cap.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub entities_omitted: usize,
+    /// How to reach the omitted items, when any.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub hint: String,
     /// Known page-wide signals.
     pub global: Vec<String>,
     /// Explicit capture gaps, when any.
@@ -847,10 +859,14 @@ impl BrowserSession {
     }
 
     /// Renders the full compatibility snapshot for a pinned handle.
-    pub fn full_view(&self, observed: &ObservedState) -> Result<SnapshotView, SessionError> {
+    pub fn full_view(
+        &self,
+        observed: &ObservedState,
+        cap: usize,
+    ) -> Result<SnapshotView, SessionError> {
         self.check_observed(observed)?;
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        Ok(surface::full(observed, projection))
+        Ok(surface::full(observed, projection, cap))
     }
 
     fn check_observed(&self, observed: &ObservedState) -> Result<(), SessionError> {
@@ -930,13 +946,13 @@ impl BrowserSession {
     /// Navigates and returns the full compatibility snapshot.
     pub fn navigate(&mut self, url: &str) -> Result<SnapshotView, SessionError> {
         let observed = self.navigate_state(url)?;
-        self.full_view(&observed)
+        self.full_view(&observed, crate::surface::DEFAULT_CAP)
     }
 
     /// Captures the current page and returns the full compatibility snapshot.
     pub fn snapshot(&mut self) -> Result<SnapshotView, SessionError> {
         let observed = self.observe_state()?;
-        self.full_view(&observed)
+        self.full_view(&observed, crate::surface::DEFAULT_CAP)
     }
 
     /// Expands one region or searches the stored projection by text.
