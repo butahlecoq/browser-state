@@ -313,6 +313,7 @@ impl ToolServer {
                             "expression",
                             "world",
                             "timeout_ms",
+                            "observe",
                             "compact",
                             "cap",
                         ]
@@ -332,11 +333,12 @@ impl ToolServer {
                     }
                 };
                 let timeout_ms = optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000);
+                let observe = optional_bool(arguments, "observe")?.unwrap_or(false);
                 let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
                 let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
                 let result = self
                     .session
-                    .eval(state_id, &expression, world, timeout_ms)
+                    .eval(state_id, &expression, world, timeout_ms, observe)
                     .map_err(|error| session_error(&error))?;
                 let next = match result.next.as_ref() {
                     Some(observed) => Some(self.render(observed, compact, cap)?),
@@ -638,7 +640,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_eval",
-            "description": "Evaluate explicit JavaScript against the current state. The default world is isolated; world=main is an explicit opt-in. Returns the serialized value or exception, a timeout flag, dispatch/effect status, and the captured next state. A timed-out evaluation is unknown, not success, and is never retried automatically. Do not use this as the primary page-reading path.",
+            "description": "Evaluate explicit JavaScript against the current state. The default world is isolated; world=main is an explicit opt-in. Returns the serialized value or exception, a timeout flag, and dispatch/effect status. Set observe=true to also capture the next state; the default is false because eval is a fallback and a full capture is expensive. A timed-out evaluation is unknown, not success, and is never retried automatically. Do not use this as the primary page-reading path.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -646,6 +648,7 @@ pub fn tool_definitions() -> Vec<Value> {
                     "expression": { "type": "string" },
                     "world": { "type": "string", "enum": ["isolated", "main"], "default": "isolated" },
                     "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                    "observe": { "type": "boolean" },
                     "compact": { "type": "boolean" },
                     "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                 },

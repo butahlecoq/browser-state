@@ -1,0 +1,305 @@
+{
+  "id": "live-feedback-combined-v3",
+  "status": "flash-close normalization; fresh series after the v2 oracle ambiguity",
+  "scope": "Six read-only plus five interactive tasks. HF3 now asks for the selected option's visible text (the action itself was already correct). Extractor coerces attribute values to string. HF5 accepts the visible flash message with or without the trailing close control.",
+  "sources": [
+    "benchmarks/tasks/live-feedback-v1.json",
+    "benchmarks/tasks/live-feedback-actions-v1.json"
+  ],
+  "tasks": [
+    {
+      "id": "LF1",
+      "root": "https://docs.python.org/3.13/library/index.html",
+      "goal": "In the Python 3.13 standard-library documentation, find tomllib. Report the qualified function for a binary file, the qualified function for a string, and the qualified exception for invalid TOML. Leave the tomllib documentation page open.",
+      "source": "https://docs.python.org/3.13/library/tomllib.html",
+      "fields": {
+        "file_function": {
+          "selector": "[id='tomllib.load']",
+          "pattern": "(tomllib\\.load)\\("
+        },
+        "string_function": {
+          "selector": "[id='tomllib.loads']",
+          "pattern": "(tomllib\\.loads)\\("
+        },
+        "exception": {
+          "selector": "[id='tomllib.TOMLDecodeError']",
+          "pattern": "(tomllib\\.TOMLDecodeError)"
+        }
+      },
+      "expected": {
+        "file_function": "tomllib.load",
+        "string_function": "tomllib.loads",
+        "exception": "tomllib.TOMLDecodeError"
+      }
+    },
+    {
+      "id": "LF2",
+      "root": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "goal": "On MDN, find the HTTP status for too many requests. Report the numeric status code, its English status name, and the header indicating when to try again. Leave that status's article open.",
+      "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+      "fields": {
+        "status": {
+          "selector": "h1",
+          "pattern": "^(429)"
+        },
+        "name": {
+          "selector": "h1",
+          "pattern": "^429\\s+(.+)$"
+        },
+        "header": {
+          "selector": "main",
+          "pattern": "\\b(Retry-After)\\b"
+        }
+      },
+      "expected": {
+        "status": "429",
+        "name": "Too Many Requests",
+        "header": "Retry-After"
+      }
+    },
+    {
+      "id": "LF3",
+      "root": "https://ftp.ensembl.org/pub/release-101/gff3/",
+      "goal": "In Ensembl release 101, find the beluga whale (Delphinapterus leucas) GFF3 directory. Report the absolute URL of the primary .gff3.gz annotation file, not the abinitio file. Do not download the archive; leave its directory open.",
+      "source": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/",
+      "fields": {
+        "file_url": {
+          "selector": "a",
+          "attribute": "href",
+          "pattern": "^(https://ftp\\.ensembl\\.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas\\.[^.]+\\.101\\.gff3\\.gz)$"
+        }
+      },
+      "expected": {
+        "file_url": "https://ftp.ensembl.org/pub/release-101/gff3/delphinapterus_leucas/Delphinapterus_leucas.ASM228892v3.101.gff3.gz"
+      }
+    },
+    {
+      "id": "LF4",
+      "root": "https://www.postgresql.org/docs/17/functions.html",
+      "goal": "In PostgreSQL 17's Aggregate Functions documentation, find the table rows for bitwise AND, OR and exclusive OR. Report their SQL function names, without parentheses. Leave the Aggregate Functions page open.",
+      "source": "https://www.postgresql.org/docs/17/functions-aggregate.html",
+      "fields": {
+        "and_function": {
+          "selector": "tr",
+          "pattern": "^(bit_and)\\s*\\("
+        },
+        "or_function": {
+          "selector": "tr",
+          "pattern": "^(bit_or)\\s*\\("
+        },
+        "xor_function": {
+          "selector": "tr",
+          "pattern": "^(bit_xor)\\s*\\("
+        }
+      },
+      "expected": {
+        "and_function": "bit_and",
+        "or_function": "bit_or",
+        "xor_function": "bit_xor"
+      }
+    },
+    {
+      "id": "LF5",
+      "root": "https://doc.rust-lang.org/1.85.0/std/vec/index.html",
+      "goal": "In Rust 1.85.0's Vec documentation, report the methods (names only) that append an element, remove and return the last element, and report how many elements are in the vector. Leave the Vec struct page open.",
+      "source": "https://doc.rust-lang.org/1.85.0/std/vec/struct.Vec.html",
+      "fields": {
+        "append": {
+          "selector": "#method\\.push h4",
+          "pattern": "\\b(push)\\s*\\("
+        },
+        "remove_last": {
+          "selector": "#method\\.pop h4",
+          "pattern": "\\b(pop)\\s*\\("
+        },
+        "length": {
+          "selector": "#method\\.len h4",
+          "pattern": "\\b(len)\\s*\\("
+        }
+      },
+      "expected": {
+        "append": "push",
+        "remove_last": "pop",
+        "length": "len"
+      }
+    },
+    {
+      "id": "LF6",
+      "root": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "goal": "From Wikipedia's List of highest mountains on Earth table, report the primary linked mountain names in ranks 1, 2 and 3, in that order (omit alternate/local names). Leave this article open.",
+      "source": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "fields": {
+        "rank_1": {
+          "selector": "table.wikitable tbody tr",
+          "pattern": "^(1)\\s",
+          "value_selector": "td:nth-child(2) a"
+        },
+        "rank_2": {
+          "selector": "table.wikitable tbody tr",
+          "pattern": "^(2)\\s",
+          "value_selector": "td:nth-child(2) a"
+        },
+        "rank_3": {
+          "selector": "table.wikitable tbody tr",
+          "pattern": "^(3)\\s",
+          "value_selector": "td:nth-child(2) a"
+        }
+      },
+      "expected": {
+        "rank_1": "Mount Everest",
+        "rank_2": "K2",
+        "rank_3": "Kangchenjunga"
+      }
+    },
+    {
+      "id": "HF1",
+      "root": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "source": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "actions": true,
+      "goal": "Click Start and wait until the loading indicator is replaced by the final message. Report the final message text and leave that page open.",
+      "fields": {
+        "result": {
+          "selector": "#finish h4",
+          "pattern": "^(Hello World!)$"
+        }
+      },
+      "expected": {
+        "result": "Hello World!"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/dynamic_loading/2",
+        "fields": {
+          "start": {
+            "selector": "#start button",
+            "pattern": "^(Start)$"
+          }
+        },
+        "expected": {
+          "start": "Start"
+        }
+      }
+    },
+    {
+      "id": "HF2",
+      "root": "https://the-internet.herokuapp.com/inputs",
+      "source": "https://the-internet.herokuapp.com/inputs",
+      "actions": true,
+      "goal": "Set the number field to 42 and leave it set.",
+      "fields": {
+        "value": {
+          "selector": "input[type=number]",
+          "attribute": "value",
+          "pattern": "^(42)$"
+        }
+      },
+      "expected": {
+        "value": "42"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/inputs",
+        "fields": {
+          "type": {
+            "selector": "input[type=number]",
+            "attribute": "type",
+            "pattern": "^(number)$"
+          }
+        },
+        "expected": {
+          "type": "number"
+        }
+      }
+    },
+    {
+      "id": "HF3",
+      "root": "https://the-internet.herokuapp.com/dropdown",
+      "source": "https://the-internet.herokuapp.com/dropdown",
+      "actions": true,
+      "goal": "Select Option 2 in the dropdown, leave it selected, and report the selected option's visible text.",
+      "fields": {
+        "selected": {
+          "selector": "#dropdown option:checked",
+          "pattern": "^(Option 2)$"
+        }
+      },
+      "expected": {
+        "selected": "Option 2"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/dropdown",
+        "fields": {
+          "id": {
+            "selector": "#dropdown",
+            "attribute": "id",
+            "pattern": "^(dropdown)$"
+          }
+        },
+        "expected": {
+          "id": "dropdown"
+        }
+      }
+    },
+    {
+      "id": "HF4",
+      "root": "https://the-internet.herokuapp.com/checkboxes",
+      "source": "https://the-internet.herokuapp.com/checkboxes",
+      "actions": true,
+      "goal": "Make sure the first checkbox is checked and leave it checked. Report its checked state as exactly true or false.",
+      "fields": {
+        "first": {
+          "selector": "#checkboxes input:nth-of-type(1)",
+          "attribute": "checked",
+          "pattern": "^(true)$"
+        }
+      },
+      "expected": {
+        "first": "true"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/checkboxes",
+        "fields": {
+          "type": {
+            "selector": "#checkboxes input",
+            "attribute": "type",
+            "pattern": "^(checkbox)$"
+          }
+        },
+        "expected": {
+          "type": "checkbox"
+        }
+      }
+    },
+    {
+      "id": "HF5",
+      "root": "https://the-internet.herokuapp.com/login",
+      "source": "https://the-internet.herokuapp.com/login",
+      "actions": true,
+      "demo": true,
+      "goal": "Log in with the public demo account username tomsmith and password SuperSecretPassword, then report the flash message.",
+      "fields": {
+        "flash": {
+          "selector": "#flash",
+          "pattern": "(You logged into a secure area!)"
+        }
+      },
+      "expected": {
+        "flash": "You logged into a secure area!"
+      },
+      "admit": {
+        "source": "https://the-internet.herokuapp.com/login",
+        "fields": {
+          "name": {
+            "selector": "#username",
+            "attribute": "name",
+            "pattern": "^(username)$"
+          }
+        },
+        "expected": {
+          "name": "username"
+        }
+      },
+      "normalize": {
+        "flash": "trim_flash_close"
+      }
+    }
+  ]
+}

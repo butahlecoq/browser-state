@@ -123,6 +123,14 @@ def parse_answer(texts, keys):
     return next(iter(candidates.values())) if len(candidates) == 1 else None
 
 
+def normalize_answer(task, answer):
+    out = dict(answer)
+    for key, mode in task.get("normalize", {}).items():
+        if mode == "trim_flash_close" and isinstance(out.get(key), str):
+            out[key] = re.sub(r"\s*[×✕✖]\s*$", "", out[key]).strip()
+    return out
+
+
 def judge(task, answer, pages, source_after, agent_ok=True):
     action = bool(task.get("actions"))
     if action:
@@ -138,7 +146,7 @@ def judge(task, answer, pages, source_after, agent_ok=True):
         return {"status": "fail", "reason": "missing, malformed or conflicting answer"}
     if set(answer) != set(task["expected"]) | {"url"}:
         return {"status": "fail", "reason": "wrong answer fields"}
-    if {key: answer[key] for key in task["expected"]} != task["expected"]:
+    if {key: normalize_answer(task, answer)[key] for key in task["expected"]} != task["expected"]:
         return {"status": "fail", "reason": "exact structured answer mismatch"}
     cited = answer["url"]
     if not isinstance(cited, str) or not (same_origin(cited, task["source"]) if action

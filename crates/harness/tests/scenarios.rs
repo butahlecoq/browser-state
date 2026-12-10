@@ -217,7 +217,8 @@ fn explicit_eval_isolates_worlds_and_reports_results() {
         "state_eval",
         json!({
             "state_id": view["state_id"],
-            "expression": "window.secret"
+            "expression": "window.secret",
+            "observe": true
         }),
     );
     assert_eq!(isolated["world"], "isolated", "{isolated}");
@@ -235,6 +236,7 @@ fn explicit_eval_isolates_worlds_and_reports_results() {
         json!({
             "state_id": next["state_id"],
             "expression": "window.secret",
+            "observe": true,
             "world": "main"
         }),
     );
@@ -252,7 +254,8 @@ fn explicit_eval_isolates_worlds_and_reports_results() {
         "state_eval",
         json!({
             "state_id": next["state_id"],
-            "expression": "document.title='eval-done'"
+            "expression": "document.title='eval-done'",
+            "observe": true
         }),
     );
     assert_eq!(mutated["next"]["title"], "eval-done", "{mutated}");
@@ -263,7 +266,8 @@ fn explicit_eval_isolates_worlds_and_reports_results() {
         "state_eval",
         json!({
             "state_id": next["state_id"],
-            "expression": "throw new Error('boom')"
+            "expression": "throw new Error('boom')",
+            "observe": true
         }),
     );
     assert!(
@@ -280,6 +284,7 @@ fn explicit_eval_isolates_worlds_and_reports_results() {
         json!({
             "state_id": next["state_id"],
             "expression": "new Promise(()=>{})",
+            "observe": true,
             "timeout_ms": 100
         }),
     );

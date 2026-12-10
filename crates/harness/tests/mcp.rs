@@ -1834,7 +1834,7 @@ fn state_eval_reports_world_value_and_timeout() {
         &mut server,
         2,
         "state_eval",
-        &json!({ "state_id": state_id, "expression": "1+1" }),
+        &json!({ "state_id": state_id, "expression": "1+1", "observe": true }),
     ));
     assert_eq!(value["world"], "isolated", "{value}");
     assert_eq!(value["value"], "\"ok\"", "{value}");
@@ -1845,7 +1845,7 @@ fn state_eval_reports_world_value_and_timeout() {
         &mut server,
         3,
         "state_eval",
-        &json!({ "state_id": next_state, "expression": "await new Promise(()=>{})", "timeout_ms": 10 }),
+        &json!({ "state_id": next_state, "expression": "await new Promise(()=>{})", "timeout_ms": 10, "observe": true }),
     ));
     assert_eq!(timeout["timed_out"], true, "{timeout}");
     assert_eq!(timeout["dispatch"], "unknown", "{timeout}");
@@ -1854,7 +1854,7 @@ fn state_eval_reports_world_value_and_timeout() {
         &mut server,
         4,
         "state_eval",
-        &json!({ "state_id": next_state, "expression": "big" }),
+        &json!({ "state_id": next_state, "expression": "big", "observe": true }),
     ));
     assert_eq!(clipped["truncated"], true, "{clipped}");
     assert!(

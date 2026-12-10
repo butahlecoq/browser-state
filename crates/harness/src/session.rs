@@ -599,6 +599,7 @@ impl BrowserSession {
         expression: &str,
         world: EvalWorld,
         timeout_ms: u64,
+        observe: bool,
     ) -> Result<EvalResult, SessionError> {
         if expression.trim().is_empty() {
             return Err(SessionError::Expand(
@@ -613,9 +614,13 @@ impl BrowserSession {
         let outcome = self
             .adapter
             .evaluate(target, expression, world, timeout_ms)?;
-        let (next, capture_error) = match self.observe_state() {
-            Ok(observed) => (Some(observed), None),
-            Err(error) => (None, Some(error.to_string())),
+        let (next, capture_error) = if observe {
+            match self.observe_state() {
+                Ok(observed) => (Some(observed), None),
+                Err(error) => (None, Some(error.to_string())),
+            }
+        } else {
+            (None, None)
         };
         let observation_id = self
             .last_context
