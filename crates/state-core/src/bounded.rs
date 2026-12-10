@@ -508,6 +508,12 @@ fn deliver_facts(
     let delivery = delivery::deliver_entity_facts(projection, entity, policy);
     let mut delivered = BTreeMap::new();
     for (name, fact) in &delivery.facts {
+        // The section digest belongs to an entity read, not to every action
+        // line on that entity. Repeating it per action multiplies a bounded
+        // entity fact by the action count.
+        if name == "context" {
+            continue;
+        }
         if let Some(text) = delivery::display_fact(fact) {
             delivered.insert(name.clone(), text);
         }
@@ -923,6 +929,43 @@ mod tests {
             omission.reason.contains("selected fact set"),
             "{omission:?}"
         );
+    }
+
+    #[test]
+    fn action_lines_do_not_repeat_the_section_context() {
+        let (mut projection, context, binding) = fixture();
+        let entity_id = projection.actions[0].entity;
+        projection
+            .entities
+            .iter_mut()
+            .find(|entity| entity.id == entity_id)
+            .expect("entity")
+            .facts
+            .insert(
+                "context".to_owned(),
+                Fact {
+                    value: FactValue::Text("Appends an element to the back.".to_owned()),
+                    provenance: Provenance::Rule("section-context".to_owned()),
+                },
+            );
+        let mut registry = ReadRegistry::new(4);
+        let selected = select(&projection, &Selection::All).expect("all");
+        let bounded = deliver(
+            &projection,
+            &context,
+            &binding,
+            &selected,
+            FactPolicy::default(),
+            64,
+            &mut registry,
+        )
+        .expect("deliver");
+        let action = bounded
+            .actions
+            .iter()
+            .find(|action| action.entity == entity_id.get())
+            .expect("action");
+        assert!(!action.facts.contains_key("context"), "{:?}", action.facts);
     }
 
     #[test]
