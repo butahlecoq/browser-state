@@ -204,7 +204,7 @@ pub enum Provenance {
 ///
 /// Capture-health facts (`ax`, `attached`, `detached`, `viewport`) are not
 /// here; they name how the capture ran, not what the page offers.
-pub const DECISION_FACTS: [&str; 17] = [
+pub const DECISION_FACTS: [&str; 18] = [
     "label",
     "value",
     "price",
@@ -212,6 +212,7 @@ pub const DECISION_FACTS: [&str; 17] = [
     "labels",
     "text",
     "context",
+    "definition",
     "key",
     "cells",
     "checked",
@@ -915,6 +916,34 @@ impl Builder {
                     provenance: Provenance::Rule("section-context".to_owned()),
                 },
             );
+        }
+        if node.node_name.eq_ignore_ascii_case("DT")
+            && let Some(parent) = topology.parent(index)
+        {
+            let siblings = topology.children(parent);
+            if let Some(position) = siblings.iter().position(|sibling| *sibling == index) {
+                for sibling in &siblings[position + 1..] {
+                    let Some(candidate) = document.node(*sibling) else {
+                        continue;
+                    };
+                    if candidate.node_name.eq_ignore_ascii_case("DT") {
+                        break;
+                    }
+                    if candidate.node_name.eq_ignore_ascii_case("DD") {
+                        let definition = text_content_limited(document, topology, *sibling, 400);
+                        if !definition.is_empty() {
+                            facts.insert(
+                                "definition".to_owned(),
+                                Fact {
+                                    value: FactValue::Text(definition),
+                                    provenance: Provenance::Rule("definition-list".to_owned()),
+                                },
+                            );
+                        }
+                        break;
+                    }
+                }
+            }
         }
         if node.node_name.eq_ignore_ascii_case("SELECT") {
             facts.insert(
@@ -1940,7 +1969,7 @@ fn is_entity_root(node: &DomNode) -> bool {
     let tag = node.node_name.to_ascii_lowercase();
     matches!(
         tag.as_str(),
-        "tr" | "li" | "option" | "input" | "select" | "textarea" | "button" | "a"
+        "tr" | "li" | "dt" | "option" | "input" | "select" | "textarea" | "button" | "a"
     ) || action_kind(node).is_some()
         || node.attributes.get("role").is_some_and(|role| {
             matches!(
@@ -3302,6 +3331,41 @@ mod tests {
         let delta = control_delta(&before, &after, action.id).expect("changed state");
         assert!(delta.contains("checked false -> true"), "{delta}");
         assert_eq!(control_delta(&before, &before, action.id), None);
+    }
+
+    #[test]
+    fn a_definition_term_carries_its_definition() {
+        let nodes = vec![
+            node(1, None, NodeType::Document, "#document", &[]),
+            node(2, Some(0), NodeType::Element, "DL", &[]),
+            node(3, Some(1), NodeType::Element, "DT", &[]),
+            node(4, Some(2), NodeType::Text, "tomllib.load", &[]),
+            node(5, Some(1), NodeType::Element, "DD", &[]),
+            node(6, Some(4), NodeType::Text, "Parse TOML from a file.", &[]),
+        ];
+        let state = state_from(nodes, Vec::new());
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        let entity = flat
+            .entities
+            .iter()
+            .find(|entity| entity.label.as_deref() == Some("tomllib.load"))
+            .expect("term entity");
+        let definition = match &entity.facts["definition"].value {
+            FactValue::Text(definition) => definition,
+            other => panic!("unexpected definition {other:?}"),
+        };
+        assert!(
+            definition.contains("Parse TOML from a file."),
+            "{definition}"
+        );
+        assert_eq!(
+            entity.facts["definition"].provenance,
+            Provenance::Rule("definition-list".to_owned())
+        );
     }
 
     #[test]
