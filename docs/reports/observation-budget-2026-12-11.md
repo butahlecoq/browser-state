@@ -151,3 +151,15 @@ still evals to confirm select and flash state, and the select action path
 No overtake is claimed. Next experiments: make the select action accept a label
 or value in one call and return the observed domain; make the post-submit flash
 text a first-class text result; then repeat the suite.
+
+## Batch entity read
+
+`state_read` now accepts `entity_ids` (1..32). On LF6 the agent replaced three
+reads with one:
+
+| LF6 | Wall | Tokens | Calls |
+|---|---:|---:|---:|
+| `c10` | 18.5 s | 23,872 | 4 |
+| batch read (`2db0f31`) | 17.4 s | **9,866** | **2** |
+
+This matches browse's two calls and removes 14k tokens from the task.
