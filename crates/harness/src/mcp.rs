@@ -250,6 +250,24 @@ impl ToolServer {
                     .map_err(|error| session_error(&error))?;
                 Ok(self.attach_plan(to_value(&view)?))
             }
+            "state_find" => {
+                let role = optional_string(arguments, "role")?;
+                let name = optional_string(arguments, "name")?;
+                let region = optional_u32(arguments, "region")?;
+                let action = optional_string(arguments, "action")?;
+                let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?.min(32);
+                let view = self
+                    .session
+                    .find(
+                        role.as_deref(),
+                        name.as_deref(),
+                        region,
+                        action.as_deref(),
+                        cap,
+                    )
+                    .map_err(|error| session_error(&error))?;
+                Ok(self.attach_plan(to_value(&view)?))
+            }
             "state_entities" => {
                 let region = optional_u32(arguments, "region")?;
                 let query = optional_string(arguments, "query")?;
@@ -450,6 +468,78 @@ impl ToolServer {
                 }
                 Ok(value)
             }
+            "state_step" => {
+                if let Some(fields) = arguments.as_object() {
+                    for field in fields.keys() {
+                        if ![
+                            "state_id",
+                            "step_id",
+                            "action_id",
+                            "operation",
+                            "value",
+                            "key",
+                            "code",
+                            "compact",
+                            "cap",
+                        ]
+                        .contains(&field.as_str())
+                        {
+                            return Err(format!("unknown state_step argument {field}"));
+                        }
+                    }
+                }
+                let state_id = required_u64(arguments, "state_id")?;
+                let step_id = required_u32(arguments, "step_id")?;
+                let action_id = required_u32(arguments, "action_id")?;
+                let plan = self.session.plan_view().ok_or_else(|| {
+                    "state_step needs a plan; call state_plan set first".to_owned()
+                })?;
+                let expected = plan
+                    .items
+                    .iter()
+                    .find(|item| item.id == step_id)
+                    .ok_or_else(|| format!("unknown plan step {step_id}"))?
+                    .expected
+                    .clone();
+                let request = ActRequest {
+                    operation: match optional_string(arguments, "operation")?.as_deref() {
+                        None | Some("default") => ActionOperation::Default,
+                        Some("press") => ActionOperation::Press,
+                        Some("type") => ActionOperation::Type,
+                        Some(_) => {
+                            return Err("operation must be default, press, or type".to_owned());
+                        }
+                    },
+                    state_id,
+                    action_id,
+                    value: optional_string(arguments, "value")?,
+                    key: optional_string(arguments, "key")?,
+                    code: optional_string(arguments, "code")?,
+                };
+                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+                let result = self
+                    .session
+                    .act_with_delta(&request, None)
+                    .map_err(|error| session_error(&error))?;
+                let expected_observed = expected
+                    .as_ref()
+                    .map(|expected| self.session.page_matches(expected));
+                let next = match result.next.as_ref() {
+                    Some(observed) => Some(self.render(observed, compact, cap)?),
+                    None => None,
+                };
+                let mut value = to_value(&result)?;
+                if let Value::Object(fields) = &mut value {
+                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+                    fields.insert("step_id".to_owned(), json!(step_id));
+                    fields.insert(
+                        "expected_observed".to_owned(),
+                        expected_observed.map_or(Value::Null, Value::Bool),
+                    );
+                }
+                Ok(self.attach_plan(value))
+            }
             "state_act" => {
                 if let Some(fields) = arguments.as_object() {
                     for field in fields.keys() {
@@ -586,6 +676,21 @@ pub fn tool_definitions() -> Vec<Value> {
             }
         }),
         json!({
+            "name": "state_find",
+            "description": "Find ranked target candidates by role, visible name, region, or action kind. Reads the stored state; never touches the browser. Use it before state_act to ground one semantic step.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "role": { "type": "string" },
+                    "name": { "type": "string" },
+                    "region": { "type": "integer", "minimum": 0 },
+                    "action": { "type": "string", "enum": ["click", "fill", "select", "press"] },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 32 }
+                },
+                "additionalProperties": false
+            }
+        }),
+        json!({
             "name": "state_entities",
             "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
             "inputSchema": {
@@ -605,7 +710,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "state_plan",
-            "description": "Maintain a short harness checklist. The current checklist is repeated in every observation so it survives long runs. Use set with items, update one id, clear, or show. Statuses are pending, in_progress, and done.",
+            "description": "Maintain a short harness checklist. The current checklist is repeated in every observation so it survives long runs. Use set with items, update one id, clear, or show. Statuses are pending, in_progress, and done. An optional expected text is checked informationally by state_step, never as a hard assertion.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -617,7 +722,8 @@ pub fn tool_definitions() -> Vec<Value> {
                             "properties": {
                                 "id": { "type": "integer", "minimum": 0 },
                                 "text": { "type": "string" },
-                                "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
+                                "status": { "type": "string", "enum": ["pending", "in_progress", "done"] },
+                                "expected": { "type": "string" }
                             },
                             "required": ["text", "status"],
                             "additionalProperties": false
@@ -644,6 +750,26 @@ pub fn tool_definitions() -> Vec<Value> {
                         "maxItems": 32
                     }
                 },
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_step",
+            "description": "Execute one action as a plan step. Resolve the target with state_find first. The plan item's optional expected text is checked informationally against the resulting state; this never auto-fails the step. Same arguments as state_act plus step_id.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "state_id": { "type": "integer", "minimum": 0 },
+                    "step_id": { "type": "integer", "minimum": 0 },
+                    "action_id": { "type": "integer", "minimum": 0 },
+                    "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
+                    "value": { "type": "string" },
+                    "key": { "type": "string" },
+                    "code": { "type": "string" },
+                    "compact": { "type": "boolean" },
+                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                },
+                "required": ["state_id", "step_id", "action_id"],
                 "additionalProperties": false
             }
         }),
@@ -773,7 +899,13 @@ fn session_error(error: &SessionError) -> String {
     error.to_string()
 }
 
-fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, String> {
+#[allow(
+    clippy::type_complexity,
+    reason = "plan items mirror the JSON tuple without a parallel struct"
+)]
+fn plan_items(
+    arguments: &Value,
+) -> Result<Vec<(Option<u32>, String, String, Option<String>)>, String> {
     let items = arguments
         .get("items")
         .and_then(Value::as_array)
@@ -800,7 +932,11 @@ fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, S
                 Some(Err(error)) => return Err(error),
                 None => None,
             };
-            Ok((id, text, status))
+            let expected = item
+                .get("expected")
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned);
+            Ok((id, text, status, expected))
         })
         .collect()
 }

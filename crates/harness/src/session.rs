@@ -262,6 +262,41 @@ pub struct EntityListView {
     pub hint: String,
 }
 
+/// One ranked target candidate from the stored state.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct FindCandidate {
+    /// Projection-local entity id.
+    pub entity: u32,
+    /// Owning region.
+    pub region: u32,
+    /// Accessible role.
+    pub role: String,
+    /// Computed label.
+    pub label: Option<String>,
+    /// Actions available on this entity.
+    pub actions: Vec<ActionView>,
+    /// Actions beyond the delivery cap.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub actions_omitted: usize,
+    /// Decision facts useful for grounding.
+    pub facts: Map<String, Value>,
+}
+
+/// Ranked target candidates for one semantic step.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct FindView {
+    /// Opaque state id.
+    pub state_id: u64,
+    /// Number of candidates before the cap.
+    pub matched: usize,
+    /// Number of candidates delivered.
+    pub shown: usize,
+    /// Ranked candidates, best first.
+    pub candidates: Vec<FindCandidate>,
+    /// How to narrow or act.
+    pub hint: String,
+}
+
 /// One item in the harness checklist.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct PlanItem {
@@ -271,6 +306,9 @@ pub struct PlanItem {
     pub text: String,
     /// Current status.
     pub status: PlanStatus,
+    /// Expected observable result, checked informationally by `state_step`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected: Option<String>,
 }
 
 /// Checklist status.
@@ -610,7 +648,12 @@ impl BrowserSession {
             .last_context
             .as_ref()
             .map(|context| context.observation_id);
-        let delta = base_observation_id.map(|base| {
+        // A caller-supplied base is exact; without one, the previous
+        // observation is the informational diff base. The diff is a hint, not a
+        // verdict; checkpoint_required still wins when the patch is not safe.
+        let delta_base =
+            base_observation_id.or_else(|| previous_observation.map(ObservationId::get));
+        let delta = delta_base.map(|base| {
             delta_view(
                 base,
                 previous_observation,
@@ -1132,13 +1175,160 @@ impl BrowserSession {
         })
     }
 
+    /// Finds ranked target candidates by role, name, region, or action kind.
+    ///
+    /// This reads the stored projection. It never captures, scrolls, or clicks.
+    pub fn find(
+        &self,
+        role: Option<&str>,
+        name: Option<&str>,
+        region: Option<u32>,
+        action: Option<&str>,
+        cap: usize,
+    ) -> Result<FindView, SessionError> {
+        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        if role.is_none() && name.is_none() && region.is_none() && action.is_none() {
+            return Err(SessionError::Expand(
+                "state_find needs at least one of role, name, region, or action".to_owned(),
+            ));
+        }
+        let needle = name
+            .map(|name| name.trim().to_lowercase())
+            .filter(|name| !name.is_empty());
+        let action = action.map(|action| action.trim().to_lowercase());
+        let mut ranked: Vec<(u8, u8, usize, &state_core::projection::Entity)> = Vec::new();
+        for (index, entity) in projection.entities.iter().enumerate() {
+            if let Some(role) = role
+                && !entity.role.eq_ignore_ascii_case(role)
+            {
+                continue;
+            }
+            if let Some(region) = region
+                && entity.region.get() != region
+            {
+                continue;
+            }
+            if let Some(filter) = &action
+                && !entity.actions.iter().any(|id| {
+                    projection
+                        .action(*id)
+                        .is_some_and(|candidate| action_kind(candidate.kind) == *filter)
+                })
+            {
+                continue;
+            }
+            let score = match &needle {
+                Some(needle) => match find_score(projection, entity, needle) {
+                    Some(score) => score,
+                    None => continue,
+                },
+                None if entity.actions.is_empty() => 1,
+                None => 0,
+            };
+            let visibility = match entity.facts.get("visibility").map(|fact| &fact.value) {
+                Some(FactValue::Text(text)) if text.eq_ignore_ascii_case("visible") => 0,
+                Some(FactValue::Text(_)) => 1,
+                _ => 2,
+            };
+            ranked.push((score, visibility, index, entity));
+        }
+        ranked.sort_by_key(|(score, visibility, index, _)| (*score, *visibility, *index));
+        let matched = ranked.len();
+        let candidates = ranked
+            .into_iter()
+            .take(cap)
+            .map(|(_, _, _, entity)| {
+                let view = self.entity_view(projection, entity, false);
+                let facts = view
+                    .facts
+                    .into_iter()
+                    .filter(|(name, _)| {
+                        matches!(
+                            name.as_str(),
+                            "visibility"
+                                | "disabled"
+                                | "value"
+                                | "checked"
+                                | "selected"
+                                | "expanded"
+                                | "aria-expanded"
+                        )
+                    })
+                    .collect();
+                FindCandidate {
+                    entity: view.id,
+                    region: view.region,
+                    role: view.role,
+                    label: view.label,
+                    actions: view.actions,
+                    actions_omitted: view.actions_omitted,
+                    facts,
+                }
+            })
+            .collect::<Vec<_>>();
+        let shown = candidates.len();
+        let hint = if matched == 0 {
+            "No entity matched; use a shorter name, a role, or state_entities for text.".to_owned()
+        } else if matched > shown {
+            format!(
+                "{} more candidates match; narrow the query or raise cap.",
+                matched - shown
+            )
+        } else {
+            "Use state_act with one candidate's action id.".to_owned()
+        };
+        Ok(FindView {
+            state_id: projection.state_id.get(),
+            matched,
+            shown,
+            candidates,
+            hint,
+        })
+    }
+
+    /// Whether the current page contains the expected text.
+    ///
+    /// This is an informational step check over the stored projection; it does
+    /// not capture, click, or mutate anything.
+    #[must_use]
+    pub fn page_matches(&self, needle: &str) -> bool {
+        let needle = needle.trim().to_lowercase();
+        if needle.is_empty() {
+            return false;
+        }
+        if let Some(state) = self.state.as_ref()
+            && state.documents().iter().any(|document| {
+                document.url().to_lowercase().contains(&needle)
+                    || document.title().to_lowercase().contains(&needle)
+            })
+        {
+            return true;
+        }
+        self.projection.as_ref().is_some_and(|projection| {
+            projection.entities.iter().any(|entity| {
+                entity
+                    .label
+                    .as_deref()
+                    .is_some_and(|label| label.to_lowercase().contains(&needle))
+                    || entity.facts.values().any(|fact| {
+                        matches!(&fact.value, FactValue::Text(text)
+                            if text.to_lowercase().contains(&needle))
+                    })
+            })
+        })
+    }
+
     /// Replaces the harness checklist.
+    #[allow(
+        clippy::type_complexity,
+        reason = "plan items mirror the JSON tuple without a parallel struct"
+    )]
     pub fn plan_set(
         &mut self,
-        items: Vec<(Option<u32>, String, String)>,
+        items: Vec<(Option<u32>, String, String, Option<String>)>,
     ) -> Result<PlanView, SessionError> {
         let mut plan = Vec::with_capacity(items.len());
-        for (id, text, status) in items {
+        for (id, text, status, expected) in items {
             let status = PlanStatus::parse(status.trim()).ok_or_else(|| {
                 SessionError::Expand(format!(
                     "unknown plan status {status}; use pending, in_progress, or done"
@@ -1153,7 +1343,15 @@ impl BrowserSession {
             if text.is_empty() {
                 return Err(SessionError::Expand("plan item text is empty".to_owned()));
             }
-            plan.push(PlanItem { id, text, status });
+            let expected = expected
+                .map(|expected| expected.trim().to_owned())
+                .filter(|expected| !expected.is_empty());
+            plan.push(PlanItem {
+                id,
+                text,
+                status,
+                expected,
+            });
         }
         self.plan = plan;
         Ok(self.plan_view_inner())
@@ -1315,7 +1513,12 @@ impl BrowserSession {
             .last_context
             .as_ref()
             .map(|context| context.observation_id);
-        let delta = base_observation_id.map(|base| {
+        // A caller-supplied base is exact; without one, the previous
+        // observation is the informational diff base. The diff is a hint, not a
+        // verdict; checkpoint_required still wins when the patch is not safe.
+        let delta_base =
+            base_observation_id.or_else(|| previous_observation.map(ObservationId::get));
+        let delta = delta_base.map(|base| {
             delta_view(
                 base,
                 previous_observation,
@@ -1576,6 +1779,56 @@ fn handle_for(
         dirty_scopes,
         navigation_error: None,
     }
+}
+
+fn find_score(
+    projection: &Projection,
+    entity: &state_core::projection::Entity,
+    needle: &str,
+) -> Option<u8> {
+    let label = entity.label.as_deref().unwrap_or_default().to_lowercase();
+    if !label.is_empty() {
+        if label == needle {
+            return Some(0);
+        }
+        if label.starts_with(needle) {
+            return Some(1);
+        }
+        if label.contains(needle) {
+            return Some(2);
+        }
+    }
+    let mut best: Option<u8> = None;
+    for id in &entity.actions {
+        let Some(action) = projection.action(*id) else {
+            continue;
+        };
+        let name = action.name.to_lowercase();
+        if name.is_empty() {
+            continue;
+        }
+        let score = if name == needle {
+            3
+        } else if name.starts_with(needle) {
+            4
+        } else if name.contains(needle) {
+            5
+        } else {
+            continue;
+        };
+        best = Some(best.map_or(score, |current| current.min(score)));
+    }
+    if best.is_some() {
+        return best;
+    }
+    for fact in ["text", "context"] {
+        if let Some(FactValue::Text(text)) = entity.facts.get(fact).map(|fact| &fact.value)
+            && text.to_lowercase().contains(needle)
+        {
+            return Some(6);
+        }
+    }
+    None
 }
 
 fn entity_matches(

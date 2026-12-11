@@ -327,9 +327,11 @@ fn initialize_ping_and_tools_list() {
             "state_observe",
             "state_scroll",
             "state_expand",
+            "state_find",
             "state_entities",
             "state_plan",
             "state_read",
+            "state_step",
             "state_act",
             "state_eval",
             "state_wait",
@@ -1251,6 +1253,44 @@ fn read_accepts_several_entities_in_one_call() {
 }
 
 #[test]
+fn find_ranks_a_control_by_role_and_name() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let found = content_json(&call(
+        &mut server,
+        2,
+        "state_find",
+        &json!({ "role": "button", "name": "Search" }),
+    ));
+    assert_eq!(found["matched"], 1, "{found}");
+    assert_eq!(found["candidates"][0]["role"], "button", "{found}");
+    assert_eq!(found["candidates"][0]["label"], "Search", "{found}");
+    assert!(
+        found["candidates"][0]["actions"]
+            .as_array()
+            .is_some_and(|actions| !actions.is_empty()),
+        "{found}"
+    );
+
+    let missing = content_json(&call(
+        &mut server,
+        3,
+        "state_find",
+        &json!({ "name": "no such control" }),
+    ));
+    assert_eq!(missing["matched"], 0, "{missing}");
+    assert!(
+        missing["hint"]
+            .as_str()
+            .is_some_and(|hint| hint.contains("No entity matched")),
+        "{missing}"
+    );
+
+    let invalid = call(&mut server, 4, "state_find", &json!({}));
+    assert_eq!(invalid["result"]["isError"], true, "{invalid}");
+}
+
+#[test]
 fn entities_list_text_only_rows_and_search_them_without_actions() {
     let mut server = server_with_fact_set(
         adapter(table_capture("https://example.test/")),
@@ -1536,6 +1576,46 @@ fn act_rejects_an_action_from_another_state() {
     );
     assert_eq!(response["result"]["isError"], true);
     assert!(content_text(&response).contains("is not the current state"));
+}
+
+#[test]
+fn step_executes_a_plan_item_and_reports_the_expected_text() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let action = action_id(&snapshot, "Destination");
+    let plan = content_json(&call(
+        &mut server,
+        2,
+        "state_plan",
+        &json!({
+            "action": "set",
+            "items": [{
+                "id": 1,
+                "text": "fill the destination",
+                "status": "in_progress",
+                "expected": "Search"
+            }]
+        }),
+    ));
+    assert_eq!(plan["items"][0]["expected"], "Search", "{plan}");
+    let step = content_json(&call(
+        &mut server,
+        3,
+        "state_step",
+        &json!({
+            "state_id": snapshot["state_id"],
+            "step_id": 1,
+            "action_id": action,
+            "value": "Osaka"
+        }),
+    ));
+    assert_eq!(step["dispatch"], "acknowledged", "{step}");
+    assert_eq!(step["step_id"], 1, "{step}");
+    assert_eq!(step["expected_observed"], true, "{step}");
+    assert_eq!(step["plan"]["items"][0]["id"], 1, "{step}");
 }
 
 #[test]
@@ -2126,6 +2206,7 @@ fn click_executes_and_returns_the_next_state() {
     assert_eq!(result["dispatch"], "acknowledged");
     assert_eq!(result["state_id"], STATE_ONE);
     assert_eq!(result["next"]["state_id"], STATE_ONE + 1);
+    assert!(result["delta"].is_object(), "{result}");
 
     let stale = call(
         &mut server,
