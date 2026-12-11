@@ -93,9 +93,13 @@ def probe_ready(task, page):
         return False
     if task.get("availability_only"):
         # None is absence of evidence, never the successful expected value.
+        # Several demo pages have no h1-h3; body text is the availability signal.
         return (same_page(page.get("location", ""), task["source"]) and
-                bool(page.get("values", {}).get("body")) and bool(page.get("heading")))
-    return valid_source(task, page)
+                bool(page.get("values", {}).get("body")))
+    # A matched admit field is stronger than a heading heuristic: several demo
+    # pages have no h1-h3 at all. An error page cannot reproduce the field.
+    return (same_page(page.get("location", ""), task["source"]) and
+            bool(page.get("values")) and page.get("values") == task["expected"])
 
 
 def probe(endpoint, task, url=None):
@@ -331,7 +335,7 @@ def probe_root(endpoint, task):
         raise RuntimeError("start page redirected")
     if not probe_ready(task, page):
         raise RuntimeError(f"start page not ready: ready={page.get('ready')}, "
-                           f"heading_present={bool(page.get('heading'))}")
+                           f"body_present={bool(page.get('values', {}).get('body'))}")
     text = (page.get("values", {}).get("body") or "").casefold()
     if any(marker in text for marker in ("verify you are human", "i challenge thee",
                                         "checking your browser", "access denied")):

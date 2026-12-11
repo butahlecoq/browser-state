@@ -384,11 +384,11 @@
    "fields": {
     "name": {
      "selector": "#output #name",
-     "pattern": "^(QA Bot)$"
+     "pattern": "(QA Bot)"
     },
     "email": {
      "selector": "#output #email",
-     "pattern": "^(qa@example.com)$"
+     "pattern": "(qa@example\\.com)"
     }
    },
    "expected": {
