@@ -318,6 +318,9 @@ pub struct ExpandView {
     pub shown: usize,
     /// Matching action lines in page order.
     pub surface: String,
+    /// Text/entity matches for a query, best first (at most three).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub entities: Vec<EntitySummary>,
     /// Every hidden action or fact, with a reason and a count.
     pub omissions: Vec<OmissionView>,
     /// Accounting for delivered, omitted, and truncated items.
@@ -543,6 +546,7 @@ pub fn expand(
         query: selected_query,
         cursor: cursor.map(ToOwned::to_owned),
         matched: bounded.total_actions,
+        entities: Vec::new(),
         shown,
         surface,
         omissions,

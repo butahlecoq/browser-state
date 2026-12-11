@@ -833,6 +833,30 @@ fn expand_by_query_matches_facts_and_labels() {
 }
 
 #[test]
+fn expand_query_surfaces_matching_text_entities() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let view = content_json(&call(
+        &mut server,
+        2,
+        "state_expand",
+        &json!({ "query": "Search", "cap": 10 }),
+    ));
+    assert!(
+        view["entities"]
+            .as_array()
+            .is_some_and(|entities| entities.iter().any(|entity| entity["label"] == "Search")),
+        "{view}"
+    );
+    assert!(
+        view["hint"]
+            .as_str()
+            .is_some_and(|hint| hint.contains("text entities also match")),
+        "{view}"
+    );
+}
+
+#[test]
 fn expand_query_reports_cap_omissions_in_the_ledger() {
     let mut server = server(adapter(multi_action_capture("https://example.test/")));
     call(&mut server, 1, "state_observe", &json!({}));
