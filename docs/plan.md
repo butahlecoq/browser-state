@@ -81,12 +81,26 @@ hypotheses; default mode.
 **Exit criteria:** the default mode is justified by task quality first and total
 cost second. Unsupported optimizations are documented and not silently kept.
 
+### Stage 7 — State layer on browse
+
+**Deliverable:** one product on the stand. Browse is the browser runtime; a
+TypeScript state layer records raw calls and semantic intents, re-resolves
+targets by material context, tracks value provenance, verifies effects, and
+replays exact and semantic flows without an LLM.
+
+**Exit criteria:** the no-regression gate passes on the pinned suites; a 5–10
+step QA flow replays from a new session with zero LLM calls and re-reads a
+dynamic value; ambiguity and lost responses stop the flow instead of being
+guessed; the Rust oracle and `scenarios` stay green. See
+[`adr/0004-browse-runtime-state-layer.md`](adr/0004-browse-runtime-state-layer.md)
+and [`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
+
 ## Issue map
 
 [Kanban board](https://github.com/users/butahlecoq/projects/2/views/2) — move issues
 through `Todo`, `In Progress`, and `Done` as work lands. Stages 1–5 are landed;
 the pre-live hardening issues below close the Stage 1 review gaps before paired
-live runs.
+live runs. Stage 7 starts the browse-runtime migration after ADR 0004.
 
 Landed in the bootstrap commit, before the issue map below: the converted
 specification, architecture and plan, CI, opaque identity/epoch/node-ref types,
@@ -310,6 +324,22 @@ contracts, not site rules.
 - [x] [#37 S6.8 Live capture resilience for duplicate AX ids and dirty scopes](https://github.com/butahlecoq/browser-state/issues/37) — `area/adapter`, `type/feature`
 - [x] [#38 S6.9 Live MCP smoke baseline for shallow listing tasks](https://github.com/butahlecoq/browser-state/issues/38) — `area/eval`, `type/test`
 - [x] [#39 S6.10 Results-list coverage for prices, cancellation, and sort controls](https://github.com/butahlecoq/browser-state/issues/39) — `area/projection`, `type/feature`
+
+### Stage 7 — State layer on browse
+
+- [ ] [#136 S7.1 Spec the state layer on browse and pin the no-regression gate](https://github.com/butahlecoq/browser-state/issues/136) — `area/docs`, `type/spike`; `spec-state-layer-v1.ru.md` defines live/record/replay, material context, coverage/unknown, value provenance, trace v1 JSONL, effect outcomes, gates, and negative tests; ADR 0004 makes browse the runtime and Rust the oracle; `benchmarks/gates/no-regression-v1.json` is validated by `benchmarks/runners/test_no_regression_gate.py`. No product code.
+- [ ] [#138 S7.2 Probe a real browse trace: what is recorded and what survives a new session](https://github.com/butahlecoq/browser-state/issues/138) — `area/eval`, `type/spike`; capture one redacted session with a page-read value and a renamed target, show which handles are session-scoped, demonstrate one failing exact replay, and ground trace v1 in the observed relay output.
+- [ ] [#139 S7.3 State trace v1 schema and validator](https://github.com/butahlecoq/browser-state/issues/139) — `area/eval`, `type/feature`; JSON Schema plus `check-state-trace.mjs` for seq continuity, required epochs, effect references, `end`-last, and secret-shaped keys; wired into the existing readiness tests.
+- [ ] [#140 S7.4 MCP JSONL recorder with a call layer and an intent layer](https://github.com/butahlecoq/browser-state/issues/140) — `area/eval`, `type/feature`; dependency-free browse JSON-RPC proxy recorder, normalized `call` events, a hook for `intent`/`effect`, redaction levels, bounded results, recorder failure that never breaks the session.
+- [ ] [#141 S7.5 Semantic target resolver with material context and ambiguity stop](https://github.com/butahlecoq/browser-state/issues/141) — `area/api`, `type/feature`; `packages/state-layer/` resolver over normalized observations: role/name/kind/label/bounded region, one/zero/many outcomes, bounded region-drift heal, no selectors or site rules.
+- [ ] [#142 S7.6 Record the source of a value and re-read it on replay](https://github.com/butahlecoq/browser-state/issues/142) — `area/api`, `type/feature`; `value_source` as `literal|read|expr|template|secret`, re-read on replay with `value_drift`, pinned literals fail on drift, missing secret is `blocked`, mutating expressions are actions.
+- [ ] [#143 S7.7 Exact replay with effect verification and no blind retry](https://github.com/butahlecoq/browser-state/issues/143) — `area/eval`, `type/feature`; replay raw `call` events in order, compare normalized results, verify recorded effects, report `replay_mismatch`/`dispatch_unknown` without healing or retry.
+- [ ] [#144 S7.8 Semantic replay with bounded self-healing](https://github.com/butahlecoq/browser-state/issues/144) — `area/eval`, `type/feature`; intent-driven replay with two resolution attempts per step, 20% heal cap per run, ambiguity stop, drift re-read, three-valued effect, and zero LLM calls on a 5–10 step QA flow.
+- [ ] [#145 S7.9 No-regression gate runner across browse, candidate, and state arms](https://github.com/butahlecoq/browser-state/issues/145) — `area/eval`, `type/test`; per-task comparison against the pinned gate, false-success detection, `skip_if_missing` metrics, run manifest and verdict report, scheduled/manual workflow rather than per-PR.
+- [ ] [#146 S7.10 Conformance corpus from the Rust state-core oracle](https://github.com/butahlecoq/browser-state/issues/146) — `area/core`, `type/test`; export ≥10 observation/resolution fixtures for duplicate names, labels, region paths, epoch change, and unknown coverage; TS must match Rust or the divergence is pinned in a ledger.
+- [ ] [#147 S7.11 Projection performance probe in page JS and the Rust/WASM decision](https://github.com/butahlecoq/browser-state/issues/147) — `area/core`, `area/eval`, `type/spike`; measure p50/p95 projection and memory at 10k/50k/100k nodes, compare with Rust on the same DOM, and record a numeric go/no-go for a WASM/napi hot path.
+- [ ] [#148 S7.12 Trace safety: redaction, secrets, and retention](https://github.com/butahlecoq/browser-state/issues/148) — `area/api`, `type/feature`; `none|keys|strict` redaction, secret handles resolved from the environment, upload name+hash only, retention policy, and a full-file leak test.
+- [ ] [#149 S7.13 Keep the browse tool surface unchanged for the Pi harness](https://github.com/butahlecoq/browser-state/issues/149) — `area/api`, `type/feature`; keep `execute`/`status`/`tabs` names, arguments, and results unchanged, add `browse.state.*` additively, return typed `unsupported`, and keep one browser owner.
 
 ## Experiment protocol
 
