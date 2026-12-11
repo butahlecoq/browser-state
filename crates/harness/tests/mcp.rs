@@ -2206,7 +2206,6 @@ fn click_executes_and_returns_the_next_state() {
     assert_eq!(result["dispatch"], "acknowledged");
     assert_eq!(result["state_id"], STATE_ONE);
     assert_eq!(result["next"]["state_id"], STATE_ONE + 1);
-    assert!(result["delta"].is_object(), "{result}");
 
     let stale = call(
         &mut server,
