@@ -648,12 +648,7 @@ impl BrowserSession {
             .last_context
             .as_ref()
             .map(|context| context.observation_id);
-        // A caller-supplied base is exact; without one, the previous
-        // observation is the informational diff base. The diff is a hint, not a
-        // verdict; checkpoint_required still wins when the patch is not safe.
-        let delta_base =
-            base_observation_id.or_else(|| previous_observation.map(ObservationId::get));
-        let delta = delta_base.map(|base| {
+        let delta = base_observation_id.map(|base| {
             delta_view(
                 base,
                 previous_observation,
@@ -1444,6 +1439,10 @@ impl BrowserSession {
 
     /// Validates and executes one action, optionally returning a delta from the
     /// caller's base observation.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "prepare, dispatch, capture, delta and effect share one pinned transaction"
+    )]
     pub fn act_with_delta(
         &mut self,
         request: &ActRequest,
@@ -1455,6 +1454,12 @@ impl BrowserSession {
             .as_ref()
             .map(|context| context.observation_id);
         let previous_epochs = self.state.as_ref().map(epoch_key);
+        let previous_url = self.state.as_ref().and_then(|state| {
+            state
+                .documents()
+                .first()
+                .map(|document| document.url().to_owned())
+        });
         let prepared = {
             let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
             if projection.state_id.get() != request.state_id {
@@ -1516,9 +1521,7 @@ impl BrowserSession {
         // A caller-supplied base is exact; without one, the previous
         // observation is the informational diff base. The diff is a hint, not a
         // verdict; checkpoint_required still wins when the patch is not safe.
-        let delta_base =
-            base_observation_id.or_else(|| previous_observation.map(ObservationId::get));
-        let delta = delta_base.map(|base| {
+        let delta = base_observation_id.map(|base| {
             delta_view(
                 base,
                 previous_observation,
@@ -1530,26 +1533,32 @@ impl BrowserSession {
                 self.last_context.as_ref(),
             )
         });
-        let effect_change = if matches!(outcome.effect, EffectStatus::Inconclusive) {
-            previous_projection
-                .as_ref()
-                .zip(self.projection.as_ref())
-                .and_then(|(before, after)| {
-                    control_delta(before, after, ActionId::new(request.action_id))
-                })
-        } else {
-            None
-        };
-        let (effect, detail) = match effect_change {
-            Some(change) => (
-                EffectStatus::Satisfied,
-                Some(match outcome.detail {
-                    Some(detail) => format!("{detail}; {change}"),
-                    None => change,
-                }),
-            ),
-            None => (outcome.effect, outcome.detail),
-        };
+        let current_url = self.state.as_ref().and_then(|state| {
+            state
+                .documents()
+                .first()
+                .map(|document| document.url().to_owned())
+        });
+        let change = observed_change(
+            previous_projection.as_ref(),
+            self.projection.as_ref(),
+            previous_url.as_deref(),
+            current_url.as_deref(),
+            ActionId::new(request.action_id),
+        )
+        .unwrap_or_default();
+        let (effect, detail) =
+            if matches!(outcome.effect, EffectStatus::Inconclusive) && !change.is_empty() {
+                (
+                    EffectStatus::Satisfied,
+                    Some(match outcome.detail {
+                        Some(detail) => format!("{detail}; {change}"),
+                        None => change,
+                    }),
+                )
+            } else {
+                (outcome.effect, outcome.detail)
+            };
 
         Ok(ActResult {
             action_id: request.action_id,
@@ -2156,6 +2165,28 @@ fn dispatch_name(status: DispatchStatus) -> String {
         DispatchStatus::Unknown => "unknown",
     }
     .to_owned()
+}
+
+fn observed_change(
+    before: Option<&Projection>,
+    after: Option<&Projection>,
+    previous_url: Option<&str>,
+    current_url: Option<&str>,
+    action_id: ActionId,
+) -> Option<String> {
+    let control = before
+        .zip(after)
+        .and_then(|(before, after)| control_delta(before, after, action_id));
+    let url = match (previous_url, current_url) {
+        (Some(before), Some(after)) if before != after => Some(format!("url {before} -> {after}")),
+        _ => None,
+    };
+    let change = [control, url]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("; ");
+    (!change.is_empty()).then_some(change)
 }
 
 fn effect_name(status: EffectStatus) -> String {
