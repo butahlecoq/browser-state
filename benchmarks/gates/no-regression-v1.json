@@ -1,0 +1,135 @@
+{
+  "schema": "browser-state/no-regression-gate/v1",
+  "pinned_at": "2026-12-11",
+  "candidate": "browse+state-layer",
+  "spec": "docs/spec-state-layer-v1.ru.md",
+  "activation": {
+    "issue": 145,
+    "mode": "record_only_until_runner_lands",
+    "note": "Until S7.9 lands, runs record outcomes; they do not fail the build."
+  },
+  "suites": {
+    "qa-current": {
+      "source": "docs/plan.md #113, #114, #117",
+      "baseline_arm": "browse",
+      "severity": "blocker",
+      "arms": {
+        "browse": {
+          "completed": 12,
+          "total": 12,
+          "wall_s": 506.9,
+          "tokens_k": 223.2,
+          "calls": 125
+        },
+        "state": {
+          "completed": 12,
+          "total": 12,
+          "wall_s": 373.3,
+          "tokens_k": 185.7,
+          "calls": 96
+        }
+      }
+    },
+    "combined-v3": {
+      "source": "docs/plan.md #125",
+      "baseline_arm": "browse",
+      "severity": "blocker",
+      "arms": {
+        "browse": {
+          "completed": 11,
+          "total": 11,
+          "wall_s": 259.0,
+          "tokens_k": 171.9,
+          "calls": 54
+        },
+        "state": {
+          "completed": 11,
+          "total": 11,
+          "wall_s": 373.5,
+          "tokens_k": 142.0,
+          "calls": 69
+        }
+      }
+    },
+    "live-feedback-v1": {
+      "source": "docs/reports/live-feedback-v1-baseline.md",
+      "baseline_arm": "browse",
+      "severity": "blocker",
+      "note": "State LF5 panic is a valid failure; do not rerun it as a pass.",
+      "arms": {
+        "browse": {
+          "completed": 6,
+          "total": 6
+        },
+        "state": {
+          "completed": 5,
+          "total": 6
+        }
+      }
+    },
+    "qa-plan-arm": {
+      "source": "docs/reports/qa-plan-arm-2026-12-11.md",
+      "baseline_arm": "state",
+      "severity": "report_only",
+      "note": "Plan arm is a spike; the candidate re-runs the same plans through the layer after S7.8.",
+      "arms": {
+        "state": {
+          "completed": 3,
+          "total": 7,
+          "wall_s": 25.9
+        }
+      }
+    }
+  },
+  "rules": {
+    "completion": {
+      "type": "no_lost_task",
+      "baseline": "browse",
+      "severity": "blocker"
+    },
+    "wall": {
+      "type": "max_ratio",
+      "baseline": "browse",
+      "ratio": 1.1,
+      "severity": "blocker",
+      "skip_if_missing": true
+    },
+    "tokens": {
+      "type": "max_ratio",
+      "baseline": "browse",
+      "ratio": 1.05,
+      "severity": "blocker",
+      "skip_if_missing": true
+    },
+    "calls": {
+      "type": "max_ratio",
+      "baseline": "browse",
+      "ratio": 1.05,
+      "severity": "blocker",
+      "skip_if_missing": true
+    },
+    "false_success": {
+      "type": "max_absolute",
+      "max": 0,
+      "severity": "blocker"
+    },
+    "replay": {
+      "type": "min_ratio_of_live",
+      "ratio": 0.95,
+      "max_llm_calls": 0,
+      "severity": "blocker"
+    },
+    "oracle": {
+      "type": "must_pass",
+      "commands": [
+        "cargo test --workspace",
+        "cargo test -p state-harness --test scenarios"
+      ],
+      "severity": "blocker"
+    },
+    "divergence_ledger": {
+      "type": "no_growth",
+      "severity": "blocker"
+    }
+  }
+}

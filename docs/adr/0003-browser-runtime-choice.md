@@ -1,6 +1,6 @@
 # ADR 0003: Keep one state-native product on direct CDP
 
-- **Status:** accepted
+- **Status:** superseded by [ADR 0004](0004-browse-runtime-state-layer.md) (runtime half)
 - **Date:** 2026-12-11
 - **Issues:** #130, #132, #134
 - **Supersedes:** nothing; extends ADR 0001

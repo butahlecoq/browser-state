@@ -28,6 +28,17 @@ agent, or a test runner). `scripts/structured_probe.py` and the B1/B3/T1 tasks
 are evaluation tools kept outside `crates/`; they must not define the tool
 contract.
 
+## Product boundary on the stand
+
+ADR 0004 makes the shipped product **one browser MCP**: browse owns Chromium,
+and the TypeScript/ESM state layer (`packages/state-layer/`) adds the state
+contract inside the Pi harness. The Rust workspace is the conformance oracle,
+the fixture source, and the evaluation lab; it may provide a WASM/napi hot path
+only if a measured page-JS projection misses its budget. It is not a second MCP
+on the stand and never attaches to the same tab or profile. Trace, replay, and
+provenance live in the harness, not in the browser MCP; the contracts are in
+[`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
+
 ## State, observation, and context
 
 The word "state" is overloaded. The project keeps four layers distinct:
