@@ -1,0 +1,499 @@
+{
+ "id": "qa-combined-v1",
+ "status": "first QA section; 12 known-step scenarios, 5-15 semantic steps each",
+ "scope": "QA-style scenarios with an explicit step list and a final observable oracle. Separate suite, run with --suite benchmarks/tasks/qa-combined-v1.json. Browse remains one arm.",
+ "sources": [
+  "https://the-internet.herokuapp.com/",
+  "https://demoqa.com/",
+  "https://www.saucedemo.com/"
+ ],
+ "tasks": [
+  {
+   "id": "QA1",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/login",
+   "source": "https://the-internet.herokuapp.com/login",
+   "goal": "Log in, verify the secure area, then log out and report the logout flash message.",
+   "qa_steps": [
+    "Open the login page.",
+    "Type tomsmith into the Username field.",
+    "Type SuperSecretPassword! into the Password field.",
+    "Click the Login button.",
+    "Verify the secure area shows You logged into a secure area!",
+    "Click the Logout button.",
+    "Verify the login page shows You logged out of the secure area!"
+   ],
+   "fields": {
+    "flash": {
+     "selector": "#flash",
+     "pattern": "(You logged out of the secure area!)"
+    }
+   },
+   "expected": {
+    "flash": "You logged out of the secure area!"
+   },
+   "normalize": {
+    "flash": "trim_flash_close"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/login",
+    "fields": {
+     "probe": {
+      "selector": "#username",
+      "attribute": "name",
+      "pattern": "^(username)$"
+     }
+    },
+    "expected": {
+     "probe": "username"
+    }
+   }
+  },
+  {
+   "id": "QA2",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/login",
+   "source": "https://the-internet.herokuapp.com/login",
+   "goal": "Try to log in with the demo account and a wrong password, then report the rejection message.",
+   "qa_steps": [
+    "Open the login page.",
+    "Type tomsmith into the Username field.",
+    "Type wrong-password into the Password field.",
+    "Click the Login button.",
+    "Verify the login page shows Your password is invalid!"
+   ],
+   "fields": {
+    "flash": {
+     "selector": "#flash",
+     "pattern": "(Your password is invalid!)"
+    }
+   },
+   "expected": {
+    "flash": "Your password is invalid!"
+   },
+   "normalize": {
+    "flash": "trim_flash_close"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/login",
+    "fields": {
+     "probe": {
+      "selector": "#username",
+      "attribute": "name",
+      "pattern": "^(username)$"
+     }
+    },
+    "expected": {
+     "probe": "username"
+    }
+   }
+  },
+  {
+   "id": "QA3",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/dropdown",
+   "source": "https://the-internet.herokuapp.com/dropdown",
+   "goal": "Change the dropdown selection and report the selected option.",
+   "qa_steps": [
+    "Open the dropdown page.",
+    "Open the dropdown.",
+    "Select Option 1.",
+    "Select Option 2.",
+    "Verify Option 2 is selected."
+   ],
+   "fields": {
+    "selected": {
+     "selector": "#dropdown option:checked",
+     "pattern": "^(Option 2)$"
+    }
+   },
+   "expected": {
+    "selected": "Option 2"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/dropdown",
+    "fields": {
+     "probe": {
+      "selector": "#dropdown",
+      "attribute": "id",
+      "pattern": "^(dropdown)$"
+     }
+    },
+    "expected": {
+     "probe": "dropdown"
+    }
+   }
+  },
+  {
+   "id": "QA4",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/inputs",
+   "source": "https://the-internet.herokuapp.com/inputs",
+   "goal": "Set the number field to 42 and report the field value.",
+   "qa_steps": [
+    "Open the inputs page.",
+    "Click the number field.",
+    "Clear the number field.",
+    "Type 42 into the number field.",
+    "Verify the field value is 42."
+   ],
+   "fields": {
+    "value": {
+     "selector": "input[type=number]",
+     "property": "value",
+     "pattern": "^(42)$"
+    }
+   },
+   "expected": {
+    "value": "42"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/inputs",
+    "fields": {
+     "probe": {
+      "selector": "input[type=number]",
+      "attribute": "type",
+      "pattern": "^(number)$"
+     }
+    },
+    "expected": {
+     "probe": "number"
+    }
+   }
+  },
+  {
+   "id": "QA5",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/dynamic_controls",
+   "source": "https://the-internet.herokuapp.com/dynamic_controls",
+   "goal": "Enable the text field, enter QA, then disable it and report the message and value.",
+   "qa_steps": [
+    "Open the dynamic controls page.",
+    "Click Enable.",
+    "Verify the message says It's enabled!",
+    "Type QA into the enabled text field.",
+    "Verify the field value is QA.",
+    "Click Disable.",
+    "Verify the message says It's disabled!",
+    "Report the message and the field value."
+   ],
+   "fields": {
+    "message": {
+     "selector": "#message",
+     "pattern": "(It's disabled!)"
+    },
+    "value": {
+     "selector": "#input-example input",
+     "property": "value",
+     "pattern": "^(QA)$"
+    }
+   },
+   "expected": {
+    "message": "It's disabled!",
+    "value": "QA"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/dynamic_controls",
+    "fields": {
+     "probe": {
+      "selector": "#input-example",
+      "attribute": "id",
+      "pattern": "^(input-example)$"
+     }
+    },
+    "expected": {
+     "probe": "input-example"
+    }
+   }
+  },
+  {
+   "id": "QA6",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/add_remove_elements/",
+   "source": "https://the-internet.herokuapp.com/add_remove_elements/",
+   "goal": "Add three elements, delete one, and report how many remain.",
+   "qa_steps": [
+    "Open the add/remove elements page.",
+    "Click Add Element three times.",
+    "Verify three Delete buttons exist.",
+    "Click the first Delete button.",
+    "Verify two Delete buttons remain.",
+    "Report the remaining count."
+   ],
+   "fields": {
+    "remaining": {
+     "selector": "#elements button",
+     "count": true
+    }
+   },
+   "expected": {
+    "remaining": 2
+   },
+   "normalize": {
+    "remaining": "number"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/add_remove_elements/",
+    "fields": {
+     "probe": {
+      "selector": "#elements",
+      "attribute": "id",
+      "pattern": "^(elements)$"
+     }
+    },
+    "expected": {
+     "probe": "elements"
+    }
+   }
+  },
+  {
+   "id": "QA7",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/dynamic_loading/2",
+   "source": "https://the-internet.herokuapp.com/dynamic_loading/2",
+   "goal": "Start the dynamic load, wait for completion, and report the final message.",
+   "qa_steps": [
+    "Open the dynamic loading page.",
+    "Click Start.",
+    "Wait until the loading indicator is gone.",
+    "Verify the final message appears.",
+    "Report the final message."
+   ],
+   "fields": {
+    "message": {
+     "selector": "#finish h4",
+     "pattern": "^(Hello World!)$"
+    }
+   },
+   "expected": {
+    "message": "Hello World!"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/dynamic_loading/2",
+    "fields": {
+     "probe": {
+      "selector": "#start",
+      "attribute": "id",
+      "pattern": "^(start)$"
+     }
+    },
+    "expected": {
+     "probe": "start"
+    }
+   }
+  },
+  {
+   "id": "QA8",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/redirector",
+   "source": "https://the-internet.herokuapp.com/redirector",
+   "goal": "Choose the 301 redirect, follow it, and report the destination page heading.",
+   "qa_steps": [
+    "Open the redirector page.",
+    "Choose the 301 redirect option.",
+    "Click Go.",
+    "Wait for the redirect.",
+    "Verify the destination shows Status Codes.",
+    "Report the heading."
+   ],
+   "fields": {
+    "heading": {
+     "selector": "h3",
+     "pattern": "^(Status Codes)$"
+    }
+   },
+   "expected": {
+    "heading": "Status Codes"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/redirector",
+    "fields": {
+     "probe": {
+      "selector": "#redirect",
+      "attribute": "id",
+      "pattern": "^(redirect)$"
+     }
+    },
+    "expected": {
+     "probe": "redirect"
+    }
+   }
+  },
+  {
+   "id": "QA9",
+   "qa": true,
+   "actions": true,
+   "root": "https://the-internet.herokuapp.com/tables",
+   "source": "https://the-internet.herokuapp.com/tables",
+   "goal": "Sort the first table by last name and report the first last name.",
+   "qa_steps": [
+    "Open the tables page.",
+    "Click the Last Name header in the first table.",
+    "Wait for the sort.",
+    "Verify the first row is Bach.",
+    "Report the first last name."
+   ],
+   "fields": {
+    "first_last_name": {
+     "selector": "#table1 tbody tr:first-child td:nth-child(1)",
+     "pattern": "^(Bach)$"
+    }
+   },
+   "expected": {
+    "first_last_name": "Bach"
+   },
+   "admit": {
+    "source": "https://the-internet.herokuapp.com/tables",
+    "fields": {
+     "probe": {
+      "selector": "#table1",
+      "attribute": "id",
+      "pattern": "^(table1)$"
+     }
+    },
+    "expected": {
+     "probe": "table1"
+    }
+   }
+  },
+  {
+   "id": "QA10",
+   "qa": true,
+   "actions": true,
+   "root": "https://demoqa.com/text-box",
+   "source": "https://demoqa.com/text-box",
+   "goal": "Fill the text box form with demo values, submit it, and report the submitted name and email.",
+   "qa_steps": [
+    "Open the text box page.",
+    "Type QA Bot into the Full Name field.",
+    "Type qa@example.com into the Email field.",
+    "Type Demo address into the Current Address field.",
+    "Type Demo address into the Permanent Address field.",
+    "Click Submit.",
+    "Verify the output shows the submitted name and email.",
+    "Report the name and email."
+   ],
+   "fields": {
+    "name": {
+     "selector": "#output #name",
+     "pattern": "^(QA Bot)$"
+    },
+    "email": {
+     "selector": "#output #email",
+     "pattern": "^(qa@example.com)$"
+    }
+   },
+   "expected": {
+    "name": "QA Bot",
+    "email": "qa@example.com"
+   },
+   "admit": {
+    "source": "https://demoqa.com/text-box",
+    "fields": {
+     "probe": {
+      "selector": "#userName",
+      "attribute": "id",
+      "pattern": "^(userName)$"
+     }
+    },
+    "expected": {
+     "probe": "userName"
+    }
+   }
+  },
+  {
+   "id": "QA11",
+   "qa": true,
+   "actions": true,
+   "root": "https://www.saucedemo.com/",
+   "source": "https://www.saucedemo.com/",
+   "goal": "Log in to the demo shop, sort products by price from low to high, and report the first product.",
+   "qa_steps": [
+    "Open the demo shop login page.",
+    "Type standard_user into the Username field.",
+    "Type secret_sauce into the Password field.",
+    "Click Login.",
+    "Choose Price (low to high) in the sort control.",
+    "Verify the first product is Sauce Labs Onesie.",
+    "Report the first product."
+   ],
+   "fields": {
+    "first_product": {
+     "selector": ".inventory_list .inventory_item:first-child .inventory_item_name",
+     "pattern": "^(Sauce Labs Onesie)$"
+    }
+   },
+   "expected": {
+    "first_product": "Sauce Labs Onesie"
+   },
+   "admit": {
+    "source": "https://www.saucedemo.com/",
+    "fields": {
+     "probe": {
+      "selector": "#user-name",
+      "attribute": "id",
+      "pattern": "^(user-name)$"
+     }
+    },
+    "expected": {
+     "probe": "user-name"
+    }
+   }
+  },
+  {
+   "id": "QA12",
+   "qa": true,
+   "actions": true,
+   "root": "https://www.saucedemo.com/",
+   "source": "https://www.saucedemo.com/",
+   "goal": "Log in to the demo shop, add two products, complete checkout with demo data, and report the confirmation message.",
+   "qa_steps": [
+    "Open the demo shop login page.",
+    "Type standard_user into the Username field.",
+    "Type secret_sauce into the Password field.",
+    "Click Login.",
+    "Add Sauce Labs Backpack to the cart.",
+    "Add Sauce Labs Bike Light to the cart.",
+    "Open the cart.",
+    "Click Checkout.",
+    "Type QA into the First Name field.",
+    "Type Bot into the Last Name field.",
+    "Type 12345 into the Zip/Postal Code field.",
+    "Click Continue.",
+    "Click Finish.",
+    "Verify the confirmation shows Thank you for your order!",
+    "Report the confirmation message."
+   ],
+   "fields": {
+    "confirmation": {
+     "selector": ".complete-header",
+     "pattern": "^(Thank you for your order!)$"
+    }
+   },
+   "expected": {
+    "confirmation": "Thank you for your order!"
+   },
+   "admit": {
+    "source": "https://www.saucedemo.com/",
+    "fields": {
+     "probe": {
+      "selector": "#user-name",
+      "attribute": "id",
+      "pattern": "^(user-name)$"
+     }
+    },
+    "expected": {
+     "probe": "user-name"
+    }
+   }
+  }
+ ]
+}

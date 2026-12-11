@@ -46,13 +46,16 @@ def expression(task):
       const fields = %s;
       const values = {}, excerpts = {};
       for (const [key, spec] of Object.entries(fields)) {
+        const matched = document.querySelectorAll(spec.selector);
+        if (spec.count) { values[key] = matched.length; continue; }
         const found = [];
-        for (const el of document.querySelectorAll(spec.selector)) {
-          const text = spec.attribute ? el[spec.attribute] : el.innerText;
+        for (const el of matched) {
+          const text = spec.property ? el[spec.property]
+            : spec.attribute ? el[spec.attribute] : el.innerText;
           const m = String(text ?? '').match(new RegExp(spec.pattern));
           if (m) {
             const value = spec.value_selector ? el.querySelector(spec.value_selector)?.innerText : m[1];
-            if (value) found.push(value.trim());
+            if (value !== undefined && value !== null) found.push(String(value).trim());
             excerpts[key] = String(text ?? '').slice(0, 1200);
           }
         }
@@ -137,6 +140,10 @@ def normalize_answer(task, answer):
     for key, mode in task.get("normalize", {}).items():
         if mode == "trim_flash_close" and isinstance(out.get(key), str):
             out[key] = re.sub(r"\s*[×✕✖]\s*$", "", out[key]).strip()
+        elif mode == "number" and isinstance(out.get(key), str):
+            text = out[key].strip()
+            if text.lstrip("-").isdigit():
+                out[key] = int(text)
     return out
 
 
@@ -174,14 +181,23 @@ def judge(task, answer, pages, source_after, agent_ok=True):
 
 def agent_task(task):
     # Explicit allowlist: never pass fields/selectors/expected/source to the model.
-    if task.get("actions"):
+    if task.get("qa_steps"):
+        steps = "\n".join(f"{index}. {step}" for index, step in enumerate(task["qa_steps"], 1))
+        goal = (task["goal"] + "\nPerform these steps in order and verify each expected result:\n"
+                + steps + "\nLeave the final page open.")
+        suffix = ("\nThis is a QA scenario with a known step list. Use only the demo values "
+                  "given in the task. Never enter real personal data, card details, or make "
+                  "a real payment.")
+    elif task.get("actions"):
+        goal = task["goal"]
         suffix = ("\nYou may fill fields, select options, check boxes and submit this form. "
                   "Use only the demo values given in the task. Never enter real personal "
                   "data, card details, or make a payment.")
     else:
+        goal = task["goal"]
         suffix = ("\nRead-only task: do not log in, submit forms that create records, "
                   "order, download archives, or enter personal data.")
-    return {"id": task["id"], "root": task["root"], "goal": task["goal"] + suffix,
+    return {"id": task["id"], "root": task["root"], "goal": goal + suffix,
             "block": "reference", "seconds": 420, "tokens": 1_000_000, "steps": 60,
             "response_shape": {**{key: "..." for key in task["expected"]}, "url": "..."}}
 
