@@ -454,7 +454,7 @@
    "actions": true,
    "root": "https://www.saucedemo.com/",
    "source": "https://www.saucedemo.com/",
-   "goal": "Log in to the demo shop, add two products, complete checkout with demo data, and report the confirmation message.",
+   "goal": "Log in to the demo shop, add two products, complete checkout with demo data, and report the confirmation header and the dispatch sentence.",
    "qa_steps": [
     "Open the demo shop login page.",
     "Type standard_user into the Username field.",
@@ -469,17 +469,22 @@
     "Type 12345 into the Zip/Postal Code field.",
     "Click Continue.",
     "Click Finish.",
-    "Verify the confirmation shows Thank you for your order!",
-    "Report the confirmation message."
+    "Verify the confirmation shows Thank you for your order! and the dispatch sentence.",
+    "Report the confirmation header and the dispatch sentence."
    ],
    "fields": {
     "confirmation": {
      "selector": ".complete-header",
      "pattern": "^(Thank you for your order!)$"
+    },
+    "dispatch": {
+     "selector": ".complete-text",
+     "pattern": "(Your order has been dispatched, and will arrive just as fast as the pony can get there!)"
     }
    },
    "expected": {
-    "confirmation": "Thank you for your order!"
+    "confirmation": "Thank you for your order!",
+    "dispatch": "Your order has been dispatched, and will arrive just as fast as the pony can get there!"
    },
    "admit": {
     "source": "https://www.saucedemo.com/",
