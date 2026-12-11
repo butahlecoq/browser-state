@@ -1274,10 +1274,16 @@ impl BrowserSession {
             .map(|name| name.trim().to_lowercase())
             .filter(|name| !name.is_empty());
         let action = action.map(|action| action.trim().to_lowercase());
-        let mut ranked: Vec<(u8, u8, usize, &state_core::projection::Entity)> = Vec::new();
+        let mut ranked: Vec<(u8, u8, bool, usize, &state_core::projection::Entity)> = Vec::new();
         for (index, entity) in projection.entities.iter().enumerate() {
+            let direct_role = role.is_some_and(|role| entity.role.eq_ignore_ascii_case(role));
             if let Some(role) = role
-                && !entity.role.eq_ignore_ascii_case(role)
+                && !direct_role
+                && !entity.actions.iter().any(|id| {
+                    projection
+                        .action(*id)
+                        .is_some_and(|action| action.role.eq_ignore_ascii_case(role))
+                })
             {
                 continue;
             }
@@ -1308,14 +1314,22 @@ impl BrowserSession {
                 Some(FactValue::Text(_)) => 1,
                 _ => 2,
             };
-            ranked.push((score, visibility, index, entity));
+            ranked.push((score, visibility, !direct_role, index, entity));
         }
-        ranked.sort_by_key(|(score, visibility, index, _)| (*score, *visibility, *index));
+        ranked.sort_by_key(|(score, visibility, indirect, index, _)| {
+            (*score, *visibility, *indirect, *index)
+        });
+        // A real entity of the requested role wins over a container that only
+        // carries a matching action role. This keeps a page-level wrapper from
+        // making every target ambiguous.
+        if role.is_some() && ranked.iter().any(|(_, _, indirect, _, _)| !*indirect) {
+            ranked.retain(|(_, _, indirect, _, _)| !*indirect);
+        }
         let matched = ranked.len();
         let candidates = ranked
             .into_iter()
             .take(cap)
-            .map(|(_, _, _, entity)| {
+            .map(|(_, _, _, _, entity)| {
                 let view = self.entity_view(projection, entity, false);
                 let facts = view
                     .facts
@@ -1479,16 +1493,7 @@ impl BrowserSession {
                 break;
             }
             let candidate = &view.candidates[0];
-            let action = candidate
-                .actions
-                .iter()
-                .find(|action| {
-                    target
-                        .action
-                        .as_deref()
-                        .is_none_or(|kind| action.kind == kind)
-                })
-                .or_else(|| candidate.actions.first());
+            let action = plan_action(candidate, target);
             let Some(action) = action else {
                 stopped_reason = Some(format!("step {index} target has no action"));
                 break;
@@ -2438,6 +2443,38 @@ fn dispatch_name(status: DispatchStatus) -> String {
         DispatchStatus::Unknown => "unknown",
     }
     .to_owned()
+}
+
+fn plan_action<'a>(candidate: &'a FindCandidate, target: &PlanTarget) -> Option<&'a ActionView> {
+    let kind = target.action.as_deref();
+    let name = target.name.as_deref().map(str::to_lowercase);
+    let mut fallback = None;
+    for action in &candidate.actions {
+        if let Some(kind) = kind
+            && action.kind != kind
+        {
+            continue;
+        }
+        fallback.get_or_insert(action);
+        if let Some(name) = &name
+            && action.name.to_lowercase() == *name
+        {
+            return Some(action);
+        }
+    }
+    if let Some(name) = &name {
+        for action in &candidate.actions {
+            if let Some(kind) = kind
+                && action.kind != kind
+            {
+                continue;
+            }
+            if action.name.to_lowercase().contains(name) {
+                return Some(action);
+            }
+        }
+    }
+    fallback.or_else(|| candidate.actions.first())
 }
 
 fn observed_change(

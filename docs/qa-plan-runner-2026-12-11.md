@@ -46,6 +46,9 @@ fail on it. `skip_if_expected` skips a step when the text is already present.
 
 - `role`, `name`, `region`, and `action` are filters over the current stored
   state; no CSS, ids, or site-specific rules.
+- A real entity of the requested role wins over a page-level container that
+  only carries a matching action role; otherwise a wrapper makes every target
+  ambiguous.
 - The step runs only when exactly one candidate matches.
 - Zero matches stops the plan with `matched no target`.
 - Multiple matches stops the plan with `matched N targets; narrow it` and
