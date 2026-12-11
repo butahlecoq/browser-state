@@ -100,6 +100,7 @@ observation, with explainable traces and recovery after stale context.**
 
 ## Documentation
 
+- [Integration handoff (RU)](docs/handoff-browser-state.ru.md) — replace browse with the state MCP, Windows notes, and the CDP attach conflict.
 - [Specification v0.1](docs/spec-v0.1.ru.md) — the source of truth.
 - [Architecture](docs/architecture.md) — contracts and invariants.
 - [Plan](docs/plan.md) — stages, hypotheses, and exit criteria.
