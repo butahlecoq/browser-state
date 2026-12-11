@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p state-harness
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar -czf "dist/state-harness-${GITHUB_REF_NAME}-x86_64-linux.tar.gz" \
+            -C target/release state-harness
+          sha256sum dist/* > "dist/SHA256SUMS-${GITHUB_REF_NAME}.txt"
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/* \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

@@ -1,16 +1,26 @@
 # Plan-driven QA runner
 
-Status: implemented as `state_run_plan`, 2026-12-11. Issue #118.
+Status: harness feature, 2026-12-11. Issue #118.
 
-## What it is
+## Boundary
 
-A known QA scenario can be executed as an ordered plan instead of free-form
-agent exploration. Each step names a semantic target, not a selector. The runner
-resolves the target on the current state, acts through the normal validated
-action path, and records the effect.
+This is deliberately **not** an MCP tool. The browser MCP exposes primitives:
+`state_find` (resolve a target from the current state) and `state_act` (execute
+a validated action). A whole-scenario plan is orchestration, so it lives in the
+harness library and a small CLI, next to the measurement code.
 
-It is optional. It does not replace the agent; it removes the "what next" and
-"where is it" loops when the scenario is already known.
+That keeps the MCP surface stable and agent-facing, while QA automation can run
+a known plan without a model.
+
+## Usage
+
+```bash
+cargo run --release -p state-harness --example qa_plan -- plan.json
+```
+
+Set `BROWSER_STATE_CDP_URL` to attach to an existing browser; otherwise a local
+Chromium is launched. The process exits 0 when every step completed or skipped,
+1 otherwise. The JSON report goes to stdout.
 
 ## Plan shape
 
@@ -77,20 +87,6 @@ fail on it. `skip_if_expected` skips a step when the text is already present.
 `completed` counts completed and skipped steps. A stopped plan still returns the
 completed prefix and the candidates that caused the stop.
 
-## Generalization boundary
-
-- No selectors, site names, routes, or task branches in `crates/`.
-- The same runner works for any page: login, form, select, multi-page.
-- The plan is data; the product ships the executor and the resolution rules.
-- Expected text is a hint, not an oracle. The final observable state remains the
-  completion gate.
-
-## Tests
-
-- `plan_runner_navigates_and_fills_by_semantic_target`.
-- `plan_runner_stops_on_an_ambiguous_target` (two candidates, no dispatch).
-- `plan_runner_skips_a_step_whose_expected_text_is_present`.
-
 ## Live check
 
 On the public login demo, the plan `navigate → fill Username → fill Password →
@@ -106,3 +102,17 @@ actions. `state_find` now prefers a direct entity of the requested role and
 drops action-role-only wrappers when a direct match exists; the plan runner
 selects the action by target name. That is the general fix for wrapper-owned
 actions, not a site rule.
+
+## Generalization boundary
+
+- No selectors, site names, routes, or task branches in `crates/`.
+- The same runner works for any page: login, form, select, multi-page.
+- The plan is data; the product ships the executor and the resolution rules.
+- Expected text is a hint, not an oracle. The final observable state remains the
+  completion gate.
+
+## Tests
+
+- `plan_runs_navigate_and_fill_by_semantic_target`.
+- `plan_stops_on_an_ambiguous_target` (two candidates, no dispatch).
+- `plan_skips_a_step_whose_expected_text_is_present`.
