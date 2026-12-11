@@ -1086,7 +1086,7 @@ impl BrowserSession {
         let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
         let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
         let binding = self.last_binding.as_ref().ok_or(SessionError::NoState)?;
-        surface::expand(
+        let mut view = surface::expand(
             projection,
             context,
             binding,
@@ -1099,7 +1099,29 @@ impl BrowserSession {
             },
             &mut self.registry,
         )
-        .map_err(|error| SessionError::Delivery(error.message()))
+        .map_err(|error| SessionError::Delivery(error.message()))?;
+        if let Some(query) = query {
+            let found = self.find(None, Some(query), None, None, 3)?;
+            if found.matched > 0 {
+                view.entities = found
+                    .candidates
+                    .into_iter()
+                    .map(|candidate| EntitySummary {
+                        id: candidate.entity,
+                        region: candidate.region,
+                        role: candidate.role,
+                        label: candidate.label,
+                        actions: candidate.actions.iter().map(|action| action.id).collect(),
+                        actions_omitted: candidate.actions_omitted,
+                    })
+                    .collect();
+                view.hint = format!(
+                    "{} text entities also match; read one with state_read. {}",
+                    found.matched, view.hint
+                );
+            }
+        }
+        Ok(view)
     }
 
     /// Renders the compact surface for a pinned handle.
