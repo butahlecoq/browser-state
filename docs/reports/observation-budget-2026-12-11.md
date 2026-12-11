@@ -198,3 +198,32 @@ One run remains one sample; the earlier repeat mean (state 253.0 s / 160.3k /
 62 versus browse 203.4 s / 173.5k / 49) is the conservative comparison. `c18`
 shows the current configuration can reach wall parity while staying below
 browse tokens and calls.
+
+## Repeat statistics (four full runs)
+
+The final configuration was run four times: `c18` plus `stats-r1`, `stats-r2`,
+`stats-r3`. All are the same code (`b75bc5c`; later commits are docs/tests only).
+
+| Run | State pass | State wall | State tokens | State calls | Browse pass | Browse wall | Browse tokens | Browse calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| c18 | 11/11 | 238.6 s | 130,826 | 59 | 10/11 | 235.7 s | 177,731 | 62 |
+| r1 | 11/11 | 269.1 s | 139,122 | 55 | 11/11 | 309.7 s | 180,965 | 66 |
+| r2 | 11/11 | 307.9 s | 148,236 | 64 | 10/11 | 272.5 s | 175,318 | 68 |
+| r3 | 11/11 | 297.6 s | 134,691 | 48 | 11/11 | 254.3 s | 187,549 | 56 |
+
+| Mean | State | Browse | State / browse |
+|---|---:|---:|---:|
+| Pass | **44/44** | 42/44 | state better |
+| Wall | 278.3 s | 268.0 s | **1.04×** |
+| Tokens | **138,219** | 180,391 | **0.77×** |
+| Calls | **56.5** | 63.0 | **0.90×** |
+
+Median wall: state 283.3 s, browse 263.4 s (1.08×). State won wall in one of
+four runs (r1: 269 vs 310); the ranges overlap (state 239–308, browse 236–310).
+Browse failed LF1 in two runs; state lost no cell.
+
+The stable result is **quality, tokens, and calls**: state never exceeded 148k
+tokens while browse never went below 175k, and state used fewer calls in the
+mean. Wall is a statistical tie with a small state penalty, not the earlier
+1.2–1.3× gap. Four runs are enough to stop claiming a token win from one lucky
+sample; a paired per-task breakdown would be needed to claim a wall win.
