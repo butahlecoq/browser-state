@@ -14,8 +14,8 @@ use state_core::projection::FactSet;
 use state_engine::action::ActionOperation;
 
 use crate::session::{
-    ActRequest, BatchItemRequest, BrowserSession, ObservedState, PlanView, SessionError, UrlMatch,
-    WaitRequest,
+    ActRequest, BatchItemRequest, BrowserSession, ObservedState, PlanStep, PlanView, SessionError,
+    UrlMatch, WaitRequest,
 };
 use crate::surface::{DEFAULT_CAP, DEFAULT_EXPAND_CAP, MAX_OBSERVE_CAP};
 
@@ -468,6 +468,23 @@ impl ToolServer {
                 }
                 Ok(value)
             }
+            "state_run_plan" => {
+                if let Some(fields) = arguments.as_object() {
+                    for field in fields.keys() {
+                        if field != "plan" {
+                            return Err(format!("unknown state_run_plan argument {field}"));
+                        }
+                    }
+                }
+                let plan = arguments
+                    .get("plan")
+                    .cloned()
+                    .ok_or_else(|| "state_run_plan needs a plan array".to_owned())?;
+                let steps: Vec<PlanStep> = serde_json::from_value(plan)
+                    .map_err(|error| format!("invalid plan: {error}"))?;
+                let run = self.session.run_plan(&steps);
+                Ok(to_value(&run)?)
+            }
             "state_step" => {
                 if let Some(fields) = arguments.as_object() {
                     for field in fields.keys() {
@@ -750,6 +767,42 @@ pub fn tool_definitions() -> Vec<Value> {
                         "maxItems": 32
                     }
                 },
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_run_plan",
+            "description": "Execute a known QA plan of semantic steps. Each action step resolves its target by role/name/region/action; a missing or ambiguous target stops the plan instead of guessing. Expected text is informational and never a hard assertion. No selectors or site names.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "plan": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "navigate": { "type": "string" },
+                                "target": {
+                                    "type": "object",
+                                    "properties": {
+                                        "role": { "type": "string" },
+                                        "name": { "type": "string" },
+                                        "region": { "type": "integer", "minimum": 0 },
+                                        "action": { "type": "string", "enum": ["click", "fill", "select", "press"] }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "value": { "type": "string" },
+                                "key": { "type": "string" },
+                                "code": { "type": "string" },
+                                "expected": { "type": "string" },
+                                "skip_if_expected": { "type": "boolean" }
+                            },
+                            "additionalProperties": false
+                        }
+                    }
+                },
+                "required": ["plan"],
                 "additionalProperties": false
             }
         }),

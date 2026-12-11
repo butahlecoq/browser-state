@@ -331,6 +331,7 @@ fn initialize_ping_and_tools_list() {
             "state_entities",
             "state_plan",
             "state_read",
+            "state_run_plan",
             "state_step",
             "state_act",
             "state_eval",
@@ -1616,6 +1617,97 @@ fn step_executes_a_plan_item_and_reports_the_expected_text() {
     assert_eq!(step["step_id"], 1, "{step}");
     assert_eq!(step["expected_observed"], true, "{step}");
     assert_eq!(step["plan"]["items"][0]["id"], 1, "{step}");
+}
+
+#[test]
+fn plan_runner_navigates_and_fills_by_semantic_target() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let run = content_json(&call(
+        &mut server,
+        1,
+        "state_run_plan",
+        &json!({
+            "plan": [
+                {"navigate": "https://example.test/"},
+                {
+                    "target": {"role": "textbox", "name": "Destination", "action": "fill"},
+                    "value": "Osaka",
+                    "expected": "Search"
+                }
+            ]
+        }),
+    ));
+    assert_eq!(run["completed"], 2, "{run}");
+    assert_eq!(run["total"], 2, "{run}");
+    assert_eq!(run["steps"][1]["status"], "completed", "{run}");
+    assert_eq!(run["steps"][1]["dispatch"], "acknowledged", "{run}");
+    assert_eq!(run["steps"][1]["expected_observed"], true, "{run}");
+}
+
+#[test]
+fn plan_runner_stops_on_an_ambiguous_target() {
+    let mut page = capture("https://example.test/");
+    let mut second = node(
+        10,
+        Some(0),
+        NodeType::Element,
+        "BUTTON",
+        &[("aria-label", "Search")],
+    );
+    second.layout = Some(Rect {
+        x: 200.0,
+        y: 0.0,
+        width: 120.0,
+        height: 30.0,
+    });
+    page.documents[0].nodes.push(second);
+    let mut server = server(adapter(page));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let run = content_json(&call(
+        &mut server,
+        2,
+        "state_run_plan",
+        &json!({
+            "plan": [{
+                "target": {"role": "button", "name": "Search", "action": "click"}
+            }]
+        }),
+    ));
+    assert_eq!(run["completed"], 0, "{run}");
+    assert!(
+        run["stopped_reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("matched 2")),
+        "{run}"
+    );
+    assert_eq!(
+        run["candidates"].as_array().expect("candidates").len(),
+        2,
+        "{run}"
+    );
+}
+
+#[test]
+fn plan_runner_skips_a_step_whose_expected_text_is_present() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let run = content_json(&call(
+        &mut server,
+        2,
+        "state_run_plan",
+        &json!({
+            "plan": [{
+                "target": {"role": "button", "name": "Search", "action": "click"},
+                "expected": "Search",
+                "skip_if_expected": true
+            }]
+        }),
+    ));
+    assert_eq!(run["completed"], 1, "{run}");
+    assert_eq!(run["steps"][0]["status"], "skipped", "{run}");
+    assert_eq!(run["steps"][0]["expected_observed"], true, "{run}");
 }
 
 #[test]
