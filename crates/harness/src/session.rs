@@ -1256,6 +1256,10 @@ impl BrowserSession {
     /// Finds ranked target candidates by role, name, region, or action kind.
     ///
     /// This reads the stored projection. It never captures, scrolls, or clicks.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "role, region, action, name and ranking share one scan"
+    )]
     pub fn find(
         &self,
         role: Option<&str>,
