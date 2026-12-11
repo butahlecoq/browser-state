@@ -111,3 +111,30 @@ next record.
 Conclusion: the primitives are available and low-risk, but they do not yet
 produce an aggregate win. `state_find` shows the intended effect; `state_step`
 needs adoption or a plan-driven runner before it can help.
+
+## Post-primitive full run (compact)
+
+After `2a7732b` (compact effect detail, opt-in patch) and `512bdce` (test fix),
+the full suite (`qa-compact-full`) is 12/12 on both arms:
+
+| Run | State wall / tokens / calls | Browse wall / tokens / calls |
+|---|---:|---:|
+| `qa-final` (no primitives) | 440.9 s / 175.5k / 97 | 474.1 s / 202.2k / 109 |
+| `qa-primitives` (auto-delta) | 543.0 s / 214.3k / 108 | 422.8 s / 194.0k / 106 |
+| `qa-compact-full` (compact) | **378.1 s / 178.0k / 89** | 431.3 s / 197.7k / 107 |
+
+Ratios for the compact run: wall **0.88×**, tokens **0.90×**, calls **0.83×**.
+The auto-delta regression is gone; the compact primitives improve wall and calls
+over `qa-final`, with tokens essentially flat.
+
+Adoption in the compact run:
+
+- `state_find` in QA4, QA7, QA11;
+- `state_step` once in QA7;
+- plan `expected` used as a checklist.
+
+QA3 (dropdown) fell from 70.0 s / 17 calls in `qa-final` to 37.2 s / 10; QA8
+(redirect) is 34.9 s / 5. QA12 checkout is still the token outlier (42.0k) on a
+long agent path, not a product failure.
+
+This is the current QA baseline for further work.
