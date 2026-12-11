@@ -86,3 +86,28 @@ QA8 (redirect) fell from 181.1 s / 16 calls to 37.7 s / 7; QA3 (dropdown) is
 still the state outlier at 70.0 s / 17 calls. QA1 and QA12 show large
 model-path variance, not oracle failures. This is the QA baseline to compare
 product directions against.
+
+## QA step primitives
+
+Three general primitives landed after the baseline:
+
+- `64928b6` — `state_find` (role/name/region/action to ranked candidates),
+  `state_plan` items with an optional `expected`, `state_step` (act against a
+  plan item and report `expected_observed`), and an automatic post-action delta.
+- `2a7732b` — the automatic delta was reduced to a compact `detail` (control
+  delta + URL change); the full patch is opt-in via `base_observation_id`.
+
+The first full run (`qa-primitives`, `64928b6`) is 12/12 but worse than
+`qa-final`: state **543.0 s / 214.3k / 108** versus browse 422.8 / 194.0 / 106.
+The auto-delta attached an ~8 KB patch to each act, adding tokens and reasoning
+without being used; QA8 also took 150.5 s on a model path that skipped the
+select. `state_find` was adopted (QA3 70.0 → 36.9 s, 17 → 7 calls), `state_step`
+was not used, and the plan expected text was used only as a checklist.
+
+After the compact refinement, targeted QA1/QA5/QA8 are 33.1 / 44.5 / 61.7 s
+(state) versus 41.4 / 40.2 / 46.2 s (browse). The full run on `2a7732b` is the
+next record.
+
+Conclusion: the primitives are available and low-risk, but they do not yet
+produce an aggregate win. `state_find` shows the intended effect; `state_step`
+needs adoption or a plan-driven runner before it can help.
