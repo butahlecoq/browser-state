@@ -95,11 +95,13 @@ fn adapter(capture: PageCapture) -> MockAdapter {
         title: "blank".to_owned(),
     });
     adapter = adapter.with_capture(capture);
-    adapter.push_wait(WaitOutcome {
-        satisfied: true,
-        timed_out: false,
-        last_value: Some("complete".to_owned()),
-    });
+    for _ in 0..2 {
+        adapter.push_wait(WaitOutcome {
+            satisfied: true,
+            timed_out: false,
+            last_value: Some("complete".to_owned()),
+        });
+    }
     adapter.push_validation(TargetValidation {
         material: ValidatedMaterial {
             role: Some("textbox".to_owned()),
