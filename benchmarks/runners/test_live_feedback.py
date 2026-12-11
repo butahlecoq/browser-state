@@ -53,7 +53,7 @@ class FeedbackTests(unittest.TestCase):
         page["values"]["body"] = "navigation only"
         page["heading"] = ""
         self.assertFalse(feedback.probe_ready(task, page))
-        page["heading"] = "Actual page heading"
+        page["values"]["body"] = "Actual page content with enough text to prove the document loaded."
         self.assertTrue(feedback.probe_ready(task, page))
         page["ready"] = "loading"
         self.assertFalse(feedback.probe_ready(task, page))

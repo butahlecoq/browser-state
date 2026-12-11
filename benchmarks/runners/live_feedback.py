@@ -93,9 +93,10 @@ def probe_ready(task, page):
         return False
     if task.get("availability_only"):
         # None is absence of evidence, never the successful expected value.
-        # Several demo pages have no h1-h3; body text is the availability signal.
+        # Several demo pages have no h1-h3; meaningful body text is the signal.
+        body = (page.get("values", {}).get("body") or "").strip()
         return (same_page(page.get("location", ""), task["source"]) and
-                bool(page.get("values", {}).get("body")))
+                len(body) >= 40)
     # A matched admit field is stronger than a heading heuristic: several demo
     # pages have no h1-h3 at all. An error page cannot reproduce the field.
     return (same_page(page.get("location", ""), task["source"]) and
