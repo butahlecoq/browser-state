@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/butahlecoq/browser-state/benchmarks/readiness/state-trace.schema.json",
+  "title": "State trace v1 line",
+  "description": "One JSONL line of a recorded browse session with semantic intents. The spec is docs/spec-state-layer-v1.ru.md §8; check-state-trace.mjs enforces ordering and redaction rules that JSON Schema cannot express.",
+  "oneOf": [
+    { "$ref": "#/$defs/session" },
+    { "$ref": "#/$defs/call" },
+    { "$ref": "#/$defs/intent" },
+    { "$ref": "#/$defs/effect" },
+    { "$ref": "#/$defs/annotation" },
+    { "$ref": "#/$defs/end" }
+  ],
+  "$defs": {
+    "base": {
+      "type": "object",
+      "required": ["v", "seq", "ts", "type", "session"],
+      "properties": {
+        "v": { "const": 1 },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "type": { "type": "string" },
+        "session": { "type": "string", "minLength": 1 }
+      }
+    },
+    "session": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["server", "browse_version", "harness", "model", "limits"],
+      "properties": {
+        "type": { "const": "session" },
+        "server": { "type": "string", "minLength": 1 },
+        "browse_version": { "type": "string", "minLength": 1 },
+        "harness": { "type": "string", "minLength": 1 },
+        "model": { "type": "string" },
+        "limits": { "type": "object" },
+        "start_url": { "type": "string" }
+      }
+    },
+    "call": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["tool", "args", "result", "error", "duration_ms"],
+      "properties": {
+        "type": { "const": "call" },
+        "tool": { "type": "string", "minLength": 1 },
+        "args": { "type": "object" },
+        "result": {},
+        "error": { "type": ["string", "object", "null"] },
+        "duration_ms": { "type": "number", "minimum": 0 },
+        "tab": { "type": "string" }
+      }
+    },
+    "intent": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["step", "kind", "tab", "observation_seq", "document_epoch"],
+      "properties": {
+        "type": { "const": "intent" },
+        "step": { "type": "integer", "minimum": 1 },
+        "kind": {
+          "enum": ["goto", "resolve", "read", "act", "wait", "verify", "tab"]
+        },
+        "tab": { "type": "string", "minLength": 1 },
+        "observation_seq": { "type": "integer", "minimum": 0 },
+        "document_epoch": { "type": "integer", "minimum": 0 },
+        "target": { "$ref": "#/$defs/target" },
+        "material": { "type": "object" },
+        "value_source": { "$ref": "#/$defs/value_source" },
+        "effect": { "$ref": "#/$defs/effect_spec" },
+        "entity": { "type": "string" },
+        "fact": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": ["role", "name", "action"],
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "action": {
+          "enum": ["click", "fill", "select", "check", "uncheck", "upload", "hover"]
+        },
+        "label": { "type": "string" },
+        "region": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["role"],
+            "properties": {
+              "role": { "type": "string" },
+              "name": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "value_source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": { "const": "literal" },
+            "value": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "fact"],
+          "properties": {
+            "kind": { "const": "read" },
+            "fact": { "type": "string" },
+            "entity": { "type": "string" },
+            "observed_at": { "type": "string", "format": "date-time" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "code"],
+          "properties": {
+            "kind": { "const": "expr" },
+            "code": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "parts"],
+          "properties": {
+            "kind": { "const": "template" },
+            "parts": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/value_source" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "handle"],
+          "properties": {
+            "kind": { "const": "secret" },
+            "handle": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "effect_spec": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "text_present",
+            "text_absent",
+            "url_matches",
+            "control_state",
+            "value_equals",
+            "count",
+            "entity_present"
+          ]
+        },
+        "target": { "type": "string" },
+        "value": { "type": "string" },
+        "text": { "type": "string" },
+        "url": { "type": "string" },
+        "state": { "type": "string" },
+        "count": { "type": "integer", "minimum": 0 },
+        "scope": { "type": "string" }
+      }
+    },
+    "effect": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["step", "status"],
+      "properties": {
+        "type": { "const": "effect" },
+        "step": { "type": "integer", "minimum": 1 },
+        "status": { "enum": ["satisfied", "violated", "inconclusive"] },
+        "detail": { "type": "string" },
+        "observed": { "type": "object" }
+      }
+    },
+    "annotation": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["key", "value"],
+      "properties": {
+        "type": { "const": "annotation" },
+        "key": { "type": "string", "minLength": 1 },
+        "value": {}
+      }
+    },
+    "end": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["status", "steps", "completed", "llm_calls", "wall_ms"],
+      "properties": {
+        "type": { "const": "end" },
+        "status": {
+          "enum": ["complete", "failed", "unknown", "recorder_failed", "aborted"]
+        },
+        "steps": { "type": "integer", "minimum": 0 },
+        "completed": { "type": "integer", "minimum": 0 },
+        "llm_calls": { "type": "integer", "minimum": 0 },
+        "wall_ms": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

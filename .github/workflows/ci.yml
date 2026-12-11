@@ -28,6 +28,7 @@ jobs:
           benchmarks/readiness/reducer-invariants.test.mjs
           benchmarks/readiness/admission.test.mjs
           benchmarks/readiness/capture-credit.test.mjs
+          benchmarks/readiness/state-trace.test.mjs
 
   tla:
     # Protocol models for epoch-scoped refs and dispatch/effect. The script
