@@ -5,7 +5,7 @@
 //! is orchestration.
 //!
 //! Usage:
-//!   cargo run --release -p state-harness --example `qa_plan` -- plan.json
+//!   cargo run --release -p state-harness --bin qa_plan -- plan.json
 //!
 //! Set `BROWSER_STATE_CDP_URL` to attach to an existing browser, otherwise a
 //! local Chromium is launched.
