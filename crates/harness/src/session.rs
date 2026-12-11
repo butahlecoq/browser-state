@@ -389,9 +389,6 @@ pub struct PlanItem {
     pub text: String,
     /// Current status.
     pub status: PlanStatus,
-    /// Expected observable result, checked informationally by `state_step`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub expected: Option<String>,
 }
 
 /// Checklist status.
@@ -1596,16 +1593,12 @@ impl BrowserSession {
     }
 
     /// Replaces the harness checklist.
-    #[allow(
-        clippy::type_complexity,
-        reason = "plan items mirror the JSON tuple without a parallel struct"
-    )]
     pub fn plan_set(
         &mut self,
-        items: Vec<(Option<u32>, String, String, Option<String>)>,
+        items: Vec<(Option<u32>, String, String)>,
     ) -> Result<PlanView, SessionError> {
         let mut plan = Vec::with_capacity(items.len());
-        for (id, text, status, expected) in items {
+        for (id, text, status) in items {
             let status = PlanStatus::parse(status.trim()).ok_or_else(|| {
                 SessionError::Expand(format!(
                     "unknown plan status {status}; use pending, in_progress, or done"
@@ -1620,15 +1613,7 @@ impl BrowserSession {
             if text.is_empty() {
                 return Err(SessionError::Expand("plan item text is empty".to_owned()));
             }
-            let expected = expected
-                .map(|expected| expected.trim().to_owned())
-                .filter(|expected| !expected.is_empty());
-            plan.push(PlanItem {
-                id,
-                text,
-                status,
-                expected,
-            });
+            plan.push(PlanItem { id, text, status });
         }
         self.plan = plan;
         Ok(self.plan_view_inner())

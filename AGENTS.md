@@ -139,18 +139,22 @@ in the same change that creates them.
 1. Run the three repository checks and keep the output.
 2. Update `docs/architecture.md` when a boundary, invariant, or contract
    changes. Update `docs/plan.md` when stage scope or the issue map changes.
-3. Commit with an imperative subject and a body that names the contract
-   affected. Use `Closes #<number>` in the body so the push to `main` closes the
-   issue.
-4. Push, then wait for CI explicitly:
+3. Create a short-lived branch (`feat/…`, `fix/…`, `refactor/…`, `docs/…`,
+   `spike/…`). Do not commit directly to `main`; it is protected.
+4. Commit with an imperative subject and a body that names the contract
+   affected. Put `Closes #<number>` in the pull request body, not the commit.
+5. Push the branch and open a PR with the template. Wait for the required checks
+   explicitly: `test`, `scenarios`, `tla`.
 
 ```bash
-gh run watch $(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')
+gh pr create --fill
+gh pr checks --watch
 ```
 
-5. Add a close comment with the commit hash and what was verified. If the issue
+6. Squash-merge and delete the branch. The merge to `main` closes the issue.
+7. Add a close comment with the merge commit and what was verified. If the issue
    auto-closed, comment anyway; the comment is the record, not the state.
-6. Move the board item to `Done`:
+8. Move the board item to `Done`:
 
 ```bash
 gh project item-edit --id <item-id> --project-id PVT_kwHOAzhUSM4BtutH \
@@ -160,6 +164,10 @@ gh project item-edit --id <item-id> --project-id PVT_kwHOAzhUSM4BtutH \
 
 Do not reopen a completed milestone to add leftover work. File a new issue in
 the appropriate milestone and link the original.
+
+Releases are semver tags on `main` after a milestone or a measured QA baseline.
+Update `CHANGELOG.md`, tag `vX.Y.Z`, and push the tag; the release workflow
+builds the harness binary and creates the GitHub release. See `CONTRIBUTING.md`.
 
 ### Evidence rules
 

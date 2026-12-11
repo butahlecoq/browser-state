@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows Keep a Changelog; versions follow SemVer.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-11
+
+First public baseline of the state-first browser MCP.
+
+### Added
+
+- Canonical state with coverage, freshness, unknown, omission reasons, and
+  epoch-scoped refs.
+- Deterministic semantic projection over flat and BP topologies.
+- MCP primitives: navigate, observe/snapshot, expand, find, entities, read, act,
+  act_batch, wait, eval, plan checklist.
+- Material action validation, dispatch/effect separation, lost-response
+  `unknown`, and no blind retry.
+- Live AX control state (`checked`, `selected`, `expanded`, `pressed`, `value`)
+  and informational post-action effect details.
+- Batch entity read and compact post-action diff.
+- QA benchmark section (`qa-combined-v1`, 12 scenarios) and a harness
+  plan-driven QA runner (`qa_plan`) with semantic targets and ambiguity stops.
+- TLA+ models for refs, dispatch, omissions, batch, delta, domain, settle,
+  eval, and a mutant harness.
+
+### Evidence
+
+- Combined v3: state 11/11, 250.4 s / 130.0k tokens / 53 calls versus browse
+  11/11, 220.7 s / 177.4k / 53.
+- QA compact: state 12/12, 378.1 s / 178.0k / 89 versus browse 12/12,
+  431.3 s / 197.7k / 107.
