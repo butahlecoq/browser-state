@@ -69,3 +69,20 @@ is accepted, and the agent falls back to evals and key presses.
 
 `380ce3b` accepts a visible option label in select actions (issue #114). Measure
 QA3/QA8 after that, then the full QA suite.
+
+## Post-select full run
+
+After `380ce3b` (select label) and `c745b06` (QA10 oracle), the full suite
+(`qa-final`) is 12/12 on both arms:
+
+| Metric | State | Browse | State / browse |
+|---|---:|---:|---:|
+| Pass | 12/12 | 12/12 | equal |
+| Wall | 440.9 s | 474.1 s | **0.93×** |
+| Recorded tokens | **175,465** | 202,205 | **0.87×** |
+| Calls | **97** | 109 | **0.89×** |
+
+QA8 (redirect) fell from 181.1 s / 16 calls to 37.7 s / 7; QA3 (dropdown) is
+still the state outlier at 70.0 s / 17 calls. QA1 and QA12 show large
+model-path variance, not oracle failures. This is the QA baseline to compare
+product directions against.
