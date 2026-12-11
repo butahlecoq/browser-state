@@ -66,6 +66,9 @@ fail on it. `skip_if_expected` skips a step when the text is already present.
 - The action id is chosen from the resolved entity; the normal
   prepare/validate/act path still enforces material context, action domain, and
   dispatch/effect semantics.
+- After each action the runner performs a bounded per-document settle, so a
+  navigation that starts just after the click is captured before the next step
+  resolves. A settle timeout is not a step failure.
 
 ## Report
 

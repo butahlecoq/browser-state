@@ -1518,6 +1518,17 @@ impl BrowserSession {
             };
             match self.act_with_delta(&request, None) {
                 Ok(result) => {
+                    // A click can start a navigation after the action's own
+                    // wait. Settle once so the next step resolves on the new
+                    // document; a settle failure is not a step failure.
+                    let _ = self.wait_for(&WaitRequest {
+                        text: None,
+                        text_disappears: false,
+                        url: None,
+                        url_match: UrlMatch::Contains,
+                        settle: true,
+                        timeout_ms: 2_000,
+                    });
                     let expected_observed = step
                         .expected
                         .as_ref()
