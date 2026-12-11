@@ -90,3 +90,19 @@ completed prefix and the candidates that caused the stop.
 - `plan_runner_navigates_and_fills_by_semantic_target`.
 - `plan_runner_stops_on_an_ambiguous_target` (two candidates, no dispatch).
 - `plan_runner_skips_a_step_whose_expected_text_is_present`.
+
+## Live check
+
+On the public login demo, the plan `navigate → fill Username → fill Password →
+click Login → click Logout` completed **5/5**:
+
+- `Login` and `Logout` dispatched, URL changes reported as satisfied;
+- both `expected` checks observed (`You logged into a secure area!`,
+  `You logged out of the secure area!`);
+- targets were only `role` + `name` + action kind; no selectors.
+
+The first attempt stopped at `Logout` because a page-level container owned all
+actions. `state_find` now prefers a direct entity of the requested role and
+drops action-role-only wrappers when a direct match exists; the plan runner
+selects the action by target name. That is the general fix for wrapper-owned
+actions, not a site rule.
