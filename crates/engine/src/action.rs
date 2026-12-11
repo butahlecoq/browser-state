@@ -403,9 +403,10 @@ pub fn prepare_action(
     let action = projection
         .action(ActionId::new(action_id))
         .ok_or(ActionError::UnknownProjectedAction { action_id })?;
-    let (kind, preconditions) = prepare_kind(action, input)?;
+    let (mut kind, preconditions) = prepare_kind(action, input)?;
     if let ActionKind::Select { value } = &kind {
-        check_select_value(projection, action, value)?;
+        let canonical = canonical_select_value(projection, action, value)?;
+        kind = ActionKind::Select { value: canonical };
     }
     let current = current_action(action);
     let descriptor = ActionDescriptor {
@@ -433,11 +434,11 @@ pub fn prepare_action(
     })
 }
 
-fn check_select_value(
+fn canonical_select_value(
     projection: &Projection,
     action: &ProjectedAction,
     value: &str,
-) -> Result<(), ActionError> {
+) -> Result<String, ActionError> {
     let options = projection
         .entity(action.entity)
         .and_then(|entity| match &entity.facts.get("options")?.value {
@@ -445,11 +446,17 @@ fn check_select_value(
             _ => None,
         })
         .unwrap_or_default();
-    if options
+    if let Some(option) = options
         .iter()
-        .any(|option| !option.disabled && option.value == value)
+        .find(|option| !option.disabled && option.value == value)
     {
-        return Ok(());
+        return Ok(option.value.clone());
+    }
+    if let Some(option) = options
+        .iter()
+        .find(|option| !option.disabled && option.label == value)
+    {
+        return Ok(option.value.clone());
     }
     Err(ActionError::UnknownOption {
         action_id: action.id.get(),
@@ -1252,6 +1259,104 @@ mod tests {
     use state_core::projection::{ProjectionActionKind, SemanticProjector};
 
     use super::*;
+
+    fn select_state() -> CanonicalState {
+        let element = |backend: u64,
+                       parent: Option<u32>,
+                       name: &str,
+                       attrs: &[(&str, &str)],
+                       text: Option<&str>| DomNodeCapture {
+            backend_node_id: backend,
+            parent,
+            node_type: if name == "#document" {
+                NodeType::Document
+            } else {
+                NodeType::Element
+            },
+            node_name: name.to_owned(),
+            node_value: text.map(ToOwned::to_owned),
+            attributes: attrs
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+                .collect(),
+            ax_node_id: None,
+            layout: Some(Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 100.0,
+                height: 20.0,
+            }),
+            computed_style: BTreeMap::new(),
+            click_listener: None,
+        };
+        let capture = PageCapture {
+            connection_epoch: ConnectionEpoch::new(1),
+            captured_from: Timestamp::from_millis(1),
+            captured_to: Timestamp::from_millis(2),
+            consistency: Consistency::BestEffort,
+            documents: vec![DocumentCapture {
+                target: TargetId::new(1),
+                frame: FrameId::new(2),
+                document_epoch: DocumentEpoch::new(3),
+                url: "https://example.test/".to_owned(),
+                title: "Select".to_owned(),
+                nodes: vec![
+                    element(1, None, "#document", &[], None),
+                    element(2, Some(0), "SELECT", &[("aria-label", "Choice")], None),
+                    element(3, Some(1), "OPTION", &[("value", "1")], Some("Option 1")),
+                    element(4, Some(1), "OPTION", &[("value", "2")], Some("Option 2")),
+                    element(
+                        5,
+                        Some(1),
+                        "OPTION",
+                        &[("value", "3"), ("disabled", "true")],
+                        Some("Disabled"),
+                    ),
+                ],
+            }],
+            ax_nodes: Vec::new(),
+            scopes: [(ScopeId::from("page"), Coverage::CompleteInScope)]
+                .into_iter()
+                .collect(),
+            evidence: BTreeMap::default(),
+            issues: Vec::new(),
+        };
+        StateBuilder::new(ConnectionEpoch::new(1))
+            .accept(&CaptureEnvelope {
+                generation: 1,
+                capture,
+            })
+            .expect("state")
+            .state
+    }
+
+    #[test]
+    fn select_accepts_a_visible_option_label() {
+        let state = select_state();
+        let projection = SemanticProjector::flat(&state);
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.kind == ProjectionActionKind::Select)
+            .expect("select action");
+        for (input, expected) in [("Option 2", "2"), ("2", "2")] {
+            let prepared = prepare_action(
+                &projection,
+                action.id.get(),
+                ActionInput {
+                    value: Some(input.to_owned()),
+                    ..ActionInput::default()
+                },
+            )
+            .expect("prepare by value or label");
+            assert_eq!(
+                prepared.descriptor().kind,
+                ActionKind::Select {
+                    value: expected.to_owned()
+                }
+            );
+        }
+    }
 
     fn demo_state() -> (CanonicalState, NodeRef) {
         demo_state_with_name(Some("Save"))
