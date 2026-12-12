@@ -513,6 +513,36 @@ fn submitting_a_form_navigates_and_exposes_the_result() {
 }
 
 #[test]
+fn one_search_model_answers_find_entities_and_expand() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    navigate(&mut server, &format!("{origin}/form"));
+
+    let found = tool(
+        &mut server,
+        "state_find",
+        json!({ "role": "textbox", "name": "Amount", "action": "fill" }),
+    );
+    assert_eq!(found["matched"], 1, "{found}");
+
+    let entities = tool(&mut server, "state_entities", json!({ "query": "Amount" }));
+    assert!(
+        entities["matched"].as_u64().is_some_and(|n| n >= 1),
+        "{entities}"
+    );
+
+    let expanded = tool(
+        &mut server,
+        "state_expand",
+        json!({ "query": "Amount", "cap": 8 }),
+    );
+    assert!(
+        expanded["matched"].as_u64().is_some_and(|n| n >= 1),
+        "{expanded}"
+    );
+}
+
+#[test]
 fn material_names_follow_one_cascade_live() {
     let origin = fixture_origin();
     let mut server = ToolServer::launch().expect("launch");

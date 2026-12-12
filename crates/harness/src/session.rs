@@ -17,13 +17,14 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::{ReadBinding, ReadContext, ReadRegistry, full_view_records};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
-use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts, searchable_fact};
+use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
     SemanticProjector, control_delta,
 };
+use state_core::search::{SearchQuery, SearchScope, search_action, search_entity};
 use state_core::state::CanonicalState;
 use state_engine::action::{
     ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
@@ -1952,49 +1953,20 @@ fn find_score(
     entity: &state_core::projection::Entity,
     needle: &str,
 ) -> Option<u8> {
-    let label = entity.label.as_deref().unwrap_or_default().to_lowercase();
-    if !label.is_empty() {
-        if label == needle {
-            return Some(0);
-        }
-        if label.starts_with(needle) {
-            return Some(1);
-        }
-        if label.contains(needle) {
-            return Some(2);
-        }
-    }
+    let query = SearchQuery::new(needle)?;
     let mut best: Option<u8> = None;
     for id in &entity.actions {
         let Some(action) = projection.action(*id) else {
             continue;
         };
-        let name = action.name.to_lowercase();
-        if name.is_empty() {
-            continue;
-        }
-        let score = if name == needle {
-            3
-        } else if name.starts_with(needle) {
-            4
-        } else if name.contains(needle) {
-            5
-        } else {
-            continue;
-        };
-        best = Some(best.map_or(score, |current| current.min(score)));
-    }
-    if best.is_some() {
-        return best;
-    }
-    for fact in ["text", "context"] {
-        if let Some(FactValue::Text(text)) = entity.facts.get(fact).map(|fact| &fact.value)
-            && text.to_lowercase().contains(needle)
-        {
-            return Some(6);
+        if let Some(hit) = search_action(action, Some(entity), None, &query, SearchScope::Target) {
+            best = Some(best.map_or(hit.score, |current| current.min(hit.score)));
         }
     }
-    None
+    if best.is_none() {
+        best = search_entity(entity, None, &query, SearchScope::Target).map(|hit| hit.score);
+    }
+    best
 }
 
 fn entity_matches(
@@ -2002,22 +1974,11 @@ fn entity_matches(
     region_names: &std::collections::BTreeMap<u32, String>,
     needle: &str,
 ) -> bool {
-    let mut haystack = format!(
-        "{} {}",
-        entity.role,
-        entity.label.as_deref().unwrap_or_default()
-    );
-    if let Some(name) = region_names.get(&entity.region.get()) {
-        haystack.push(' ');
-        haystack.push_str(name);
-    }
-    for fact in entity.facts.values() {
-        if let Some(text) = searchable_fact(&fact.value) {
-            haystack.push(' ');
-            haystack.push_str(&text);
-        }
-    }
-    haystack.to_lowercase().contains(needle)
+    let Some(query) = SearchQuery::new(needle) else {
+        return false;
+    };
+    let region = region_names.get(&entity.region.get()).map(String::as_str);
+    search_entity(entity, region, &query, SearchScope::Text).is_some()
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]

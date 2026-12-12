@@ -77,7 +77,9 @@ other.
 
 The state exposes two surfaces: an **action surface** of admissible actions and
 a **data surface** of readable facts such as text, labels, values, and table
-cells. Compact observations carry a bounded data preview ranked by structured
+cells. The three text surfaces — `state_find`, `state_entities`, and
+`state_expand` — call one search model (`state_core::search`): one field set,
+one `MAX_QUERY_FIELD_CHARS` bound, one ranking. Compact observations carry a bounded data preview ranked by structured
 facts (price/prices, then cells, then text), plus per-region data counts, so
 readable cards and rows are visible without a task-specific section. Execution
 capability (CDP, JavaScript, input dispatch) is broader than the action surface;
