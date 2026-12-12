@@ -33,13 +33,17 @@ pub enum ServerError {
 /// Owns one browser session and answers MCP requests.
 pub struct ToolServer {
     session: BrowserSession,
+    compat: crate::compat::Compat,
 }
 
 impl ToolServer {
     /// Wraps an existing session.
     #[must_use]
-    pub const fn new(session: BrowserSession) -> Self {
-        Self { session }
+    pub fn new(session: BrowserSession) -> Self {
+        Self {
+            session,
+            compat: crate::compat::Compat::default(),
+        }
     }
 
     /// Launches headless Chromium and wraps it with the full fact set.
@@ -176,6 +180,9 @@ impl ToolServer {
         reason = "the MCP tool dispatch is one explicit table"
     )]
     fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
+        if name.starts_with("browse_") {
+            return self.compat.handle(name, arguments, &mut self.session);
+        }
         match name {
             "state_navigate" => {
                 let url = required_string(arguments, "url")?;
@@ -570,7 +577,7 @@ impl ToolServer {
     reason = "the MCP catalog is one explicit table"
 )]
 pub fn tool_definitions() -> Vec<Value> {
-    vec![
+    let mut tools = vec![
         json!({
             "name": "state_navigate",
             "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view (default 24, max 32 actions); use state_expand for more.",
@@ -817,7 +824,9 @@ pub fn tool_definitions() -> Vec<Value> {
                 "additionalProperties": false
             }
         }),
-    ]
+    ];
+    tools.extend(crate::compat::tool_definitions());
+    tools
 }
 
 fn initialize(request: &Value) -> Value {

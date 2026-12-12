@@ -335,7 +335,15 @@ fn initialize_ping_and_tools_list() {
             "state_act",
             "state_eval",
             "state_wait",
-            "state_act_batch"
+            "state_act_batch",
+            "browse_status",
+            "browse_navigate",
+            "browse_snapshot",
+            "browse_click",
+            "browse_fill",
+            "browse_select",
+            "browse_eval",
+            "browse_tabs"
         ]
     );
 }

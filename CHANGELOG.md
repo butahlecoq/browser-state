@@ -9,6 +9,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 - `state_tabs` list/open/switch/close, an owned tab when attaching to a shared
   browser, and stale-ref rejection after a switch.
+- Browse-compatible tools in the same MCP: `browse_status`, `browse_navigate`,
+  `browse_snapshot`, `browse_click`, `browse_fill`, `browse_select`,
+  `browse_eval`, `browse_tabs`, with snapshot-scoped `ref=eN` handles.
 
 ### Removed
 
