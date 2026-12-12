@@ -5,6 +5,12 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+### Verified
+
+- Full `qa-combined-v1` paired run: unified MCP 12/12, 387.5 s, 143.2k input
+  tokens versus browse 12/12, 395.3 s, 197.0k. The agent used the
+  browse-compatible surface for 77 of 144 calls.
+
 ### Added
 
 - `state_tabs` list/open/switch/close, an owned tab when attaching to a shared

@@ -1,0 +1,389 @@
+{
+  "suite": "qa-combined-v1",
+  "measured_at": "2026-12-12",
+  "product_commit": "89722f4",
+  "command": "python3 benchmarks/runners/live_feedback.py run --suite benchmarks/tasks/qa-combined-v1.json",
+  "metrics": {
+    "requested_cells": 24,
+    "recorded_cells": 24,
+    "complete_valid_pairing": true,
+    "arms": {
+      "state": {
+        "pass": 12,
+        "fail": 0,
+        "invalid": 0,
+        "wall_ms_all_started": 387474,
+        "recorded_tokens_all_started": {
+          "input": 143209,
+          "output": 11986,
+          "reasoning": 5872,
+          "cache_read": 1064704
+        },
+        "tool_calls_all_started": 144
+      },
+      "browse": {
+        "pass": 12,
+        "fail": 0,
+        "invalid": 0,
+        "wall_ms_all_started": 395321,
+        "recorded_tokens_all_started": {
+          "input": 196957,
+          "output": 8561,
+          "reasoning": 5485,
+          "cache_read": 1686528
+        },
+        "tool_calls_all_started": 118
+      }
+    }
+  },
+  "tasks": [
+    {
+      "task": "QA1",
+      "state": {
+        "status": "pass",
+        "wall_ms": 33835,
+        "calls": 17,
+        "tokens": {
+          "input": 13696,
+          "output": 1115,
+          "reasoning": 214,
+          "cache_read": 120576
+        },
+        "browse_tools": 13,
+        "state_tools": 17
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 28856,
+        "calls": 10,
+        "tokens": {
+          "input": 15859,
+          "output": 645,
+          "reasoning": 70,
+          "cache_read": 140800
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA2",
+      "state": {
+        "status": "pass",
+        "wall_ms": 22109,
+        "calls": 6,
+        "tokens": {
+          "input": 8775,
+          "output": 595,
+          "reasoning": 128,
+          "cache_read": 36608
+        },
+        "browse_tools": 1,
+        "state_tools": 6
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 21299,
+        "calls": 7,
+        "tokens": {
+          "input": 15726,
+          "output": 481,
+          "reasoning": 30,
+          "cache_read": 97024
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA3",
+      "state": {
+        "status": "pass",
+        "wall_ms": 26161,
+        "calls": 8,
+        "tokens": {
+          "input": 7975,
+          "output": 619,
+          "reasoning": 516,
+          "cache_read": 41216
+        },
+        "browse_tools": 2,
+        "state_tools": 8
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 22065,
+        "calls": 8,
+        "tokens": {
+          "input": 15388,
+          "output": 613,
+          "reasoning": 177,
+          "cache_read": 111488
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA4",
+      "state": {
+        "status": "pass",
+        "wall_ms": 31237,
+        "calls": 12,
+        "tokens": {
+          "input": 12699,
+          "output": 979,
+          "reasoning": 898,
+          "cache_read": 77312
+        },
+        "browse_tools": 6,
+        "state_tools": 12
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 22168,
+        "calls": 7,
+        "tokens": {
+          "input": 14802,
+          "output": 508,
+          "reasoning": 64,
+          "cache_read": 96512
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA5",
+      "state": {
+        "status": "pass",
+        "wall_ms": 36805,
+        "calls": 17,
+        "tokens": {
+          "input": 12625,
+          "output": 1206,
+          "reasoning": 386,
+          "cache_read": 113408
+        },
+        "browse_tools": 9,
+        "state_tools": 17
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 30374,
+        "calls": 12,
+        "tokens": {
+          "input": 16166,
+          "output": 882,
+          "reasoning": 66,
+          "cache_read": 156928
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA6",
+      "state": {
+        "status": "pass",
+        "wall_ms": 20928,
+        "calls": 9,
+        "tokens": {
+          "input": 9465,
+          "output": 656,
+          "reasoning": 200,
+          "cache_read": 54528
+        },
+        "browse_tools": 3,
+        "state_tools": 9
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 23549,
+        "calls": 9,
+        "tokens": {
+          "input": 15289,
+          "output": 555,
+          "reasoning": 20,
+          "cache_read": 125312
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA7",
+      "state": {
+        "status": "pass",
+        "wall_ms": 30247,
+        "calls": 10,
+        "tokens": {
+          "input": 9158,
+          "output": 1195,
+          "reasoning": 217,
+          "cache_read": 65920
+        },
+        "browse_tools": 7,
+        "state_tools": 10
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 47953,
+        "calls": 9,
+        "tokens": {
+          "input": 15330,
+          "output": 723,
+          "reasoning": 125,
+          "cache_read": 125696
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA8",
+      "state": {
+        "status": "pass",
+        "wall_ms": 52481,
+        "calls": 11,
+        "tokens": {
+          "input": 12750,
+          "output": 1246,
+          "reasoning": 1774,
+          "cache_read": 77696
+        },
+        "browse_tools": 4,
+        "state_tools": 11
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 79098,
+        "calls": 18,
+        "tokens": {
+          "input": 22848,
+          "output": 1275,
+          "reasoning": 4453,
+          "cache_read": 276736
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA9",
+      "state": {
+        "status": "pass",
+        "wall_ms": 30297,
+        "calls": 8,
+        "tokens": {
+          "input": 10768,
+          "output": 631,
+          "reasoning": 356,
+          "cache_read": 44800
+        },
+        "browse_tools": 4,
+        "state_tools": 8
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 22324,
+        "calls": 6,
+        "tokens": {
+          "input": 15988,
+          "output": 460,
+          "reasoning": 347,
+          "cache_read": 85248
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA10",
+      "state": {
+        "status": "pass",
+        "wall_ms": 22073,
+        "calls": 11,
+        "tokens": {
+          "input": 8075,
+          "output": 794,
+          "reasoning": 62,
+          "cache_read": 60800
+        },
+        "browse_tools": 11,
+        "state_tools": 11
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 17072,
+        "calls": 5,
+        "tokens": {
+          "input": 14707,
+          "output": 384,
+          "reasoning": 36,
+          "cache_read": 69120
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA11",
+      "state": {
+        "status": "pass",
+        "wall_ms": 25216,
+        "calls": 10,
+        "tokens": {
+          "input": 14149,
+          "output": 830,
+          "reasoning": 502,
+          "cache_read": 88192
+        },
+        "browse_tools": 5,
+        "state_tools": 10
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 26976,
+        "calls": 8,
+        "tokens": {
+          "input": 16273,
+          "output": 726,
+          "reasoning": 55,
+          "cache_read": 112384
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    },
+    {
+      "task": "QA12",
+      "state": {
+        "status": "pass",
+        "wall_ms": 56085,
+        "calls": 25,
+        "tokens": {
+          "input": 23074,
+          "output": 2120,
+          "reasoning": 619,
+          "cache_read": 283648
+        },
+        "browse_tools": 12,
+        "state_tools": 25
+      },
+      "browse": {
+        "status": "pass",
+        "wall_ms": 53587,
+        "calls": 19,
+        "tokens": {
+          "input": 18581,
+          "output": 1309,
+          "reasoning": 42,
+          "cache_read": 289280
+        },
+        "browse_tools": 0,
+        "state_tools": 0
+      }
+    }
+  ]
+}

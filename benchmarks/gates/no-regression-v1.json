@@ -1,6 +1,6 @@
 {
   "schema": "browser-state/no-regression-gate/v1",
-  "pinned_at": "2026-12-11",
+  "pinned_at": "2026-12-12",
   "candidate": "browse+state-layer",
   "spec": "docs/spec-state-layer-v1.ru.md",
   "activation": {
@@ -10,23 +10,24 @@
   },
   "suites": {
     "qa-current": {
-      "source": "docs/plan.md #113, #114, #117",
+      "source": "docs/reports/qa-merge-2026-12-12.md",
       "baseline_arm": "browse",
       "severity": "blocker",
+      "measured_at": "2026-12-12",
       "arms": {
         "browse": {
           "completed": 12,
           "total": 12,
-          "wall_s": 506.9,
-          "tokens_k": 223.2,
-          "calls": 125
+          "wall_s": 395.3,
+          "tokens_k": 197.0,
+          "calls": 118
         },
         "state": {
           "completed": 12,
           "total": 12,
-          "wall_s": 373.3,
-          "tokens_k": 185.7,
-          "calls": 96
+          "wall_s": 387.5,
+          "tokens_k": 143.2,
+          "calls": 144
         }
       }
     },
@@ -49,7 +50,8 @@
           "tokens_k": 142.0,
           "calls": 69
         }
-      }
+      },
+      "measured_at": "2026-12-11"
     },
     "live-feedback-v1": {
       "source": "docs/reports/live-feedback-v1-baseline.md",
@@ -65,7 +67,8 @@
           "completed": 5,
           "total": 6
         }
-      }
+      },
+      "measured_at": "2026-12-11"
     }
   },
   "rules": {
