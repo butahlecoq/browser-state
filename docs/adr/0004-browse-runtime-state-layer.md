@@ -1,6 +1,6 @@
 # ADR 0004: Browse is the runtime; the state contract is a layer
 
-- **Status:** accepted
+- **Status:** superseded by [ADR 0005](0005-one-engine-browse-fork.md) (runtime half)
 - **Date:** 2026-12-11
 - **Issues:** #136, #137
 - **Supersedes:** ADR 0003 (runtime half only; ADR 0001 stays as history)

@@ -30,14 +30,14 @@ contract.
 
 ## Product boundary on the stand
 
-ADR 0004 makes the shipped product **one browser MCP**: browse owns Chromium,
-and the TypeScript/ESM state layer (`packages/state-layer/`) adds the state
-contract inside the Pi harness. The Rust workspace is the conformance oracle,
-the fixture source, and the evaluation lab; it may provide a WASM/napi hot path
-only if a measured page-JS projection misses its budget. It is not a second MCP
-on the stand and never attaches to the same tab or profile. Trace, replay, and
-provenance live in the harness, not in the browser MCP; the contracts are in
-[`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
+ADR 0005 makes the shipped product **one engine**: the Rust state core owns
+Chromium, the default MCP surface is state-first, and the browse-shaped surface
+is an opt-in compatibility mode. The long-term packaging is a fork of browse
+whose page/state layer is replaced by `state-core`/`state-engine` while its
+relay, extension, input, upload, dialog, screenshot, and `execute` shell stay.
+There is no second runtime and no second browser owner. The fork plan is
+[`browse-fork-plan.ru.md`](browse-fork-plan.ru.md); the earlier layer contracts
+remain in [`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
 
 ## Shared browser and tab ownership
 

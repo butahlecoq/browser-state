@@ -13,6 +13,8 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Added
 
+- ADR 0005 and the browse-fork plan: one state engine, browse as an opt-in
+  compatibility edge and a fork shell, not a second runtime.
 - State-first default catalog; `browse_*` is opt-in via `--browse-compat`.
 - `state_tabs` list/open/switch/close, an owned tab when attaching to a shared
   browser, and stale-ref rejection after a switch.

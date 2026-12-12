@@ -83,10 +83,10 @@ cost second. Unsupported optimizations are documented and not silently kept.
 
 ### Stage 7 — State layer on browse
 
-**Deliverable:** one product on the stand. Browse is the browser runtime; a
-TypeScript state layer records raw calls and semantic intents, re-resolves
-targets by material context, tracks value provenance, verifies effects, and
-replays exact and semantic flows without an LLM.
+**Deliverable:** one engine on the stand. The state core owns Chromium and is
+the default surface; a browse-shaped compatibility mode maps the same engine to
+browse names/refs. The long-term packaging is a browse fork with the state core
+inside it (ADR 0005, `browse-fork-plan.ru.md`).
 
 **Exit criteria:** the no-regression gate passes on the pinned suites; a 5–10
 step QA flow replays from a new session with zero LLM calls and re-reads a
@@ -344,6 +344,7 @@ contracts, not site rules.
 - [x] [#156 S7.15 Prove two live clients on one browser with tab leases](https://github.com/butahlecoq/browser-state/issues/156) — `area/eval`, `area/api`, `type/test`; two sessions of the same engine attach to one Chromium, each opens and owns a tab, both navigate independently, and the other tab is visible but not taken. `TabView.key` exposes the CDP target id, identical across clients, as the lease identity; the harness assigns tabs. Scenario `one_engine_owns_separate_tabs`.
 - [x] [#161 S7.16 Verify the unified product on the full QA suite](https://github.com/butahlecoq/browser-state/issues/161) — `area/eval`, `area/api`, `type/test`; full `qa-combined-v1` paired run: unified MCP 12/12 (387.5 s, 143 209 input tokens, 144 calls) versus browse 12/12 (395.3 s, 196 957, 118); 24/24 valid cells, no lost task. The agent chose browse-compatible tools for 77/144 calls. See `docs/reports/qa-merge-2026-12-12.md`.
 - [x] [#163 S7.17 Make state-first the default surface](https://github.com/butahlecoq/browser-state/issues/163) — `area/api`, `area/docs`, `type/feature`; default catalog is `state_*` only; `browse_*` is opt-in via `--browse-compat` and a default-mode call errors with the flag name. One engine, not two clients; the interop doc is rewritten around the native/compat surface and a browse fork. Full QA re-run with the state-first default.
+- [x] [#165 S7.18 Adopt one engine and a browse fork plan](https://github.com/butahlecoq/browser-state/issues/165) — `area/docs`, `area/api`, `type/feature`; ADR 0005 makes the state core the one engine and the browse surface an opt-in edge; `docs/browse-fork-plan.ru.md` names the browse crates to keep (driver, input, upload, dialogs, screenshots, relay, execute) and the snapshot/ref layer to replace. ADR 0004 is superseded for the runtime half.
 
 ## Experiment protocol
 
