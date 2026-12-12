@@ -19,7 +19,10 @@ the specification wins and this document is corrected.
 
 Data flow: adapter → `StateBuilder` → `CanonicalState` → (`QueryEngine`,
 `SemanticProjector`) → `ObservationStore` → state API → agent → `Executor` →
-adapter. `TraceRecorder` observes every boundary.
+adapter. `TraceRecorder` observes every boundary. Inside the bridge,
+`BrowserSession` composes `TabLease` (owned target) and `ObservationLedger`
+(state, projection, context, binding, registry); a tab switch resets the ledger
+and keeps observation ids monotonic.
 
 The repository ships the **state bridge**, not an agent harness. The bridge
 never calls a model, owns a prompt, or knows a task; it exposes state and
