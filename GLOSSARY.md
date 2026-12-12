@@ -124,6 +124,12 @@ The page target one session owns: selection, binding, and the rule that a switch
 invalidates the page-scoped view.
 _Avoid_: Tab handle, target id
 
+**Delivered entity**:
+The identity, kept facts, omissions, and truncations one entity contributes to
+an observation under the current fact policy. Previews and read views render
+this record, not raw projection facts.
+_Avoid_: Entity payload, view
+
 **Observation ledger**:
 The state, projection, delivery context, binding, dirty scopes, and read registry
 a session holds for its leased tab.
