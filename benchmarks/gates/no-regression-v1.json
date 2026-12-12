@@ -68,15 +68,16 @@
       }
     },
     "qa-plan-arm": {
-      "source": "docs/reports/qa-plan-arm-2026-12-11.md",
+      "source": "docs/reports/qa-plan-arm-2026-12-12.md",
       "baseline_arm": "state",
       "severity": "report_only",
+      "updated_at": "2026-12-12",
       "note": "Plan arm is a spike; the candidate re-runs the same plans through the layer after S7.8.",
       "arms": {
         "state": {
-          "completed": 3,
+          "completed": 7,
           "total": 7,
-          "wall_s": 25.9
+          "wall_s": 39.6
         }
       }
     }

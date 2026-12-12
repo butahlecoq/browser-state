@@ -439,13 +439,17 @@ fn canonical_select_value(
     action: &ProjectedAction,
     value: &str,
 ) -> Result<String, ActionError> {
-    let options = projection
-        .entity(action.entity)
-        .and_then(|entity| match &entity.facts.get("options")?.value {
-            FactValue::Options(options) => Some(options.clone()),
-            _ => None,
-        })
-        .unwrap_or_default();
+    let options = if action.options.is_empty() {
+        projection
+            .entity(action.entity)
+            .and_then(|entity| match &entity.facts.get("options")?.value {
+                FactValue::Options(options) => Some(options.clone()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    } else {
+        action.options.clone()
+    };
     if let Some(option) = options
         .iter()
         .find(|option| !option.disabled && option.value == value)
@@ -982,9 +986,10 @@ fn current_material(state: &CanonicalState, node: &DomNode) -> MaterialContext {
     // or the raw tag here would reject a live target that the projection had
     // already named correctly, for example a `<button>` whose AX role is
     // `none` or a `<span role="combobox">`.
-    let role = Some(state_core::projection::role_from_parts(
+    let role = Some(state_core::projection::role_from_parts_with_type(
         &node.node_name,
         node.attributes.get("role").map(String::as_str),
+        node.attributes.get("type").map(String::as_str),
     ));
     let name = state
         .document(node.node_ref.target(), node.node_ref.frame())

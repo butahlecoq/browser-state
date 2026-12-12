@@ -1554,9 +1554,10 @@ impl CdpAdapter {
             .get("tag")
             .and_then(Value::as_str)
             .map(|tag| {
-                state_core::projection::role_from_parts(
+                state_core::projection::role_from_parts_with_type(
                     tag,
                     current.get("roleAttribute").and_then(Value::as_str),
+                    current.get("type").and_then(Value::as_str),
                 )
             })
             .or(ax_role);
@@ -1633,6 +1634,30 @@ const MATERIAL_FUNCTION: &str = r#"function() {
   if (name === null) {
     name = textOf(el.closest("label")) || null;
   }
+  const isField = el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
+  if (name === null && isField) {
+    const labelOf = (node) => {
+      if (!node) return null;
+      if (node.tagName === "LABEL" && !node.hasAttribute("for")) {
+        return textOf(node) || null;
+      }
+      const label = node.querySelector("label:not([for])");
+      return label ? (textOf(label) || null) : null;
+    };
+    if (el.previousElementSibling) {
+      name = labelOf(el.previousElementSibling);
+    }
+    if (name === null && el.parentElement && el.parentElement.previousElementSibling) {
+      name = labelOf(el.parentElement.previousElementSibling);
+    }
+  }
+  const type = (el.getAttribute("type") || "").toLowerCase();
+  if (name === null && el.tagName === "INPUT" && ["submit", "button", "reset", "image"].includes(type)) {
+    name = (el.getAttribute("value") || "").split(/\s+/).filter(Boolean).join(" ") || null;
+  }
+  if (name === null && el.previousElementSibling && el.previousElementSibling.tagName === "LABEL" && !el.previousElementSibling.hasAttribute("for")) {
+    name = textOf(el.previousElementSibling) || null;
+  }
   if (name === null && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) {
     name = (el.getAttribute("placeholder") || "").split(/\s+/).filter(Boolean).join(" ") || null;
   }
@@ -1642,6 +1667,7 @@ const MATERIAL_FUNCTION: &str = r#"function() {
   return {
     tag: (el.tagName || "").toLowerCase(),
     roleAttribute: el.getAttribute("role"),
+    type,
     name,
     field: el.getAttribute("name") || el.id || null,
     value: el.value != null ? String(el.value) : el.getAttribute("value"),
