@@ -13,6 +13,7 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Added
 
+- State-first default catalog; `browse_*` is opt-in via `--browse-compat`.
 - `state_tabs` list/open/switch/close, an owned tab when attaching to a shared
   browser, and stale-ref rejection after a switch.
 - Browse-compatible tools in the same MCP: `browse_status`, `browse_navigate`,

@@ -335,16 +335,49 @@ fn initialize_ping_and_tools_list() {
             "state_act",
             "state_eval",
             "state_wait",
-            "state_act_batch",
-            "browse_status",
-            "browse_navigate",
-            "browse_snapshot",
-            "browse_click",
-            "browse_fill",
-            "browse_select",
-            "browse_eval",
-            "browse_tabs"
+            "state_act_batch"
         ]
+    );
+}
+
+#[test]
+fn browse_compat_catalog_is_opt_in() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    server.enable_browse_compat();
+    let list = server
+        .handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
+        .expect("tools/list response");
+    let names = list["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .map(|tool| tool["name"].as_str().expect("name"))
+        .collect::<Vec<_>>();
+    for name in [
+        "browse_status",
+        "browse_navigate",
+        "browse_snapshot",
+        "browse_click",
+        "browse_fill",
+        "browse_select",
+        "browse_eval",
+        "browse_tabs",
+    ] {
+        assert!(names.contains(&name), "missing {name}: {names:?}");
+    }
+    assert!(names.contains(&"state_navigate"), "{names:?}");
+}
+
+#[test]
+fn browse_compat_tools_are_rejected_by_default() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let response = call(&mut server, 1, "browse_status", &json!({}));
+    assert_eq!(response["result"]["isError"], true, "{response}");
+    assert!(
+        response["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("--browse-compat")),
+        "{response}"
     );
 }
 
