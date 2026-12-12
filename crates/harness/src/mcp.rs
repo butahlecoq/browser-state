@@ -191,13 +191,18 @@ impl ToolServer {
         reason = "the MCP tool dispatch is one explicit table"
     )]
     fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
-        if name.starts_with("browse_") {
+        if let Some(declaration) = crate::tools::state_tool(name) {
+            crate::tools::validate(arguments, declaration)?;
+        } else if let Some(declaration) = crate::tools::compat_tool(name) {
             if !self.browse_compat {
                 return Err(format!(
                     "{name} is a browse-compatible tool; start the server with --browse-compat"
                 ));
             }
+            crate::tools::validate(arguments, declaration)?;
             return self.compat.handle(name, arguments, &mut self.session);
+        } else {
+            return Err(format!("unknown tool {name}"));
         }
         match name {
             "state_navigate" => {
@@ -405,23 +410,6 @@ impl ToolServer {
                 }
             }
             "state_eval" => {
-                if let Some(fields) = arguments.as_object() {
-                    for field in fields.keys() {
-                        if ![
-                            "state_id",
-                            "expression",
-                            "world",
-                            "timeout_ms",
-                            "observe",
-                            "compact",
-                            "cap",
-                        ]
-                        .contains(&field.as_str())
-                        {
-                            return Err(format!("unknown state_eval argument {field}"));
-                        }
-                    }
-                }
                 let state_id = required_u64(arguments, "state_id")?;
                 let expression = required_string(arguments, "expression")?;
                 let world = match optional_string(arguments, "world")?.as_deref() {
@@ -450,24 +438,6 @@ impl ToolServer {
                 Ok(value)
             }
             "state_wait" => {
-                if let Some(fields) = arguments.as_object() {
-                    for field in fields.keys() {
-                        if ![
-                            "text",
-                            "text_disappears",
-                            "url",
-                            "url_match",
-                            "settle",
-                            "timeout_ms",
-                            "compact",
-                            "cap",
-                        ]
-                        .contains(&field.as_str())
-                        {
-                            return Err(format!("unknown state_wait argument {field}"));
-                        }
-                    }
-                }
                 let text = optional_string(arguments, "text")?;
                 let url = optional_string(arguments, "url")?;
                 let url_match = match optional_string(arguments, "url_match")?.as_deref() {
@@ -502,13 +472,6 @@ impl ToolServer {
                 Ok(value)
             }
             "state_act_batch" => {
-                if let Some(fields) = arguments.as_object() {
-                    for field in fields.keys() {
-                        if !["state_id", "items", "compact", "cap"].contains(&field.as_str()) {
-                            return Err(format!("unknown state_act_batch argument {field}"));
-                        }
-                    }
-                }
                 let state_id = required_u64(arguments, "state_id")?;
                 let items = batch_items(arguments)?;
                 let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
@@ -528,25 +491,6 @@ impl ToolServer {
                 Ok(value)
             }
             "state_act" => {
-                if let Some(fields) = arguments.as_object() {
-                    for field in fields.keys() {
-                        if ![
-                            "state_id",
-                            "action_id",
-                            "operation",
-                            "value",
-                            "key",
-                            "code",
-                            "compact",
-                            "cap",
-                            "base_observation_id",
-                        ]
-                        .contains(&field.as_str())
-                        {
-                            return Err(format!("unknown state_act argument {field}"));
-                        }
-                    }
-                }
                 let state_id = required_u64(arguments, "state_id")?;
                 let action_id = required_u32(arguments, "action_id")?;
                 let base_observation_id = optional_u64(arguments, "base_observation_id")?;

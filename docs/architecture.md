@@ -22,7 +22,9 @@ Data flow: adapter → `StateBuilder` → `CanonicalState` → (`QueryEngine`,
 adapter. `TraceRecorder` observes every boundary. Inside the bridge,
 `BrowserSession` composes `TabLease` (owned target) and `ObservationLedger`
 (state, projection, context, binding, registry); a tab switch resets the ledger
-and keeps observation ids monotonic.
+and keeps observation ids monotonic. `tools.rs` is the one tool declaration:
+the catalog and runtime argument validation read it. `snapshot.rs` renders the
+browse-shaped snapshot from the same `SnapshotView` as `state_snapshot`.
 
 The repository ships the **state bridge**, not an agent harness. The bridge
 never calls a model, owns a prompt, or knows a task; it exposes state and

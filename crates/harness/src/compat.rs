@@ -13,19 +13,12 @@ use adapter_api::EvalWorld;
 use state_engine::action::ActionOperation;
 
 use crate::session::{ActRequest, BatchItemRequest, BrowserSession};
-
-#[derive(Clone)]
-struct RefEntry {
-    state_id: u64,
-    entity: u32,
-    actions: Vec<(u32, String)>,
-}
+use crate::snapshot::{BrowseRef, render};
 
 /// Snapshot-scoped refs and the state they were minted from.
 #[derive(Default)]
 pub struct Compat {
-    refs: BTreeMap<String, RefEntry>,
-    next_ref: u32,
+    refs: BTreeMap<String, BrowseRef>,
     state_id: u64,
 }
 
@@ -116,43 +109,8 @@ impl Compat {
             .full_view(&observed, cap)
             .map_err(|error| error.to_string())?;
         self.state_id = view.state_id;
-        self.refs.clear();
-        self.next_ref = 1;
-
-        let mut lines = vec![format!("# {} — {}", view.title, view.url)];
-        for entity in &view.entities {
-            let label = entity.label.clone().unwrap_or_default();
-            let actions = entity
-                .actions
-                .iter()
-                .filter_map(|id| {
-                    view.actions
-                        .iter()
-                        .find(|action| action.id == *id)
-                        .map(|action| (action.id, action.kind.clone()))
-                })
-                .collect::<Vec<_>>();
-            if actions.is_empty() {
-                if !label.is_empty() {
-                    lines.push(format!("- {} \"{}\"", entity.role, label));
-                }
-                continue;
-            }
-            let reference = format!("e{}", self.next_ref);
-            self.next_ref += 1;
-            self.refs.insert(
-                reference.clone(),
-                RefEntry {
-                    state_id: view.state_id,
-                    entity: entity.id,
-                    actions,
-                },
-            );
-            lines.push(format!(
-                "- {} \"{}\" [ref={}]",
-                entity.role, label, reference
-            ));
-        }
+        let rendered = render(&view);
+        self.refs = rendered.refs;
         let tabs = session.tabs().map_err(|error| error.to_string())?;
         Ok(json!({
             "tab": tabs.current,
@@ -160,7 +118,7 @@ impl Compat {
             "title": view.title,
             "state_id": view.state_id,
             "observation_id": view.observation_id,
-            "snapshot": lines.join("\n"),
+            "snapshot": rendered.lines,
             "refs": self.refs.keys().cloned().collect::<Vec<_>>(),
         }))
     }
@@ -352,7 +310,7 @@ impl Compat {
         Ok(())
     }
 
-    fn resolve(&self, reference: &str) -> Result<RefEntry, String> {
+    fn resolve(&self, reference: &str) -> Result<BrowseRef, String> {
         self.refs
             .get(reference)
             .cloned()
@@ -367,7 +325,7 @@ impl Compat {
     }
 }
 
-fn action_of(entry: &RefEntry, kind: &str) -> Result<u32, String> {
+fn action_of(entry: &BrowseRef, kind: &str) -> Result<u32, String> {
     entry
         .actions
         .iter()

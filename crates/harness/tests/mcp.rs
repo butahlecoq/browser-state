@@ -397,6 +397,61 @@ fn browse_compat_tools_are_rejected_by_default() {
 }
 
 #[test]
+fn the_catalog_and_argument_declarations_agree() {
+    fn names(tools: &[Value]) -> Vec<String> {
+        tools
+            .iter()
+            .map(|tool| tool["name"].as_str().expect("name").to_owned())
+            .collect()
+    }
+    let state = names(&state_harness::mcp::tool_definitions());
+    assert_eq!(state.len(), state_harness::tools::STATE_TOOLS.len());
+    for declaration in state_harness::tools::STATE_TOOLS {
+        assert!(
+            state.iter().any(|name| name == declaration.name),
+            "missing {}",
+            declaration.name
+        );
+    }
+    let all = names(&state_harness::mcp::tool_definitions_for(true));
+    assert_eq!(
+        all.len(),
+        state_harness::tools::STATE_TOOLS.len() + state_harness::tools::COMPAT_TOOLS.len()
+    );
+    for declaration in state_harness::tools::COMPAT_TOOLS {
+        assert!(
+            all.iter().any(|name| name == declaration.name),
+            "missing {}",
+            declaration.name
+        );
+    }
+}
+
+#[test]
+fn unknown_arguments_are_rejected_consistently() {
+    let mut first = server(adapter(capture("https://example.test/")));
+    let response = call(&mut first, 1, "state_observe", &json!({ "bogus": true }));
+    assert_eq!(response["result"]["isError"], true, "{response}");
+    assert!(
+        response["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("unknown state_observe argument bogus")),
+        "{response}"
+    );
+
+    let mut compat = server(adapter(capture("https://example.test/")));
+    compat.enable_browse_compat();
+    let response = call(&mut compat, 1, "browse_status", &json!({ "bogus": true }));
+    assert_eq!(response["result"]["isError"], true, "{response}");
+    assert!(
+        response["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("unknown browse_status argument bogus")),
+        "{response}"
+    );
+}
+
+#[test]
 fn notifications_do_not_produce_a_response() {
     let mut server = server(adapter(capture("https://example.test/")));
     assert!(
