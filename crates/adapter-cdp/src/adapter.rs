@@ -1510,7 +1510,6 @@ impl CdpAdapter {
             .and_then(|nodes| nodes.first())
         {
             ax_role = ax_value(node, "role");
-            material.name = ax_value(node, "name");
         }
 
         let resolution = match self.call(
@@ -1563,8 +1562,7 @@ impl CdpAdapter {
             .or(ax_role);
         material.name =
             state_core::projection::computed_name_from_candidates(&material_candidates(current))
-                .map(|(name, _)| name)
-                .or(material.name);
+                .map(|(name, _)| name);
         material.field = string_field(current, "field");
         material.value = string_field(current, "value");
         material.disabled = current.get("disabled").and_then(Value::as_bool);
