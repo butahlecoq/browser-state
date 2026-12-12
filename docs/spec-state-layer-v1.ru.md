@@ -105,6 +105,12 @@ browse в Pi/TypeScript-харнессе. Она дополняет
 функции внутри песочницы `execute`, а трасса всё равно пишет `call` (код) и
 `intent`.
 
+Референсная реализация ядра — `packages/state-layer/` (ESM, без зависимостей):
+`resolve`, `verifyEffect`, `resolveValue`, `replayExact`, `replaySemantic` и
+in-memory `createMockTransport` для проверки контракта. Пакет не подключается к
+браузеру сам; адаптер browse реализует интерфейс `Transport` (`call`, `goto`,
+`observe`, `act`, `tabs`).
+
 ## 5. Материальный контекст цели
 
 `material` — это не селектор и не координаты. Это минимальный набор фактов,

@@ -1,0 +1,14 @@
+{
+  "name": "@browser-state/state-layer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "State contract for the browse runtime: observation, material target resolution, value provenance, trace, effect verification, and replay.",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./mock": "./src/mock-transport.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
