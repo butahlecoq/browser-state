@@ -39,6 +39,16 @@ on the stand and never attaches to the same tab or profile. Trace, replay, and
 provenance live in the harness, not in the browser MCP; the contracts are in
 [`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
 
+## Shared browser and tab ownership
+
+Browse and browser-state may share one Chromium and one profile, but never one
+tab: Chrome allows one page-level debugger client per target. The default for an
+attached browser is therefore to open an owned tab (`Target.createTarget`), not
+to take the first page. `BROWSER_STATE_TARGET_URL` is the explicit lease on an
+existing tab and is a swap, not a coexist. Refs and observations are per tab and
+document. The full contract is
+[`browse-state-interop.ru.md`](browse-state-interop.ru.md).
+
 ## State, observation, and context
 
 The word "state" is overloaded. The project keeps four layers distinct:

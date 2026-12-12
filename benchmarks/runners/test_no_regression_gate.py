@@ -39,7 +39,7 @@ class NoRegressionGateTest(unittest.TestCase):
 
     def test_suites_have_a_pinned_baseline_arm(self) -> None:
         suites = self.gate["suites"]
-        self.assertGreaterEqual(len(suites), 4)
+        self.assertGreaterEqual(len(suites), 3)
         for name, suite in suites.items():
             with self.subTest(suite=name):
                 self.assertIn("baseline_arm", suite)

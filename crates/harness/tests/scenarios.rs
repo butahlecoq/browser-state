@@ -10,6 +10,7 @@ use std::net::TcpListener;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use adapter_api::BrowserAdapter;
 use serde_json::{Value, json};
 use state_harness::{BrowserSession, ToolServer};
 
@@ -496,4 +497,25 @@ fn submitting_a_form_navigates_and_exposes_the_result() {
         thread::sleep(Duration::from_millis(100));
         tool(&mut server, "state_observe", json!({}));
     }
+}
+
+#[test]
+fn a_shared_browser_gets_a_new_owned_tab() {
+    // The session must never attach to the first page of a browser it did not
+    // launch: that page may belong to browse or to a human.
+    let mut adapter = adapter_cdp::CdpAdapter::launch().expect("launch Chromium");
+    let before = adapter.targets().expect("targets").len();
+    let opened = adapter
+        .open_target("about:blank")
+        .expect("open an owned tab");
+    let after = adapter.targets().expect("targets");
+    assert!(
+        after.iter().any(|target| target.target == opened),
+        "opened target is not listed: {after:?}"
+    );
+    assert!(
+        after.len() > before,
+        "open_target did not create a tab: {before} -> {}",
+        after.len()
+    );
 }

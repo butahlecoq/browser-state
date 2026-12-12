@@ -1760,6 +1760,26 @@ impl BrowserAdapter for CdpAdapter {
             .collect())
     }
 
+    fn open_target(&mut self, url: &str) -> Result<TargetId, AdapterError> {
+        let value = self.call(None, "Target.createTarget", json!({ "url": url }))?;
+        let cdp_id = value
+            .get("targetId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Target.createTarget".to_owned(),
+                reason: "result has no targetId".to_owned(),
+            })?
+            .to_owned();
+        self.refresh_targets()?;
+        self.target_id_by_cdp
+            .get(&cdp_id)
+            .copied()
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Target.createTarget".to_owned(),
+                reason: format!("created target {cdp_id} is not in Target.getTargets"),
+            })
+    }
+
     fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError> {
         self.refresh_targets()?;
         let kind = self
