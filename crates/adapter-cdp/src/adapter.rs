@@ -1791,7 +1791,19 @@ impl BrowserAdapter for CdpAdapter {
             .map(|state| state.cdp_id.clone())
             .ok_or(AdapterError::TargetNotFound { target })?;
         self.call(None, "Target.closeTarget", json!({ "targetId": cdp_id }))?;
-        self.refresh_targets()?;
+        // Headless Chromium can list the target for a moment after close.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            self.refresh_targets()?;
+            let present = self
+                .target_by_id
+                .get(&target)
+                .is_some_and(|state| state.present);
+            if !present || Instant::now() >= deadline {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
         Ok(())
     }
 
