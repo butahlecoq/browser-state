@@ -10,7 +10,7 @@
   },
   "suites": {
     "qa-current": {
-      "source": "docs/reports/qa-merge-2026-12-12.md",
+      "source": "docs/reports/qa-state-first-2026-12-12.md",
       "baseline_arm": "browse",
       "severity": "blocker",
       "measured_at": "2026-12-12",
@@ -18,16 +18,16 @@
         "browse": {
           "completed": 12,
           "total": 12,
-          "wall_s": 395.3,
-          "tokens_k": 197.0,
-          "calls": 118
+          "wall_s": 510.0,
+          "tokens_k": 204.3,
+          "calls": 120
         },
         "state": {
           "completed": 12,
           "total": 12,
-          "wall_s": 387.5,
-          "tokens_k": 143.2,
-          "calls": 144
+          "wall_s": 273.8,
+          "tokens_k": 143.1,
+          "calls": 70
         }
       }
     },

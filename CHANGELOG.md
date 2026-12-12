@@ -7,9 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Verified
 
-- Full `qa-combined-v1` paired run: unified MCP 12/12, 387.5 s, 143.2k input
-  tokens versus browse 12/12, 395.3 s, 197.0k. The agent used the
-  browse-compatible surface for 77 of 144 calls.
+- State-first full `qa-combined-v1` run: unified MCP 12/12, 273.8 s, 143.1k
+  input tokens, 70 calls, all `state_*`; browse 12/12, 510.0 s, 204.3k, 120.
+  The earlier compat run (77 browse calls) is historical.
 
 ### Added
 
