@@ -1,0 +1,137 @@
+{
+  "cases": [
+    {
+      "id": "aria-label-wins",
+      "candidates": {
+        "tag": "button",
+        "aria_label": "Save",
+        "subtree_text": "Submit"
+      },
+      "expect": { "name": "Save", "source": "attribute:aria-label" }
+    },
+    {
+      "id": "labelledby",
+      "candidates": {
+        "tag": "input",
+        "input_type": "text",
+        "labelledby_text": "Email address",
+        "placeholder": "name@example.com"
+      },
+      "expect": { "name": "Email address", "source": "rule:aria-labelledby" }
+    },
+    {
+      "id": "label-for",
+      "candidates": {
+        "tag": "input",
+        "input_type": "text",
+        "label_for_text": "Username",
+        "placeholder": "user"
+      },
+      "expect": { "name": "Username", "source": "rule:label-for" }
+    },
+    {
+      "id": "ancestor-label-wins-over-previous",
+      "candidates": {
+        "tag": "input",
+        "input_type": "text",
+        "ancestor_label_text": "Wrapped label",
+        "previous_label_text": "Column label"
+      },
+      "expect": { "name": "Wrapped label", "source": "rule:label-ancestor" }
+    },
+    {
+      "id": "previous-label-for-field",
+      "candidates": {
+        "tag": "textarea",
+        "previous_label_text": "Permanent Address"
+      },
+      "expect": { "name": "Permanent Address", "source": "rule:label-sibling" }
+    },
+    {
+      "id": "previous-label-wins-over-submit-value",
+      "candidates": {
+        "tag": "input",
+        "input_type": "submit",
+        "previous_label_text": "Send",
+        "submit_value": "Submit"
+      },
+      "expect": { "name": "Send", "source": "rule:label-sibling" }
+    },
+    {
+      "id": "submit-value",
+      "candidates": {
+        "tag": "input",
+        "input_type": "submit",
+        "submit_value": "Login"
+      },
+      "expect": { "name": "Login", "source": "attribute:value" }
+    },
+    {
+      "id": "placeholder",
+      "candidates": {
+        "tag": "input",
+        "input_type": "search",
+        "placeholder": "Where to?"
+      },
+      "expect": { "name": "Where to?", "source": "attribute:placeholder" }
+    },
+    {
+      "id": "subtree-text",
+      "candidates": {
+        "tag": "button",
+        "subtree_text": "Continue"
+      },
+      "expect": { "name": "Continue", "source": "text" }
+    },
+    {
+      "id": "empty-aria-label-falls-through",
+      "candidates": {
+        "tag": "button",
+        "aria_label": "   ",
+        "subtree_text": "Continue"
+      },
+      "expect": { "name": "Continue", "source": "text" }
+    },
+    {
+      "id": "whitespace-is-normalized",
+      "candidates": {
+        "tag": "button",
+        "aria_label": "  Save   changes  "
+      },
+      "expect": { "name": "Save changes", "source": "attribute:aria-label" }
+    },
+    {
+      "id": "select-ancestor-label",
+      "candidates": {
+        "tag": "select",
+        "ancestor_label_text": "Country"
+      },
+      "expect": { "name": "Country", "source": "rule:label-ancestor" }
+    },
+    {
+      "id": "checkbox-label-for",
+      "candidates": {
+        "tag": "input",
+        "input_type": "checkbox",
+        "label_for_text": "Remember me"
+      },
+      "expect": { "name": "Remember me", "source": "rule:label-for" }
+    },
+    {
+      "id": "image-submit-value",
+      "candidates": {
+        "tag": "input",
+        "input_type": "image",
+        "submit_value": "Search"
+      },
+      "expect": { "name": "Search", "source": "attribute:value" }
+    },
+    {
+      "id": "no-name",
+      "candidates": {
+        "tag": "div"
+      },
+      "expect": { "name": null, "source": null }
+    }
+  ]
+}

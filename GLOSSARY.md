@@ -54,6 +54,12 @@ What the adapter and executor can technically do, such as click, type, run
 JavaScript, or use CDP. It is broader than the **action surface**.
 _Avoid_: Action surface, tools
 
+**Material identity**:
+The facts that must match for a live control to be the same target: role,
+accessible name, field, and value class. The name comes from one cascade, not a
+per-layer policy.
+_Avoid_: Selector, locator
+
 **Data surface**:
 The non-interactive facts a **browser state** exposes, such as text, labels,
 values, and table cells. It is as much part of the state as the **action

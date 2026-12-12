@@ -1561,7 +1561,10 @@ impl CdpAdapter {
                 )
             })
             .or(ax_role);
-        material.name = string_field(current, "name").or(material.name);
+        material.name =
+            state_core::projection::computed_name_from_candidates(&material_candidates(current))
+                .map(|(name, _)| name)
+                .or(material.name);
         material.field = string_field(current, "field");
         material.value = string_field(current, "value");
         material.disabled = current.get("disabled").and_then(Value::as_bool);
@@ -1623,57 +1626,71 @@ const MATERIAL_FUNCTION: &str = r#"function() {
     return parts.join(" ");
   };
   const el = this;
-  let name = el.getAttribute("aria-label");
-  if (name === null && el.getAttribute("aria-labelledby")) {
-    name = el.getAttribute("aria-labelledby").split(/\s+/).map((id) => textOf(document.getElementById(id))).filter(Boolean).join(" ") || null;
-  }
-  if (name === null && el.id) {
-    const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-    name = textOf(label) || null;
-  }
-  if (name === null) {
-    name = textOf(el.closest("label")) || null;
-  }
-  const isField = el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
-  if (name === null && isField) {
-    const labelOf = (node) => {
-      if (!node) return null;
-      if (node.tagName === "LABEL" && !node.hasAttribute("for")) {
-        return textOf(node) || null;
-      }
-      const label = node.querySelector("label:not([for])");
-      return label ? (textOf(label) || null) : null;
-    };
-    if (el.previousElementSibling) {
-      name = labelOf(el.previousElementSibling);
-    }
-    if (name === null && el.parentElement && el.parentElement.previousElementSibling) {
-      name = labelOf(el.parentElement.previousElementSibling);
-    }
-  }
+  const tag = (el.tagName || "").toLowerCase();
   const type = (el.getAttribute("type") || "").toLowerCase();
-  if (name === null && el.tagName === "INPUT" && ["submit", "button", "reset", "image"].includes(type)) {
-    name = (el.getAttribute("value") || "").split(/\s+/).filter(Boolean).join(" ") || null;
+  const labelledby = el.getAttribute("aria-labelledby");
+  const labelledbyText = labelledby
+    ? (labelledby.split(/\s+/).map((id) => textOf(document.getElementById(id))).filter(Boolean).join(" ") || null)
+    : null;
+  const labelForText = el.id
+    ? (textOf(document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || null)
+    : null;
+  const ancestorLabelText = textOf(el.closest("label")) || null;
+  const isField = tag === "input" || tag === "textarea" || tag === "select";
+  const labelOf = (node) => {
+    if (!node) return null;
+    if (node.tagName === "LABEL" && !node.hasAttribute("for")) {
+      return textOf(node) || null;
+    }
+    const label = node.querySelector("label:not([for])");
+    return label ? (textOf(label) || null) : null;
+  };
+  let previousLabelText = null;
+  if (isField) {
+    if (el.previousElementSibling) {
+      previousLabelText = labelOf(el.previousElementSibling);
+    }
+    if (previousLabelText === null && el.parentElement && el.parentElement.previousElementSibling) {
+      previousLabelText = labelOf(el.parentElement.previousElementSibling);
+    }
   }
-  if (name === null && el.previousElementSibling && el.previousElementSibling.tagName === "LABEL" && !el.previousElementSibling.hasAttribute("for")) {
-    name = textOf(el.previousElementSibling) || null;
-  }
-  if (name === null && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) {
-    name = (el.getAttribute("placeholder") || "").split(/\s+/).filter(Boolean).join(" ") || null;
-  }
-  if (name === null) {
-    name = textOf(el);
-  }
+  const isSubmit = tag === "input" && ["submit", "button", "reset", "image"].includes(type);
   return {
-    tag: (el.tagName || "").toLowerCase(),
+    tag,
     roleAttribute: el.getAttribute("role"),
     type,
-    name,
+    ariaLabel: el.getAttribute("aria-label"),
+    labelledbyText,
+    labelForText,
+    ancestorLabelText,
+    previousLabelText,
+    submitValue: isSubmit ? (el.getAttribute("value") || null) : null,
+    placeholder: el.getAttribute("placeholder"),
+    subtreeText: textOf(el) || null,
     field: el.getAttribute("name") || el.id || null,
     value: el.value != null ? String(el.value) : el.getAttribute("value"),
     disabled: el.disabled === true || el.getAttribute("aria-disabled") === "true"
   };
 }"#;
+
+fn material_candidates(value: &Value) -> state_core::projection::MaterialCandidates {
+    state_core::projection::MaterialCandidates {
+        tag: value
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        input_type: string_field(value, "type"),
+        aria_label: string_field(value, "ariaLabel"),
+        labelledby_text: string_field(value, "labelledbyText"),
+        label_for_text: string_field(value, "labelForText"),
+        ancestor_label_text: string_field(value, "ancestorLabelText"),
+        previous_label_text: string_field(value, "previousLabelText"),
+        submit_value: string_field(value, "submitValue"),
+        placeholder: string_field(value, "placeholder"),
+        subtree_text: string_field(value, "subtreeText"),
+    }
+}
 
 fn capture_page_targets(
     targets: &BTreeMap<TargetId, TargetState>,
@@ -2673,5 +2690,23 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let error = read_cookie_seed(&path).expect_err("missing file");
         assert!(error.contains("read failed"));
+    }
+
+    #[test]
+    fn live_material_candidates_use_the_shared_cascade() {
+        let value = json!({
+            "tag": "input",
+            "type": "submit",
+            "previousLabelText": "Send",
+            "submitValue": "Submit"
+        });
+        let candidates = material_candidates(&value);
+        let (name, provenance) = state_core::projection::computed_name_from_candidates(&candidates)
+            .expect("computed name");
+        assert_eq!(name, "Send");
+        assert_eq!(
+            provenance,
+            state_core::projection::Provenance::Rule("label-sibling".to_owned())
+        );
     }
 }
