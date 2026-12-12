@@ -48,9 +48,13 @@
   `browse_eval`, `browse_tabs`. `ref=eN` живёт до следующего snapshot/действия;
   неизвестный ref — явная ошибка. `selector` в fill не поддерживается: это
   осознанный escape hatch browse, а не контракт состояния.
+- `TabView.key` — backend key (CDP target id), одинаковый у разных клиентов;
+  это идентичность для lease, а не adapter-local `tab`.
 - Тесты `a_shared_browser_gets_a_new_owned_tab`,
-  `tabs_open_switch_and_close_keep_refs_scoped` и
-  `browse_compat_tools_drive_the_same_engine`.
+  `tabs_open_switch_and_close_keep_refs_scoped`,
+  `browse_compat_tools_drive_the_same_engine` и
+  `two_clients_share_one_browser_on_owned_tabs` (два клиента, один Chromium,
+  разные табы, общий backend key).
 - Ручная проверка на общем Chromium: 4 существующих таба (включая extension
   onboarding) сохранены, создан 5-й таб; навигация browser-state не изменила
   чужие URL.
@@ -61,8 +65,6 @@
 
 - Интеграционный тест двух серверов на одном браузере с реальным browse
   extension.
-- Lease registry (файл/сокет), если харнесс запускает оба сервера без человека,
-  который назначает табы. Issue #156.
 
 ## Чего не утверждается
 

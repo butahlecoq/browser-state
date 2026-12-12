@@ -1784,6 +1784,12 @@ impl BrowserAdapter for CdpAdapter {
             })
     }
 
+    fn target_key(&self, target: TargetId) -> Option<String> {
+        self.target_by_id
+            .get(&target)
+            .map(|state| state.cdp_id.clone())
+    }
+
     fn close_target(&mut self, target: TargetId) -> Result<(), AdapterError> {
         let cdp_id = self
             .target_by_id

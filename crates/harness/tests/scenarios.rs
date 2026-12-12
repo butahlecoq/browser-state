@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use adapter_api::BrowserAdapter;
 use serde_json::{Value, json};
+use state_core::ids::ConnectionEpoch;
 use state_harness::{BrowserSession, ToolServer};
 
 fn call(server: &mut ToolServer, tool: &str, arguments: &Value) -> Value {
@@ -623,4 +624,118 @@ fn browse_compat_tools_drive_the_same_engine() {
 
     let tabs = tool(&mut server, "browse_tabs", json!({}));
     assert!(!tabs["tabs"].as_array().expect("tabs").is_empty(), "{tabs}");
+}
+
+fn shared_browser() -> (std::process::Child, std::path::PathBuf, String) {
+    let chromium =
+        std::env::var("BROWSER_STATE_CHROMIUM").unwrap_or_else(|_| "/usr/bin/chromium".to_owned());
+    let dir = std::env::temp_dir().join(format!("browser-state-shared-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("profile dir");
+    let child = std::process::Command::new(chromium)
+        .args([
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
+            "--remote-debugging-port=0",
+            "--remote-debugging-address=127.0.0.1",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-gpu",
+            "--disable-dev-shm-usage",
+            &format!("--user-data-dir={}", dir.display()),
+            "about:blank",
+        ])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("launch shared Chromium");
+    let port_file = dir.join("DevToolsActivePort");
+    for _ in 0..200 {
+        if port_file.exists() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
+    let text = std::fs::read_to_string(&port_file).expect("DevToolsActivePort");
+    let mut lines = text.lines();
+    let port = lines.next().expect("port");
+    let path = lines.next().expect("browser path");
+    let path = if path.starts_with('/') {
+        path.to_owned()
+    } else {
+        format!("/devtools/browser/{path}")
+    };
+    (child, dir, format!("ws://127.0.0.1:{port}{path}"))
+}
+
+#[test]
+fn two_clients_share_one_browser_on_owned_tabs() {
+    if !std::path::Path::new("/usr/bin/chromium").exists() {
+        eprintln!("skipping shared-browser test: Chromium is not installed");
+        return;
+    }
+    let (mut child, dir, ws) = shared_browser();
+    let origin = fixture_origin();
+    let mut first = BrowserSession::new(
+        Box::new(adapter_cdp::CdpAdapter::connect(&ws).expect("first client")),
+        ConnectionEpoch::new(1),
+    );
+    let mut second = BrowserSession::new(
+        Box::new(adapter_cdp::CdpAdapter::connect(&ws).expect("second client")),
+        ConnectionEpoch::new(1),
+    );
+    first
+        .navigate_state(&format!("{origin}/form"))
+        .expect("first navigate");
+    second
+        .navigate_state(&format!("{origin}/late"))
+        .expect("second navigate");
+    let first_tab = first
+        .tabs()
+        .expect("first tabs")
+        .current
+        .expect("first tab");
+    let second_tab = second
+        .tabs()
+        .expect("second tabs")
+        .current
+        .expect("second tab");
+    let first_url = first
+        .tabs()
+        .expect("first tabs")
+        .tabs
+        .into_iter()
+        .find(|tab| tab.tab == first_tab)
+        .expect("first tab listed")
+        .url;
+    let second_url = second
+        .tabs()
+        .expect("second tabs")
+        .tabs
+        .into_iter()
+        .find(|tab| tab.tab == second_tab)
+        .expect("second tab listed")
+        .url;
+    assert!(first_url.ends_with("/form"), "{first_url}");
+    assert!(second_url.ends_with("/late"), "{second_url}");
+    assert_ne!(first_url, second_url);
+    let first_key = first
+        .tabs()
+        .expect("first tabs")
+        .tabs
+        .into_iter()
+        .find(|tab| tab.url == first_url)
+        .and_then(|tab| tab.key)
+        .expect("backend key");
+    let seen_key = second
+        .tabs()
+        .expect("second tabs")
+        .tabs
+        .into_iter()
+        .find(|tab| tab.url == first_url)
+        .and_then(|tab| tab.key)
+        .expect("the other client sees the same backend key");
+    assert_eq!(first_key, seen_key);
+    child.kill().ok();
+    std::fs::remove_dir_all(dir).ok();
 }
