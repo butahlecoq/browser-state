@@ -147,6 +147,18 @@ setTimeout(()=>{f.textContent='Hello World!';document.title='late:done'},250)})<
 <input aria-label="Agree" type="checkbox" onchange="document.title='checked:'+this.checked">"#
                             .to_owned(),
                     )
+                } else if path == "/names" {
+                    (
+                        "200 OK",
+                        "",
+                        r#"<title>names</title><form>
+<label>Column label</label>
+<label>Wrapped label<input type="text" id="wrapped"></label>
+<label>Send <input type="submit" value="Submit"></label>
+<button aria-label="Save">Submit</button>
+</form>"#
+                            .to_owned(),
+                    )
                 } else if path == "/login" {
                     (
                     "200 OK",
@@ -498,6 +510,41 @@ fn submitting_a_form_navigates_and_exposes_the_result() {
         thread::sleep(Duration::from_millis(100));
         tool(&mut server, "state_observe", json!({}));
     }
+}
+
+#[test]
+fn material_names_follow_one_cascade_live() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    navigate(&mut server, &format!("{origin}/names"));
+
+    let wrapped = tool(
+        &mut server,
+        "state_find",
+        json!({ "role": "textbox", "name": "Wrapped label", "action": "fill" }),
+    );
+    assert_eq!(wrapped["matched"], 1, "{wrapped}");
+
+    let column = tool(
+        &mut server,
+        "state_find",
+        json!({ "role": "textbox", "name": "Column label", "action": "fill" }),
+    );
+    assert_eq!(column["matched"], 0, "{column}");
+
+    let send = tool(
+        &mut server,
+        "state_find",
+        json!({ "role": "button", "name": "Send", "action": "click" }),
+    );
+    assert_eq!(send["matched"], 1, "{send}");
+
+    let save = tool(
+        &mut server,
+        "state_find",
+        json!({ "role": "button", "name": "Save", "action": "click" }),
+    );
+    assert_eq!(save["matched"], 1, "{save}");
 }
 
 #[test]

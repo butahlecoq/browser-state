@@ -996,10 +996,7 @@ fn current_material(state: &CanonicalState, node: &DomNode) -> MaterialContext {
         .and_then(|document| {
             let topology = document.topology();
             state_core::projection::computed_name(document, &topology, node).map(|(text, _)| text)
-        })
-        .or_else(|| node.attributes.get("aria-label").cloned())
-        .or_else(|| node.attributes.get("name").cloned())
-        .or_else(|| node.node_value.clone());
+        });
 
     let field = node
         .attributes

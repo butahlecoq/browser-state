@@ -2508,53 +2508,148 @@ pub fn computed_name(
     topology: &dyn Topology,
     node: &DomNode,
 ) -> Option<(String, Provenance)> {
-    computed_name_raw(document, topology, node)
+    computed_name_from_candidates(&material_candidates(document, topology, node))
         .map(|(text, provenance)| (truncate(text, MAX_COMPUTED_NAME_CHARS), provenance))
 }
 
-fn computed_name_raw(
-    document: &DocumentState,
-    topology: &dyn Topology,
-    node: &DomNode,
+/// Raw name sources gathered from one node.
+///
+/// The projection fills this from the captured document; the live adapter fills
+/// the same shape from the page. One cascade decides the name, so the two sides
+/// cannot drift into different orderings.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct MaterialCandidates {
+    /// Lowercase tag name.
+    pub tag: String,
+    /// `type` attribute, when present.
+    pub input_type: Option<String>,
+    /// `aria-label` value.
+    pub aria_label: Option<String>,
+    /// Joined text of `aria-labelledby` targets.
+    pub labelledby_text: Option<String>,
+    /// Text of the `label[for=id]` target.
+    pub label_for_text: Option<String>,
+    /// Nearest wrapping `<label>` text.
+    pub ancestor_label_text: Option<String>,
+    /// Adjacent or previous-column label text for a form field.
+    pub previous_label_text: Option<String>,
+    /// `value` of a submit/button/reset/image input.
+    pub submit_value: Option<String>,
+    /// Placeholder of a text entry.
+    pub placeholder: Option<String>,
+    /// Text content of the node itself.
+    pub subtree_text: Option<String>,
+}
+
+/// The single accessible-name cascade.
+///
+/// Order: explicit ARIA, explicit label association, wrapping label, adjacent
+/// label, submit value, placeholder, subtree text. Sources are normalized here,
+/// not by callers.
+#[must_use]
+pub fn computed_name_from_candidates(
+    candidates: &MaterialCandidates,
 ) -> Option<(String, Provenance)> {
-    if let Some(label) = node.attributes.get("aria-label") {
-        return Some((
-            label.clone(),
-            Provenance::Attribute("aria-label".to_owned()),
-        ));
-    }
-    if let Some(text) = aria_labelledby(document, topology, node) {
-        return Some((text, Provenance::Rule("aria-labelledby".to_owned())));
-    }
-    if let Some(id) = node.attributes.get("id")
-        && let Some(index) = document.label_for(id)
-    {
-        let text = text_content(document, topology, index);
-        if !text.is_empty() {
-            return Some((text, Provenance::Rule("label-for".to_owned())));
-        }
-    }
-    if node.node_name.eq_ignore_ascii_case("INPUT")
-        && let Some(value) = node.attributes.get("value")
-        && node.attributes.get("type").is_some_and(|kind| {
+    let tag = candidates.tag.to_ascii_lowercase();
+    let is_field = matches!(tag.as_str(), "input" | "textarea" | "select");
+    let is_text_entry = matches!(tag.as_str(), "input" | "textarea");
+    let is_submit = tag == "input"
+        && candidates.input_type.as_deref().is_some_and(|kind| {
             matches!(
                 kind.to_ascii_lowercase().as_str(),
                 "submit" | "button" | "reset" | "image"
             )
-        })
-    {
-        let value = normalize(value);
-        if !value.is_empty() {
-            return Some((value, Provenance::Attribute("value".to_owned())));
+        });
+
+    if let Some(label) = candidates.aria_label.as_deref() {
+        // An explicitly empty aria-label is evidence, not absence. Whitespace
+        // only is not evidence; it falls through like an empty source.
+        if label.is_empty() {
+            return Some((
+                String::new(),
+                Provenance::Attribute("aria-label".to_owned()),
+            ));
+        }
+        if let Some(text) = normalized(Some(label)) {
+            return Some((text, Provenance::Attribute("aria-label".to_owned())));
         }
     }
-    if matches!(
-        node.node_name.to_ascii_lowercase().as_str(),
-        "input" | "textarea" | "select"
-    ) && let Some(text) = previous_label_text(document, topology, node)
-    {
+    if let Some(text) = normalized(candidates.labelledby_text.as_deref()) {
+        return Some((text, Provenance::Rule("aria-labelledby".to_owned())));
+    }
+    if let Some(text) = normalized(candidates.label_for_text.as_deref()) {
+        return Some((text, Provenance::Rule("label-for".to_owned())));
+    }
+    if let Some(text) = normalized(candidates.ancestor_label_text.as_deref()) {
+        return Some((text, Provenance::Rule("label-ancestor".to_owned())));
+    }
+    if is_field && let Some(text) = normalized(candidates.previous_label_text.as_deref()) {
         return Some((text, Provenance::Rule("label-sibling".to_owned())));
     }
+    if is_submit && let Some(text) = normalized(candidates.submit_value.as_deref()) {
+        return Some((text, Provenance::Attribute("value".to_owned())));
+    }
+    if is_text_entry && let Some(text) = normalized(candidates.placeholder.as_deref()) {
+        return Some((text, Provenance::Attribute("placeholder".to_owned())));
+    }
+    normalized(candidates.subtree_text.as_deref()).map(|text| (text, Provenance::Text))
+}
+
+fn normalized(value: Option<&str>) -> Option<String> {
+    let value = normalize(value?);
+    (!value.is_empty()).then_some(value)
+}
+
+fn material_candidates(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    node: &DomNode,
+) -> MaterialCandidates {
+    let tag = node.node_name.to_ascii_lowercase();
+    let input_type = node.attributes.get("type").cloned();
+    let is_field = matches!(tag.as_str(), "input" | "textarea" | "select");
+    let is_submit = tag == "input"
+        && input_type.as_deref().is_some_and(|kind| {
+            matches!(
+                kind.to_ascii_lowercase().as_str(),
+                "submit" | "button" | "reset" | "image"
+            )
+        });
+    let label_for_text = node
+        .attributes
+        .get("id")
+        .and_then(|id| document.label_for(id))
+        .map(|index| text_content(document, topology, index))
+        .filter(|text| !text.is_empty());
+    let ancestor_label_text = ancestor_label_text(document, topology, node);
+    let previous_label_text = if is_field {
+        previous_label_text(document, topology, node)
+    } else {
+        None
+    };
+    let subtree_text = text_content(document, topology, node_index(document, node));
+    MaterialCandidates {
+        tag,
+        input_type,
+        aria_label: node.attributes.get("aria-label").cloned(),
+        labelledby_text: aria_labelledby(document, topology, node),
+        label_for_text,
+        ancestor_label_text,
+        previous_label_text,
+        submit_value: is_submit
+            .then(|| node.attributes.get("value").cloned())
+            .flatten(),
+        placeholder: node.attributes.get("placeholder").cloned(),
+        subtree_text: (!subtree_text.is_empty()).then_some(subtree_text),
+    }
+}
+
+fn ancestor_label_text(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    node: &DomNode,
+) -> Option<String> {
     let mut current = node_index(document, node);
     while let Some(parent) = topology.parent(current) {
         current = parent;
@@ -2562,26 +2657,11 @@ fn computed_name_raw(
         if ancestor.node_name.eq_ignore_ascii_case("LABEL") {
             let text = text_content(document, topology, current);
             if !text.is_empty() {
-                return Some((text, Provenance::Rule("label-ancestor".to_owned())));
+                return Some(text);
             }
         }
     }
-    // The placeholder is the browser's last-resort accessible name for a text
-    // entry. Without it a search field whose only visible name is
-    // `placeholder="Where to?"` projects as an unnamed control, so no
-    // name-based decision can address it.
-    if matches!(
-        node.node_name.to_ascii_lowercase().as_str(),
-        "input" | "textarea"
-    ) && let Some(placeholder) = node.attributes.get("placeholder")
-    {
-        let placeholder = normalize(placeholder);
-        if !placeholder.is_empty() {
-            return Some((placeholder, Provenance::Attribute("placeholder".to_owned())));
-        }
-    }
-    let text = text_content(document, topology, node_index(document, node));
-    (!text.is_empty()).then_some((text, Provenance::Text))
+    None
 }
 
 fn previous_label_text(
@@ -4541,6 +4621,78 @@ mod tests {
             .expect("select action");
         assert_eq!(action.kind, ProjectionActionKind::Select);
         assert_eq!(action.options, *options);
+    }
+
+    #[test]
+    fn the_shared_material_name_fixtures_pass() {
+        #[derive(Deserialize)]
+        struct Fixtures {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            id: String,
+            candidates: MaterialCandidates,
+            expect: Expect,
+        }
+        #[derive(Deserialize)]
+        struct Expect {
+            name: Option<String>,
+            source: Option<String>,
+        }
+        fn source(provenance: &Provenance) -> String {
+            match provenance {
+                Provenance::Attribute(name) => format!("attribute:{name}"),
+                Provenance::Text => "text".to_owned(),
+                Provenance::Rule(rule) => format!("rule:{rule}"),
+                Provenance::Accessibility { .. } => "accessibility".to_owned(),
+            }
+        }
+        let fixtures: Fixtures =
+            serde_json::from_str(include_str!("../../../fixtures/material-names.json"))
+                .expect("material name fixtures");
+        for case in fixtures.cases {
+            let got = computed_name_from_candidates(&case.candidates);
+            match case.expect.name {
+                None => assert!(got.is_none(), "{}: unexpected {got:?}", case.id),
+                Some(name) => {
+                    let (text, provenance) = got.unwrap_or_else(|| panic!("{}: no name", case.id));
+                    assert_eq!(text, name, "{}: name", case.id);
+                    assert_eq!(
+                        Some(source(&provenance)),
+                        case.expect.source,
+                        "{}: source",
+                        case.id
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_ancestor_label_wins_over_a_previous_column_label() {
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "FORM", &[]),
+                node(3, Some(1), NodeType::Element, "LABEL", &[]),
+                node(4, Some(2), NodeType::Text, "Column label", &[]),
+                node(5, Some(1), NodeType::Element, "LABEL", &[]),
+                node(6, Some(4), NodeType::Text, "Wrapped label", &[]),
+                node(7, Some(5), NodeType::Element, "INPUT", &[("type", "text")]),
+            ],
+            Vec::new(),
+        );
+        let document = state.documents().first().expect("document");
+        let topology = document.topology();
+        let input = document
+            .nodes()
+            .iter()
+            .find(|node| node.node_name.eq_ignore_ascii_case("INPUT"))
+            .expect("input");
+        let (name, provenance) = computed_name(document, &topology, input).expect("computed name");
+        assert_eq!(name, "Wrapped label");
+        assert_eq!(provenance, Provenance::Rule("label-ancestor".to_owned()));
     }
 
     #[test]

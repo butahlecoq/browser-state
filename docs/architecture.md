@@ -119,12 +119,13 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 5. **Conservative action identity.** Removing and recreating a visually identical
    control does not transfer the old `action_ref`.
 6. **Material-context validation.** Action checks compare role, name, entity,
-   field/value, and declared preconditions — not the whole page version. Role is
-   derived by `role_from_parts` for both projection and dispatch, and the
-   dispatch name read mirrors `computed_name` including the placeholder
-   fallback, so a live `<button>` cannot be
-   projected as `button` and validated as an accessibility role of `none`. The
-   pre-dispatch check and the adapter's live validation use the same mapping.
+   field/value, and declared preconditions — not the whole page version. Role
+   and name each have one mapping: `role_from_parts_with_type` and
+   `computed_name_from_candidates`. Projection, stored validation, and the live
+   adapter read call the same cascade; the adapter gathers raw name sources and
+   never orders them. The shared fixture `fixtures/material-names.json` pins the
+   order, so a live `<button>` cannot be projected as `button` and validated as
+   an accessibility role of `none`.
 7. **Two result axes.** `dispatch_status` (`not_sent`, `sent`, `acknowledged`,
    `unknown`) and `effect_status` (`satisfied`, `unsatisfied`, `timeout`,
    `inconclusive`) are independent.
