@@ -43,8 +43,14 @@
   текущим, открытие, переключение и закрытие. Переключение сбрасывает
   `state`/`projection`/registry и создаёт новую `CaptureSession`, поэтому
   `action_id` из другого таба отклоняется по `state_id`.
-- Тесты `a_shared_browser_gets_a_new_owned_tab` и
-  `tabs_open_switch_and_close_keep_refs_scoped`.
+- `browse_*` facade в том же MCP: `browse_status`, `browse_navigate`,
+  `browse_snapshot`, `browse_click`, `browse_fill`, `browse_select`,
+  `browse_eval`, `browse_tabs`. `ref=eN` живёт до следующего snapshot/действия;
+  неизвестный ref — явная ошибка. `selector` в fill не поддерживается: это
+  осознанный escape hatch browse, а не контракт состояния.
+- Тесты `a_shared_browser_gets_a_new_owned_tab`,
+  `tabs_open_switch_and_close_keep_refs_scoped` и
+  `browse_compat_tools_drive_the_same_engine`.
 - Ручная проверка на общем Chromium: 4 существующих таба (включая extension
   onboarding) сохранены, создан 5-й таб; навигация browser-state не изменила
   чужие URL.
@@ -53,9 +59,6 @@
 
 ## Что осталось
 
-- `browse_compat` facade с гранулярными именами, которые уже использует
-  benchmark/patched relay: `navigate`, `snapshot`, `click`, `fill`, `select`,
-  `eval`, `tabs`. Это критерий «взаимозаменяемы». Issue #155.
 - Интеграционный тест двух серверов на одном браузере с реальным browse
   extension.
 - Lease registry (файл/сокет), если харнесс запускает оба сервера без человека,

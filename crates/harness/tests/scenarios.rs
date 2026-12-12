@@ -577,3 +577,50 @@ fn tabs_open_switch_and_close_keep_refs_scoped() {
     );
     assert_eq!(missing["isError"], true, "{missing}");
 }
+
+#[test]
+fn browse_compat_tools_drive_the_same_engine() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    let nav = tool(
+        &mut server,
+        "browse_navigate",
+        json!({ "url": format!("{origin}/form") }),
+    );
+    let tab = nav["tab"].as_u64().expect("tab");
+
+    let snapshot = tool(&mut server, "browse_snapshot", json!({ "tab": tab }));
+    let text = snapshot["snapshot"].as_str().expect("snapshot");
+    assert!(text.contains("textbox"), "{snapshot}");
+    let line = text
+        .lines()
+        .find(|line| line.contains("Amount"))
+        .expect("Amount line");
+    let reference = line
+        .split("[ref=")
+        .nth(1)
+        .expect("ref")
+        .trim_end_matches(']');
+
+    let filled = tool(
+        &mut server,
+        "browse_fill",
+        json!({ "tab": tab, "fields": [{ "ref": reference, "value": "42" }] }),
+    );
+    assert_eq!(filled["ok"], true, "{filled}");
+
+    let evaluated = tool(
+        &mut server,
+        "browse_eval",
+        json!({ "tab": tab, "expression": "() => document.title" }),
+    );
+    assert!(
+        evaluated["value"]
+            .as_str()
+            .is_some_and(|value| value.contains("value:42")),
+        "{evaluated}"
+    );
+
+    let tabs = tool(&mut server, "browse_tabs", json!({}));
+    assert!(!tabs["tabs"].as_array().expect("tabs").is_empty(), "{tabs}");
+}

@@ -4,6 +4,7 @@
 //! It exposes the canonical state and the executor through MCP tools. It does
 //! not expose raw CDP commands or site selectors.
 
+pub mod compat;
 pub mod mcp;
 pub mod session;
 pub mod surface;
