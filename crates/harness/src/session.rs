@@ -302,6 +302,9 @@ pub struct FindView {
 pub struct TabView {
     /// Adapter-local target id, usable in `state_tabs`.
     pub tab: u64,
+    /// Backend key, stable across clients when the adapter exposes one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     /// Current URL.
     pub url: String,
     /// Document title.
@@ -325,6 +328,9 @@ pub struct TabsView {
 pub struct TabSwitch {
     /// Target the session is bound to.
     pub tab: u64,
+    /// Backend key, stable across clients when the adapter exposes one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     /// Current URL.
     pub url: String,
     /// Document title.
@@ -653,6 +659,7 @@ impl BrowserSession {
             .filter(|target| target.kind == TargetKind::Page)
             .map(|target| TabView {
                 tab: target.target.get(),
+                key: self.adapter.target_key(target.target),
                 url: target.url,
                 title: target.title,
                 current: Some(target.target) == current,
@@ -740,6 +747,7 @@ impl BrowserSession {
             .map_or(0, |context| context.observation_id.get());
         Ok(TabSwitch {
             tab: target.get(),
+            key: self.adapter.target_key(target),
             url: info.url,
             title: info.title,
             state_id,

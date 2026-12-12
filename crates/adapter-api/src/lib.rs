@@ -467,6 +467,15 @@ pub trait BrowserAdapter {
     /// Enumerates frames of a target.
     fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError>;
 
+    /// Stable backend key for a target, when the adapter has one.
+    ///
+    /// The engine's `TargetId` is adapter-local; two clients on one browser
+    /// need the backend key to agree on tab identity for leases.
+    fn target_key(&self, target: TargetId) -> Option<String> {
+        let _ = target;
+        None
+    }
+
     /// Closes a page target owned by this client.
     ///
     /// The default refuses: an adapter that cannot enumerate targets cannot
