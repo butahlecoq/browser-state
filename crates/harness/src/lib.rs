@@ -6,6 +6,7 @@
 
 pub mod compat;
 pub mod mcp;
+pub mod scope;
 pub mod session;
 pub mod surface;
 

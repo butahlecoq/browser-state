@@ -13,6 +13,8 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Added
 
+- `TabLease` and `ObservationLedger` inside the session; tab switching is one
+  reset seam, not nine hand-cleared fields.
 - One search model for `state_find`, `state_entities`, and `state_expand`; one
   field set, bound, and ranking.
 - One material-name cascade shared by projection, stored validation, and the

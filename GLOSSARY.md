@@ -119,6 +119,16 @@ The one field set, size bound, and ranking used by **find**, **entities**, and
 ranking.
 _Avoid_: Query engine, matcher
 
+**Tab lease**:
+The page target one session owns: selection, binding, and the rule that a switch
+invalidates the page-scoped view.
+_Avoid_: Tab handle, target id
+
+**Observation ledger**:
+The state, projection, delivery context, binding, dirty scopes, and read registry
+a session holds for its leased tab.
+_Avoid_: Session cache, view
+
 **Arm shortcut**:
 An attempt that used a tool or data outside its declared arm, such as shell
 HTTP, a native browser, a cached page, or an oracle file. It is excluded from

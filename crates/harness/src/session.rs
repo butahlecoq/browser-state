@@ -15,7 +15,7 @@ use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use state_core::api::{ReadBinding, ReadContext, ReadRegistry, full_view_records};
+use state_core::api::{ReadBinding, ReadContext, full_view_records};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
@@ -31,6 +31,8 @@ use state_engine::action::{
     prepare_action,
 };
 use state_engine::session::CaptureSession;
+
+use crate::scope::{ObservationLedger, TabLease};
 use thiserror::Error;
 
 use crate::surface::{self, ExpandView, ObserveView};
@@ -581,15 +583,9 @@ pub struct BrowserSession {
     connection_epoch: ConnectionEpoch,
     capture: CaptureSession,
     executor: Executor,
-    target: Option<TargetId>,
-    state: Option<CanonicalState>,
-    projection: Option<Projection>,
+    lease: TabLease,
+    ledger: ObservationLedger,
     fact_set: FactSet,
-    next_observation: u64,
-    last_context: Option<ReadContext>,
-    last_binding: Option<ReadBinding>,
-    last_dirty: Vec<String>,
-    registry: ReadRegistry,
     settled_epochs: BTreeSet<EpochKey>,
     plan: Vec<PlanItem>,
     next_plan_id: u32,
@@ -604,15 +600,9 @@ impl BrowserSession {
             connection_epoch,
             capture: CaptureSession::new(connection_epoch),
             executor: Executor::new(),
-            target: None,
-            state: None,
-            projection: None,
+            lease: TabLease::new(),
+            ledger: ObservationLedger::new(),
             fact_set: FactSet::Full,
-            next_observation: 1,
-            last_context: None,
-            last_binding: None,
-            last_dirty: Vec::new(),
-            registry: ReadRegistry::new(64),
             settled_epochs: BTreeSet::new(),
             plan: Vec::new(),
             next_plan_id: 1,
@@ -642,7 +632,6 @@ impl BrowserSession {
         let outcome = self
             .adapter
             .wait(&WaitPredicate::NavigationComplete { target })?;
-        self.target = Some(target);
         let mut observed = self.observe_state()?;
         if !outcome.satisfied {
             observed.navigation_error = Some("navigation did not complete".to_owned());
@@ -652,7 +641,7 @@ impl BrowserSession {
 
     /// Lists page targets and marks the session's current one.
     pub fn tabs(&mut self) -> Result<TabsView, SessionError> {
-        let current = self.target;
+        let current = self.lease.current();
         let tabs = self
             .adapter
             .targets()?
@@ -694,22 +683,17 @@ impl BrowserSession {
     pub fn close_tab(&mut self, tab: u64) -> Result<TabsView, SessionError> {
         let target = TargetId::new(tab);
         self.adapter.close_target(target)?;
-        if self.target == Some(target) {
+        if self.lease.current() == Some(target) {
             self.bind_target(None);
         }
         self.tabs()
     }
 
     fn bind_target(&mut self, target: Option<TargetId>) {
-        self.target = target;
+        self.lease.bind(target);
         self.capture = CaptureSession::new(self.connection_epoch);
         self.capture.set_target(target);
-        self.state = None;
-        self.projection = None;
-        self.last_context = None;
-        self.last_binding = None;
-        self.last_dirty.clear();
-        self.registry = ReadRegistry::new(64);
+        self.ledger.reset();
         self.settled_epochs.clear();
     }
 
@@ -739,12 +723,12 @@ impl BrowserSession {
                 SessionError::TargetSelection(format!("tab {} disappeared", target.get()))
             })?;
         let state_id = self
-            .projection
-            .as_ref()
+            .ledger
+            .projection()
             .map_or(0, |projection| projection.state_id.get());
         let observation_id = self
-            .last_context
-            .as_ref()
+            .ledger
+            .context()
             .map_or(0, |context| context.observation_id.get());
         Ok(TabSwitch {
             tab: target.get(),
@@ -767,17 +751,13 @@ impl BrowserSession {
             .iter()
             .map(ToString::to_string)
             .collect::<Vec<_>>();
-        let observation_id = ObservationId::new(self.next_observation);
-        self.next_observation = self.next_observation.saturating_add(1);
+        let observation_id = self.ledger.begin_observation();
         let scope = capture_scope(&observed.state);
         let context = read_context(&observed.state, &projection, observation_id, scope.clone());
         let binding = read_binding(&projection, scope);
         let handle = handle_for(&observed.state, &projection, observation_id, dirty.clone());
-        self.state = Some(observed.state);
-        self.projection = Some(projection);
-        self.last_context = Some(context);
-        self.last_binding = Some(binding);
-        self.last_dirty = dirty;
+        self.ledger
+            .record(observed.state, projection, context, binding, dirty);
         Ok(handle)
     }
 
@@ -786,28 +766,22 @@ impl BrowserSession {
         &mut self,
         base_observation_id: Option<u64>,
     ) -> Result<(ObservedState, Option<DeltaView>), SessionError> {
-        let previous_projection = self.projection.clone();
-        let previous_observation = self
-            .last_context
-            .as_ref()
-            .map(|context| context.observation_id);
-        let previous_epochs = self.state.as_ref().map(epoch_key);
+        let previous_projection = self.ledger.projection().cloned();
+        let previous_observation = self.ledger.context().map(|context| context.observation_id);
+        let previous_epochs = self.ledger.state().map(epoch_key);
         let observed = self.observe_state()?;
-        let next_epochs = self.state.as_ref().map(epoch_key);
-        let to_observation = self
-            .last_context
-            .as_ref()
-            .map(|context| context.observation_id);
+        let next_epochs = self.ledger.state().map(epoch_key);
+        let to_observation = self.ledger.context().map(|context| context.observation_id);
         let delta = base_observation_id.map(|base| {
             delta_view(
                 base,
                 previous_observation,
                 previous_epochs.as_ref(),
                 previous_projection.as_ref(),
-                self.projection.as_ref(),
+                self.ledger.projection(),
                 next_epochs.as_ref(),
                 to_observation,
-                self.last_context.as_ref(),
+                self.ledger.context(),
             )
         });
         Ok((observed, delta))
@@ -827,7 +801,7 @@ impl BrowserSession {
                 "state_eval expression must not be empty".to_owned(),
             ));
         }
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         if projection.state_id.get() != state_id {
             return Err(SessionError::UnknownState(state_id));
         }
@@ -844,8 +818,8 @@ impl BrowserSession {
             (None, None)
         };
         let observation_id = self
-            .last_context
-            .as_ref()
+            .ledger
+            .context()
             .map_or(0, |context| context.observation_id.get());
         let (value, truncated) = match outcome.value {
             Some(value) if value.chars().count() > 8_000 => {
@@ -916,7 +890,7 @@ impl BrowserSession {
                 current,
             ));
         }
-        if let Some(epoch) = self.state.as_ref().map(epoch_key)
+        if let Some(epoch) = self.ledger.state().map(epoch_key)
             && self.settled_epochs.contains(&epoch)
         {
             return Ok(wait_result(
@@ -942,7 +916,7 @@ impl BrowserSession {
             ));
         }
         current = self.observe_state()?;
-        let Some(epoch) = self.state.as_ref().map(epoch_key) else {
+        let Some(epoch) = self.ledger.state().map(epoch_key) else {
             return Ok(wait_result(
                 "scope_unknown",
                 Some(condition),
@@ -962,7 +936,7 @@ impl BrowserSession {
         }
         let deadline = Instant::now() + Duration::from_secs(1);
         loop {
-            let Some(sample_epoch) = self.state.as_ref().map(epoch_key) else {
+            let Some(sample_epoch) = self.ledger.state().map(epoch_key) else {
                 return Ok(wait_result(
                     "scope_unknown",
                     Some(condition),
@@ -971,7 +945,7 @@ impl BrowserSession {
                     current,
                 ));
             };
-            let context_ok = self.last_context.as_ref().is_some_and(|context| {
+            let context_ok = self.ledger.context().is_some_and(|context| {
                 context.coverage.is_complete() && context.freshness.is_observed()
             });
             if !context_ok {
@@ -984,8 +958,8 @@ impl BrowserSession {
                 ));
             }
             let before = self
-                .projection
-                .as_ref()
+                .ledger
+                .projection()
                 .and_then(|projection| serde_json::to_vec(&full_view_records(projection)).ok());
             if Instant::now() >= deadline {
                 return Ok(wait_result(
@@ -998,7 +972,7 @@ impl BrowserSession {
             }
             std::thread::sleep(Duration::from_millis(120));
             let next = self.observe_state()?;
-            let next_epoch = self.state.as_ref().map(epoch_key);
+            let next_epoch = self.ledger.state().map(epoch_key);
             if Some(&sample_epoch) != next_epoch.as_ref() {
                 return Ok(wait_result(
                     "navigation",
@@ -1009,8 +983,8 @@ impl BrowserSession {
                 ));
             }
             let after = self
-                .projection
-                .as_ref()
+                .ledger
+                .projection()
                 .and_then(|projection| serde_json::to_vec(&full_view_records(projection)).ok());
             if before.is_some() && before == after {
                 self.settled_epochs.insert(sample_epoch);
@@ -1031,18 +1005,18 @@ impl BrowserSession {
 
     /// Returns the pinned handle of the stored state without capturing.
     pub fn stored_state(&self) -> Result<ObservedState, SessionError> {
-        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let state = self.ledger.state().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         let observation_id = self
-            .last_context
-            .as_ref()
+            .ledger
+            .context()
             .ok_or(SessionError::NoState)?
             .observation_id;
         Ok(handle_for(
             state,
             projection,
             observation_id,
-            self.last_dirty.clone(),
+            self.ledger.dirty().to_vec(),
         ))
     }
 
@@ -1053,13 +1027,13 @@ impl BrowserSession {
         cap: usize,
     ) -> Result<SnapshotView, SessionError> {
         self.check_observed(observed)?;
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         Ok(surface::full(observed, projection, cap))
     }
 
     fn check_observed(&self, observed: &ObservedState) -> Result<(), SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
+        let context = self.ledger.context().ok_or(SessionError::NoState)?;
         if observed.state_id != projection.state_id.get() {
             return Err(SessionError::UnknownState(observed.state_id));
         }
@@ -1080,11 +1054,11 @@ impl BrowserSession {
         delta_x: f64,
         delta_y: f64,
     ) -> Result<ObservedState, SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         if projection.state_id.get() != state_id {
             return Err(SessionError::UnknownState(state_id));
         }
-        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
+        let state = self.ledger.state().ok_or(SessionError::NoState)?;
         let root = state
             .documents()
             .first()
@@ -1106,7 +1080,7 @@ impl BrowserSession {
         action_id: Option<u32>,
         entity_id: Option<u32>,
     ) -> Result<ObservedState, SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         if projection.state_id.get() != state_id {
             return Err(SessionError::UnknownState(state_id));
         }
@@ -1153,21 +1127,22 @@ impl BrowserSession {
         cursor: Option<&str>,
         cap: usize,
     ) -> Result<ExpandView, SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
-        let binding = self.last_binding.as_ref().ok_or(SessionError::NoState)?;
+        let policy = self.fact_policy();
+        let Some((projection, context, binding, registry)) = self.ledger.parts_mut() else {
+            return Err(SessionError::NoState);
+        };
         let mut view = surface::expand(
             projection,
             context,
             binding,
-            self.fact_policy(),
+            policy,
             surface::ExpandRequest {
                 region,
                 query,
                 cursor,
                 cap,
             },
-            &mut self.registry,
+            registry,
         )
         .map_err(|error| SessionError::Delivery(error.message()))?;
         if let Some(query) = query {
@@ -1201,17 +1176,12 @@ impl BrowserSession {
         cap: usize,
     ) -> Result<ObserveView, SessionError> {
         self.check_observed(observed)?;
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
-        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
-        let binding = self.last_binding.as_ref().ok_or(SessionError::NoState)?;
+        let policy = self.fact_policy();
+        let Some((projection, context, binding, registry)) = self.ledger.parts_mut() else {
+            return Err(SessionError::NoState);
+        };
         surface::observe(
-            observed,
-            projection,
-            context,
-            binding,
-            self.fact_policy(),
-            cap,
-            &mut self.registry,
+            observed, projection, context, binding, policy, cap, registry,
         )
         .map_err(|error| SessionError::Delivery(error.message()))
     }
@@ -1226,7 +1196,7 @@ impl BrowserSession {
 
     /// Reads one entity from the stored projection. It never touches the browser.
     pub fn read(&self, entity_id: u32) -> Result<EntityView, SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         let entity = projection
             .entity(EntityId::new(entity_id))
             .ok_or(SessionError::UnknownEntity(entity_id))?;
@@ -1245,7 +1215,7 @@ impl BrowserSession {
         include_fields: bool,
         cap: usize,
     ) -> Result<EntityListView, SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         let modes = usize::from(region.is_some())
             + usize::from(query.is_some())
             + usize::from(ids.is_some());
@@ -1304,7 +1274,7 @@ impl BrowserSession {
             }
         }
         let shown = entities.len();
-        let context = self.last_context.as_ref().ok_or(SessionError::NoState)?;
+        let context = self.ledger.context().ok_or(SessionError::NoState)?;
         let fetch_base = if let Some(region_id) = region {
             format!("state_entities region={region_id}")
         } else if let Some(query) = query {
@@ -1357,7 +1327,7 @@ impl BrowserSession {
         action: Option<&str>,
         cap: usize,
     ) -> Result<FindView, SessionError> {
-        let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         if role.is_none() && name.is_none() && region.is_none() && action.is_none() {
             return Err(SessionError::Expand(
                 "state_find needs at least one of role, name, region, or action".to_owned(),
@@ -1594,20 +1564,17 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
-        let previous_projection = self.projection.clone();
-        let previous_observation = self
-            .last_context
-            .as_ref()
-            .map(|context| context.observation_id);
-        let previous_epochs = self.state.as_ref().map(epoch_key);
-        let previous_url = self.state.as_ref().and_then(|state| {
+        let previous_projection = self.ledger.projection().cloned();
+        let previous_observation = self.ledger.context().map(|context| context.observation_id);
+        let previous_epochs = self.ledger.state().map(epoch_key);
+        let previous_url = self.ledger.state().and_then(|state| {
             state
                 .documents()
                 .first()
                 .map(|document| document.url().to_owned())
         });
         let prepared = {
-            let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+            let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
             if projection.state_id.get() != request.state_id {
                 return Err(SessionError::UnknownState(request.state_id));
             }
@@ -1642,12 +1609,12 @@ impl BrowserSession {
         // executor journal, not the browser. After a lost response the state
         // is still pinned to `request.state_id`, so the retry is idempotent.
         let request_id = request_id(request);
-        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
+        let state = self.ledger.state().ok_or(SessionError::NoState)?;
         let outcome =
             self.executor
                 .execute_prepared(&mut *self.adapter, state, &prepared, &request_id)?;
 
-        if let Some(target) = self.target {
+        if let Some(target) = self.lease.current() {
             // A non-navigating action returns at once because the document is
             // already complete. A navigation gets a bounded wait.
             let _ = self
@@ -1659,11 +1626,8 @@ impl BrowserSession {
             Ok(observed) => (Some(observed), None),
             Err(error) => (None, Some(error.to_string())),
         };
-        let next_epochs = self.state.as_ref().map(epoch_key);
-        let to_observation = self
-            .last_context
-            .as_ref()
-            .map(|context| context.observation_id);
+        let next_epochs = self.ledger.state().map(epoch_key);
+        let to_observation = self.ledger.context().map(|context| context.observation_id);
         // A caller-supplied base is exact; without one, the previous
         // observation is the informational diff base. The diff is a hint, not a
         // verdict; checkpoint_required still wins when the patch is not safe.
@@ -1673,13 +1637,13 @@ impl BrowserSession {
                 previous_observation,
                 previous_epochs.as_ref(),
                 previous_projection.as_ref(),
-                self.projection.as_ref(),
+                self.ledger.projection(),
                 next_epochs.as_ref(),
                 to_observation,
-                self.last_context.as_ref(),
+                self.ledger.context(),
             )
         });
-        let current_url = self.state.as_ref().and_then(|state| {
+        let current_url = self.ledger.state().and_then(|state| {
             state
                 .documents()
                 .first()
@@ -1687,7 +1651,7 @@ impl BrowserSession {
         });
         let change = observed_change(
             previous_projection.as_ref(),
-            self.projection.as_ref(),
+            self.ledger.projection(),
             previous_url.as_deref(),
             current_url.as_deref(),
             ActionId::new(request.action_id),
@@ -1737,7 +1701,7 @@ impl BrowserSession {
             ));
         }
         let prepared = {
-            let projection = self.projection.as_ref().ok_or(SessionError::NoState)?;
+            let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
             if projection.state_id.get() != state_id {
                 return Err(SessionError::UnknownState(state_id));
             }
@@ -1771,7 +1735,7 @@ impl BrowserSession {
                 .collect::<Vec<_>>()
         };
 
-        let state = self.state.as_ref().ok_or(SessionError::NoState)?;
+        let state = self.ledger.state().ok_or(SessionError::NoState)?;
         let mut items = Vec::with_capacity(requests.len());
         let mut stop = false;
         for (index, (request, prepared)) in requests.iter().zip(prepared).enumerate() {
@@ -1828,7 +1792,7 @@ impl BrowserSession {
             Err(error) => (None, Some(error.to_string())),
         };
         if capture_error.is_none()
-            && let Some(projection) = self.projection.as_ref()
+            && let Some(projection) = self.ledger.projection()
         {
             for (item, request) in items.iter_mut().zip(requests) {
                 if !item.attempted || item.error.is_some() || item.dispatch == "unknown" {
@@ -1863,39 +1827,13 @@ impl BrowserSession {
     }
 
     fn page_target(&mut self) -> Result<TargetId, SessionError> {
-        if let Some(target) = self.target {
-            return Ok(target);
-        }
-        let selector = match std::env::var(TARGET_URL_ENV) {
-            Ok(value) if !value.trim().is_empty() => Some(value.trim().to_owned()),
-            Ok(_) | Err(std::env::VarError::NotPresent) => None,
-            Err(std::env::VarError::NotUnicode(_)) => {
-                return Err(SessionError::TargetSelection(format!(
-                    "{TARGET_URL_ENV} is not valid UTF-8"
-                )));
-            }
-        };
-        let target = match selector.as_deref() {
-            Some(selector) => {
-                let targets = self.adapter.targets()?;
-                select_page_target(&targets, Some(selector))?
-            }
-            // A shared browser may already have tabs owned by browse or by a
-            // human. Only a browser this session launched may reuse its first
-            // tab; an attached one gets its own.
-            None if self.adapter.owns_browser() => {
-                let targets = self.adapter.targets()?;
-                select_page_target(&targets, None)?
-            }
-            None => self.adapter.open_target("about:blank")?,
-        };
-        self.target = Some(target);
+        let target = self.lease.page_target(&mut *self.adapter)?;
         self.capture.set_target(Some(target));
         Ok(target)
     }
 }
 
-fn select_page_target(
+pub(crate) fn select_page_target(
     targets: &[TargetInfo],
     selector: Option<&str>,
 ) -> Result<TargetId, SessionError> {
