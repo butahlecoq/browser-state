@@ -121,6 +121,69 @@ pub enum CheckpointReason {
     LeaseExpired,
     /// Applying the patch produced records that do not match the projection.
     Desync,
+    /// The delivered scope is incomplete or stale, so a delta cannot certify it.
+    IncompleteScope,
+}
+
+impl CheckpointReason {
+    /// Human-readable reason for a live delta view.
+    #[must_use]
+    pub const fn description(self) -> &'static str {
+        match self {
+            Self::BaseLost => "stale base observation",
+            Self::CompetingUpdate => "the same observation carried different content",
+            Self::SequenceGap => "observation sequence gap",
+            Self::StaleState => "document or connection epoch changed",
+            Self::LeaseExpired => "observation lease expired",
+            Self::Desync => "applied patch does not match the projection",
+            Self::IncompleteScope => "scope is unknown or stale; a delta cannot certify it",
+        }
+    }
+}
+
+/// The facts a delta base must satisfy before a patch can be delivered.
+///
+/// The live delta view and the eval observation store both call
+/// [`delta_checkpoint_reason`]; neither owns a private eligibility policy.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct DeltaBasis {
+    /// Observation the caller says it holds.
+    pub base: ObservationId,
+    /// Observation the store or view actually holds.
+    pub held: ObservationId,
+    /// State the store or view is pinned to.
+    pub held_state: StateId,
+    /// State the patch was built from.
+    pub patch_from_state: StateId,
+    /// State the patch produces.
+    pub patch_to_state: StateId,
+    /// State of the next projection.
+    pub projection_state: StateId,
+    /// Whether the document and connection epochs still match.
+    pub epochs_match: bool,
+    /// Whether the delivered scope is complete.
+    pub coverage_complete: bool,
+    /// Whether the delivered facts are observed, not stale.
+    pub freshness_observed: bool,
+}
+
+/// The first reason a delta base is ineligible, in checkpoint order.
+#[must_use]
+pub fn delta_checkpoint_reason(basis: DeltaBasis) -> Option<CheckpointReason> {
+    if basis.base != basis.held {
+        return Some(CheckpointReason::BaseLost);
+    }
+    if basis.patch_from_state != basis.held_state
+        || basis.patch_to_state != basis.projection_state
+        || basis.patch_to_state < basis.patch_from_state
+        || !basis.epochs_match
+    {
+        return Some(CheckpointReason::StaleState);
+    }
+    if !basis.coverage_complete || !basis.freshness_observed {
+        return Some(CheckpointReason::IncompleteScope);
+    }
+    None
 }
 
 /// What a verified apply did.
@@ -426,11 +489,19 @@ impl ObservationStore {
         if self.lease_expired(now) {
             return self.apply_checkpoint(checkpoint, CheckpointReason::LeaseExpired, now);
         }
-        if patch.from_state != self.state_id()
-            || patch.to_state != projection.state_id
-            || patch.to_state < patch.from_state
-        {
-            return self.apply_checkpoint(checkpoint, CheckpointReason::StaleState, now);
+        let basis = DeltaBasis {
+            base: patch.from_observation,
+            held: self.observation_id(),
+            held_state: self.state_id(),
+            patch_from_state: patch.from_state,
+            patch_to_state: patch.to_state,
+            projection_state: projection.state_id,
+            epochs_match: true,
+            coverage_complete: true,
+            freshness_observed: true,
+        };
+        if let Some(reason) = delta_checkpoint_reason(basis) {
+            return self.apply_checkpoint(checkpoint, reason, now);
         }
         match self.apply_patch_unchecked(patch) {
             Ok(outcome) => {
@@ -950,5 +1021,74 @@ mod verified_tests {
             "{applied:?}"
         );
         assert!(store.matches_projection(&next));
+    }
+}
+
+#[cfg(test)]
+mod delta_basis_tests {
+    use super::*;
+
+    fn basis() -> DeltaBasis {
+        DeltaBasis {
+            base: ObservationId::new(2),
+            held: ObservationId::new(2),
+            held_state: StateId::new(5),
+            patch_from_state: StateId::new(5),
+            patch_to_state: StateId::new(6),
+            projection_state: StateId::new(6),
+            epochs_match: true,
+            coverage_complete: true,
+            freshness_observed: true,
+        }
+    }
+
+    #[test]
+    fn a_complete_fresh_basis_is_eligible() {
+        assert_eq!(delta_checkpoint_reason(basis()), None);
+    }
+
+    #[test]
+    fn a_lost_base_is_reported_first() {
+        let reason = delta_checkpoint_reason(DeltaBasis {
+            base: ObservationId::new(1),
+            ..basis()
+        });
+        assert_eq!(reason, Some(CheckpointReason::BaseLost));
+    }
+
+    #[test]
+    fn a_state_or_epoch_change_requires_a_checkpoint() {
+        assert_eq!(
+            delta_checkpoint_reason(DeltaBasis {
+                patch_from_state: StateId::new(4),
+                ..basis()
+            }),
+            Some(CheckpointReason::StaleState)
+        );
+        assert_eq!(
+            delta_checkpoint_reason(DeltaBasis {
+                epochs_match: false,
+                ..basis()
+            }),
+            Some(CheckpointReason::StaleState)
+        );
+    }
+
+    #[test]
+    fn incomplete_coverage_or_stale_freshness_requires_a_checkpoint() {
+        assert_eq!(
+            delta_checkpoint_reason(DeltaBasis {
+                coverage_complete: false,
+                ..basis()
+            }),
+            Some(CheckpointReason::IncompleteScope)
+        );
+        assert_eq!(
+            delta_checkpoint_reason(DeltaBasis {
+                freshness_observed: false,
+                ..basis()
+            }),
+            Some(CheckpointReason::IncompleteScope)
+        );
     }
 }
