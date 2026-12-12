@@ -297,6 +297,44 @@ pub struct FindView {
     pub hint: String,
 }
 
+/// One page target visible to the harness.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct TabView {
+    /// Adapter-local target id, usable in `state_tabs`.
+    pub tab: u64,
+    /// Current URL.
+    pub url: String,
+    /// Document title.
+    pub title: String,
+    /// Whether this is the target the session is bound to.
+    pub current: bool,
+}
+
+/// The page targets and the session's current one.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct TabsView {
+    /// Page targets, in adapter order.
+    pub tabs: Vec<TabView>,
+    /// Current target, when one is bound.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current: Option<u64>,
+}
+
+/// A tab operation that leaves the session bound to a captured page.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct TabSwitch {
+    /// Target the session is bound to.
+    pub tab: u64,
+    /// Current URL.
+    pub url: String,
+    /// Document title.
+    pub title: String,
+    /// New state id.
+    pub state_id: u64,
+    /// New observation id.
+    pub observation_id: u64,
+}
+
 /// One item in the harness checklist.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct PlanItem {
@@ -533,6 +571,7 @@ pub struct BatchActResult {
 /// Owns the browser, the capture session, and the executor for one bridge.
 pub struct BrowserSession {
     adapter: Box<dyn BrowserAdapter>,
+    connection_epoch: ConnectionEpoch,
     capture: CaptureSession,
     executor: Executor,
     target: Option<TargetId>,
@@ -555,6 +594,7 @@ impl BrowserSession {
     pub fn new(adapter: Box<dyn BrowserAdapter>, connection_epoch: ConnectionEpoch) -> Self {
         Self {
             adapter,
+            connection_epoch,
             capture: CaptureSession::new(connection_epoch),
             executor: Executor::new(),
             target: None,
@@ -601,6 +641,110 @@ impl BrowserSession {
             observed.navigation_error = Some("navigation did not complete".to_owned());
         }
         Ok(observed)
+    }
+
+    /// Lists page targets and marks the session's current one.
+    pub fn tabs(&mut self) -> Result<TabsView, SessionError> {
+        let current = self.target;
+        let tabs = self
+            .adapter
+            .targets()?
+            .into_iter()
+            .filter(|target| target.kind == TargetKind::Page)
+            .map(|target| TabView {
+                tab: target.target.get(),
+                url: target.url,
+                title: target.title,
+                current: Some(target.target) == current,
+            })
+            .collect();
+        Ok(TabsView {
+            tabs,
+            current: current.map(TargetId::get),
+        })
+    }
+
+    /// Opens a new owned tab and captures it.
+    pub fn open_tab(&mut self, url: &str) -> Result<TabSwitch, SessionError> {
+        let target = self.adapter.open_target(url)?;
+        self.bind_target(Some(target));
+        self.observe_state()?;
+        self.tab_switch(target)
+    }
+
+    /// Switches to an existing page target and captures it.
+    pub fn switch_tab(&mut self, tab: u64) -> Result<TabSwitch, SessionError> {
+        let target = TargetId::new(tab);
+        self.require_page(target)?;
+        self.bind_target(Some(target));
+        self.observe_state()?;
+        self.tab_switch(target)
+    }
+
+    /// Closes a page target. Closing the current tab leaves the session
+    /// unbound; the next observation opens a fresh owned tab.
+    pub fn close_tab(&mut self, tab: u64) -> Result<TabsView, SessionError> {
+        let target = TargetId::new(tab);
+        self.adapter.close_target(target)?;
+        if self.target == Some(target) {
+            self.bind_target(None);
+        }
+        self.tabs()
+    }
+
+    fn bind_target(&mut self, target: Option<TargetId>) {
+        self.target = target;
+        self.capture = CaptureSession::new(self.connection_epoch);
+        self.capture.set_target(target);
+        self.state = None;
+        self.projection = None;
+        self.last_context = None;
+        self.last_binding = None;
+        self.last_dirty.clear();
+        self.registry = ReadRegistry::new(64);
+        self.settled_epochs.clear();
+    }
+
+    fn require_page(&mut self, target: TargetId) -> Result<(), SessionError> {
+        let known = self
+            .adapter
+            .targets()?
+            .iter()
+            .any(|candidate| candidate.target == target && candidate.kind == TargetKind::Page);
+        if known {
+            Ok(())
+        } else {
+            Err(SessionError::TargetSelection(format!(
+                "tab {} is not a page target",
+                target.get()
+            )))
+        }
+    }
+
+    fn tab_switch(&mut self, target: TargetId) -> Result<TabSwitch, SessionError> {
+        let info = self
+            .adapter
+            .targets()?
+            .into_iter()
+            .find(|candidate| candidate.target == target)
+            .ok_or_else(|| {
+                SessionError::TargetSelection(format!("tab {} disappeared", target.get()))
+            })?;
+        let state_id = self
+            .projection
+            .as_ref()
+            .map_or(0, |projection| projection.state_id.get());
+        let observation_id = self
+            .last_context
+            .as_ref()
+            .map_or(0, |context| context.observation_id.get());
+        Ok(TabSwitch {
+            tab: target.get(),
+            url: info.url,
+            title: info.title,
+            state_id,
+            observation_id,
+        })
     }
 
     /// Captures the current page and returns a pinned handle.
@@ -1728,7 +1872,12 @@ impl BrowserSession {
                 select_page_target(&targets, Some(selector))?
             }
             // A shared browser may already have tabs owned by browse or by a
-            // human. Open our own tab instead of attaching to the first page.
+            // human. Only a browser this session launched may reuse its first
+            // tab; an attached one gets its own.
+            None if self.adapter.owns_browser() => {
+                let targets = self.adapter.targets()?;
+                select_page_target(&targets, None)?
+            }
             None => self.adapter.open_target("about:blank")?,
         };
         self.target = Some(target);

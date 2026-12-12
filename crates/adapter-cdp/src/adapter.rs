@@ -52,7 +52,7 @@ pub const COOKIE_SEED_ENV: &str = "BROWSER_STATE_COOKIE_SEED";
 
 /// A direct CDP browser adapter.
 pub struct CdpAdapter {
-    _process: Option<ChromiumProcess>,
+    process: Option<ChromiumProcess>,
     client: CdpClient,
     start: Instant,
     connection_epoch: ConnectionEpoch,
@@ -219,7 +219,7 @@ impl CdpAdapter {
         );
 
         Self {
-            _process: process,
+            process,
             client,
             start: Instant::now(),
             connection_epoch: ConnectionEpoch::new(1),
@@ -1760,6 +1760,10 @@ impl BrowserAdapter for CdpAdapter {
             .collect())
     }
 
+    fn owns_browser(&self) -> bool {
+        self.process.is_some()
+    }
+
     fn open_target(&mut self, url: &str) -> Result<TargetId, AdapterError> {
         let value = self.call(None, "Target.createTarget", json!({ "url": url }))?;
         let cdp_id = value
@@ -1778,6 +1782,29 @@ impl BrowserAdapter for CdpAdapter {
                 operation: "Target.createTarget".to_owned(),
                 reason: format!("created target {cdp_id} is not in Target.getTargets"),
             })
+    }
+
+    fn close_target(&mut self, target: TargetId) -> Result<(), AdapterError> {
+        let cdp_id = self
+            .target_by_id
+            .get(&target)
+            .map(|state| state.cdp_id.clone())
+            .ok_or(AdapterError::TargetNotFound { target })?;
+        self.call(None, "Target.closeTarget", json!({ "targetId": cdp_id }))?;
+        // Headless Chromium can list the target for a moment after close.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            self.refresh_targets()?;
+            let present = self
+                .target_by_id
+                .get(&target)
+                .is_some_and(|state| state.present);
+            if !present || Instant::now() >= deadline {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        Ok(())
     }
 
     fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError> {
