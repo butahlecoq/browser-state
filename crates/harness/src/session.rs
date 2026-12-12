@@ -325,6 +325,9 @@ pub struct PlanStep {
     pub code: Option<String>,
     /// Expected text, checked informationally after the step.
     pub expected: Option<String>,
+    /// Maximum wait for the expected text after an action, in milliseconds.
+    #[serde(default)]
+    pub wait_ms: Option<u64>,
     /// Skip the step when the expected text is already present.
     #[serde(default)]
     pub skip_if_expected: bool,
@@ -1551,10 +1554,31 @@ impl BrowserSession {
                         settle: true,
                         timeout_ms: 2_000,
                     });
-                    let expected_observed = step
-                        .expected
-                        .as_ref()
-                        .map(|expected| self.page_matches(expected));
+                    let expected_observed = match &step.expected {
+                        None => None,
+                        Some(expected) => {
+                            let budget = step.wait_ms.unwrap_or(6_000);
+                            let deadline = Instant::now() + Duration::from_millis(budget);
+                            let mut observed = self.page_matches(expected);
+                            while !observed {
+                                let remaining = deadline.saturating_duration_since(Instant::now());
+                                if remaining.is_zero() {
+                                    break;
+                                }
+                                let slice = remaining.as_millis().clamp(1, 250) as u64;
+                                let _ = self.wait_for(&WaitRequest {
+                                    text: Some(expected.as_str()),
+                                    text_disappears: false,
+                                    url: None,
+                                    url_match: UrlMatch::Contains,
+                                    settle: false,
+                                    timeout_ms: slice,
+                                });
+                                observed = self.page_matches(expected);
+                            }
+                            Some(observed)
+                        }
+                    };
                     let mut report = self.plan_report(
                         index,
                         "completed",

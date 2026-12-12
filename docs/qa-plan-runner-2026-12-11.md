@@ -38,7 +38,8 @@ Chromium is launched. The process exits 0 when every step completed or skipped,
     },
     {
       "target": { "role": "button", "name": "Login", "action": "click" },
-      "expected": "You logged into a secure area!"
+      "expected": "You logged into a secure area!",
+      "wait_ms": 6000
     },
     {
       "target": { "role": "link", "name": "Logout", "action": "click" },
@@ -50,12 +51,19 @@ Chromium is launched. The process exits 0 when every step completed or skipped,
 
 A step is either `navigate` or a `target` action. `expected` is informational:
 the report says whether the text is present after the step, but the run does not
-fail on it. `skip_if_expected` skips a step when the text is already present.
+fail on it. After an action the runner waits up to `wait_ms` (default 6000) for
+the expected text, so a delayed panel or a post-navigation message is observed
+without turning the check into a hard assertion. `skip_if_expected` skips a step
+when the text is already present.
 
 ## Resolution rules
 
 - `role`, `name`, `region`, and `action` are filters over the current stored
   state; no CSS, ids, or site-specific rules.
+- A form control without a `for` label takes its name from an adjacent label or
+  from a label in the previous form column. `<input type=submit>` is a `button`
+  named from its `value`. A select action carries its observed option domain on
+  the action, so a merged container cannot hide it.
 - A real entity of the requested role wins over a page-level container that
   only carries a matching action role; otherwise a wrapper makes every target
   ambiguous.

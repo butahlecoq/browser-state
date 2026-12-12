@@ -1,0 +1,101 @@
+{
+  "suite": "qa-combined-v1",
+  "arm": "plan",
+  "measured_at": "2026-12-12",
+  "product_commit": "5679fb7ba5b4cc588f87f9d979c2747a6cc13fa8",
+  "dirty_working_tree": true,
+  "binary_sha256": "ac76b0dbbc53b36da76e84e7f9ac3cecf6f2f6989dfc5af52d4b72e2b8f811e6",
+  "chromium": "155.0.8059.84 (headless=new, CDP 9223)",
+  "command": "python3 benchmarks/runners/qa_plan_bench.py --out <run>",
+  "before_fix": {
+    "pass": 3,
+    "fail": 4,
+    "steps_completed": 23,
+    "steps_total": 27,
+    "wall_ms": 30370,
+    "failures": {
+      "QA3": "options: []",
+      "QA7": "delayed panel not observed",
+      "QA10": "duplicate/wrong fills",
+      "QA11": "Login not found after fills"
+    }
+  },
+  "after_fix": {
+    "metrics": {
+      "requested_cells": 7,
+      "recorded_cells": 7,
+      "pass": 7,
+      "fail": 0,
+      "invalid": 0,
+      "wall_ms": 39588,
+      "steps_completed": 27,
+      "steps_total": 27,
+      "stopped": []
+    },
+    "tasks": [
+      {
+        "id": "QA1",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 5736,
+        "completed": 5,
+        "total": 5,
+        "stopped_reason": null
+      },
+      {
+        "id": "QA2",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 3718,
+        "completed": 4,
+        "total": 4,
+        "stopped_reason": null
+      },
+      {
+        "id": "QA3",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 2038,
+        "completed": 3,
+        "total": 3,
+        "stopped_reason": null
+      },
+      {
+        "id": "QA4",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 1896,
+        "completed": 2,
+        "total": 2,
+        "stopped_reason": null
+      },
+      {
+        "id": "QA7",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 9025,
+        "completed": 2,
+        "total": 2,
+        "stopped_reason": null
+      },
+      {
+        "id": "QA10",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 13939,
+        "completed": 6,
+        "total": 6,
+        "stopped_reason": null
+      },
+      {
+        "id": "QA11",
+        "status": "pass",
+        "reason": "exact answer and retained source evidence agree",
+        "wall_ms": 3236,
+        "completed": 5,
+        "total": 5,
+        "stopped_reason": null
+      }
+    ]
+  }
+}

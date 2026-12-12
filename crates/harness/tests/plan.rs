@@ -137,6 +137,7 @@ fn plan_runs_navigate_and_fill_by_semantic_target() {
             key: None,
             code: None,
             expected: None,
+            wait_ms: None,
             skip_if_expected: false,
         },
         PlanStep {
@@ -146,6 +147,7 @@ fn plan_runs_navigate_and_fill_by_semantic_target() {
             key: None,
             code: None,
             expected: Some("Search".to_owned()),
+            wait_ms: None,
             skip_if_expected: false,
         },
     ]);
@@ -166,6 +168,7 @@ fn plan_skips_a_step_whose_expected_text_is_present() {
         key: None,
         code: None,
         expected: Some("Search".to_owned()),
+        wait_ms: None,
         skip_if_expected: true,
     }]);
     assert_eq!(run.completed, 1, "{run:?}");
@@ -192,6 +195,7 @@ fn plan_stops_on_an_ambiguous_target() {
         key: None,
         code: None,
         expected: None,
+        wait_ms: None,
         skip_if_expected: false,
     }]);
     assert_eq!(run.completed, 0, "{run:?}");

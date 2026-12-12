@@ -370,6 +370,10 @@ pub struct ProjectedAction {
     /// attribute. Missing evidence must not fabricate an empty-name constraint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_provenance: Option<Provenance>,
+    /// Observed option domain for a select action. Kept on the action so a
+    /// merged entity cannot hide the domain that validation needs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<SelectOption>,
 }
 
 /// The complete deterministic projection for one state.
@@ -1333,6 +1337,11 @@ impl Builder {
                     |(text, source)| (text, Some(source)),
                 );
             let role = role_of(action_node);
+            let options = if action_node.node_name.eq_ignore_ascii_case("SELECT") {
+                select_options(document, topology, action_index)
+            } else {
+                Vec::new()
+            };
             self.actions.push(ProjectedAction {
                 id: action_id,
                 entity: entity_id,
@@ -1341,6 +1350,7 @@ impl Builder {
                 role,
                 name,
                 name_provenance,
+                options,
             });
             action_ids.push(action_id);
         }
@@ -2437,9 +2447,10 @@ fn visibility_fact(node: &DomNode) -> (FactValue, Provenance) {
 }
 
 fn role_of(node: &DomNode) -> String {
-    role_from_parts(
+    role_from_parts_with_type(
         node.node_name.as_str(),
         node.attributes.get("role").map(String::as_str),
+        node.attributes.get("type").map(String::as_str),
     )
 }
 
@@ -2451,21 +2462,38 @@ fn role_of(node: &DomNode) -> String {
 /// accessibility role differs.
 #[must_use]
 pub fn role_from_parts(tag: &str, role_attribute: Option<&str>) -> String {
-    role_attribute.map_or_else(
-        || {
-            match tag.to_ascii_lowercase().as_str() {
-                "button" => "button",
-                "a" => "link",
-                "input" | "textarea" => "textbox",
-                "select" => "combobox",
-                "tr" => "row",
-                "li" => "listitem",
-                _ => "generic",
-            }
-            .to_owned()
+    role_from_parts_with_type(tag, role_attribute, None)
+}
+
+/// Role mapping that also understands the input type.
+///
+/// `<input type=submit>` is a button, not a textbox; without the type the
+/// projection and dispatch validation disagree on the same node.
+#[must_use]
+pub fn role_from_parts_with_type(
+    tag: &str,
+    role_attribute: Option<&str>,
+    input_type: Option<&str>,
+) -> String {
+    if let Some(role) = role_attribute {
+        return role.to_owned();
+    }
+    match tag.to_ascii_lowercase().as_str() {
+        "button" => "button",
+        "a" => "link",
+        "input" => match input_type.map(str::to_ascii_lowercase).as_deref() {
+            Some("submit" | "button" | "reset" | "image") => "button",
+            Some("checkbox") => "checkbox",
+            Some("radio") => "radio",
+            _ => "textbox",
         },
-        str::to_owned,
-    )
+        "textarea" => "textbox",
+        "select" => "combobox",
+        "tr" => "row",
+        "li" => "listitem",
+        _ => "generic",
+    }
+    .to_owned()
 }
 
 /// Longest computed name kept in the projection.
@@ -2506,6 +2534,27 @@ fn computed_name_raw(
             return Some((text, Provenance::Rule("label-for".to_owned())));
         }
     }
+    if node.node_name.eq_ignore_ascii_case("INPUT")
+        && let Some(value) = node.attributes.get("value")
+        && node.attributes.get("type").is_some_and(|kind| {
+            matches!(
+                kind.to_ascii_lowercase().as_str(),
+                "submit" | "button" | "reset" | "image"
+            )
+        })
+    {
+        let value = normalize(value);
+        if !value.is_empty() {
+            return Some((value, Provenance::Attribute("value".to_owned())));
+        }
+    }
+    if matches!(
+        node.node_name.to_ascii_lowercase().as_str(),
+        "input" | "textarea" | "select"
+    ) && let Some(text) = previous_label_text(document, topology, node)
+    {
+        return Some((text, Provenance::Rule("label-sibling".to_owned())));
+    }
     let mut current = node_index(document, node);
     while let Some(parent) = topology.parent(current) {
         current = parent;
@@ -2533,6 +2582,59 @@ fn computed_name_raw(
     }
     let text = text_content(document, topology, node_index(document, node));
     (!text.is_empty()).then_some((text, Provenance::Text))
+}
+
+fn previous_label_text(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    node: &DomNode,
+) -> Option<String> {
+    let index = node_index(document, node);
+    let parent = topology.parent(index)?;
+    if let Some(text) = sibling_label_text(document, topology, parent, index) {
+        return Some(text);
+    }
+    let grandparent = topology.parent(parent)?;
+    sibling_label_text(document, topology, grandparent, parent)
+}
+
+/// A label can sit in the previous column of a form row, not only next to the
+/// control. Check the nearest previous element sibling and its subtree; stop at
+/// the first element so a distant label cannot name the wrong control.
+fn sibling_label_text(
+    document: &DocumentState,
+    topology: &dyn Topology,
+    parent: NodeIndex,
+    child: NodeIndex,
+) -> Option<String> {
+    let siblings = topology.children(parent);
+    let position = siblings.iter().position(|sibling| *sibling == child)?;
+    for sibling in siblings[..position].iter().rev() {
+        let candidate = document.node(*sibling)?;
+        if candidate.node_type != NodeType::Element {
+            continue;
+        }
+        if candidate.node_name.eq_ignore_ascii_case("LABEL")
+            && !candidate.attributes.contains_key("for")
+        {
+            let text = text_content(document, topology, *sibling);
+            return (!text.is_empty()).then_some(text);
+        }
+        for descendant in topology.subtree_range(*sibling) {
+            let Some(node) = document.node(descendant) else {
+                continue;
+            };
+            if node.node_name.eq_ignore_ascii_case("LABEL") && !node.attributes.contains_key("for")
+            {
+                let text = text_content(document, topology, descendant);
+                if !text.is_empty() {
+                    return Some(text);
+                }
+            }
+        }
+        return None;
+    }
+    None
 }
 
 fn text_content(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> String {
@@ -4244,6 +4346,141 @@ mod tests {
         assert_eq!(role_from_parts("DIV", None), "generic");
         assert_eq!(role_from_parts("SPAN", Some("combobox")), "combobox");
         assert_eq!(role_from_parts("BUTTON", Some("none")), "none");
+        assert_eq!(
+            role_from_parts_with_type("INPUT", None, Some("submit")),
+            "button"
+        );
+        assert_eq!(
+            role_from_parts_with_type("INPUT", None, Some("checkbox")),
+            "checkbox"
+        );
+        assert_eq!(
+            role_from_parts_with_type("INPUT", None, Some("radio")),
+            "radio"
+        );
+        assert_eq!(
+            role_from_parts_with_type("INPUT", None, Some("email")),
+            "textbox"
+        );
+        assert_eq!(role_from_parts("INPUT", None), "textbox");
+    }
+
+    #[test]
+    fn a_submit_input_is_a_button_named_from_its_value() {
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "FORM", &[]),
+                node(
+                    3,
+                    Some(1),
+                    NodeType::Element,
+                    "INPUT",
+                    &[
+                        ("type", "submit"),
+                        ("value", "Login"),
+                        ("name", "login-button"),
+                    ],
+                ),
+            ],
+            Vec::new(),
+        );
+        let projection = SemanticProjector::flat(&state);
+        let input = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 3)
+            .expect("submit entity");
+        assert_eq!(input.role, "button");
+        assert_eq!(input.label.as_deref(), Some("Login"));
+        let action = input
+            .actions
+            .iter()
+            .map(|id| projection.action(*id).expect("action"))
+            .find(|action| action.node_ref.backend_node_id() == 3)
+            .expect("submit action");
+        assert_eq!(action.kind, ProjectionActionKind::Click);
+        assert_eq!(action.role, "button");
+        assert_eq!(action.name, "Login");
+    }
+
+    #[test]
+    fn an_adjacent_label_without_for_names_a_control() {
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "FORM", &[]),
+                node(3, Some(1), NodeType::Element, "LABEL", &[]),
+                node(4, Some(2), NodeType::Text, "Email", &[]),
+                node(
+                    5,
+                    Some(1),
+                    NodeType::Element,
+                    "INPUT",
+                    &[
+                        ("id", "userEmail"),
+                        ("type", "email"),
+                        ("placeholder", "name@example.com"),
+                    ],
+                ),
+            ],
+            Vec::new(),
+        );
+        let projection = SemanticProjector::flat(&state);
+        let input = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 5)
+            .expect("email entity");
+        assert_eq!(input.label.as_deref(), Some("Email"));
+        let action = input
+            .actions
+            .iter()
+            .map(|id| projection.action(*id).expect("action"))
+            .find(|action| action.node_ref.backend_node_id() == 5)
+            .expect("email action");
+        assert_eq!(action.name, "Email");
+    }
+
+    #[test]
+    fn a_label_in_the_previous_column_names_a_control() {
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "FORM", &[]),
+                node(
+                    3,
+                    Some(1),
+                    NodeType::Element,
+                    "DIV",
+                    &[("class", "col-label")],
+                ),
+                node(4, Some(2), NodeType::Element, "LABEL", &[]),
+                node(5, Some(3), NodeType::Text, "Permanent Address", &[]),
+                node(
+                    6,
+                    Some(1),
+                    NodeType::Element,
+                    "DIV",
+                    &[("class", "col-input")],
+                ),
+                node(
+                    7,
+                    Some(5),
+                    NodeType::Element,
+                    "TEXTAREA",
+                    &[("id", "permanentAddress")],
+                ),
+            ],
+            Vec::new(),
+        );
+        let projection = SemanticProjector::flat(&state);
+        let input = projection
+            .entities
+            .iter()
+            .find(|entity| entity.node_ref.backend_node_id() == 7)
+            .expect("textarea entity");
+        assert_eq!(input.label.as_deref(), Some("Permanent Address"));
     }
 
     #[test]
@@ -4297,6 +4534,13 @@ mod tests {
                 },
             ]
         );
+        let action = projection
+            .actions
+            .iter()
+            .find(|action| action.node_ref.backend_node_id() == 2)
+            .expect("select action");
+        assert_eq!(action.kind, ProjectionActionKind::Select);
+        assert_eq!(action.options, *options);
     }
 
     #[test]
