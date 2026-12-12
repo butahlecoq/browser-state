@@ -130,6 +130,16 @@ an observation under the current fact policy. Previews and read views render
 this record, not raw projection facts.
 _Avoid_: Entity payload, view
 
+**Tool declaration**:
+The name and accepted arguments of one MCP tool. The catalog and runtime
+argument validation read the same declaration.
+_Avoid_: Tool spec, schema
+
+**Browse ref**:
+A snapshot-scoped `eN` handle minted by the one browse snapshot renderer from a
+`SnapshotView`. It names an entity and its actions, not a selector.
+_Avoid_: CSS ref, locator
+
 **Observation ledger**:
 The state, projection, delivery context, binding, dirty scopes, and read registry
 a session holds for its leased tab.

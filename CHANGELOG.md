@@ -13,6 +13,8 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Added
 
+- One tool declaration for the MCP catalog and runtime argument validation; one
+  browse snapshot renderer over `SnapshotView`.
 - `DeliveredEntity`: previews and read views render kept facts and omissions from
   one record, so a fact hidden by the fact policy cannot leak into a preview.
 - `TabLease` and `ObservationLedger` inside the session; tab switching is one
