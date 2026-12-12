@@ -13,6 +13,8 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Added
 
+- One search model for `state_find`, `state_entities`, and `state_expand`; one
+  field set, bound, and ranking.
 - One material-name cascade shared by projection, stored validation, and the
   live adapter; the adapter gathers candidates, Rust decides.
 - ADR 0005 and the browse-fork plan: one state engine, browse as an opt-in

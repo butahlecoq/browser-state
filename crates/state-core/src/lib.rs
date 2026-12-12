@@ -32,5 +32,6 @@ pub mod observation;
 pub mod patch;
 pub mod projection;
 pub mod query;
+pub mod search;
 pub mod state;
 pub mod tree;

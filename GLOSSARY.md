@@ -113,6 +113,12 @@ The base observation, state, document/connection epoch, coverage, and freshness
 facts that decide whether a patch can be delivered or a checkpoint is required.
 _Avoid_: Base snapshot, diff base
 
+**Search model**:
+The one field set, size bound, and ranking used by **find**, **entities**, and
+**expand**. Scopes choose target fields or text fields; they do not change the
+ranking.
+_Avoid_: Query engine, matcher
+
 **Arm shortcut**:
 An attempt that used a tool or data outside its declared arm, such as shell
 HTTP, a native browser, a cached page, or an oracle file. It is excluded from

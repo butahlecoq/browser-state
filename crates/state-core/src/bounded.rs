@@ -17,6 +17,7 @@ pub use crate::delivery::{FactOmission, FactTruncation};
 use crate::projection::{
     Entity, ProjectedAction, Projection, ProjectionActionKind, RegionId, RegionKind,
 };
+use crate::search::{SearchQuery, SearchScope, search_action};
 
 /// Default number of actions in one compact observation.
 pub const DEFAULT_CAP: usize = 64;
@@ -365,12 +366,7 @@ fn envelope_for(
     }
 }
 
-/// Longest field considered when matching a free-text query.
-///
-/// Aggregate entities carry the whole page as one label or text fact. A search
-/// over such a field makes every descendant action match every query, so
-/// fields above this bound are not search keys.
-pub const MAX_QUERY_FIELD_CHARS: usize = 400;
+pub use crate::search::MAX_QUERY_FIELD_CHARS;
 
 /// Selects actions from the projection without touching the browser.
 pub fn select<'a>(
@@ -397,10 +393,8 @@ pub fn select<'a>(
                 .collect())
         }
         Selection::Query(text) => {
-            let needle = text.trim().to_lowercase();
-            if needle.is_empty() {
-                return Err(BoundedError::Invalid("query must not be empty".to_owned()));
-            }
+            let query = SearchQuery::new(text)
+                .ok_or_else(|| BoundedError::Invalid("query must not be empty".to_owned()))?;
             let entities = projection
                 .entities
                 .iter()
@@ -415,34 +409,11 @@ pub fn select<'a>(
                 .actions
                 .iter()
                 .filter(|action| {
-                    let entity = entities.get(&action.entity.get());
-                    let mut haystack =
-                        format!("{} {} {}", action.name, action.role, action.kind.as_str());
-                    if let Some(entity) = entity {
-                        // A page-level container's label and text can contain
-                        // the whole document. Searching those fields would make
-                        // every descendant action match every query, so only
-                        // bounded fields are searchable.
-                        if let Some(label) = &entity.label
-                            && label.chars().count() <= MAX_QUERY_FIELD_CHARS
-                        {
-                            haystack.push(' ');
-                            haystack.push_str(label);
-                        }
-                        if let Some(name) = region_names.get(&entity.region.get()) {
-                            haystack.push(' ');
-                            haystack.push_str(name);
-                        }
-                        for value in entity.facts.values() {
-                            if let Some(text) = delivery::searchable_fact(&value.value)
-                                && text.chars().count() <= MAX_QUERY_FIELD_CHARS
-                            {
-                                haystack.push(' ');
-                                haystack.push_str(&text);
-                            }
-                        }
-                    }
-                    haystack.to_lowercase().contains(&needle)
+                    let entity = entities.get(&action.entity.get()).copied();
+                    let region = entity
+                        .and_then(|entity| region_names.get(&entity.region.get()))
+                        .map(String::as_str);
+                    search_action(action, entity, region, &query, SearchScope::Text).is_some()
                 })
                 .collect())
         }
