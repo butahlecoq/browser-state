@@ -634,6 +634,8 @@ fn shared_browser() -> (std::process::Child, std::path::PathBuf, String) {
     let child = std::process::Command::new(chromium)
         .args([
             "--headless=new",
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
             "--remote-debugging-port=0",
             "--remote-debugging-address=127.0.0.1",
             "--no-first-run",
