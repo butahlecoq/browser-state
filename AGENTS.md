@@ -23,6 +23,7 @@ cargo test --workspace
 cargo test -p state-harness --test scenarios   # real-browser e2e, ~5 s
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
+node --test packages/state-layer/test/*.test.mjs
 scripts/check-tla.sh                           # TLA+ protocol models, needs JDK 21
 ```
 
@@ -45,6 +46,9 @@ is intentional.
 - `crates/engine/` — capture session, actions, `TaskSpec`, trace recorder.
 - `crates/eval/` — run harness, replay, live protocol, oracle, reports.
 - `crates/harness/` — minimal MCP tool bridge over canonical state and CDP.
+- `packages/state-layer/` — browse-runtime state layer: material resolver,
+  provenance, effect verification, trace v1, exact/semantic replay, and a mock
+  transport. Consumed by the Pi harness; no browser dependency of its own.
 - `specs/tla/` — TLA+ protocol models for ref epochs and dispatch/effect; TLC
   runs in CI and mutant configs must be rejected.
 

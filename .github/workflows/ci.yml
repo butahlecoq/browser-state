@@ -29,6 +29,13 @@ jobs:
           benchmarks/readiness/admission.test.mjs
           benchmarks/readiness/capture-credit.test.mjs
           benchmarks/readiness/state-trace.test.mjs
+          packages/state-layer/test/material.test.mjs
+          packages/state-layer/test/resolver.test.mjs
+          packages/state-layer/test/provenance.test.mjs
+          packages/state-layer/test/effect.test.mjs
+          packages/state-layer/test/trace.test.mjs
+          packages/state-layer/test/replay.test.mjs
+      - run: node packages/state-layer/examples/login-flow.mjs
 
   tla:
     # Protocol models for epoch-scoped refs and dispatch/effect. The script
