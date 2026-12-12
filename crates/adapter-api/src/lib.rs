@@ -467,6 +467,23 @@ pub trait BrowserAdapter {
     /// Enumerates frames of a target.
     fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError>;
 
+    /// Opens a new page target owned by this client.
+    ///
+    /// The default reuses the first page target for adapters that cannot open
+    /// one. A shared browser needs the override: attaching to the first page of
+    /// a browser owned by another MCP client would steal its tab.
+    fn open_target(&mut self, url: &str) -> Result<TargetId, AdapterError> {
+        let _ = url;
+        self.targets()?
+            .into_iter()
+            .find(|target| target.kind == TargetKind::Page)
+            .map(|target| target.target)
+            .ok_or_else(|| AdapterError::UnsupportedCapability {
+                capability: Capability::Targets,
+                reason: "adapter has no page target and cannot open one".to_owned(),
+            })
+    }
+
     /// Captures DOM/AX/layout records for the requested scopes.
     fn capture(&mut self, request: &CaptureRequest) -> Result<PageCapture, AdapterError>;
 

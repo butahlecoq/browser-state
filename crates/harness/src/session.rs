@@ -13,7 +13,7 @@ use adapter_api::{
 };
 use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::{ReadBinding, ReadContext, ReadRegistry, full_view_records};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
@@ -295,92 +295,6 @@ pub struct FindView {
     pub candidates: Vec<FindCandidate>,
     /// How to narrow or act.
     pub hint: String,
-}
-
-/// One semantic target predicate in a QA plan.
-#[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
-pub struct PlanTarget {
-    /// Accessible role filter.
-    pub role: Option<String>,
-    /// Visible name filter.
-    pub name: Option<String>,
-    /// Region filter.
-    pub region: Option<u32>,
-    /// Action kind filter and the action to execute (click, fill, select, press).
-    pub action: Option<String>,
-}
-
-/// One step in a QA plan.
-#[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
-pub struct PlanStep {
-    /// Navigate to a URL instead of acting on a target.
-    pub navigate: Option<String>,
-    /// Semantic target for an action step.
-    pub target: Option<PlanTarget>,
-    /// Value for fill or select.
-    pub value: Option<String>,
-    /// Key for press.
-    pub key: Option<String>,
-    /// Physical code for press.
-    pub code: Option<String>,
-    /// Expected text, checked informationally after the step.
-    pub expected: Option<String>,
-    /// Maximum wait for the expected text after an action, in milliseconds.
-    #[serde(default)]
-    pub wait_ms: Option<u64>,
-    /// Skip the step when the expected text is already present.
-    #[serde(default)]
-    pub skip_if_expected: bool,
-}
-
-/// One executed or stopped plan step.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct PlanStepReport {
-    /// Zero-based step index.
-    pub index: usize,
-    /// completed, skipped, or stopped.
-    pub status: String,
-    /// Resolved action id, when one ran.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub action_id: Option<u32>,
-    /// Resolved entity, when one ran.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub entity: Option<u32>,
-    /// Dispatch axis, when one ran.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dispatch: Option<String>,
-    /// Effect axis, when one ran.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub effect: Option<String>,
-    /// Compact observed change, when one ran.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub detail: Option<String>,
-    /// Informational expected-text result, when expected was set.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub expected_observed: Option<bool>,
-    /// URL after the step.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub url: Option<String>,
-    /// Why the plan stopped, when it did.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
-}
-
-/// The result of one plan run.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct PlanRun {
-    /// Steps reported as completed or skipped.
-    pub completed: usize,
-    /// Steps in the plan.
-    pub total: usize,
-    /// Per-step reports.
-    pub steps: Vec<PlanStepReport>,
-    /// Why the plan stopped, when it did.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub stopped_reason: Option<String>,
-    /// Candidates that made a step ambiguous, when that stopped the plan.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub candidates: Vec<FindCandidate>,
 }
 
 /// One item in the harness checklist.
@@ -1404,251 +1318,6 @@ impl BrowserSession {
         })
     }
 
-    /// Whether the current page contains the expected text.
-    ///
-    /// This is an informational step check over the stored projection; it does
-    /// not capture, click, or mutate anything.
-    #[must_use]
-    pub fn page_matches(&self, needle: &str) -> bool {
-        let needle = needle.trim().to_lowercase();
-        if needle.is_empty() {
-            return false;
-        }
-        if let Some(state) = self.state.as_ref()
-            && state.documents().iter().any(|document| {
-                document.url().to_lowercase().contains(&needle)
-                    || document.title().to_lowercase().contains(&needle)
-            })
-        {
-            return true;
-        }
-        self.projection.as_ref().is_some_and(|projection| {
-            projection.entities.iter().any(|entity| {
-                entity
-                    .label
-                    .as_deref()
-                    .is_some_and(|label| label.to_lowercase().contains(&needle))
-                    || entity.facts.values().any(|fact| {
-                        matches!(&fact.value, FactValue::Text(text)
-                            if text.to_lowercase().contains(&needle))
-                    })
-            })
-        })
-    }
-
-    /// Executes a known QA plan of semantic steps.
-    ///
-    /// Each action step resolves its target with [`Self::find`] and stops on a
-    /// missing or ambiguous target instead of guessing. Expected text is an
-    /// informational check; it never turns an action into a hard assertion.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "plan steps share one sequential state transition loop"
-    )]
-    pub fn run_plan(&mut self, steps: &[PlanStep]) -> PlanRun {
-        let total = steps.len();
-        let mut reports = Vec::new();
-        let mut stopped_reason = None;
-        let mut candidates = Vec::new();
-        for (index, step) in steps.iter().enumerate() {
-            if let Some(expected) = &step.expected
-                && step.skip_if_expected
-                && self.page_matches(expected)
-            {
-                let mut report = self.plan_report(index, "skipped", None, None, None);
-                report.expected_observed = Some(true);
-                reports.push(report);
-                continue;
-            }
-            if let Some(url) = &step.navigate {
-                match self.navigate_state(url) {
-                    Ok(_) => {
-                        let observed = step
-                            .expected
-                            .as_ref()
-                            .map(|expected| self.page_matches(expected));
-                        let mut report = self.plan_report(index, "completed", None, None, None);
-                        report.expected_observed = observed;
-                        reports.push(report);
-                    }
-                    Err(error) => {
-                        stopped_reason = Some(format!("step {index} navigation failed: {error}"));
-                        reports.push(self.plan_report(
-                            index,
-                            "stopped",
-                            None,
-                            None,
-                            stopped_reason.clone(),
-                        ));
-                        break;
-                    }
-                }
-                continue;
-            }
-            let Some(target) = &step.target else {
-                stopped_reason = Some(format!("step {index} has neither navigate nor target"));
-                break;
-            };
-            let view = match self.find(
-                target.role.as_deref(),
-                target.name.as_deref(),
-                target.region,
-                target.action.as_deref(),
-                8,
-            ) {
-                Ok(view) => view,
-                Err(error) => {
-                    stopped_reason = Some(format!("step {index} resolve failed: {error}"));
-                    break;
-                }
-            };
-            if view.matched != 1 {
-                stopped_reason = Some(if view.matched == 0 {
-                    format!("step {index} matched no target")
-                } else {
-                    format!("step {index} matched {} targets; narrow it", view.matched)
-                });
-                candidates.clone_from(&view.candidates);
-                reports.push(self.plan_report(
-                    index,
-                    "stopped",
-                    None,
-                    None,
-                    stopped_reason.clone(),
-                ));
-                break;
-            }
-            let candidate = &view.candidates[0];
-            let action = plan_action(candidate, target);
-            let Some(action) = action else {
-                stopped_reason = Some(format!("step {index} target has no action"));
-                break;
-            };
-            let operation = if action.kind == "press" {
-                ActionOperation::Press
-            } else {
-                ActionOperation::Default
-            };
-            let state_id = self
-                .projection
-                .as_ref()
-                .map_or(0, |projection| projection.state_id.get());
-            let request = ActRequest {
-                operation,
-                state_id,
-                action_id: action.id,
-                value: step.value.clone(),
-                key: step.key.clone(),
-                code: step.code.clone(),
-            };
-            match self.act_with_delta(&request, None) {
-                Ok(result) => {
-                    // A click can start a navigation after the action's own
-                    // wait. Settle once so the next step resolves on the new
-                    // document; a settle failure is not a step failure.
-                    let _ = self.wait_for(&WaitRequest {
-                        text: None,
-                        text_disappears: false,
-                        url: None,
-                        url_match: UrlMatch::Contains,
-                        settle: true,
-                        timeout_ms: 2_000,
-                    });
-                    let expected_observed = match &step.expected {
-                        None => None,
-                        Some(expected) => {
-                            let budget = step.wait_ms.unwrap_or(6_000);
-                            let deadline = Instant::now() + Duration::from_millis(budget);
-                            let mut observed = self.page_matches(expected);
-                            while !observed {
-                                let remaining = deadline.saturating_duration_since(Instant::now());
-                                if remaining.is_zero() {
-                                    break;
-                                }
-                                let slice = remaining.as_millis().clamp(1, 250) as u64;
-                                let _ = self.wait_for(&WaitRequest {
-                                    text: Some(expected.as_str()),
-                                    text_disappears: false,
-                                    url: None,
-                                    url_match: UrlMatch::Contains,
-                                    settle: false,
-                                    timeout_ms: slice,
-                                });
-                                observed = self.page_matches(expected);
-                            }
-                            Some(observed)
-                        }
-                    };
-                    let mut report = self.plan_report(
-                        index,
-                        "completed",
-                        Some(action.id),
-                        Some(candidate.entity),
-                        None,
-                    );
-                    report.dispatch = Some(result.dispatch);
-                    report.effect = Some(result.effect);
-                    report.detail = result.detail;
-                    report.expected_observed = expected_observed;
-                    reports.push(report);
-                }
-                Err(error) => {
-                    stopped_reason = Some(format!("step {index} action failed: {error}"));
-                    reports.push(self.plan_report(
-                        index,
-                        "stopped",
-                        Some(action.id),
-                        Some(candidate.entity),
-                        stopped_reason.clone(),
-                    ));
-                    break;
-                }
-            }
-        }
-        let completed = reports
-            .iter()
-            .filter(|report| report.status != "stopped")
-            .count();
-        PlanRun {
-            completed,
-            total,
-            steps: reports,
-            stopped_reason,
-            candidates,
-        }
-    }
-
-    fn plan_report(
-        &self,
-        index: usize,
-        status: &str,
-        action_id: Option<u32>,
-        entity: Option<u32>,
-        reason: Option<String>,
-    ) -> PlanStepReport {
-        PlanStepReport {
-            index,
-            status: status.to_owned(),
-            action_id,
-            entity,
-            dispatch: None,
-            effect: None,
-            detail: None,
-            expected_observed: None,
-            url: self.current_url(),
-            reason,
-        }
-    }
-
-    fn current_url(&self) -> Option<String> {
-        self.state.as_ref().and_then(|state| {
-            state
-                .documents()
-                .first()
-                .map(|document| document.url().to_owned())
-        })
-    }
-
     /// Replaces the harness checklist.
     pub fn plan_set(
         &mut self,
@@ -2044,7 +1713,6 @@ impl BrowserSession {
         if let Some(target) = self.target {
             return Ok(target);
         }
-        let targets = self.adapter.targets()?;
         let selector = match std::env::var(TARGET_URL_ENV) {
             Ok(value) if !value.trim().is_empty() => Some(value.trim().to_owned()),
             Ok(_) | Err(std::env::VarError::NotPresent) => None,
@@ -2054,7 +1722,15 @@ impl BrowserSession {
                 )));
             }
         };
-        let target = select_page_target(&targets, selector.as_deref())?;
+        let target = match selector.as_deref() {
+            Some(selector) => {
+                let targets = self.adapter.targets()?;
+                select_page_target(&targets, Some(selector))?
+            }
+            // A shared browser may already have tabs owned by browse or by a
+            // human. Open our own tab instead of attaching to the first page.
+            None => self.adapter.open_target("about:blank")?,
+        };
         self.target = Some(target);
         self.capture.set_target(Some(target));
         Ok(target)
@@ -2489,38 +2165,6 @@ fn dispatch_name(status: DispatchStatus) -> String {
         DispatchStatus::Unknown => "unknown",
     }
     .to_owned()
-}
-
-fn plan_action<'a>(candidate: &'a FindCandidate, target: &PlanTarget) -> Option<&'a ActionView> {
-    let kind = target.action.as_deref();
-    let name = target.name.as_deref().map(str::to_lowercase);
-    let mut fallback = None;
-    for action in &candidate.actions {
-        if let Some(kind) = kind
-            && action.kind != kind
-        {
-            continue;
-        }
-        fallback.get_or_insert(action);
-        if let Some(name) = &name
-            && action.name.to_lowercase() == *name
-        {
-            return Some(action);
-        }
-    }
-    if let Some(name) = &name {
-        for action in &candidate.actions {
-            if let Some(kind) = kind
-                && action.kind != kind
-            {
-                continue;
-            }
-            if action.name.to_lowercase().contains(name) {
-                return Some(action);
-            }
-        }
-    }
-    fallback.or_else(|| candidate.actions.first())
 }
 
 fn observed_change(

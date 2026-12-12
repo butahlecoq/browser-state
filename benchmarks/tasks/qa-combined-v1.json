@@ -48,44 +48,7 @@
     "expected": {
      "probe": "username"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://the-internet.herokuapp.com/login"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Username",
-      "action": "fill"
-     },
-     "value": "tomsmith"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Password",
-      "action": "fill"
-     },
-     "value": "SuperSecretPassword!"
-    },
-    {
-     "target": {
-      "role": "button",
-      "name": "Login",
-      "action": "click"
-     },
-     "expected": "You logged into a secure area!"
-    },
-    {
-     "target": {
-      "role": "link",
-      "name": "Logout",
-      "action": "click"
-     },
-     "expected": "You logged out of the secure area!"
-    }
-   ]
+   }
   },
   {
    "id": "QA2",
@@ -125,36 +88,7 @@
     "expected": {
      "probe": "username"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://the-internet.herokuapp.com/login"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Username",
-      "action": "fill"
-     },
-     "value": "tomsmith"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Password",
-      "action": "fill"
-     },
-     "value": "wrong-password"
-    },
-    {
-     "target": {
-      "role": "button",
-      "name": "Login",
-      "action": "click"
-     },
-     "expected": "Your password is invalid!"
-    }
-   ]
+   }
   },
   {
    "id": "QA3",
@@ -191,26 +125,7 @@
     "expected": {
      "probe": "dropdown"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://the-internet.herokuapp.com/dropdown"
-    },
-    {
-     "target": {
-      "role": "combobox",
-      "action": "select"
-     },
-     "value": "Option 1"
-    },
-    {
-     "target": {
-      "role": "combobox",
-      "action": "select"
-     },
-     "value": "Option 2"
-    }
-   ]
+   }
   },
   {
    "id": "QA4",
@@ -248,19 +163,7 @@
     "expected": {
      "probe": "number"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://the-internet.herokuapp.com/inputs"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "action": "fill"
-     },
-     "value": "42"
-    }
-   ]
+   }
   },
   {
    "id": "QA5",
@@ -384,20 +287,7 @@
     "expected": {
      "probe": "start"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://the-internet.herokuapp.com/dynamic_loading/2"
-    },
-    {
-     "target": {
-      "role": "button",
-      "name": "Start",
-      "action": "click"
-     },
-     "expected": "Hello World!"
-    }
-   ]
+   }
   },
   {
    "id": "QA8",
@@ -517,52 +407,7 @@
     "expected": {
      "probe": "userName"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://demoqa.com/text-box"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Full Name",
-      "action": "fill"
-     },
-     "value": "QA Bot"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Email",
-      "action": "fill"
-     },
-     "value": "qa@example.com"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Current Address",
-      "action": "fill"
-     },
-     "value": "Demo address"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Permanent Address",
-      "action": "fill"
-     },
-     "value": "Demo address"
-    },
-    {
-     "target": {
-      "role": "button",
-      "name": "Submit",
-      "action": "click"
-     },
-     "expected": "Thanks for submitting the form"
-    }
-   ]
+   }
   },
   {
    "id": "QA11",
@@ -601,44 +446,7 @@
     "expected": {
      "probe": "user-name"
     }
-   },
-   "plan": [
-    {
-     "navigate": "https://www.saucedemo.com/"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Username",
-      "action": "fill"
-     },
-     "value": "standard_user"
-    },
-    {
-     "target": {
-      "role": "textbox",
-      "name": "Password",
-      "action": "fill"
-     },
-     "value": "secret_sauce"
-    },
-    {
-     "target": {
-      "role": "button",
-      "name": "Login",
-      "action": "click"
-     },
-     "expected": "Products"
-    },
-    {
-     "target": {
-      "role": "combobox",
-      "action": "select"
-     },
-     "value": "Price (low to high)",
-     "expected": "Sauce Labs Onesie"
-    }
-   ]
+   }
   },
   {
    "id": "QA12",

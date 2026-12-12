@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir -p dist
           tar -czf "dist/state-harness-${GITHUB_REF_NAME}-x86_64-linux.tar.gz" \
-            -C target/release state-harness qa_plan
+            -C target/release state-harness
           sha256sum dist/* > "dist/SHA256SUMS-${GITHUB_REF_NAME}.txt"
       - name: Create release
         env:

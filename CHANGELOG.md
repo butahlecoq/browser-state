@@ -5,6 +5,12 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+### Removed
+
+- The structured plan arm (`qa_plan`, `PlanStep`, plan arrays) and its reports.
+  QA measurement returns to natural-language tasks and the agent arm; the
+  `state_plan` checklist tool remains.
+
 ## [0.1.0] - 2026-12-11
 
 First public baseline of the state-first browser MCP.

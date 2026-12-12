@@ -384,7 +384,6 @@ effect inconclusive), `failed` (dispatch отклонён или effect violated
 | `combined-v3` | state | 11/11 | 373.5 | 142 000 | 69 |
 | `live-feedback-v1` | browse | 6/6 | — | — | — |
 | `live-feedback-v1` | state | 5/6 | — | — | — |
-| `qa-plan-arm` | state | 3/7 | 25.9 | — | — |
 
 Suite-специфичные оговорки (QA8, LF5) остаются в отчётах; гейт сравнивает
 полные суммы, а не исключения.
