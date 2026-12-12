@@ -476,7 +476,7 @@ fn deliver_facts(
     Vec<FactOmission>,
     Vec<FactTruncation>,
 ) {
-    let delivery = delivery::deliver_entity_facts(projection, entity, policy);
+    let delivery = delivery::deliver_entity(projection, entity, policy);
     let mut delivered = BTreeMap::new();
     for (name, fact) in &delivery.facts {
         // The section digest belongs to an entity read, not to every action

@@ -13,6 +13,8 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Added
 
+- `DeliveredEntity`: previews and read views render kept facts and omissions from
+  one record, so a fact hidden by the fact policy cannot leak into a preview.
 - `TabLease` and `ObservationLedger` inside the session; tab switching is one
   reset seam, not nine hand-cleared fields.
 - One search model for `state_find`, `state_entities`, and `state_expand`; one

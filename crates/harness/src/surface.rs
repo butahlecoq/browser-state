@@ -16,7 +16,7 @@ use state_core::api::{Envelope, ReadBinding, ReadContext, ReadRegistry};
 use state_core::bounded::{
     self, ActionDelivery, BoundedError, BoundedObservation, RegionDelivery, Selection,
 };
-use state_core::delivery::{FactPolicy, display_fact};
+use state_core::delivery::{FactPolicy, deliver_entity};
 use state_core::projection::{EntityId, Projection};
 
 use crate::session::{
@@ -415,8 +415,8 @@ pub fn observe(
     let ledger = action_ledger(&bounded, context, None, shown, &display_omissions);
     let mut envelope = bounded.envelope;
     mark_collapsed(&mut envelope, collapsed > 0);
-    let data = data_previews(projection);
-    let controls = control_previews(projection);
+    let data = data_previews(projection, policy);
+    let controls = control_previews(projection, policy);
     let hint = if bounded.total_actions > bounded.shown {
         "Use state_expand with region=<id> or query=<visible text> to see more. \
          Use state_entities for text-only table/list rows, and state_read \
@@ -555,15 +555,16 @@ pub fn expand(
     })
 }
 
-fn control_previews(projection: &Projection) -> Vec<ControlPreview> {
+fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlPreview> {
     const LIMIT: usize = 20;
     let mut previews = Vec::new();
     for entity in &projection.entities {
-        let stateful = entity.facts.contains_key("value")
-            || entity.facts.contains_key("checked")
-            || entity.facts.contains_key("selected")
-            || entity.facts.contains_key("expanded")
-            || entity.facts.contains_key("aria-expanded");
+        let delivered = deliver_entity(projection, entity, policy);
+        let stateful = delivered.contains("value")
+            || delivered.contains("checked")
+            || delivered.contains("selected")
+            || delivered.contains("expanded")
+            || delivered.contains("aria-expanded");
         let role_stateful = matches!(
             entity.role.as_str(),
             "textbox" | "combobox" | "searchbox" | "select" | "checkbox" | "radio"
@@ -577,23 +578,23 @@ fn control_previews(projection: &Projection) -> Vec<ControlPreview> {
             .find(|action| action.entity == entity.id)
             .map(|action| action.name.clone());
         let name = action_name
-            .or_else(|| entity.label.clone())
+            .or_else(|| delivered.label.clone())
             .unwrap_or_default();
         if name.trim().is_empty() && !stateful {
             continue;
         }
-        let value = entity
-            .facts
-            .get("value")
-            .and_then(|fact| display_fact(&fact.value))
+        let value = delivered
+            .display("value")
             .filter(|value| !value.trim().is_empty() && value != "unknown");
-        let expanded = bool_fact(entity, "expanded").or_else(|| bool_fact(entity, "aria-expanded"));
-        let selected = bool_fact(entity, "selected").or_else(|| bool_fact(entity, "checked"));
-        let disabled = bool_fact(entity, "disabled");
-        let visibility = entity
-            .facts
-            .get("visibility")
-            .and_then(|fact| display_fact(&fact.value))
+        let expanded = delivered
+            .bool_fact("expanded")
+            .or_else(|| delivered.bool_fact("aria-expanded"));
+        let selected = delivered
+            .bool_fact("selected")
+            .or_else(|| delivered.bool_fact("checked"));
+        let disabled = delivered.bool_fact("disabled");
+        let visibility = delivered
+            .display("visibility")
             .filter(|value| value != "unknown");
         previews.push(ControlPreview {
             entity: entity.id.get(),
@@ -613,14 +614,7 @@ fn control_previews(projection: &Projection) -> Vec<ControlPreview> {
     previews
 }
 
-fn bool_fact(entity: &state_core::projection::Entity, name: &str) -> Option<bool> {
-    match entity.facts.get(name).map(|fact| &fact.value) {
-        Some(state_core::projection::FactValue::Bool(value)) => Some(*value),
-        _ => None,
-    }
-}
-
-fn data_previews(projection: &Projection) -> Vec<DataPreview> {
+fn data_previews(projection: &Projection, policy: FactPolicy) -> Vec<DataPreview> {
     const LIMIT: usize = 12;
     let mut previews = Vec::new();
     for entity in &projection.entities {
@@ -630,24 +624,20 @@ fn data_previews(projection: &Projection) -> Vec<DataPreview> {
         ) {
             continue;
         }
-        let rank = if entity.facts.contains_key("price") || entity.facts.contains_key("prices") {
+        let delivered = deliver_entity(projection, entity, policy);
+        let rank = if delivered.contains("price") || delivered.contains("prices") {
             0
-        } else if entity.facts.contains_key("cells") {
+        } else if delivered.contains("cells") {
             1
-        } else if entity.facts.contains_key("text") {
+        } else if delivered.contains("text") {
             2
         } else {
             continue;
         };
-        let value = ["price", "prices", "cells", "text"]
+        let Some(text) = ["price", "prices", "cells", "text"]
             .iter()
-            .find_map(|name| {
-                entity
-                    .facts
-                    .get(*name)
-                    .and_then(|fact| display_fact(&fact.value))
-            });
-        let Some(text) = value else {
+            .find_map(|name| delivered.display(name))
+        else {
             continue;
         };
         let text = text.trim();
@@ -659,7 +649,7 @@ fn data_previews(projection: &Projection) -> Vec<DataPreview> {
             DataPreview {
                 entity: entity.id.get(),
                 region: entity.region.get(),
-                label: entity.label.clone(),
+                label: delivered.label.clone(),
                 text: clip(text, 160),
             },
         ));

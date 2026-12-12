@@ -3,14 +3,14 @@
 //! A [`Projection`] stays lossless. This module decides which of its facts one
 //! delivery carries, clips values, and records a reason for every fact it hid
 //! or shortened. The compact MCP surface, `state_read`, and the H4 reduction
-//! check all call [`deliver_entity_facts`] instead of repeating the policy.
+//! check all render [`DeliveredEntity`] instead of repeating the policy.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
 use crate::coverage::Count;
-use crate::projection::{Entity, FactSet, FactValue, Projection};
+use crate::projection::{Entity, EntityId, FactSet, FactValue, Projection, RegionId};
 
 /// Facts whose `false` value is decision-relevant and is printed.
 ///
@@ -93,9 +93,20 @@ pub struct FactTruncation {
     pub reason: String,
 }
 
-/// The facts delivered for one entity plus every explicit reason.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct FactDelivery {
+/// One entity as an observation actually delivered it.
+///
+/// Previews, `state_read`, and the omission ledger render this record. None of
+/// them scans the raw projection facts, so the fact policy is applied once.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DeliveredEntity {
+    /// Entity identity.
+    pub entity: EntityId,
+    /// Owning region.
+    pub region: RegionId,
+    /// Accessible role.
+    pub role: String,
+    /// Entity label, when known.
+    pub label: Option<String>,
     /// Kept facts keyed by stable name; text is already clipped.
     pub facts: BTreeMap<String, FactValue>,
     /// Facts hidden by the policy.
@@ -104,7 +115,7 @@ pub struct FactDelivery {
     pub truncated: Vec<FactTruncation>,
 }
 
-impl FactDelivery {
+impl DeliveredEntity {
     /// A delivered fact's value.
     #[must_use]
     pub fn fact(&self, name: &str) -> Option<&FactValue> {
@@ -116,7 +127,25 @@ impl FactDelivery {
     pub fn contains(&self, name: &str) -> bool {
         self.facts.contains_key(name)
     }
+
+    /// A printable value for one delivered fact.
+    #[must_use]
+    pub fn display(&self, name: &str) -> Option<String> {
+        self.fact(name).and_then(display_fact)
+    }
+
+    /// A delivered boolean fact.
+    #[must_use]
+    pub fn bool_fact(&self, name: &str) -> Option<bool> {
+        match self.fact(name)? {
+            FactValue::Bool(value) => Some(*value),
+            _ => None,
+        }
+    }
 }
+
+/// Backwards-compatible name for the delivered record.
+pub type FactDelivery = DeliveredEntity;
 
 /// Delivers one entity's facts under one policy.
 ///
@@ -126,12 +155,20 @@ impl FactDelivery {
 /// decision. `Unknown` and an unknown count are kept as unknown, never as an
 /// empty value.
 #[must_use]
-pub fn deliver_entity_facts(
+pub fn deliver_entity(
     projection: &Projection,
     entity: &Entity,
     policy: FactPolicy,
-) -> FactDelivery {
-    let mut delivery = FactDelivery::default();
+) -> DeliveredEntity {
+    let mut delivery = DeliveredEntity {
+        entity: entity.id,
+        region: entity.region,
+        role: entity.role.clone(),
+        label: entity.label.clone(),
+        facts: BTreeMap::new(),
+        omissions: Vec::new(),
+        truncated: Vec::new(),
+    };
     let prefix = format!("entity:{}:", entity.id.get());
     for (key, reason) in &projection.fact_omissions {
         if let Some(name) = key.strip_prefix(&prefix) {
@@ -216,6 +253,16 @@ pub fn deliver_entity_facts(
     delivery
 }
 
+/// Compatibility wrapper for [`deliver_entity`].
+#[must_use]
+pub fn deliver_entity_facts(
+    projection: &Projection,
+    entity: &Entity,
+    policy: FactPolicy,
+) -> DeliveredEntity {
+    deliver_entity(projection, entity, policy)
+}
+
 /// The text a compact line prints for one delivered value.
 ///
 /// Unknown and an unknown count render as `unknown`, never as zero or empty.
@@ -290,6 +337,29 @@ mod tests {
             Some(FactValue::Text("Delete".to_owned()))
         );
         assert!(delivery.omissions.is_empty(), "{:?}", delivery.omissions);
+    }
+
+    #[test]
+    fn hidden_text_is_an_omission_and_not_delivered() {
+        let projection = projection_with(&[
+            ("label", FactValue::Text("Card".to_owned())),
+            ("text", FactValue::Text("hidden body".to_owned())),
+        ]);
+        let delivery = deliver(&projection, FactSet::Decision);
+        let entity = projection.entities.first().expect("entity");
+        assert_eq!(delivery.entity, entity.id);
+        assert_eq!(delivery.region, entity.region);
+        assert_eq!(delivery.role, entity.role);
+        assert_eq!(delivery.label, entity.label);
+        assert!(!delivery.contains("text"));
+        assert!(
+            delivery
+                .omissions
+                .iter()
+                .any(|omission| omission.name == "text" && omission.reason.contains("fact set")),
+            "{:?}",
+            delivery.omissions
+        );
     }
 
     #[test]

@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::{ReadBinding, ReadContext, full_view_records};
 use state_core::coverage::{Coverage, Freshness, ScopeId};
-use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts};
+use state_core::delivery::{FactLimits, FactPolicy, deliver_entity};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
@@ -1519,7 +1519,7 @@ impl BrowserSession {
             include_fields,
             ..self.fact_policy()
         };
-        let delivery = deliver_entity_facts(projection, entity, policy);
+        let delivery = deliver_entity(projection, entity, policy);
         let facts = delivery
             .facts
             .iter()

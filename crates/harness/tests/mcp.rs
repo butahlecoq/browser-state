@@ -210,6 +210,21 @@ fn two_field_capture(url: &str, destination: &str, guests: &str) -> PageCapture 
     capture
 }
 
+fn text_capture() -> PageCapture {
+    let mut capture = capture("https://example.test/");
+    capture.documents[0].nodes.push(node(
+        5,
+        Some(0),
+        NodeType::Element,
+        "DIV",
+        &[("aria-label", "Notice")],
+    ));
+    capture.documents[0]
+        .nodes
+        .push(node(6, Some(4), NodeType::Text, "Hidden body text", &[]));
+    capture
+}
+
 fn adapter(capture: PageCapture) -> MockAdapter {
     MockAdapter::new()
         .with_target(TargetInfo {
@@ -993,6 +1008,43 @@ fn expand_cursor_page_ledger_counts_only_that_page() {
     assert_eq!(second["ledger"]["delivered"], 1, "{second}");
     assert_eq!(second["ledger"]["omitted"], 3, "{second}");
     assert_eq!(second["ledger"]["remaining"], 3, "{second}");
+}
+
+#[test]
+fn previews_do_not_print_facts_hidden_by_policy() {
+    let mut server = server_with_fact_set(adapter(text_capture()), FactSet::Decision);
+    let view = content_json(&call(&mut server, 1, "state_observe", &json!({ "cap": 8 })));
+    assert!(
+        !view["data"]
+            .as_array()
+            .expect("data previews")
+            .iter()
+            .any(|preview| preview["text"]
+                .as_str()
+                .is_some_and(|text| text.contains("Hidden body text"))),
+        "{view}"
+    );
+    let listed = content_json(&call(
+        &mut server,
+        2,
+        "state_entities",
+        &json!({ "query": "Notice" }),
+    ));
+    let id = listed["entities"][0]["id"].as_u64().expect("entity id");
+    let read = content_json(&call(
+        &mut server,
+        3,
+        "state_read",
+        &json!({ "entity_id": id }),
+    ));
+    assert!(
+        read["omitted_facts"]
+            .as_array()
+            .expect("omissions")
+            .iter()
+            .any(|omission| omission["name"] == "text"),
+        "{read}"
+    );
 }
 
 #[test]
