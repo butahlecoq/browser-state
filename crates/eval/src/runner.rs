@@ -642,7 +642,8 @@ fn deliver_delta(
                 CheckpointReason::BaseLost
                 | CheckpointReason::CompetingUpdate
                 | CheckpointReason::SequenceGap
-                | CheckpointReason::StaleState => {
+                | CheckpointReason::StaleState
+                | CheckpointReason::IncompleteScope => {
                     delivery.failed_patch_bases = delivery.failed_patch_bases.saturating_add(1);
                 }
                 CheckpointReason::LeaseExpired => {}

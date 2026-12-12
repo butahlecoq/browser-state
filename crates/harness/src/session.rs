@@ -19,7 +19,7 @@ use state_core::api::{ReadBinding, ReadContext, ReadRegistry, full_view_records}
 use state_core::coverage::{Coverage, Freshness, ScopeId};
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity_facts, searchable_fact};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
-use state_core::patch::{Patch, diff as patch_diff};
+use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
     SemanticProjector, control_delta,
@@ -2077,24 +2077,25 @@ fn delta_view(
         view.reason = Some("base or capture is unavailable".to_owned());
         return view;
     };
-    if old_observation.get() != base {
-        view.checkpoint_required = true;
-        view.reason = Some("stale base observation".to_owned());
-        return view;
-    }
-    if old_epochs != new_epochs {
-        view.checkpoint_required = true;
-        view.reason = Some("document or connection epoch changed".to_owned());
-        return view;
-    }
     let Some(context) = context else {
         view.checkpoint_required = true;
         view.reason = Some("scope context is unavailable".to_owned());
         return view;
     };
-    if !context.coverage.is_complete() || !context.freshness.is_observed() {
+    let basis = DeltaBasis {
+        base: ObservationId::new(base),
+        held: old_observation,
+        held_state: previous.state_id,
+        patch_from_state: previous.state_id,
+        patch_to_state: next.state_id,
+        projection_state: next.state_id,
+        epochs_match: old_epochs == new_epochs,
+        coverage_complete: context.coverage.is_complete(),
+        freshness_observed: context.freshness.is_observed(),
+    };
+    if let Some(reason) = delta_checkpoint_reason(basis) {
         view.checkpoint_required = true;
-        view.reason = Some("scope is unknown or stale; a delta cannot certify it".to_owned());
+        view.reason = Some(reason.description().to_owned());
         return view;
     }
     let mut patch = patch_diff(previous, next, old_observation, to_observation);

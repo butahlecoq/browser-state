@@ -108,6 +108,11 @@ Whether observed facts still reflect the **browser world** at decision time.
 Stale or unknown facts do not become fresh.
 _Avoid_: Recency, version
 
+**Delta basis**:
+The base observation, state, document/connection epoch, coverage, and freshness
+facts that decide whether a patch can be delivered or a checkpoint is required.
+_Avoid_: Base snapshot, diff base
+
 **Arm shortcut**:
 An attempt that used a tool or data outside its declared arm, such as shell
 HTTP, a native browser, a cached page, or an oracle file. It is excluded from

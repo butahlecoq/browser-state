@@ -134,7 +134,10 @@ business row. Keeping `node_ref` must not keep `entity_ref` or
 9. **Backend independence.** Flat and BP produce identical logical queries,
    projections, and refs for the same input and configuration.
 10. **Delta equivalence.** Applying a patch to the previous materialized
-    observation equals a full projection of the new data in the same scopes.
+    observation equals a full projection of the new data in the same scopes. The
+    live delta view and the eval observation store call the same
+    `delta_checkpoint_reason`; base, state, epoch, coverage, and freshness
+    eligibility are one policy.
 11. **Unknown is first-class.** Predicates use Kleene logic; a negative result is
     conclusive only with full coverage, finished traversal, and no unresolved
     candidates.
