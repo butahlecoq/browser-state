@@ -6,21 +6,33 @@ use state_core::projection::FactSet;
 use state_harness::ToolServer;
 
 fn main() -> ExitCode {
-    let fact_set = match parse_fact_set(std::env::args().skip(1)) {
+    let arguments = std::env::args().skip(1).collect::<Vec<_>>();
+    let browse_compat = arguments
+        .iter()
+        .any(|argument| argument == "--browse-compat");
+    let fact_set = match parse_fact_set(
+        arguments
+            .into_iter()
+            .filter(|argument| argument != "--browse-compat"),
+    ) {
         Ok(fact_set) => fact_set,
         Err(message) => {
             eprintln!("{message}");
             return ExitCode::FAILURE;
         }
     };
-    match ToolServer::launch_with_fact_set(fact_set) {
-        Ok(mut server) => match server.run_stdio() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("{error}");
-                ExitCode::FAILURE
-            }
-        },
+    let mut server = match ToolServer::launch_with_fact_set(fact_set) {
+        Ok(server) => server,
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if browse_compat {
+        server.enable_browse_compat();
+    }
+    match server.run_stdio() {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
             ExitCode::FAILURE

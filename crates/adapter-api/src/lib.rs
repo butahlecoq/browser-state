@@ -469,8 +469,8 @@ pub trait BrowserAdapter {
 
     /// Stable backend key for a target, when the adapter has one.
     ///
-    /// The engine's `TargetId` is adapter-local; two clients on one browser
-    /// need the backend key to agree on tab identity for leases.
+    /// The engine's `TargetId` is adapter-local; two sessions of one engine
+    /// need the backend key to agree on tab identity.
     fn target_key(&self, target: TargetId) -> Option<String> {
         let _ = target;
         None

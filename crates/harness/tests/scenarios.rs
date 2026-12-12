@@ -583,6 +583,7 @@ fn tabs_open_switch_and_close_keep_refs_scoped() {
 fn browse_compat_tools_drive_the_same_engine() {
     let origin = fixture_origin();
     let mut server = ToolServer::launch().expect("launch");
+    server.enable_browse_compat();
     let nav = tool(
         &mut server,
         "browse_navigate",
@@ -669,7 +670,7 @@ fn shared_browser() -> (std::process::Child, std::path::PathBuf, String) {
 }
 
 #[test]
-fn two_clients_share_one_browser_on_owned_tabs() {
+fn one_engine_owns_separate_tabs() {
     if !std::path::Path::new("/usr/bin/chromium").exists() {
         eprintln!("skipping shared-browser test: Chromium is not installed");
         return;

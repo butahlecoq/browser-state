@@ -34,6 +34,7 @@ pub enum ServerError {
 pub struct ToolServer {
     session: BrowserSession,
     compat: crate::compat::Compat,
+    browse_compat: bool,
 }
 
 impl ToolServer {
@@ -43,7 +44,17 @@ impl ToolServer {
         Self {
             session,
             compat: crate::compat::Compat::default(),
+            browse_compat: false,
         }
+    }
+
+    /// Adds the browse-shaped tools to the catalog.
+    ///
+    /// The default product surface is state-first. The compat surface is for a
+    /// harness that already speaks browse; it must be requested explicitly so
+    /// the agent does not drift into browse-style calls by default.
+    pub fn enable_browse_compat(&mut self) {
+        self.browse_compat = true;
     }
 
     /// Launches headless Chromium and wraps it with the full fact set.
@@ -102,7 +113,7 @@ impl ToolServer {
         let result = match method {
             "initialize" => Some(initialize(request)),
             "ping" => Some(json!({})),
-            "tools/list" => Some(json!({ "tools": tool_definitions() })),
+            "tools/list" => Some(json!({ "tools": tool_definitions_for(self.browse_compat) })),
             "tools/call" => Some(self.call(request)),
             "notifications/initialized" | "notifications/cancelled" => None,
             _ => {
@@ -181,6 +192,11 @@ impl ToolServer {
     )]
     fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
         if name.starts_with("browse_") {
+            if !self.browse_compat {
+                return Err(format!(
+                    "{name} is a browse-compatible tool; start the server with --browse-compat"
+                ));
+            }
             return self.compat.handle(name, arguments, &mut self.session);
         }
         match name {
@@ -577,6 +593,16 @@ impl ToolServer {
     reason = "the MCP catalog is one explicit table"
 )]
 pub fn tool_definitions() -> Vec<Value> {
+    tool_definitions_for(false)
+}
+
+/// The tool definitions advertised by `tools/list` for a mode.
+#[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the MCP catalog is one explicit table"
+)]
+pub fn tool_definitions_for(browse_compat: bool) -> Vec<Value> {
     let mut tools = vec![
         json!({
             "name": "state_navigate",
@@ -825,7 +851,9 @@ pub fn tool_definitions() -> Vec<Value> {
             }
         }),
     ];
-    tools.extend(crate::compat::tool_definitions());
+    if browse_compat {
+        tools.extend(crate::compat::tool_definitions());
+    }
     tools
 }
 
