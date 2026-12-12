@@ -519,3 +519,61 @@ fn a_shared_browser_gets_a_new_owned_tab() {
         after.len()
     );
 }
+
+#[test]
+fn tabs_open_switch_and_close_keep_refs_scoped() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    let _first = navigate(&mut server, &format!("{origin}/form"));
+    let list = tool(&mut server, "state_tabs", json!({ "action": "list" }));
+    let first_tab = list["current"].as_u64().expect("current tab");
+    assert_eq!(list["tabs"].as_array().expect("tabs").len(), 1);
+
+    let opened = tool(
+        &mut server,
+        "state_tabs",
+        json!({ "action": "open", "url": format!("{origin}/late") }),
+    );
+    let second_tab = opened["tab"].as_u64().expect("new tab");
+    assert_ne!(second_tab, first_tab);
+
+    let second_view = tool(&mut server, "state_snapshot", json!({}));
+    let second_state = second_view["state_id"].as_u64().expect("state id");
+    let stale_action = action_id(&second_view, "Start", "click");
+
+    let switched = tool(
+        &mut server,
+        "state_tabs",
+        json!({ "action": "switch", "tab": first_tab }),
+    );
+    assert_eq!(switched["tab"].as_u64(), Some(first_tab));
+
+    let stale = call(
+        &mut server,
+        "state_act",
+        &json!({ "state_id": second_state, "action_id": stale_action }),
+    );
+    assert_eq!(stale["isError"], true, "{stale}");
+
+    let closed = tool(
+        &mut server,
+        "state_tabs",
+        json!({ "action": "close", "tab": second_tab }),
+    );
+    assert!(
+        !closed["tabs"]
+            .as_array()
+            .expect("tabs")
+            .iter()
+            .any(|tab| tab["tab"] == second_tab),
+        "{closed}"
+    );
+    assert_eq!(closed["current"].as_u64(), Some(first_tab));
+
+    let missing = call(
+        &mut server,
+        "state_tabs",
+        &json!({ "action": "switch", "tab": 999_999 }),
+    );
+    assert_eq!(missing["isError"], true, "{missing}");
+}

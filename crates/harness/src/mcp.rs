@@ -187,6 +187,42 @@ impl ToolServer {
                     .map_err(|error| session_error(&error))?;
                 self.render(&observed, compact, cap)
             }
+            "state_tabs" => {
+                let action = required_string(arguments, "action")?;
+                match action.as_str() {
+                    "list" => {
+                        to_value(&self.session.tabs().map_err(|error| session_error(&error))?)
+                    }
+                    "open" => {
+                        let url = required_string(arguments, "url")?;
+                        to_value(
+                            &self
+                                .session
+                                .open_tab(&url)
+                                .map_err(|error| session_error(&error))?,
+                        )
+                    }
+                    "switch" => {
+                        let tab = required_u64(arguments, "tab")?;
+                        to_value(
+                            &self
+                                .session
+                                .switch_tab(tab)
+                                .map_err(|error| session_error(&error))?,
+                        )
+                    }
+                    "close" => {
+                        let tab = required_u64(arguments, "tab")?;
+                        to_value(
+                            &self
+                                .session
+                                .close_tab(tab)
+                                .map_err(|error| session_error(&error))?,
+                        )
+                    }
+                    other => Err(format!("unknown state_tabs action {other}")),
+                }
+            }
             "state_snapshot" => {
                 let observed = self
                     .session
@@ -546,6 +582,20 @@ pub fn tool_definitions() -> Vec<Value> {
                     "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                 },
                 "required": ["url"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "state_tabs",
+            "description": "List, open, switch, or close page tabs. Each session owns the tab it opens; opening or switching returns the new state_id and observation_id. Closing the current tab leaves the session unbound, and the next observation opens a fresh tab. Refs from another tab are never valid.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": { "type": "string", "enum": ["list", "open", "switch", "close"] },
+                    "tab": { "type": "integer", "minimum": 0 },
+                    "url": { "type": "string" }
+                },
+                "required": ["action"],
                 "additionalProperties": false
             }
         }),
@@ -911,6 +961,13 @@ fn optional_string(arguments: &Value, key: &str) -> Result<Option<String>, Strin
     }
 }
 
+fn required_u64(arguments: &Value, key: &str) -> Result<u64, String> {
+    arguments
+        .get(key)
+        .and_then(Value::as_u64)
+        .ok_or_else(|| format!("missing integer argument {key}"))
+}
+
 fn optional_u64(arguments: &Value, key: &str) -> Result<Option<u64>, String> {
     match arguments.get(key) {
         None | Some(Value::Null) => Ok(None),
@@ -919,13 +976,6 @@ fn optional_u64(arguments: &Value, key: &str) -> Result<Option<u64>, String> {
             .map(Some)
             .ok_or_else(|| format!("argument {key} must be a non-negative integer")),
     }
-}
-
-fn required_u64(arguments: &Value, key: &str) -> Result<u64, String> {
-    arguments
-        .get(key)
-        .and_then(Value::as_u64)
-        .ok_or_else(|| format!("missing integer argument {key}"))
 }
 
 fn required_u32(arguments: &Value, key: &str) -> Result<u32, String> {

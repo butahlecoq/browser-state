@@ -44,7 +44,9 @@ provenance live in the harness, not in the browser MCP; the contracts are in
 Browse and browser-state may share one Chromium and one profile, but never one
 tab: Chrome allows one page-level debugger client per target. The default for an
 attached browser is therefore to open an owned tab (`Target.createTarget`), not
-to take the first page. `BROWSER_STATE_TARGET_URL` is the explicit lease on an
+to take the first page. `state_tabs` lists/opens/switches/closes page targets;
+switching rebuilds the capture session, so refs from the previous tab are
+rejected by `state_id`. `BROWSER_STATE_TARGET_URL` is the explicit lease on an
 existing tab and is a swap, not a coexist. Refs and observations are per tab and
 document. The full contract is
 [`browse-state-interop.ru.md`](browse-state-interop.ru.md).

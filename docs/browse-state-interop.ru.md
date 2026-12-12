@@ -34,10 +34,17 @@
 
 ## Что уже сделано
 
-- `BrowserAdapter::open_target`; CDP реализация через `Target.createTarget`.
+- `BrowserAdapter::open_target`/`close_target`; CDP реализация через
+  `Target.createTarget`/`Target.closeTarget`.
 - `BrowserSession::page_target` при подключении к чужому браузеру открывает
-  собственный таб, а не берёт первый попавшийся page target.
-- Тест `a_shared_browser_gets_a_new_owned_tab`.
+  собственный таб, а не берёт первый попавшийся page target; запущенный самим
+  сервером браузер по-прежнему переиспользует свой первый таб.
+- `state_tabs {action: list|open|switch|close}`: список page target'ов с
+  текущим, открытие, переключение и закрытие. Переключение сбрасывает
+  `state`/`projection`/registry и создаёт новую `CaptureSession`, поэтому
+  `action_id` из другого таба отклоняется по `state_id`.
+- Тесты `a_shared_browser_gets_a_new_owned_tab` и
+  `tabs_open_switch_and_close_keep_refs_scoped`.
 - Ручная проверка на общем Chromium: 4 существующих таба (включая extension
   onboarding) сохранены, создан 5-й таб; навигация browser-state не изменила
   чужие URL.
@@ -46,8 +53,6 @@
 
 ## Что осталось
 
-- `state_tabs` (list/open/switch/close) — видимость табов, lease и stale-ref
-  отказ. Issue #134.
 - `browse_compat` facade с гранулярными именами, которые уже использует
   benchmark/patched relay: `navigate`, `snapshot`, `click`, `fill`, `select`,
   `eval`, `tabs`. Это критерий «взаимозаменяемы». Issue #155.

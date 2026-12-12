@@ -323,6 +323,7 @@ fn initialize_ping_and_tools_list() {
         names,
         [
             "state_navigate",
+            "state_tabs",
             "state_snapshot",
             "state_observe",
             "state_scroll",

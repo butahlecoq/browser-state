@@ -5,6 +5,11 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+### Added
+
+- `state_tabs` list/open/switch/close, an owned tab when attaching to a shared
+  browser, and stale-ref rejection after a switch.
+
 ### Removed
 
 - The structured plan arm (`qa_plan`, `PlanStep`, plan arrays) and its reports.

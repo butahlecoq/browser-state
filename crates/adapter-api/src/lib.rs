@@ -467,6 +467,26 @@ pub trait BrowserAdapter {
     /// Enumerates frames of a target.
     fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError>;
 
+    /// Closes a page target owned by this client.
+    ///
+    /// The default refuses: an adapter that cannot enumerate targets cannot
+    /// prove the tab is safe to close.
+    fn close_target(&mut self, target: TargetId) -> Result<(), AdapterError> {
+        let _ = target;
+        Err(AdapterError::UnsupportedCapability {
+            capability: Capability::Targets,
+            reason: "adapter cannot close a target".to_owned(),
+        })
+    }
+
+    /// Whether this adapter launched the browser and may reuse its first tab.
+    ///
+    /// An attached browser may already have tabs owned by browse or a human;
+    /// the session must open its own instead.
+    fn owns_browser(&self) -> bool {
+        false
+    }
+
     /// Opens a new page target owned by this client.
     ///
     /// The default reuses the first page target for adapters that cannot open
