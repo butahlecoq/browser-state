@@ -702,7 +702,7 @@ fn rendered_changes_show_results_and_rows_without_credit_or_hidden_text() {
         &mut server,
         &format!(
             r#"data:text/html;charset=utf-8,
-      <pre>{prefix}<span>10</span></pre>
+      <pre>{prefix}<b>sum</b> <i>USD</i>%0A<span>10</span></pre>
       <table><tr><td>Price</td><td>10</td></tr></table>
       <output>10</output><div role=alert hidden>Check total</div>
       <div aria-hidden=true>secret</div><textarea>private</textarea>
@@ -729,7 +729,10 @@ fn rendered_changes_show_results_and_rows_without_credit_or_hidden_text() {
     assert_eq!(items[2]["text"], "Price 20");
     assert_eq!(items[3]["prefix_omitted"], true);
     let excerpt = items[3]["text"].as_str().unwrap();
-    assert!(excerpt.ends_with("20") && excerpt.chars().count() == 160);
+    assert!(
+        excerpt.ends_with("sum USD\n20") && excerpt.chars().count() == 160,
+        "{excerpt}"
+    );
     assert_eq!(changes["omitted"], 0);
     assert!(!changes.to_string().contains("marker"));
     assert_eq!(result["effect"], "inconclusive");

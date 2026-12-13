@@ -113,12 +113,19 @@ fn blocks(doc: &DocumentState) -> Vec<Option<(Kind, String)>> {
         } else if node.node_type == NodeType::Element {
             contexts[i].block = kind(node).map(|k| (i, k)).or(context.block);
         } else if node.node_type == NodeType::Text
-            && node.layout.is_some_and(crate::capture::Rect::has_area)
             && let Some(parent) = parent
             && let Some(text) = node.node_value.as_deref()
-            && !text.trim().is_empty()
         {
             let (owner, k) = context.block.unwrap_or((parent, Kind::Text));
+            // A standalone newline between syntax-highlighted spans can
+            // have zero width. Keep separators, never unlaid-out words.
+            if text.trim().is_empty() {
+                if k != Kind::Preview {
+                    continue;
+                }
+            } else if !node.layout.is_some_and(crate::capture::Rect::has_area) {
+                continue;
+            }
             let (_, body) = blocks[owner].get_or_insert_with(|| (k, String::new()));
             if k == Kind::Preview {
                 body.push_str(text);
@@ -181,10 +188,13 @@ impl ContentChanges {
         let old = blocks(before);
         for (node, block) in after.nodes().iter().zip(blocks(after)) {
             let Some((kind, text)) = block else { continue };
+            if text.trim().is_empty() {
+                continue;
+            }
             let previous = before
                 .index_of(node.node_ref)
                 .and_then(|i| old[i as usize].as_ref())
-                .filter(|(k, _)| *k == kind)
+                .filter(|(k, s)| *k == kind && !s.trim().is_empty())
                 .map(|(_, s)| s.as_str());
             if previous == Some(text.as_str()) {
                 continue;
