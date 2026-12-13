@@ -175,6 +175,14 @@ impl StateBuilder {
         }
     }
 
+    /// Discards page history without recycling any state ids on this connection.
+    pub fn reset_page(&mut self) {
+        *self = Self {
+            next_state_id: self.next_state_id,
+            ..Self::new(self.connection_epoch)
+        };
+    }
+
     /// Advances the state-id counter without producing a state.
     ///
     /// A live session can accept intermediate captures while retrying a dirty

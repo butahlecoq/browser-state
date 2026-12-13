@@ -22,9 +22,10 @@ Data flow: adapter → `StateBuilder` → `CanonicalState` → (`QueryEngine`,
 adapter. `TraceRecorder` observes every boundary. Inside the bridge,
 `BrowserSession` composes `TabLease` (owned target) and `ObservationLedger`
 (state, projection, context, binding, registry); a tab switch resets the ledger
-and keeps observation ids monotonic. `tools.rs` is the one tool declaration:
-the catalog and runtime argument validation read it. `snapshot.rs` renders the
-browse-shaped snapshot from the same `SnapshotView` as `state_snapshot`.
+and keeps observation and state ids monotonic. `tools.rs` checks top-level
+argument names. `snapshot.rs` renders the browse-shaped snapshot from the same
+`SnapshotView` as `state_snapshot`. A session never reissues a browse handle;
+resolution requires the current state even after a native tool call.
 
 The repository ships the **state bridge**, not an agent harness. The bridge
 never calls a model, owns a prompt, or knows a task; it exposes state and
@@ -747,5 +748,5 @@ caret positioning remain separate work.
 `StateBuilder` rejects a capture from another `connection_epoch`, an inverted
 or overlapping capture interval, an older generation, and a regressed document
 epoch before publishing a state. `state_id` includes the connection epoch and a
-per-builder sequence, so reconnects cannot collide and a forked builder cannot
-reuse an id.
+per-builder sequence. Switching targets resets page history and resync tracking
+but preserves the builder's sequence, including ids consumed by capture retries.

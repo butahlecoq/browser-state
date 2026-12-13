@@ -93,6 +93,12 @@ fn title(server: &mut ToolServer) -> String {
         .to_owned()
 }
 
+fn button_page(name: &str) -> String {
+    format!(
+        r#"<title>{name}</title><button onclick="document.title='clicked-{name}'">{name}</button>"#
+    )
+}
+
 /// Serves the fixture routes and returns the origin. The thread ends when the
 /// test process exits; each test uses its own listener.
 fn fixture_origin() -> String {
@@ -116,6 +122,8 @@ fn fixture_origin() -> String {
                 let path = parts.next().unwrap_or_default();
                 let (status, location, body) = if method == "POST" && path == "/login" {
                     ("303 See Other", "Location: /secure\r\n", String::new())
+                } else if matches!(path, "/a" | "/b") {
+                    ("200 OK", "", button_page(&path[1..]))
                 } else if path == "/late" {
                     (
                     "200 OK",
@@ -660,6 +668,71 @@ fn tabs_open_switch_and_close_keep_refs_scoped() {
         &json!({ "action": "switch", "tab": 999_999 }),
     );
     assert_eq!(missing["isError"], true, "{missing}");
+}
+
+#[test]
+fn opening_a_tab_rejects_the_previous_first_action_immediately() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    let first = navigate(&mut server, &format!("{origin}/a"));
+    let saved = json!({
+        "state_id": first["state_id"],
+        "action_id": action_id(&first, "a", "click")
+    });
+    let opened = tool(
+        &mut server,
+        "state_tabs",
+        json!({
+            "action": "open", "url": format!("{origin}/b")
+        }),
+    );
+    let stale = call(&mut server, "state_act", &saved);
+    let current = tool(&mut server, "state_snapshot", json!({}));
+    assert_eq!(current["title"], "b", "{stale}");
+    assert_eq!(stale["isError"], true, "{stale}");
+    assert_ne!(opened["state_id"], first["state_id"]);
+    act(&mut server, &current, "b", "click", None);
+    assert_eq!(title(&mut server), "clicked-b");
+    tool(
+        &mut server,
+        "state_tabs",
+        json!({"action":"close", "tab":opened["tab"]}),
+    );
+    let rebound = navigate(&mut server, &format!("{origin}/a"));
+    let stale = call(&mut server, "state_act", &saved);
+    assert_eq!(stale["isError"], true, "{stale}");
+    assert_eq!(rebound["title"], "a");
+    assert_eq!(title(&mut server), "a");
+}
+
+#[test]
+fn browse_refs_never_rebind_to_a_replacement_button() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    server.enable_browse_compat();
+    navigate(&mut server, &format!("{origin}/a"));
+    let first = tool(&mut server, "browse_snapshot", json!({}));
+    let saved = json!({ "ref": first["refs"][0] });
+    navigate(&mut server, &format!("{origin}/b"));
+    let stale = call(&mut server, "browse_click", &saved);
+    assert_eq!(stale["isError"], true, "{stale}");
+    let second = tool(&mut server, "browse_snapshot", json!({}));
+    let stale = call(&mut server, "browse_click", &saved);
+    let current = tool(&mut server, "browse_snapshot", json!({}));
+    assert_eq!(current["title"], "b", "{stale}");
+    assert_eq!(stale["isError"], true, "{stale}");
+    let expired = call(
+        &mut server,
+        "browse_click",
+        &json!({"ref": second["refs"][0]}),
+    );
+    assert_eq!(expired["isError"], true, "{expired}");
+    tool(
+        &mut server,
+        "browse_click",
+        json!({"ref": current["refs"][0]}),
+    );
+    assert_eq!(title(&mut server), "clicked-b");
 }
 
 #[test]
