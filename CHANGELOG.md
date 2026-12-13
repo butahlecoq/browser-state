@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Explicit tab switches activate the selected page before capture. CDP
+  refuses hidden click points while background reads remain passive.
+
 - Predicate results identify decisive leaf witnesses or relevant missing
   evidence, distinguishing baseline gaps from unresolved observations.
 
