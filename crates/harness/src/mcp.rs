@@ -388,6 +388,16 @@ impl ToolServer {
         }
     }
 
+    fn check_optional_pin(&self, arguments: &Value) -> Result<(), String> {
+        if arguments.get("state_id").is_some() {
+            let id = required_u64(arguments, "state_id")?;
+            if self.session.current_state_id() != Some(id) {
+                return Err(session_error(&SessionError::UnknownState(id)));
+            }
+        }
+        Ok(())
+    }
+
     fn state_read(&mut self, arguments: &Value) -> Result<Value, String> {
         if let Some(value) = arguments.get("expect") {
             if arguments.get("entity_id").is_some() || arguments.get("entity_ids").is_some() {
@@ -402,12 +412,7 @@ impl ToolServer {
                 .map_err(|e| session_error(&e))?;
             return to_value(&check);
         }
-        if arguments.get("state_id").is_some() {
-            let id = required_u64(arguments, "state_id")?;
-            if self.session.current_state_id() != Some(id) {
-                return Err(session_error(&SessionError::UnknownState(id)));
-            }
-        }
+        self.check_optional_pin(arguments)?;
         let entity_id = optional_u32(arguments, "entity_id")?;
         let entity_ids = optional_u32_array(arguments, "entity_ids")?;
         match (entity_id, entity_ids) {
@@ -478,9 +483,7 @@ impl ToolServer {
                 wait_budget(arguments, "timeout_ms")?.unwrap_or(5000),
             )
         } else {
-            if arguments.get("state_id").is_some() {
-                return Err("state_wait state_id requires expect".into());
-            }
+            self.check_optional_pin(arguments)?;
             let text = optional_string(arguments, "text")?;
             let url = optional_string(arguments, "url")?;
             let url_match = match optional_string(arguments, "url_match")?.as_deref() {

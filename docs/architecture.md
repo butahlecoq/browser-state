@@ -131,6 +131,25 @@ Boolean completions consistent with the leaf evidence, and that lower
 bounds suffice for positive count thresholds. It does not prove that a
 particular page or adapter supplies correct facts.
 
+### Predicate waits
+
+`state_wait(state_id, expect, timeout_ms)` and `state_act(..., expect,
+wait_ms)` use one refresh loop in `session/checks`. For example, after
+receiving entity 7, `{"state_id":42,"expect":{"op":"enabled","entity":7},"timeout_ms":1500}`
+requests a fresh check against that original owner. The first capture
+displaces the baseline; later captures replace only the current record.
+The final observation supplies `next`, delta and evidence. A failed
+refresh yields no `next`. The action executor never enters the loop.
+
+The monotonic budget starts at the first refresh, after any ordinary
+navigation wait. Pauses grow from 25 ms to 250 ms, capped by remaining
+time. Only an in-budget positive sample satisfies the wait. Read
+`expectation.wait.status` separately from the sampled truth, dispatch
+and effect. Late truth is evidence about the observation, not timely
+success. `PredicateWait.tla` checks termination under fair, finite
+refreshes, no redispatch and rejection of late successes. It does not
+bound a blocking adapter call or guarantee detection between samples.
+
 An explicit network-idle wait pumps events from the blocking CDP socket
 between predicate checks. Draining only events buffered by earlier commands
 would miss request completions during the wait. Socket polling is bounded

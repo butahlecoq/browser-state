@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_wait` accepts `state_id` + `expect`; `state_act` can wait for
+  an explicit expectation with `wait_ms` without repeating the action.
+
 - `state_read` and `state_act` accept bounded `expect` conditions with
   three-valued results, entity facts, count thresholds and logical composition.
 

@@ -93,6 +93,7 @@ baseline Batch.cfg Batch.tla
 baseline Delta.cfg Delta.tla
 baseline Domain.cfg Domain.tla
 baseline Settle.cfg Settle.tla
+baseline PredicateWait.cfg PredicateWait.tla
 baseline Eval.cfg Eval.tla
 baseline Mirror.cfg Mirror.tla
 baseline ControlChanges.cfg ControlChanges.tla
@@ -158,6 +159,12 @@ mutant DomainOfferMutant.cfg Domain.tla \
 mutant DomainStaleMutant.cfg Domain.tla \
     "Invariant StaleNotOffered is violated"
 mutant DomainNoProgress.cfg Domain.tla \
+    "Temporal property Liveness was violated"
+mutant PredicateWaitRetry.cfg PredicateWait.tla \
+    "Invariant NoRedispatch is violated"
+mutant PredicateWaitLate.cfg PredicateWait.tla \
+    "Invariant Sound is violated"
+mutant PredicateWaitFreeze.cfg PredicateWait.tla \
     "Temporal property Liveness was violated"
 mutant SettleUnsoundMutant.cfg Settle.tla \
     "Invariant SettleSound is violated"

@@ -2606,11 +2606,19 @@ fn state_wait_reports_satisfied_and_timeout() {
         last_value: Some("true".to_owned()),
     });
     let mut first_server = server(first_adapter);
+    let page = content_json(&call(&mut first_server, 10, "state_snapshot", &json!({})));
+    let invalid = call(
+        &mut first_server,
+        11,
+        "state_wait",
+        &json!({"state_id":0,"text":"Dest"}),
+    );
+    assert_eq!(invalid["result"]["isError"], true);
     let satisfied = content_json(&call(
         &mut first_server,
         1,
         "state_wait",
-        &json!({ "text": "Dest", "timeout_ms": 100 }),
+        &json!({ "state_id":page["state_id"],"text": "Dest", "timeout_ms": 100 }),
     ));
     assert_eq!(satisfied["status"], "satisfied", "{satisfied}");
     assert!(
