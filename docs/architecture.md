@@ -151,12 +151,29 @@ refresh yields no `next`. The action executor never enters the loop.
 
 The monotonic budget starts at the first refresh, after any ordinary
 navigation wait. Pauses grow from 25 ms to 250 ms, capped by remaining
-time. Only an in-budget positive sample satisfies the wait. Read
+time. Repeated identical unknown verdicts may back off to 500 ms when
+more than 500 ms remain. Only an in-budget positive sample satisfies the wait. Read
 `expectation.wait.status` separately from the sampled truth, dispatch
 and effect. Late truth is evidence about the observation, not timely
 success. `PredicateWait.tla` checks termination under fair, finite
 refreshes, no redispatch and rejection of late successes. It does not
 bound a blocking adapter call or guarantee detection between samples.
+
+`Wait::advance` is a local state machine. Each capture yields `Poll(delay)`
+or `Done(status, reason)`. A gap ends the wait, a late sample cannot
+succeed, and a timely true sample wins. Otherwise the wait stops early
+only if no future observation can prove the requested polarity against
+the original baseline (`baseline_unavailable`). This decision never
+changes the sampled verdict or the executor journal.
+
+`Expectation::can_satisfy` computes a conservative reachability bound.
+Missing pinned entity IDs and missing original scalars for comparisons
+cannot be repaired by observing the future. Other leaves, including a
+temporarily unavailable original owner, allow both polarities. Negation
+flips the required polarity; conjunction requires all positive branches
+or any negative one, and disjunction is dual. Lean `future_covered`
+proves this abstraction under the immutable-gap assumption. It need
+not discover contradictions between individually possible leaves.
 
 ### Observed entity changes
 

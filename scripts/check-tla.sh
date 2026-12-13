@@ -169,6 +169,10 @@ mutant PredicateWaitLate.cfg PredicateWait.tla \
     "Invariant Sound is violated"
 mutant PredicateWaitFreeze.cfg PredicateWait.tla \
     "Temporal property Liveness was violated"
+mutant PredicateWaitSpin.cfg PredicateWait.tla \
+    "Invariant BlockedStops is violated"
+mutant PredicateWaitPremature.cfg PredicateWait.tla \
+    "Invariant TransientContinues is violated"
 mutant SettleUnsoundMutant.cfg Settle.tla \
     "Invariant SettleSound is violated"
 mutant SettleCrossDocMutant.cfg Settle.tla \

@@ -81,4 +81,43 @@ theorem threshold_sound (known actual n : Nat) (exhaustive : Bool)
       omega
     · trivial
 
+-- An immutable gap can supply neither polarity. Every other atom is
+-- conservatively allowed to reach both, regardless of its current truth.
+def possible (available : Nat → Bool) : Expr → Bool → Bool
+  | .atom n, _ => available n
+  | .invert x, b => possible available x (!b)
+  | .conj x y, true => possible available x true && possible available y true
+  | .conj x y, false => possible available x false || possible available y false
+  | .disj x y, true => possible available x true || possible available y true
+  | .disj x y, false => possible available x false && possible available y false
+
+def covers (t : Truth) (p : Bool → Bool) : Prop :=
+  match t with
+  | yes => p true = true
+  | no => p false = true
+  | unknown => True
+
+theorem future_covered (available : Nat → Bool) (future : Nat → Truth)
+    (fixed : ∀ i, available i = false → future i = unknown) (e : Expr) :
+    covers (check future e) (possible available e) := by
+  induction e with
+  | atom i =>
+    cases h : available i
+    · simp [check, fixed i h, covers]
+    · cases v : future i <;> simp [check, v, covers, possible, h]
+  | invert x ih =>
+    simp only [check]
+    generalize check future x = a at *
+    cases a <;> simp_all [covers, neg, possible]
+  | conj x y left right =>
+    simp only [check]
+    generalize check future x = a at *
+    generalize check future y = b at *
+    cases a <;> cases b <;> simp_all [covers, both, possible]
+  | disj x y left right =>
+    simp only [check]
+    generalize check future x = a at *
+    generalize check future y = b at *
+    cases a <;> cases b <;> simp_all [covers, either, possible]
+
 end Observed
