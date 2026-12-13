@@ -5,6 +5,11 @@
 - **Issues:** #149, #155, #161, #163
 - **Supersedes:** ADR 0004 (runtime half)
 
+> [Implementation audit, 2026-12-13](../reports/browse-parity-2026-12-13.ru.md):
+> one shared session and the opt-in facade ship today. The fork and shell
+> reuse below are design decisions, not implemented dependencies. Revisit
+> input, tab ownership and compatibility before executing the fork plan.
+
 ## Context
 
 ADR 0004 made browse the runtime and put the state contract in a TypeScript
