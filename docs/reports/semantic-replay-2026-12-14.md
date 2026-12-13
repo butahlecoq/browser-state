@@ -220,3 +220,30 @@ ZH3: 5.800/6.013 s. Across **nine playbacks of three recordings**, all
 no numerical rebinding. All three ZH3 replays reported seq 9 unverified.
 This tests repeatability of these recordings on one origin, not nine
 independent QA tasks or end-to-end agent success.
+
+### Host recording cost and encrypted bindings
+
+Live ZH2 operator flow, ten calls including two screenshots, a checkbox
+predicate, two checked selections and three finds. Compare direct stdio
+with `record-workflow` plus `STATE_TRACE_VAULT`, alternating which arm
+runs first. Fresh profiles, same binary within each pair. Wall starts at
+process launch and ends after managed browser shutdown, including independent
+page extraction and vault finalization. Exclude source probes, no model.
+Every timed session must satisfy its predicates and retained-page oracle.
+
+First four pairs (`zh-vault-time`), direct/record in ms:
+5575/6036, 6087/7789, 6515/6572, 5645/5814. Aggregate 23822/26211 ms
+(+10.03%), above #140's 5% goal. First recording replayed with the encrypted
+file and key alone: 7/7 executable calls, 3 reported lookups omitted,
+no unverified effects, no model calls and matching retained fields.
+The host created the input file with mode 0600.
+
+Second four pairs (`zh-vault-reuse`) after replacing six repeated action
+inventories per session with exact tab/state/observation references:
+5851/6352, 6143/8494, 6500/6286, 5498/7567. Aggregate 23992/28699 ms
+(+19.62%). First vault replay again matched 7/7 and the retained fields.
+The optimization reduces repeated material delivery, **not a demonstrated
+wall-time gain**. Navigation alone varied from 4317 to 6657 ms in these
+recordings. Direct navigation was not separately timed, so neither that
+variation nor the aggregate difference can be attributed to recording
+alone. Both samples miss the 5% goal. Preserve all pairs.
