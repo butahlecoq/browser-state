@@ -4,6 +4,10 @@
 //! only read the projected state and act through an opaque action id. No tool
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
+mod evidence;
+pub use evidence::ActionEvidence;
+use evidence::Attempt;
+
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
@@ -21,13 +25,12 @@ use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
-    control_delta,
 };
 use state_core::search::{SearchQuery, SearchScope, search_action, search_entity};
 use state_core::state::CanonicalState;
 use state_engine::action::{
-    ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, ExecutionOutcome,
-    Executor, prepare_action,
+    ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
+    prepare_action,
 };
 use state_engine::session::CaptureSession;
 
@@ -420,6 +423,10 @@ pub struct ActResult {
     pub dispatch: String,
     /// Effect axis.
     pub effect: String,
+    /// Current target value, bounded as described by `evidence`.
+    pub observed_value: Option<String>,
+    /// What the pinned observations established, including any gap.
+    pub evidence: Option<ActionEvidence>,
     /// Extra detail, such as a lost response.
     pub detail: Option<String>,
     /// Optional delta from the caller's base observation.
@@ -477,6 +484,9 @@ pub struct BatchItemResult {
     pub effect: String,
     /// Value observed after the batch, when the action is still addressable.
     pub observed_value: Option<String>,
+    /// Final capture evidence. Absent for rejected or skipped items.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<ActionEvidence>,
     /// Whether the observed value or effect verified the item.
     pub verified: bool,
     /// Preparation or dispatch error for this item.
@@ -587,6 +597,29 @@ enum TransactionError {
     Dispatch(ActionError),
 }
 
+enum Pending {
+    Dispatched(Attempt),
+    Rejected(BatchItemResult),
+}
+
+struct ActionCapture<'a> {
+    displaced: Result<Option<ObservationRecord>, String>,
+    held: Option<&'a ObservationRecord>,
+}
+
+impl<'a> ActionCapture<'a> {
+    fn before(&self) -> Option<&ObservationRecord> {
+        match &self.displaced {
+            Ok(previous) => previous.as_ref(),
+            Err(_) => self.held,
+        }
+    }
+
+    fn after(&self) -> Option<&'a ObservationRecord> {
+        self.displaced.as_ref().ok().and(self.held)
+    }
+}
+
 impl<'a> ActionTransaction<'a> {
     fn pin(session: &'a mut BrowserSession, state_id: u64) -> Result<Self, SessionError> {
         let record = session.ledger.current().ok_or(SessionError::NoState)?;
@@ -617,7 +650,7 @@ impl<'a> ActionTransaction<'a> {
         Ok(())
     }
 
-    fn execute(&mut self, request: ActRequest) -> Result<ExecutionOutcome, TransactionError> {
+    fn execute(&mut self, request: ActRequest) -> Result<Attempt, TransactionError> {
         let key = request_id(&request);
         let prepared = prepare_action(
             &self.record.projection,
@@ -630,9 +663,16 @@ impl<'a> ActionTransaction<'a> {
             },
         )
         .map_err(TransactionError::Prepare)?;
-        self.executor
+        let outcome = self
+            .executor
             .execute_prepared(self.adapter, &self.record.state, &prepared, &key)
-            .map_err(TransactionError::Dispatch)
+            .map_err(TransactionError::Dispatch)?;
+        Ok(Attempt::new(
+            request.action_id,
+            self.record.handle.observation_id,
+            &prepared.descriptor().kind,
+            outcome,
+        ))
     }
 }
 
@@ -807,6 +847,13 @@ impl BrowserSession {
         self.page_target()?;
         let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
         Ok(self.ledger.commit(observed))
+    }
+
+    fn capture_after_action(&mut self) -> ActionCapture<'_> {
+        ActionCapture {
+            displaced: self.capture_page().map_err(|error| error.to_string()),
+            held: self.ledger.current(),
+        }
     }
 
     /// Captures the current page and optionally returns a delta from a base.
@@ -1613,39 +1660,22 @@ impl BrowserSession {
                 .wait(&WaitPredicate::NavigationComplete { target });
         }
 
-        let capture = self.capture_page();
-        let (before, after, capture_error) = match &capture {
-            Ok(previous) => (previous.as_ref(), self.ledger.current(), None),
-            Err(error) => (self.ledger.current(), None, Some(error.to_string())),
-        };
-        let next = after.map(|record| record.handle.clone());
-        let delta = base_observation_id.map(|base| delta_view(base, before, after));
-        let change = before
-            .zip(after)
-            .and_then(|(old, new)| observed_change(old, new, ActionId::new(request.action_id)))
-            .unwrap_or_default();
-        let (effect, detail) =
-            if matches!(outcome.effect, EffectStatus::Inconclusive) && !change.is_empty() {
-                (
-                    EffectStatus::Satisfied,
-                    Some(match outcome.detail {
-                        Some(detail) => format!("{detail}; {change}"),
-                        None => change,
-                    }),
-                )
-            } else {
-                (outcome.effect, outcome.detail)
-            };
+        let capture = self.capture_after_action();
+        let delta =
+            base_observation_id.map(|base| delta_view(base, capture.before(), capture.after()));
+        let item = outcome.finish(&capture);
 
         Ok(ActResult {
             action_id: request.action_id,
             state_id: request.state_id,
-            dispatch: dispatch_name(outcome.dispatch),
-            effect: effect_name(effect),
-            detail,
+            dispatch: item.dispatch,
+            effect: item.effect,
+            detail: item.detail,
+            evidence: item.evidence,
+            observed_value: item.observed_value,
             delta,
-            next,
-            capture_error,
+            next: capture.after().map(|record| record.handle.clone()),
+            capture_error: capture.displaced.err(),
         })
     }
 
@@ -1668,14 +1698,14 @@ impl BrowserSession {
         }
         let mut transaction = ActionTransaction::pin(self, state_id)?;
         transaction.check_batch(requests)?;
-        let mut items = Vec::with_capacity(requests.len());
+        let mut pending = Vec::with_capacity(requests.len());
         let mut stop = false;
         for request in requests {
             if stop {
-                items.push(not_attempted(
+                pending.push(Pending::Rejected(not_attempted(
                     request.action_id,
                     "not attempted after an unknown dispatch".to_owned(),
-                ));
+                )));
                 continue;
             }
             let outcome = transaction.execute(ActRequest {
@@ -1688,53 +1718,46 @@ impl BrowserSession {
             });
             match outcome {
                 Err(TransactionError::Prepare(error)) => {
-                    items.push(not_attempted(request.action_id, error.to_string()));
+                    pending.push(Pending::Rejected(not_attempted(
+                        request.action_id,
+                        error.to_string(),
+                    )));
                 }
-                Ok(outcome) => {
-                    let unknown = outcome.dispatch == DispatchStatus::Unknown;
-                    items.push(BatchItemResult {
+                Ok(attempt) => {
+                    stop = attempt.dispatch == DispatchStatus::Unknown;
+                    pending.push(Pending::Dispatched(attempt));
+                }
+                Err(TransactionError::Dispatch(error)) => {
+                    pending.push(Pending::Rejected(BatchItemResult {
                         action_id: request.action_id,
                         attempted: true,
-                        dispatch: dispatch_name(outcome.dispatch),
-                        effect: effect_name(outcome.effect),
+                        dispatch: dispatch_name(DispatchStatus::NotSent),
+                        effect: effect_name(EffectStatus::Inconclusive),
                         observed_value: None,
+                        evidence: None,
                         verified: false,
-                        error: None,
-                        detail: outcome.detail,
-                    });
-                    if unknown {
-                        stop = true;
-                    }
+                        error: Some(error.to_string()),
+                        detail: None,
+                    }));
                 }
-                Err(TransactionError::Dispatch(error)) => items.push(BatchItemResult {
-                    action_id: request.action_id,
-                    attempted: true,
-                    dispatch: dispatch_name(DispatchStatus::NotSent),
-                    effect: effect_name(EffectStatus::Inconclusive),
-                    observed_value: None,
-                    verified: false,
-                    error: Some(error.to_string()),
-                    detail: None,
-                }),
             }
         }
 
-        let (next, capture_error) = match self.capture_page() {
-            Ok(previous) => {
-                if let Some((before, after)) = previous.as_ref().zip(self.ledger.current()) {
-                    verify_batch(&mut items, requests, &before.projection, &after.projection);
-                }
-                (Some(self.stored_state()?), None)
-            }
-            Err(error) => (None, Some(error.to_string())),
-        };
+        let capture = self.capture_after_action();
+        let items: Vec<_> = pending
+            .into_iter()
+            .map(|item| match item {
+                Pending::Dispatched(attempt) => attempt.finish(&capture),
+                Pending::Rejected(item) => item,
+            })
+            .collect();
         let status = batch_status(&items);
         Ok(BatchActResult {
             state_id,
             status,
             items,
-            next,
-            capture_error,
+            next: capture.after().map(|record| record.handle.clone()),
+            capture_error: capture.displaced.err(),
         })
     }
 
@@ -1957,49 +1980,10 @@ fn not_attempted(action_id: u32, error: String) -> BatchItemResult {
         dispatch: dispatch_name(DispatchStatus::NotSent),
         effect: effect_name(EffectStatus::Inconclusive),
         observed_value: None,
+        evidence: None,
         verified: false,
         error: Some(error),
         detail: None,
-    }
-}
-
-fn verify_batch(
-    items: &mut [BatchItemResult],
-    requests: &[BatchItemRequest],
-    before: &Projection,
-    after: &Projection,
-) {
-    for (item, request) in items.iter_mut().zip(requests) {
-        if !item.attempted || item.error.is_some() || item.dispatch == "unknown" {
-            continue;
-        }
-        if let Some(expected) = &request.value {
-            if let Some(observed) = action_value(before, after, request.action_id) {
-                // A substring can predate an insertion. Without the original
-                // selection we cannot infer the resulting value of `type`.
-                let matches = request.operation != ActionOperation::Type && observed == *expected;
-                item.observed_value = Some(observed);
-                if matches {
-                    item.verified = true;
-                    item.effect = effect_name(EffectStatus::Satisfied);
-                }
-            }
-        } else if item.effect == effect_name(EffectStatus::Satisfied) {
-            item.verified = true;
-        }
-    }
-}
-
-fn action_value(before: &Projection, after: &Projection, action_id: u32) -> Option<String> {
-    let original = before.action(ActionId::new(action_id))?;
-    let action = after
-        .actions
-        .iter()
-        .find(|action| action.node_ref == original.node_ref && action.kind == original.kind)?;
-    let entity = after.entity(action.entity)?;
-    match &entity.facts.get("value")?.value {
-        FactValue::Text(text) => Some(text.clone()),
-        _ => None,
     }
 }
 
@@ -2078,34 +2062,6 @@ fn dispatch_name(status: DispatchStatus) -> String {
         DispatchStatus::Unknown => "unknown",
     }
     .to_owned()
-}
-
-fn observed_change(
-    before: &ObservationRecord,
-    after: &ObservationRecord,
-    action_id: ActionId,
-) -> Option<String> {
-    let control = control_delta(&before.projection, &after.projection, action_id);
-    let previous_url = before
-        .state
-        .documents()
-        .first()
-        .map(state_core::state::DocumentState::url);
-    let current_url = after
-        .state
-        .documents()
-        .first()
-        .map(state_core::state::DocumentState::url);
-    let url = match (previous_url, current_url) {
-        (Some(before), Some(after)) if before != after => Some(format!("url {before} -> {after}")),
-        _ => None,
-    };
-    let change = [control, url]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join("; ");
-    (!change.is_empty()).then_some(change)
 }
 
 fn effect_name(status: EffectStatus) -> String {
@@ -2209,6 +2165,7 @@ mod tests {
             dispatch: dispatch.to_owned(),
             effect: "inconclusive".to_owned(),
             observed_value: None,
+            evidence: None,
             verified,
             error: None,
             detail: None,

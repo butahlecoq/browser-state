@@ -1766,6 +1766,92 @@ fn act_rejects_an_action_from_another_state() {
 }
 
 #[test]
+fn navigation_does_not_verify_a_missing_fill_value() {
+    let initial = two_field_capture("https://example.test/", "", "");
+    let after = two_field_capture("https://example.test/other", "", "changed");
+    let mut adapter = adapter(initial).with_capture_after_dispatch(after);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id":view["state_id"], "action_id":action_id(&view,"Destination"), "value":"Tokyo"
+        }),
+    ));
+    assert_eq!(result["effect"], "inconclusive");
+    assert_eq!(result["evidence"]["url_changed"], true);
+    assert_eq!(result["evidence"]["gap"], "value_unavailable");
+    assert!(result["observed_value"].is_null());
+}
+
+#[test]
+fn matching_text_in_an_unobserved_scope_is_not_evidence() {
+    let mut after = two_field_capture("https://example.test/", "Tokyo", "");
+    after
+        .scopes
+        .insert(ScopeId::from("page"), Coverage::Unobserved);
+    let mut adapter = adapter(capture("https://example.test/")).with_capture_after_dispatch(after);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id":view["state_id"],"action_id":action_id(&view,"Destination"),"value":"Tokyo"
+        }),
+    ));
+    assert_eq!(result["effect"], "inconclusive");
+    assert_eq!(result["evidence"]["gap"], "unobserved_scope");
+    assert!(result["observed_value"].is_null());
+}
+
+#[test]
+fn evidence_compares_full_values_before_clipping() {
+    let prefix = "λ".repeat(200);
+    let initial = two_field_capture("https://example.test/", "", "");
+    let after = two_field_capture(
+        "https://example.test/",
+        &format!("{prefix}A"),
+        &format!("{prefix}B"),
+    );
+    let mut adapter = adapter(initial).with_capture_after_dispatch(after);
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id":view["state_id"], "items":(["Destination","Guests"].map(|field| json!({
+                "action_id":action_id(&view,field),"value":format!("{prefix}A")
+            })))
+        }),
+    ));
+    let items = &result["items"];
+    assert_eq!(items[0]["effect"], "satisfied");
+    assert_eq!(items[1]["effect"], "unsatisfied");
+    for item in items.as_array().unwrap() {
+        assert_eq!(item["evidence"]["value_truncated"], true);
+        assert!(item["observed_value"].as_str().unwrap().chars().count() <= 128);
+        assert_eq!(
+            item["evidence"]["from_observation_id"],
+            view["observation_id"]
+        );
+        assert_eq!(
+            item["evidence"]["to_observation_id"],
+            result["next"]["observation_id"]
+        );
+    }
+}
+
+#[test]
 fn retrying_an_unknown_single_as_a_batch_does_not_send_again() {
     let mut adapter =
         adapter(capture("https://example.test/")).with_dispatch_error(AdapterError::Timeout {
@@ -1789,6 +1875,7 @@ fn retrying_an_unknown_single_as_a_batch_does_not_send_again() {
         }),
     ));
     assert_eq!(first["dispatch"], "unknown", "{first}");
+    assert_eq!(first["evidence"]["gap"], "capture_failed");
     assert!(first["capture_error"].is_string());
     let retry = content_json(&call(
         &mut server,
@@ -1799,6 +1886,8 @@ fn retrying_an_unknown_single_as_a_batch_does_not_send_again() {
         }),
     ));
     assert_eq!(retry["items"][0]["dispatch"], "unknown", "{retry}");
+    assert_eq!(retry["items"][0]["effect"], "inconclusive");
+    assert_eq!(retry["items"][0]["evidence"]["gap"], "dispatch_unknown");
 }
 
 #[test]
@@ -1857,6 +1946,7 @@ fn batch_does_not_verify_a_lookalike_with_the_expected_value() {
     ));
     assert_eq!(result["items"][0]["dispatch"], "acknowledged");
     assert_eq!(result["items"][0]["verified"], false, "{result}");
+    assert_eq!(result["items"][0]["evidence"]["gap"], "target_unavailable");
     assert!(result["items"][0]["observed_value"].is_null());
 }
 
@@ -1949,6 +2039,7 @@ fn batch_does_not_verify_when_the_final_capture_fails() {
         }),
     ));
     assert!(result["capture_error"].is_string(), "{result}");
+    assert_eq!(result["items"][0]["evidence"]["gap"], "capture_failed");
     assert_eq!(result["items"][0]["verified"], false, "{result}");
     assert_eq!(result["items"][1]["verified"], false, "{result}");
     assert_eq!(result["status"], "failed", "{result}");
@@ -1981,6 +2072,8 @@ fn batch_stops_after_an_unknown_dispatch() {
     ));
     assert_eq!(result["status"], "unknown", "{result}");
     assert_eq!(result["items"][0]["dispatch"], "unknown", "{result}");
+    assert_eq!(result["items"][0]["evidence"]["gap"], "dispatch_unknown");
+    assert!(result["items"][1].get("evidence").is_none());
     assert_eq!(result["items"][1]["attempted"], false, "{result}");
     assert!(
         result["items"][1]["error"]
@@ -2613,6 +2706,9 @@ fn capture_failure_after_dispatch_is_reported_for_both_forms() {
         assert_eq!(result["dispatch"], "acknowledged", "{result}");
         assert_eq!(result["effect"], "inconclusive", "{result}");
         assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
+        assert_eq!(result["delta"]["from_state_id"], STATE_ONE);
+        assert_eq!(result["evidence"]["gap"], "capture_failed");
+        assert!(result["evidence"]["to_observation_id"].is_null());
         assert!(result["delta"]["patch"].is_null(), "{result}");
         assert!(
             result["capture_error"]

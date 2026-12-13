@@ -5,6 +5,13 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+### Changed
+
+- `state_act` and dispatched `state_act_batch` items return bounded evidence
+  and `observed_value` (128 characters, with truncation marked). A changed
+  URL or control alone no longer implies `satisfied`. A directly observed
+  mismatch on a fill returns `unsatisfied` at capture time.
+
 ### Fixed
 
 - Verify batch fills against captured input and textarea properties rather

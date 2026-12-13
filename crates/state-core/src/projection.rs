@@ -137,7 +137,21 @@ pub struct Entity {
     pub actions: Vec<ActionId>,
 }
 
+const CURRENT_VALUE: &str = "current-control-value";
+
 impl Entity {
+    /// Only a live property is evidence of current form contents.
+    #[must_use]
+    pub fn current_value(&self) -> Option<(&str, &Provenance)> {
+        let fact = self.facts.get("value")?;
+        match (&fact.value, &fact.provenance) {
+            (FactValue::Text(text), Provenance::Rule(rule)) if rule == CURRENT_VALUE => {
+                Some((text, &fact.provenance))
+            }
+            _ => None,
+        }
+    }
+
     /// Whether a non-empty `label` fact names this entity.
     #[must_use]
     pub fn has_label(&self) -> bool {
@@ -514,9 +528,7 @@ impl Projection {
 
 /// Describes a changed stateful control fact between two projections.
 ///
-/// This is an observed effect, not a caller-chosen postcondition: a checkbox,
-/// option, disclosure, or text entry whose `checked`, `selected`, `expanded`,
-/// or `value` fact changed after the action has a satisfied effect. The entity
+/// Changes are observations, not proof of a requested postcondition. The entity
 /// is matched by `node_ref`, so projection-local action and entity ids may
 /// shift between captures.
 #[must_use]
@@ -1095,7 +1107,7 @@ impl Builder {
                     "value".to_owned(),
                     Fact {
                         value: FactValue::Text(value.clone()),
-                        provenance: Provenance::Rule("current-control-value".to_owned()),
+                        provenance: Provenance::Rule(CURRENT_VALUE.to_owned()),
                     },
                 );
             }
