@@ -63,6 +63,10 @@ automatic bounded control transitions. Agent step savings remain unmeasured.
 observed keyboard focus and the independent [Chinese-language QA
 slice](../benchmarks/README.md#chinese-language-qa-slice) on Tsinghua TUNA.
 
+[M5 #222](https://github.com/butahlecoq/browser-state/issues/222):
+use nearby structural headings to distinguish repeated actions and
+measure the change on the same QA-ZH inventory.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

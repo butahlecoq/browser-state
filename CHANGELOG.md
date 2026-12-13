@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Repeated actions can show a nearby heading or fieldset legend. Search
+  for the heading in `state_find`, `state_expand` or `state_entities`.
+
 - `control_changes.focused_action` identifies an observed focused control
   even when the next action inventory is clipped.
 
