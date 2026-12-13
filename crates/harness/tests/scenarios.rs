@@ -438,6 +438,39 @@ fn filling_a_number_field_reaches_the_page() {
 }
 
 #[test]
+fn relative_action_preserves_changed_controls_and_reuses_identical_sections() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(&mut server, &format!("{}/form", fixture_origin()));
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":page["state_id"],"action_id":action_id(&page,"Choice","select"),"value":"2","applied_observation_id":page["observation_id"]}),
+    );
+    let mut next = result["next"].clone();
+    let bytes = next.to_string().len();
+    assert_eq!(next["title"], "choice:2");
+    let reuse = next
+        .as_object_mut()
+        .unwrap()
+        .remove("reuse")
+        .expect("reuse unchanged sections");
+    assert_eq!(reuse["observation_id"], page["observation_id"]);
+    for field in reuse["fields"].as_array().unwrap() {
+        let key = field.as_str().unwrap();
+        next[key] = page[key].clone();
+    }
+    let fresh = tool(&mut server, "state_snapshot", json!({}));
+    for key in ["actions", "entities", "regions", "title", "url"] {
+        assert_eq!(next[key], fresh[key], "{key}");
+    }
+    eprintln!(
+        "relative={bytes} full={} reuse={reuse}",
+        next.to_string().len()
+    );
+    assert!(bytes < next.to_string().len());
+}
+
+#[test]
 fn action_delta_reports_change_and_removal() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();
