@@ -43,6 +43,14 @@ the same input on that state returns the journaled outcome. Batch verification
 matches the original node ref and action kind in the next projection; a local
 action id alone cannot establish continuity.
 
+An ordered `state_act_batch` is an explicit caller request, not a claim
+that effects commute. Distinct actions and non-overlapping DOM owners
+cannot rule out a handler that edits a peer. Do not infer a batch from
+separate goals, reorder writes or suppress intermediate decisions.
+Same-version stored reads can be combined with `state_read.entity_ids`
+because they have no browser transition. See the [independence
+experiment](reports/independence-2026-12-13.md).
+
 Captured `current_value` is distinct from markup defaults. For text entry
 CDP reads the sparse input/textarea properties from the existing snapshot;
 an explicit empty value is known, missing or withheld data is not. Password,

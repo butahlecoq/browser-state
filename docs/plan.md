@@ -22,7 +22,8 @@ separate. No site, task or language rules or inferred future user goals.
 | P1.1 | [#231 Predicate waits](https://github.com/butahlecoq/browser-state/issues/231) | [Chromium, TLC and QA-ZH](reports/predicate-waits-2026-12-13.md): fewer explicit calls, more captures, no live wait adoption |
 | P1.2 | [#232 Unified observed changes](https://github.com/butahlecoq/browser-state/issues/232) | [Owner continuity, coverage and costs](reports/observed-changes-2026-12-13.md): QA-ZH passed, no explicit delta requests |
 | P2.1 | [#233 Observation-relative delivery](https://github.com/butahlecoq/browser-state/issues/233) | [Exact reconstruction or checkpoint](reports/relative-delivery-2026-12-13.md): 472 bytes saved in fixture, no live reuse |
-| P2.2 | [#234 Safe independent operations](https://github.com/butahlecoq/browser-state/issues/234) | Explicit requests only, dependency and retry safety, sequential comparison |
+| P2.2 | [#234 Safe independent operations](https://github.com/butahlecoq/browser-state/issues/234) | [Sequential comparison](reports/independence-2026-12-13.md): distinct targets do not certify independence |
+| P2.3 | [#240 Post-roadmap QA inventory](https://github.com/butahlecoq/browser-state/issues/240) | Full paired QA v2; keep QA-ZH separate, retain all failures |
 
 ## Road to v0.2.0
 
