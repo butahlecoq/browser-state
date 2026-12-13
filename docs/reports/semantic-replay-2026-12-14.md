@@ -1,0 +1,131 @@
+# Live semantic playback: QA-ZH v1
+
+[#140](https://github.com/butahlecoq/browser-state/issues/140), product
+`b0c32ab`, full capture. This tests the recording path from a natural-language
+task to a fresh managed Chromium session. It is not a paired Browse benchmark.
+
+**No recording reached browser playback.** All three original pages matched,
+but only two final agent answers passed. Both successful tasks failed the
+replay preflight. This measures a gap in what can be recorded for replay,
+not the reliability or speed of rebinding once playback starts.
+
+## Results
+
+| Task | Original agent | Retained page | Agent wall | Calls | Trace end | Semantic preflight |
+|---|---|---|---:|---:|---|---|
+| ZH1 | pass | match | 34.207 s | 10 | complete | unsupported material |
+| ZH2 | pass | match | 64.400 s | 16 | unknown | non-replayable call |
+| ZH3 | fail | match | 51.486 s | 10 | unknown | non-replayable call |
+
+Three admitted tasks, 36 calls, 150.093 s original agent wall. The client
+received 16 native tools in each task. The original calls included four
+screenshots. **0/3** traces started playback; **0/2** agent passes yielded
+a verified reproduced page. Conditional playback success is undefined
+(zero starts). Preflight returned in 72/90/86 ms respectively, without
+calling a model or starting Chromium. No replay page was collected; this
+is missing evidence, not three observed page mismatches.
+
+- **ZH1:** `state_navigate` returned 375 actions, partial coverage and
+  140 repeated AX IDs. The first fill addressed action 369. The two
+  post-action captures still reported duplicate IDs (5 then 1). No call
+  had usable semantic intent. Even a complete call log does not establish
+  a unique target. Two reads also used region IDs.
+- **ZH2:** seq 12 read entity 146 successfully but lacked a unique recorded
+  binding. Seq 13 combined `region` and `query` in `state_entities`, which
+  requires exactly one selector. The agent corrected the call at seq 14
+  and passed, but the error invalidated the entire recording. Seq 14 also
+  lacked intent. The trace alone cannot distinguish all reasons for missing
+  material. Both writes preceded this read error.
+- **ZH3:** seq 3 used a region ID and seq 9 used `state_eval` to read
+  code blocks. Arbitrary JS is not a certified read. The page held
+  `jammy jammy-updates jammy-backports`; the answer gave `jammy`.
+  This reproduces the [earlier answer failure](scroll-preparation-2026-12-13.md).
+  It is distinct from the inability to replay that session.
+
+Private evidence: `replay-zh-b0c32ab-v2`, Rust binary SHA-256
+`3eb61e2a110b65e52f4b5106b3ea294182e311ba0244df61245427d0c4b486a5`.
+An earlier instrumentation attempt `replay-zh-b0c32ab` ended at ZH1:
+the model emitted text resembling a tool invocation but made zero calls
+(8.423 s). The observer could not identify Chromium's rewritten command
+line and no retained page was saved. Preserve this failed attempt separately;
+it is not part of the three-task block. A local page verified the corrected
+profile lookup before the block. The agent catalog is now logged at delivery.
+
+## Next experiment
+
+First record **why** each binding is unavailable. Test whether a rejected,
+provably side-effect-free read can be represented as a recorded rejection
+without skipping required evidence or replaying an unknown write. Then
+measure targeted material lookup with explicit uniqueness and scope proof,
+including repeated labels, changed regions and partial coverage. Keep
+arbitrary eval blocked. Do not remove reads from these traces or infer
+that a repeated sequence of writes alone would reproduce the task.
+
+## Protocol
+
+Use the three unchanged [QA-ZH tasks](../../benchmarks/tasks/qa-zh-v1.json)
+on one live origin. Suite SHA-256
+`cdb3db8d46320e56a4c8fafdb1615922ef97f0cfd37bcdd14d90930c2f8e207f`.
+The original run uses `opencode-go/deepseek-v4.1-flash` with the ordinary
+`bench` agent, `live_feedback.agent_task`, 420 seconds, 60 turns and one
+million recorded tokens. The model sees the task, not the oracle. The client
+receives the full native catalog, including tools that can block replay.
+
+The operator uses a separate dedicated Chromium for live source admission.
+Each recording and playback starts a fresh managed profile. A local stdio
+launcher checks the frozen binary hash, forwards arguments and delays stdin
+EOF for independent CDP extraction of the final page. The trace signature
+binds the launcher, which pins the Rust binary. The agent's actual tool
+names must agree with the trace in order. Only strings from original tool
+inputs supply external replay bindings. No edits to traces or inferred
+replacement steps. Neither the original answer nor expected values are
+inputs to replay.
+
+The original score requires both the exact structured answer and retained
+page evidence. Playback does not produce a new model answer. Its strongest
+reported outcome here requires matching **all** intents with zero model calls
+and an independently matching page. A stopped prefix receives no credit,
+even if its final page already matches. Unverified effects remain unverified.
+The times include process startup and different evidence-collection overhead;
+blocked preflight time is not playback latency.
+
+```sh
+cargo build --locked -p state-harness
+python3 benchmarks/runners/replay_live.py --out "$PRIVATE_NEW_DIRECTORY"
+python3 benchmarks/runners/replay_summary.py "$PRIVATE_NEW_DIRECTORY/summary.json"
+```
+
+Requires Linux `/proc`, Node, Chromium, a dedicated admission endpoint
+(`--endpoint`, default `http://127.0.0.1:9223`) and configured OpenCode.
+Keep output private: it contains the local key, original calls and evidence.
+
+## Prior evidence, not replay scores
+
+In the [previous QA-ZH run](scroll-preparation-2026-12-13.md), two of three
+state sessions used `state_eval`; the other used region-scoped reads.
+In the [21 matched QA v2 pairs](post-roadmap-qa-2026-12-13.md), 16 state
+sessions used `state_eval`. Of the five without it, two had tool errors
+and one used a region argument. That leaves at most two sessions passing
+even this limited screen. These older events lack signed binding material;
+none were converted into recordings or scored as actual replays.
+
+## Capture diagnostic
+
+Separate from the agent trials, opened each live root in managed Chromium
+with `--trace-material` and inspected `state_navigate(compact=true)`,
+`state_wait(settle=true,timeout_ms=5000,compact=true)` and
+`state_observe(refresh=true)`. No task actions or model calls.
+
+| Page | Actions at navigation → wait → refresh | Last coverage | Wait | Material at refresh |
+|---|---|---|---|---|
+| ZH1 | 33 → 375 → 375 | Partial | scope_unknown | absent |
+| ZH2 | 157 → 157 → 157 | CompleteInScope | scope_stable | present |
+| ZH3 | 159 → 159 → 159 | CompleteInScope | timeout | present |
+
+ZH1 reported 140 repeated AX node IDs on both later captures. Partial
+coverage and the 300-action ceiling independently exclude those inventories.
+The early 33-action inventory was complete *in scope*, not a guarantee of
+application readiness. Increasing the cap alone cannot repair missing
+coverage. Conversely ZH3's timeout shows that material being present does
+not prove a wait has succeeded. These are separate samples, not inferred
+causes for any agent action.
