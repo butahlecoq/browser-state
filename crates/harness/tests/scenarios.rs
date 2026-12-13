@@ -1658,6 +1658,73 @@ fn browse_refs_never_rebind_to_a_replacement_button() {
 }
 
 #[test]
+fn compatibility_rejects_lossy_writes_before_input() {
+    let mut server = ToolServer::launch().expect("launch");
+    server.enable_browse_compat();
+    navigate(
+        &mut server,
+        r#"data:text/html,<title>unchanged</title>
+        <input aria-label=Text oninput="document.title='filled'">
+        <button onclick="document.title='clicked'">Button</button>
+        <select aria-label=Many multiple onchange="document.title='multiple'"><option>A</option><option>B</option><option>C</option></select>
+        <select aria-label=Single onchange="document.title=this.value"><option value=A>A</option><option value=B>B</option></select>"#,
+    );
+    let snapshot = tool(&mut server, "browse_snapshot", json!({}));
+    let reference = |name: &str| {
+        snapshot["snapshot"]
+            .as_str()
+            .unwrap()
+            .lines()
+            .find(|line| line.contains(name) && line.contains("[ref="))
+            .unwrap_or_else(|| panic!("{snapshot}"))
+            .split_once("[ref=")
+            .unwrap()
+            .1
+            .trim_end_matches(']')
+    };
+    let text = reference("Text");
+    let button = reference("Button");
+    let many = reference("Many");
+    let single = reference("Single");
+    for fields in [
+        json!([]),
+        json!([{"ref":button,"checked":true}]),
+        json!([{"ref":text,"value":"x","checked":false}]),
+        json!([{"ref":text,"value":"x"},{"ref":button,"checked":true}]),
+        json!([{"ref":text,"value":"x"},{"ref":button,"value":"y"}]),
+    ] {
+        let error = call(&mut server, "browse_fill", &json!({"fields":fields}));
+        assert_eq!(error["isError"], true, "{error}");
+    }
+    for args in [
+        json!({"ref":many,"values":["B","C"]}),
+        json!({"ref":many,"value":"B"}),
+        json!({"ref":single,"values":[]}),
+        json!({"ref":single,"values":["B"],"value":"A"}),
+        json!({"ref":single,"values":["B","C"]}),
+    ] {
+        let error = call(&mut server, "browse_select", &args);
+        assert_eq!(error["isError"], true, "{error}");
+    }
+    let before = tool(
+        &mut server,
+        "browse_eval",
+        json!({"expression":"[document.title,document.querySelector('input').value,...Array.from(document.querySelectorAll('select'),s=>s.value)]"}),
+    );
+    assert_eq!(
+        before["value"],
+        json!(["unchanged", "", "", "A"]).to_string()
+    );
+    let fresh = tool(&mut server, "browse_snapshot", json!({}));
+    let args = json!({"ref":fresh["refs"].as_array().unwrap().last().unwrap(),"values":["B"]});
+    let selected = tool(&mut server, "browse_select", args.clone());
+    assert_eq!(selected["dispatch"], "acknowledged", "{selected}");
+    assert_eq!(selected["effect"], "satisfied", "{selected}");
+    assert_eq!(call(&mut server, "browse_select", &args)["isError"], true);
+    assert_eq!(title(&mut server), "B");
+}
+
+#[test]
 fn browse_compat_tools_drive_the_same_engine() {
     let origin = fixture_origin();
     let mut server = ToolServer::launch().expect("launch");

@@ -853,6 +853,35 @@ impl BrowserSession {
         self.ledger.projection().map(|view| view.state_id.get())
     }
 
+    pub(crate) fn check_single_select(&self, id: u32, wanted: &str) -> Result<(), String> {
+        let record = self.ledger.current().ok_or("missing observation")?;
+        let action = record
+            .projection
+            .action(ActionId::new(id))
+            .ok_or("missing action")?;
+        let node = record.state.node(action.node_ref).ok_or("missing select")?;
+        if node.attributes.contains_key("multiple") {
+            return Err("multiple selection is unsupported".into());
+        }
+        let mut matches = action
+            .options
+            .iter()
+            .filter(|o| o.value == wanted || o.label == wanted);
+        let option = matches.next().ok_or("missing option")?;
+        if option.disabled
+            || matches.next().is_some()
+            || action
+                .options
+                .iter()
+                .filter(|o| o.value == option.value)
+                .count()
+                != 1
+        {
+            return Err("disabled or ambiguous option".into());
+        }
+        Ok(())
+    }
+
     fn bind_target(&mut self, target: Option<TargetId>) {
         self.lease.bind(target);
         self.capture.set_target(target);

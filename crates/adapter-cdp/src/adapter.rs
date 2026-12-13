@@ -1456,7 +1456,16 @@ impl CdpAdapter {
             "Runtime.callFunctionOn",
             json!({
                 "objectId": object_id,
-                "functionDeclaration": "function(wanted) { if (this.tagName !== 'SELECT') return 'not-select'; if (![...this.options].some((o) => o.value === wanted)) return 'no-option'; this.value = wanted; this.dispatchEvent(new Event('input', { bubbles: true })); this.dispatchEvent(new Event('change', { bubbles: true })); return this.value === wanted ? 'ok' : 'rejected'; }",
+                "functionDeclaration": r"function(wanted) {
+                    if (!this.isConnected || this.tagName !== 'SELECT' || this.multiple ||
+                        this.matches(':disabled')) return 'unsupported-select';
+                    const option = [...this.options].find(o => o.value === wanted);
+                    if (!option || option.matches(':disabled')) return 'invalid-option';
+                    this.value = wanted;
+                    this.dispatchEvent(new Event('input', { bubbles: true }));
+                    this.dispatchEvent(new Event('change', { bubbles: true }));
+                    return this.value === wanted ? 'ok' : 'rejected';
+                }",
                 "arguments": [{ "value": value }],
                 "returnByValue": true,
                 "silent": true,

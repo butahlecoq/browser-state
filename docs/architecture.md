@@ -257,6 +257,15 @@ contract.
 
 ## Product boundary on the stand
 
+The optional compatibility surface accepts `browse_fill` only for text
+values by ref. `checked` cannot be safely translated to a click based on
+a stored bit. Validate every field before executing the batch. `browse_select`
+accepts one unambiguous enabled option on a single select. CDP rechecks
+the connected control, multiplicity and disabled state immediately before
+assignment. Native selection by value retains HTML first-match semantics;
+compatibility rejects duplicate values in its snapshot. Dispatch acknowledgment remains independent
+of observed effect.
+
 The [native recorder](native-replay.ru.md) runs outside the MCP process.
 Only its `--trace-material` child attaches a bounded action inventory from
 the current ledger to successful responses. The recorder strips that metadata
