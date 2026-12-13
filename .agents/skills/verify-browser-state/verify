@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+umask 077
+cache=${XDG_CACHE_HOME:-$HOME/.cache}
+mkdir -p "$cache"
+proof=$(mktemp -d "$cache/browser-state-proof.XXXXXXXX")
+echo "Evidence: $proof"
+exec > >(tee "$proof/run.log") 2>&1
+TMPDIR=$(mktemp -d /tmp/bs.XXXXXXXX)
+export TMPDIR
+echo "Scratch: $TMPDIR"
+cleanup() {
+    status=$?
+    rm -rf -- "$TMPDIR"
+    echo "$status" > "$proof/exit"
+}
+trap cleanup EXIT
+unset BROWSER_STATE_CDP_URL BROWSER_STATE_TARGET_URL BROWSER_STATE_PROFILE \
+      BROWSER_STATE_HEADED BROWSER_STATE_USER_AGENT
+export BROWSER_STATE_CHROMIUM=${BROWSER_STATE_CHROMIUM:-/usr/bin/chromium}
+export BROWSER_STATE_SCENARIO_TRACE=1
+git rev-parse HEAD
+git status --short
+echo "verify $*"
+"$BROWSER_STATE_CHROMIUM" --version
+case "${1:-}" in
+    doctor)
+        cargo run --locked -p state-harness > "$proof/doctor.jsonl" <<'EOF'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"doctor","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"state_tabs","arguments":{"action":"list"}}}
+EOF
+        cat "$proof/doctor.jsonl"
+        jq -se 'length == 2 and .[0].result.serverInfo.name == "browser-state-harness"
+            and .[1].result.isError == false
+            and (.[1].result.content[0].text | fromjson | [.tabs[].url] == ["about:blank"])' "$proof/doctor.jsonl"
+        ;;
+    drive)
+        [[ ${2:-} =~ ^[a-z_]+$ && $# == 2 ]] || exit 2
+        cargo test --locked -p state-harness --test scenarios -- "$2" --exact --nocapture \
+            2>&1 | tee "$proof/scenario.log" | grep -vE '^(request|response) '
+        grep -q '^test result: ok. 1 passed; 0 failed; 0 ignored;' "$proof/scenario.log"
+        grep -q '^response ' "$proof/scenario.log"
+        ;;
+    *) echo "Usage: verify doctor | verify drive SCENARIO"; exit 2 ;;
+esac

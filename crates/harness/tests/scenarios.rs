@@ -16,13 +16,19 @@ use state_core::ids::ConnectionEpoch;
 use state_harness::{BrowserSession, ToolServer};
 
 fn call(server: &mut ToolServer, tool: &str, arguments: &Value) -> Value {
-    server
-        .handle(&json!({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": { "name": tool, "arguments": arguments },
-        }))
-        .expect("response")["result"]
-        .clone()
+    let request = json!({
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": { "name": tool, "arguments": arguments },
+    });
+    let trace = std::env::var_os("BROWSER_STATE_SCENARIO_TRACE").is_some();
+    if trace {
+        eprintln!("request {request}");
+    }
+    let response = server.handle(&request).expect("response");
+    if trace {
+        eprintln!("response {response}");
+    }
+    response["result"].clone()
 }
 
 fn content(response: &Value) -> Value {
