@@ -69,6 +69,29 @@ observation, not a claim about missing nodes. `observed_value` is limited
 to 128 Unicode scalar values **after** comparison; `value_truncated` flags
 an omitted suffix. `source` records the projected fact provenance.
 
+For a native single select, Chromium's existing `optionSelected` snapshot
+column identifies the live option, independently of the markup default.
+The adapter records its document-local backend ID on the owning select
+(direct child or via an optgroup). Exactly one live option with an explicit
+`value` supplies a scalar, including `""`. Absent or malformed observations,
+withheld inputs, multiple selects, conflicting rows and implicit text values
+remain unknown. The same property participates in material validation.
+
+`evidence.selection` identifies the final action, its bounded name and
+optional heading and selected label. Option identity, not first matching
+value, resolves duplicate values. A label outside the projected option
+domain is omitted. Labels are limited to 128 Unicode scalars with
+`label_truncated`; names longer than 128 are omitted. Only the full live
+value feeds `value_equals`. A label, heading or preview never verifies a
+predicate. A replaced select cannot inherit the original action.
+
+`selection_changes` uses the shared capture guards below and names both
+observations. It reports at most three other surviving single selects with
+different known scalar values. Each `from` and `to` must fit in 128
+scalars; overlong pairs and extra candidates count toward `omitted`.
+Batch targets with dispatched attempts have per-item evidence instead.
+Neither ordering nor proximity establishes a dependency between fields.
+
 `gap` reports `capture_failed`, `unobserved_scope`, `not_fresh`,
 `dispatch_unknown`, `target_unavailable`, `value_unavailable` or
 `no_postcondition`. Missing changes do not mean the page was unchanged.

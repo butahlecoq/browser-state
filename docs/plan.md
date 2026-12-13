@@ -75,6 +75,10 @@ follow-up reads on the frozen QA-ZH inventory.
 [Both runs](reports/content-changes-2026-12-13.md) passed 3/3 per arm;
 aggregate wall-time ordering reversed between runs.
 
+[M5 #226](https://github.com/butahlecoq/browser-state/issues/226):
+ground single-select values and labels in observed option identity.
+Report bounded changes to other selects and repeat the frozen QA-ZH slice.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

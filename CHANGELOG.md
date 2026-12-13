@@ -7,6 +7,10 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Native single selects with an observed explicit value now support
+  `value_equals` verification. `evidence.selection` identifies the chosen
+  option and `selection_changes` reports changes on other selects.
+
 - `state_act` and `state_act_batch` can include `content_changes`: up to
   four rendered text excerpts from the final observation, with clipping
   and omission indicators.
