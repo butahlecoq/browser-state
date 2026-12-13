@@ -11,6 +11,9 @@ requirements.
    explicit control-to-control value provenance and effect checks. Broader
    intent hooks remain open. Keep secret and file bindings external
    ([#148](https://github.com/butahlecoq/browser-state/issues/148)).
+   [Live QA-ZH playback](reports/semantic-replay-2026-12-14.md): 2/3 original
+   answers and 3/3 pages matched, but all three traces stopped at preflight.
+   Diagnose missing material and rejected reads before measuring playback speed.
 2. [#93](https://github.com/butahlecoq/browser-state/issues/93) — native
    viewport screenshots, hover, drag and single-file upload now have
    replay contracts. Drag binds both endpoints; upload checks file content.
