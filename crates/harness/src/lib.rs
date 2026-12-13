@@ -10,7 +10,7 @@ pub mod scope;
 pub mod session;
 pub mod snapshot;
 pub mod surface;
-pub mod tools;
+mod tools;
 
 pub use mcp::ToolServer;
 pub use session::{

@@ -26,8 +26,11 @@ and keeps observation and state ids monotonic. A successful capture replaces
 one `ObservationRecord` and returns the previous record for delta and effect
 checks. A failed post-action capture has no destination record: a requested
 delta requires a checkpoint, even when the previous record is still held.
-`tools.rs` checks top-level
-argument names. `snapshot.rs` renders the browse-shaped snapshot from the same
+`ToolDeclaration` pairs each advertised definition with its handler. Both
+catalogs use the same top-level object, property-name and enum checks;
+handlers decode values and enforce tool-specific constraints. In compat mode,
+`within` supports only `body`, and `waitUntil=settle` uses the session's
+bounded wait and reports `wait_status`. `snapshot.rs` renders the browse-shaped snapshot from the same
 `SnapshotView` as `state_snapshot`. A session never reissues a browse handle;
 resolution requires the current state even after a native tool call.
 

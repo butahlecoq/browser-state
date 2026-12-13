@@ -186,620 +186,668 @@ impl ToolServer {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "the MCP tool dispatch is one explicit table"
-    )]
     fn call_tool(&mut self, name: &str, arguments: &Value) -> Result<Value, String> {
-        if let Some(declaration) = crate::tools::state_tool(name) {
-            crate::tools::validate(arguments, declaration)?;
-        } else if let Some(declaration) = crate::tools::compat_tool(name) {
+        if let Some(tool) = STATE_TOOLS.iter().find(|tool| tool.named(name)) {
+            let run = tool.handler(arguments)?;
+            return run(self, arguments);
+        }
+        if let Some(tool) = crate::compat::BROWSE_TOOLS
+            .iter()
+            .find(|tool| tool.named(name))
+        {
             if !self.browse_compat {
                 return Err(format!(
                     "{name} is a browse-compatible tool; start the server with --browse-compat"
                 ));
             }
-            crate::tools::validate(arguments, declaration)?;
-            return self.compat.handle(name, arguments, &mut self.session);
-        } else {
-            return Err(format!("unknown tool {name}"));
+            let run = tool.handler(arguments)?;
+            return run(&mut self.compat, &mut self.session, arguments);
         }
-        match name {
-            "state_navigate" => {
+        Err(format!("unknown tool {name}"))
+    }
+
+    fn state_navigate(&mut self, arguments: &Value) -> Result<Value, String> {
+        let url = required_string(arguments, "url")?;
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+        let observed = self
+            .session
+            .navigate_state(&url)
+            .map_err(|error| session_error(&error))?;
+        self.render(&observed, compact, cap)
+    }
+
+    fn state_tabs(&mut self, arguments: &Value) -> Result<Value, String> {
+        let action = required_string(arguments, "action")?;
+        match action.as_str() {
+            "list" => to_value(&self.session.tabs().map_err(|error| session_error(&error))?),
+            "open" => {
                 let url = required_string(arguments, "url")?;
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let observed = self
-                    .session
-                    .navigate_state(&url)
-                    .map_err(|error| session_error(&error))?;
-                self.render(&observed, compact, cap)
-            }
-            "state_tabs" => {
-                let action = required_string(arguments, "action")?;
-                match action.as_str() {
-                    "list" => {
-                        to_value(&self.session.tabs().map_err(|error| session_error(&error))?)
-                    }
-                    "open" => {
-                        let url = required_string(arguments, "url")?;
-                        to_value(
-                            &self
-                                .session
-                                .open_tab(&url)
-                                .map_err(|error| session_error(&error))?,
-                        )
-                    }
-                    "switch" => {
-                        let tab = required_u64(arguments, "tab")?;
-                        to_value(
-                            &self
-                                .session
-                                .switch_tab(tab)
-                                .map_err(|error| session_error(&error))?,
-                        )
-                    }
-                    "close" => {
-                        let tab = required_u64(arguments, "tab")?;
-                        to_value(
-                            &self
-                                .session
-                                .close_tab(tab)
-                                .map_err(|error| session_error(&error))?,
-                        )
-                    }
-                    other => Err(format!("unknown state_tabs action {other}")),
-                }
-            }
-            "state_snapshot" => {
-                let observed = self
-                    .session
-                    .observe_state()
-                    .map_err(|error| session_error(&error))?;
-                self.render(&observed, false, DEFAULT_CAP)
-            }
-            "state_observe" => {
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
-                let base_observation_id = optional_u64(arguments, "base_observation_id")?;
-                let view = if refresh {
-                    let (observed, delta) = self
+                to_value(
+                    &self
                         .session
-                        .observe_with_delta(base_observation_id)
-                        .map_err(|error| session_error(&error))?;
-                    let mut view = self
+                        .open_tab(&url)
+                        .map_err(|error| session_error(&error))?,
+                )
+            }
+            "switch" => {
+                let tab = required_u64(arguments, "tab")?;
+                to_value(
+                    &self
                         .session
-                        .compact_view(&observed, cap)
-                        .map_err(|error| session_error(&error))?;
-                    view.delta = delta;
-                    view
-                } else {
-                    let observed = self
+                        .switch_tab(tab)
+                        .map_err(|error| session_error(&error))?,
+                )
+            }
+            "close" => {
+                let tab = required_u64(arguments, "tab")?;
+                to_value(
+                    &self
                         .session
-                        .stored_state()
-                        .map_err(|error| session_error(&error))?;
-                    self.session
-                        .compact_view(&observed, cap)
-                        .map_err(|error| session_error(&error))?
-                };
-                Ok(self.attach_plan(to_value(&view)?))
+                        .close_tab(tab)
+                        .map_err(|error| session_error(&error))?,
+                )
             }
-            "state_scroll" => {
-                let state_id = required_u64(arguments, "state_id")?;
-                let action_id = optional_u32(arguments, "action_id")?;
-                let entity_id = optional_u32(arguments, "entity_id")?;
-                let delta_x = optional_f64(arguments, "delta_x")?.unwrap_or(0.0);
-                let delta_y = optional_f64(arguments, "delta_y")?.unwrap_or(600.0);
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let observed = if action_id.is_some() || entity_id.is_some() {
-                    self.session
-                        .scroll_to(state_id, action_id, entity_id)
-                        .map_err(|error| session_error(&error))?
-                } else {
-                    self.session
-                        .scroll(state_id, delta_x, delta_y)
-                        .map_err(|error| session_error(&error))?
-                };
-                self.render(&observed, compact, cap)
-            }
-            "state_expand" => {
-                let region = optional_u32(arguments, "region")?;
-                let query = optional_string(arguments, "query")?;
-                let cursor = optional_string(arguments, "cursor")?;
-                let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
-                let view = self
-                    .session
-                    .expand(region, query.as_deref(), cursor.as_deref(), cap)
-                    .map_err(|error| session_error(&error))?;
-                Ok(self.attach_plan(to_value(&view)?))
-            }
-            "state_find" => {
-                let role = optional_string(arguments, "role")?;
-                let name = optional_string(arguments, "name")?;
-                let region = optional_u32(arguments, "region")?;
-                let action = optional_string(arguments, "action")?;
-                let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?.min(32);
-                let view = self
-                    .session
-                    .find(
-                        role.as_deref(),
-                        name.as_deref(),
-                        region,
-                        action.as_deref(),
-                        cap,
-                    )
-                    .map_err(|error| session_error(&error))?;
-                Ok(self.attach_plan(to_value(&view)?))
-            }
-            "state_entities" => {
-                let region = optional_u32(arguments, "region")?;
-                let query = optional_string(arguments, "query")?;
-                let entity_ids = optional_u32_array(arguments, "entity_ids")?;
-                let include_fields = optional_bool(arguments, "include_fields")?.unwrap_or(false);
-                let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
-                let view = self
-                    .session
-                    .entities(
-                        region,
-                        query.as_deref(),
-                        entity_ids.as_deref(),
-                        include_fields,
-                        cap,
-                    )
-                    .map_err(|error| session_error(&error))?;
-                Ok(self.attach_plan(to_value(&view)?))
-            }
-            "state_plan" => {
-                let action = required_string(arguments, "action")?;
-                match action.as_str() {
-                    "set" => {
-                        let items = plan_items(arguments)?;
-                        let view = self
-                            .session
-                            .plan_set(items)
-                            .map_err(|error| session_error(&error))?;
-                        Ok(to_value(&view)?)
-                    }
-                    "update" => {
-                        let id = required_u32(arguments, "id")?;
-                        let status = required_string(arguments, "status")?;
-                        let view = self
-                            .session
-                            .plan_update(id, &status)
-                            .map_err(|error| session_error(&error))?;
-                        Ok(to_value(&view)?)
-                    }
-                    "clear" => Ok(to_value(&self.session.plan_clear())?),
-                    "show" => Ok(to_value(&self.session.plan_view().unwrap_or(PlanView {
-                        items: Vec::new(),
-                        remaining: 0,
-                        complete: true,
-                    }))?),
-                    other => Err(format!("unknown plan action {other}")),
-                }
-            }
-            "state_read" => {
-                let entity_id = optional_u32(arguments, "entity_id")?;
-                let entity_ids = optional_u32_array(arguments, "entity_ids")?;
-                match (entity_id, entity_ids) {
-                    (Some(entity_id), None) => {
-                        let view = self
-                            .session
-                            .read(entity_id)
-                            .map_err(|error| session_error(&error))?;
-                        Ok(self.attach_plan(to_value(&view)?))
-                    }
-                    (None, Some(entity_ids))
-                        if !entity_ids.is_empty() && entity_ids.len() <= 32 =>
-                    {
-                        let mut views = Vec::with_capacity(entity_ids.len());
-                        for entity_id in entity_ids {
-                            let view = self
-                                .session
-                                .read(entity_id)
-                                .map_err(|error| session_error(&error))?;
-                            views.push(to_value(&view)?);
-                        }
-                        Ok(self.attach_plan(json!({ "entities": views })))
-                    }
-                    _ => Err(
-                        "state_read needs exactly one of entity_id or entity_ids (1..32)"
-                            .to_owned(),
-                    ),
-                }
-            }
-            "state_eval" => {
-                let state_id = required_u64(arguments, "state_id")?;
-                let expression = required_string(arguments, "expression")?;
-                let world = match optional_string(arguments, "world")?.as_deref() {
-                    None | Some("isolated") => EvalWorld::Isolated,
-                    Some("main") => EvalWorld::Main,
-                    Some(other) => {
-                        return Err(format!("world must be isolated or main, not {other}"));
-                    }
-                };
-                let timeout_ms = optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000);
-                let observe = optional_bool(arguments, "observe")?.unwrap_or(false);
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let result = self
-                    .session
-                    .eval(state_id, &expression, world, timeout_ms, observe)
-                    .map_err(|error| session_error(&error))?;
-                let next = match result.next.as_ref() {
-                    Some(observed) => Some(self.render(observed, compact, cap)?),
-                    None => None,
-                };
-                let mut value = to_value(&result)?;
-                if let Value::Object(fields) = &mut value {
-                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
-                }
-                Ok(value)
-            }
-            "state_wait" => {
-                let text = optional_string(arguments, "text")?;
-                let url = optional_string(arguments, "url")?;
-                let url_match = match optional_string(arguments, "url_match")?.as_deref() {
-                    None | Some("contains") => UrlMatch::Contains,
-                    Some("regex") => UrlMatch::Regex,
-                    Some(other) => {
-                        return Err(format!("url_match must be contains or regex, not {other}"));
-                    }
-                };
-                let request = WaitRequest {
-                    text: text.as_deref(),
-                    text_disappears: optional_bool(arguments, "text_disappears")?.unwrap_or(false),
-                    url: url.as_deref(),
-                    url_match,
-                    settle: optional_bool(arguments, "settle")?.unwrap_or(false),
-                    timeout_ms: optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000),
-                };
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let result = self
-                    .session
-                    .wait_for(&request)
-                    .map_err(|error| session_error(&error))?;
-                let next = match result.next.as_ref() {
-                    Some(observed) => Some(self.render(observed, compact, cap)?),
-                    None => None,
-                };
-                let mut value = to_value(&result)?;
-                if let Value::Object(fields) = &mut value {
-                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
-                }
-                Ok(value)
-            }
-            "state_act_batch" => {
-                let state_id = required_u64(arguments, "state_id")?;
-                let items = batch_items(arguments)?;
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let result = self
-                    .session
-                    .act_batch(state_id, &items)
-                    .map_err(|error| session_error(&error))?;
-                let next = match result.next.as_ref() {
-                    Some(observed) => Some(self.render(observed, compact, cap)?),
-                    None => None,
-                };
-                let mut value = to_value(&result)?;
-                if let Value::Object(fields) = &mut value {
-                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
-                }
-                Ok(value)
-            }
-            "state_act" => {
-                let state_id = required_u64(arguments, "state_id")?;
-                let action_id = required_u32(arguments, "action_id")?;
-                let base_observation_id = optional_u64(arguments, "base_observation_id")?;
-                let request = ActRequest {
-                    operation: match optional_string(arguments, "operation")?.as_deref() {
-                        None | Some("default") => ActionOperation::Default,
-                        Some("press") => ActionOperation::Press,
-                        Some("type") => ActionOperation::Type,
-                        Some(_) => {
-                            return Err("operation must be default, press, or type".to_owned());
-                        }
-                    },
-                    state_id,
-                    action_id,
-                    value: optional_string(arguments, "value")?,
-                    key: optional_string(arguments, "key")?,
-                    code: optional_string(arguments, "code")?,
-                };
-                let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
-                let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-                let result = self
-                    .session
-                    .act_with_delta(&request, base_observation_id)
-                    .map_err(|error| session_error(&error))?;
-                let next = match result.next.as_ref() {
-                    Some(observed) => Some(self.render(observed, compact, cap)?),
-                    None => None,
-                };
-                let mut value = to_value(&result)?;
-                if let Value::Object(fields) = &mut value {
-                    fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
-                }
-                Ok(value)
-            }
-            _ => Err(format!("unknown tool {name}")),
+            other => Err(format!("unknown state_tabs action {other}")),
         }
+    }
+
+    fn state_snapshot(&mut self, _arguments: &Value) -> Result<Value, String> {
+        let observed = self
+            .session
+            .observe_state()
+            .map_err(|error| session_error(&error))?;
+        self.render(&observed, false, DEFAULT_CAP)
+    }
+
+    fn state_observe(&mut self, arguments: &Value) -> Result<Value, String> {
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
+        let base_observation_id = optional_u64(arguments, "base_observation_id")?;
+        let view = if refresh {
+            let (observed, delta) = self
+                .session
+                .observe_with_delta(base_observation_id)
+                .map_err(|error| session_error(&error))?;
+            let mut view = self
+                .session
+                .compact_view(&observed, cap)
+                .map_err(|error| session_error(&error))?;
+            view.delta = delta;
+            view
+        } else {
+            let observed = self
+                .session
+                .stored_state()
+                .map_err(|error| session_error(&error))?;
+            self.session
+                .compact_view(&observed, cap)
+                .map_err(|error| session_error(&error))?
+        };
+        Ok(self.attach_plan(to_value(&view)?))
+    }
+
+    fn state_scroll(&mut self, arguments: &Value) -> Result<Value, String> {
+        let state_id = required_u64(arguments, "state_id")?;
+        let action_id = optional_u32(arguments, "action_id")?;
+        let entity_id = optional_u32(arguments, "entity_id")?;
+        let delta_x = optional_f64(arguments, "delta_x")?.unwrap_or(0.0);
+        let delta_y = optional_f64(arguments, "delta_y")?.unwrap_or(600.0);
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+        let observed = if action_id.is_some() || entity_id.is_some() {
+            self.session
+                .scroll_to(state_id, action_id, entity_id)
+                .map_err(|error| session_error(&error))?
+        } else {
+            self.session
+                .scroll(state_id, delta_x, delta_y)
+                .map_err(|error| session_error(&error))?
+        };
+        self.render(&observed, compact, cap)
+    }
+
+    fn state_expand(&mut self, arguments: &Value) -> Result<Value, String> {
+        let region = optional_u32(arguments, "region")?;
+        let query = optional_string(arguments, "query")?;
+        let cursor = optional_string(arguments, "cursor")?;
+        let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
+        let view = self
+            .session
+            .expand(region, query.as_deref(), cursor.as_deref(), cap)
+            .map_err(|error| session_error(&error))?;
+        Ok(self.attach_plan(to_value(&view)?))
+    }
+
+    fn state_find(&mut self, arguments: &Value) -> Result<Value, String> {
+        let role = optional_string(arguments, "role")?;
+        let name = optional_string(arguments, "name")?;
+        let region = optional_u32(arguments, "region")?;
+        let action = optional_string(arguments, "action")?;
+        let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?.min(32);
+        let view = self
+            .session
+            .find(
+                role.as_deref(),
+                name.as_deref(),
+                region,
+                action.as_deref(),
+                cap,
+            )
+            .map_err(|error| session_error(&error))?;
+        Ok(self.attach_plan(to_value(&view)?))
+    }
+
+    fn state_entities(&mut self, arguments: &Value) -> Result<Value, String> {
+        let region = optional_u32(arguments, "region")?;
+        let query = optional_string(arguments, "query")?;
+        let entity_ids = optional_u32_array(arguments, "entity_ids")?;
+        let include_fields = optional_bool(arguments, "include_fields")?.unwrap_or(false);
+        let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
+        let view = self
+            .session
+            .entities(
+                region,
+                query.as_deref(),
+                entity_ids.as_deref(),
+                include_fields,
+                cap,
+            )
+            .map_err(|error| session_error(&error))?;
+        Ok(self.attach_plan(to_value(&view)?))
+    }
+
+    fn state_plan(&mut self, arguments: &Value) -> Result<Value, String> {
+        let action = required_string(arguments, "action")?;
+        match action.as_str() {
+            "set" => {
+                let items = plan_items(arguments)?;
+                let view = self
+                    .session
+                    .plan_set(items)
+                    .map_err(|error| session_error(&error))?;
+                Ok(to_value(&view)?)
+            }
+            "update" => {
+                let id = required_u32(arguments, "id")?;
+                let status = required_string(arguments, "status")?;
+                let view = self
+                    .session
+                    .plan_update(id, &status)
+                    .map_err(|error| session_error(&error))?;
+                Ok(to_value(&view)?)
+            }
+            "clear" => Ok(to_value(&self.session.plan_clear())?),
+            "show" => Ok(to_value(&self.session.plan_view().unwrap_or(PlanView {
+                items: Vec::new(),
+                remaining: 0,
+                complete: true,
+            }))?),
+            other => Err(format!("unknown plan action {other}")),
+        }
+    }
+
+    fn state_read(&mut self, arguments: &Value) -> Result<Value, String> {
+        let entity_id = optional_u32(arguments, "entity_id")?;
+        let entity_ids = optional_u32_array(arguments, "entity_ids")?;
+        match (entity_id, entity_ids) {
+            (Some(entity_id), None) => {
+                let view = self
+                    .session
+                    .read(entity_id)
+                    .map_err(|error| session_error(&error))?;
+                Ok(self.attach_plan(to_value(&view)?))
+            }
+            (None, Some(entity_ids)) if !entity_ids.is_empty() && entity_ids.len() <= 32 => {
+                let mut views = Vec::with_capacity(entity_ids.len());
+                for entity_id in entity_ids {
+                    let view = self
+                        .session
+                        .read(entity_id)
+                        .map_err(|error| session_error(&error))?;
+                    views.push(to_value(&view)?);
+                }
+                Ok(self.attach_plan(json!({ "entities": views })))
+            }
+            _ => Err("state_read needs exactly one of entity_id or entity_ids (1..32)".to_owned()),
+        }
+    }
+
+    fn state_eval(&mut self, arguments: &Value) -> Result<Value, String> {
+        let state_id = required_u64(arguments, "state_id")?;
+        let expression = required_string(arguments, "expression")?;
+        let world = match optional_string(arguments, "world")?.as_deref() {
+            None | Some("isolated") => EvalWorld::Isolated,
+            Some("main") => EvalWorld::Main,
+            Some(other) => {
+                return Err(format!("world must be isolated or main, not {other}"));
+            }
+        };
+        let timeout_ms = optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000);
+        let observe = optional_bool(arguments, "observe")?.unwrap_or(false);
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+        let result = self
+            .session
+            .eval(state_id, &expression, world, timeout_ms, observe)
+            .map_err(|error| session_error(&error))?;
+        let next = match result.next.as_ref() {
+            Some(observed) => Some(self.render(observed, compact, cap)?),
+            None => None,
+        };
+        let mut value = to_value(&result)?;
+        if let Value::Object(fields) = &mut value {
+            fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+        }
+        Ok(value)
+    }
+
+    fn state_wait(&mut self, arguments: &Value) -> Result<Value, String> {
+        let text = optional_string(arguments, "text")?;
+        let url = optional_string(arguments, "url")?;
+        let url_match = match optional_string(arguments, "url_match")?.as_deref() {
+            None | Some("contains") => UrlMatch::Contains,
+            Some("regex") => UrlMatch::Regex,
+            Some(other) => {
+                return Err(format!("url_match must be contains or regex, not {other}"));
+            }
+        };
+        let request = WaitRequest {
+            text: text.as_deref(),
+            text_disappears: optional_bool(arguments, "text_disappears")?.unwrap_or(false),
+            url: url.as_deref(),
+            url_match,
+            settle: optional_bool(arguments, "settle")?.unwrap_or(false),
+            timeout_ms: optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000),
+        };
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+        let result = self
+            .session
+            .wait_for(&request)
+            .map_err(|error| session_error(&error))?;
+        let next = match result.next.as_ref() {
+            Some(observed) => Some(self.render(observed, compact, cap)?),
+            None => None,
+        };
+        let mut value = to_value(&result)?;
+        if let Value::Object(fields) = &mut value {
+            fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+        }
+        Ok(value)
+    }
+
+    fn state_act_batch(&mut self, arguments: &Value) -> Result<Value, String> {
+        let state_id = required_u64(arguments, "state_id")?;
+        let items = batch_items(arguments)?;
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+        let result = self
+            .session
+            .act_batch(state_id, &items)
+            .map_err(|error| session_error(&error))?;
+        let next = match result.next.as_ref() {
+            Some(observed) => Some(self.render(observed, compact, cap)?),
+            None => None,
+        };
+        let mut value = to_value(&result)?;
+        if let Value::Object(fields) = &mut value {
+            fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+        }
+        Ok(value)
+    }
+
+    fn state_act(&mut self, arguments: &Value) -> Result<Value, String> {
+        let state_id = required_u64(arguments, "state_id")?;
+        let action_id = required_u32(arguments, "action_id")?;
+        let base_observation_id = optional_u64(arguments, "base_observation_id")?;
+        let request = ActRequest {
+            operation: match optional_string(arguments, "operation")?.as_deref() {
+                None | Some("default") => ActionOperation::Default,
+                Some("press") => ActionOperation::Press,
+                Some("type") => ActionOperation::Type,
+                Some(_) => {
+                    return Err("operation must be default, press, or type".to_owned());
+                }
+            },
+            state_id,
+            action_id,
+            value: optional_string(arguments, "value")?,
+            key: optional_string(arguments, "key")?,
+            code: optional_string(arguments, "code")?,
+        };
+        let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
+        let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
+        let result = self
+            .session
+            .act_with_delta(&request, base_observation_id)
+            .map_err(|error| session_error(&error))?;
+        let next = match result.next.as_ref() {
+            Some(observed) => Some(self.render(observed, compact, cap)?),
+            None => None,
+        };
+        let mut value = to_value(&result)?;
+        if let Value::Object(fields) = &mut value {
+            fields.insert("next".to_owned(), next.unwrap_or(Value::Null));
+        }
+        Ok(value)
     }
 }
 
+/// Default state-first catalog.
 #[must_use]
-/// The tool definitions advertised by `tools/list`.
-#[allow(
-    clippy::too_many_lines,
-    reason = "the MCP catalog is one explicit table"
-)]
 pub fn tool_definitions() -> Vec<Value> {
     tool_definitions_for(false)
 }
 
-/// The tool definitions advertised by `tools/list` for a mode.
+/// Catalog for the selected mode.
 #[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "the MCP catalog is one explicit table"
-)]
 pub fn tool_definitions_for(browse_compat: bool) -> Vec<Value> {
-    let mut tools = vec![
-        json!({
-            "name": "state_navigate",
-            "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view (default 24, max 32 actions); use state_expand for more.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "url": { "type": "string" },
-                    "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "required": ["url"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_tabs",
-            "description": "List, open, switch, or close page tabs. Each session owns the tab it opens; opening or switching returns the new state_id and observation_id. Closing the current tab leaves the session unbound, and the next observation opens a fresh tab. Refs from another tab are never valid.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "action": { "type": "string", "enum": ["list", "open", "switch", "close"] },
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "url": { "type": "string" }
-                },
-                "required": ["action"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_snapshot",
-            "description": "Capture the current page and return the full regions, entities, and opaque action ids.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {},
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_observe",
-            "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions (default 24, max 32). Use state_expand for a region, query, or larger page. Set refresh=false to format the stored state without capturing again. Pass base_observation_id to receive a delta from that observation, or an explicit checkpoint_required result when the base is stale or the epoch changed.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
-                    "refresh": { "type": "boolean" },
-                    "base_observation_id": { "type": "integer", "minimum": 0 }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_scroll",
-            "description": "Scroll a specific action or entity into the viewport, or scroll the page by delta. Returns the recaptured state; act with an id from the new observation. Pass action_id or entity_id for element scrolling, or delta_x/delta_y for a page scroll.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "state_id": { "type": "integer", "minimum": 0 },
-                    "action_id": { "type": "integer", "minimum": 0 },
-                    "entity_id": { "type": "integer", "minimum": 0 },
-                    "delta_x": { "type": "number" },
-                    "delta_y": { "type": "number" },
-                    "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "required": ["state_id"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_expand",
-            "description": "Expand one region, search the stored state by a case-insensitive substring, or continue from a cursor. This does not touch the browser. Pass exactly one of region, query, or cursor.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "region": { "type": "integer", "minimum": 0 },
-                    "query": { "type": "string" },
-                    "cursor": { "type": "string" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_find",
-            "description": "Find ranked target candidates by role, visible name, region, or action kind. Reads the stored state; never touches the browser. Use it before state_act to ground one semantic step.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "role": { "type": "string" },
-                    "name": { "type": "string" },
-                    "region": { "type": "integer", "minimum": 0 },
-                    "action": { "type": "string", "enum": ["click", "fill", "select", "press"] },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 32 }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_entities",
-            "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "region": { "type": "integer", "minimum": 0 },
-                    "query": { "type": "string" },
-                    "entity_ids": {
-                        "type": "array",
-                        "items": { "type": "integer", "minimum": 0 }
-                    },
-                    "include_fields": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_plan",
-            "description": "Maintain a short harness checklist. The current checklist is repeated in every observation so it survives long runs. Use set with items, update one id, clear, or show. Statuses are pending, in_progress, and done.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "action": { "type": "string", "enum": ["set", "update", "clear", "show"] },
-                    "items": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": { "type": "integer", "minimum": 0 },
-                                "text": { "type": "string" },
-                                "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
-                            },
-                            "required": ["text", "status"],
-                            "additionalProperties": false
-                        }
-                    },
-                    "id": { "type": "integer", "minimum": 0 },
-                    "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
-                },
-                "required": ["action"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_read",
-            "description": "Read one entity's facts and actions from the current state, or several in one call with entity_ids (1..32). This does not touch the browser.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "entity_id": { "type": "integer", "minimum": 0 },
-                    "entity_ids": {
-                        "type": "array",
-                        "items": { "type": "integer", "minimum": 0 },
-                        "minItems": 1,
-                        "maxItems": 32
-                    }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_act",
-            "description": "Validate and execute an opaque action from the current state, then capture the next state. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Pass base_observation_id to receive a delta or an explicit checkpoint_required result. Set compact=true for bounded output.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
-                    "state_id": { "type": "integer", "minimum": 0 },
-                    "action_id": { "type": "integer", "minimum": 0 },
-                    "value": { "type": "string" },
-                    "key": { "type": "string" },
-                    "code": { "type": "string" },
-                    "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
-                    "base_observation_id": { "type": "integer", "minimum": 0 }
-                },
-                "required": ["state_id", "action_id"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_eval",
-            "description": "Evaluate explicit JavaScript against the current state. The default world is isolated; world=main is an explicit opt-in. Returns the serialized value or exception, a timeout flag, and dispatch/effect status. Set observe=true to also capture the next state; the default is false because eval is a fallback and a full capture is expensive. A timed-out evaluation is unknown, not success, and is never retried automatically. Do not use this as the primary page-reading path.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "state_id": { "type": "integer", "minimum": 0 },
-                    "expression": { "type": "string" },
-                    "world": { "type": "string", "enum": ["isolated", "main"], "default": "isolated" },
-                    "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
-                    "observe": { "type": "boolean" },
-                    "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "required": ["state_id", "expression"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_wait",
-            "description": "Wait for page text to appear or disappear, or for the URL to match a substring or regular expression. Optionally run a bounded per-document settle after the condition: it reports DOM stability for 120 ms, does not claim application completeness, and runs at most once per document. A timeout is not success. Pass at least one of text, url, or settle.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "text": { "type": "string" },
-                    "text_disappears": { "type": "boolean" },
-                    "url": { "type": "string" },
-                    "url_match": { "type": "string", "enum": ["contains", "regex"], "default": "contains" },
-                    "settle": { "type": "boolean" },
-                    "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
-                    "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "state_act_batch",
-            "description": "Validate and execute an ordered batch of opaque actions against one state. Each item has action_id plus optional operation, value, key, and code. A normal field failure is reported and the batch continues; a possible send with an unknown outcome stops it and later items are not attempted. The batch returns per-item dispatch/effect/observed value/verified status and a final capture. Use distinct action ids.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "state_id": { "type": "integer", "minimum": 0 },
-                    "items": {
-                        "type": "array",
-                        "minItems": 1,
-                        "maxItems": 32,
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "action_id": { "type": "integer", "minimum": 0 },
-                                "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
-                                "value": { "type": "string" },
-                                "key": { "type": "string" },
-                                "code": { "type": "string" }
-                            },
-                            "required": ["action_id"],
-                            "additionalProperties": false
-                        }
-                    },
-                    "compact": { "type": "boolean" },
-                    "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "required": ["state_id", "items"],
-                "additionalProperties": false
-            }
-        }),
-    ];
+    let mut tools: Vec<_> = STATE_TOOLS.iter().map(StateTool::definition).collect();
     if browse_compat {
-        tools.extend(crate::compat::tool_definitions());
+        tools.extend(
+            crate::compat::BROWSE_TOOLS
+                .iter()
+                .map(crate::tools::ToolDeclaration::definition),
+        );
     }
     tools
 }
+
+type StateTool =
+    crate::tools::ToolDeclaration<fn(&mut ToolServer, &Value) -> Result<Value, String>>;
+static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::new(|| {
+    vec![
+        StateTool::new(
+            json!({
+                "name": "state_navigate",
+                "description": "Navigate the page target, wait for the document, and return the captured state. Set compact=true for the bounded structural view (default 24, max 32 actions); use state_expand for more.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "url": { "type": "string" },
+                        "compact": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "required": ["url"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_navigate,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_tabs",
+                "description": "List, open, switch, or close page tabs. Each session owns the tab it opens; opening or switching returns the new state_id and observation_id. Closing the current tab leaves the session unbound, and the next observation opens a fresh tab. Refs from another tab are never valid.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": { "type": "string", "enum": ["list", "open", "switch", "close"] },
+                        "tab": { "type": "integer", "minimum": 0 },
+                        "url": { "type": "string" }
+                    },
+                    "required": ["action"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_tabs,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_snapshot",
+                "description": "Capture the current page and return the full regions, entities, and opaque action ids.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_snapshot,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_observe",
+                "description": "Capture the current page and return a compact structural view: region counts and a bounded page-order sample of actions (default 24, max 32). Use state_expand for a region, query, or larger page. Set refresh=false to format the stored state without capturing again. Pass base_observation_id to receive a delta from that observation, or an explicit checkpoint_required result when the base is stale or the epoch changed.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
+                        "refresh": { "type": "boolean" },
+                        "base_observation_id": { "type": "integer", "minimum": 0 }
+                    },
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_observe,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_scroll",
+                "description": "Scroll a specific action or entity into the viewport, or scroll the page by delta. Returns the recaptured state; act with an id from the new observation. Pass action_id or entity_id for element scrolling, or delta_x/delta_y for a page scroll.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "state_id": { "type": "integer", "minimum": 0 },
+                        "action_id": { "type": "integer", "minimum": 0 },
+                        "entity_id": { "type": "integer", "minimum": 0 },
+                        "delta_x": { "type": "number" },
+                        "delta_y": { "type": "number" },
+                        "compact": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "required": ["state_id"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_scroll,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_expand",
+                "description": "Expand one region, search the stored state by a case-insensitive substring, or continue from a cursor. This does not touch the browser. Pass exactly one of region, query, or cursor.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "region": { "type": "integer", "minimum": 0 },
+                        "query": { "type": "string" },
+                        "cursor": { "type": "string" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_expand,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_find",
+                "description": "Find ranked target candidates by role, visible name, region, or action kind. Reads the stored state; never touches the browser. Use it before state_act to ground one semantic step.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "role": { "type": "string" },
+                        "name": { "type": "string" },
+                        "region": { "type": "integer", "minimum": 0 },
+                        "action": { "type": "string", "enum": ["click", "fill", "select", "press"] },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 32 }
+                    },
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_find,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_entities",
+                "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "region": { "type": "integer", "minimum": 0 },
+                        "query": { "type": "string" },
+                        "entity_ids": {
+                            "type": "array",
+                            "items": { "type": "integer", "minimum": 0 }
+                        },
+                        "include_fields": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_entities,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_plan",
+                "description": "Maintain a short harness checklist. The current checklist is repeated in every observation so it survives long runs. Use set with items, update one id, clear, or show. Statuses are pending, in_progress, and done.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": { "type": "string", "enum": ["set", "update", "clear", "show"] },
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "id": { "type": "integer", "minimum": 0 },
+                                    "text": { "type": "string" },
+                                    "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
+                                },
+                                "required": ["text", "status"],
+                                "additionalProperties": false
+                            }
+                        },
+                        "id": { "type": "integer", "minimum": 0 },
+                        "status": { "type": "string", "enum": ["pending", "in_progress", "done"] }
+                    },
+                    "required": ["action"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_plan,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_read",
+                "description": "Read one entity's facts and actions from the current state, or several in one call with entity_ids (1..32). This does not touch the browser.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "entity_id": { "type": "integer", "minimum": 0 },
+                        "entity_ids": {
+                            "type": "array",
+                            "items": { "type": "integer", "minimum": 0 },
+                            "minItems": 1,
+                            "maxItems": 32
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_read,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_act",
+                "description": "Validate and execute an opaque action from the current state, then capture the next state. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Pass base_observation_id to receive a delta or an explicit checkpoint_required result. Set compact=true for bounded output.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
+                        "state_id": { "type": "integer", "minimum": 0 },
+                        "action_id": { "type": "integer", "minimum": 0 },
+                        "value": { "type": "string" },
+                        "key": { "type": "string" },
+                        "code": { "type": "string" },
+                        "compact": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
+                        "base_observation_id": { "type": "integer", "minimum": 0 }
+                    },
+                    "required": ["state_id", "action_id"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_act,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_eval",
+                "description": "Evaluate explicit JavaScript against the current state. The default world is isolated; world=main is an explicit opt-in. Returns the serialized value or exception, a timeout flag, and dispatch/effect status. Set observe=true to also capture the next state; the default is false because eval is a fallback and a full capture is expensive. A timed-out evaluation is unknown, not success, and is never retried automatically. Do not use this as the primary page-reading path.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "state_id": { "type": "integer", "minimum": 0 },
+                        "expression": { "type": "string" },
+                        "world": { "type": "string", "enum": ["isolated", "main"], "default": "isolated" },
+                        "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                        "observe": { "type": "boolean" },
+                        "compact": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "required": ["state_id", "expression"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_eval,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_wait",
+                "description": "Wait for page text to appear or disappear, or for the URL to match a substring or regular expression. Optionally run a bounded per-document settle after the condition: it reports DOM stability for 120 ms, does not claim application completeness, and runs at most once per document. A timeout is not success. Pass at least one of text, url, or settle.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "text": { "type": "string" },
+                        "text_disappears": { "type": "boolean" },
+                        "url": { "type": "string" },
+                        "url_match": { "type": "string", "enum": ["contains", "regex"], "default": "contains" },
+                        "settle": { "type": "boolean" },
+                        "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                        "compact": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_wait,
+        ),
+        StateTool::new(
+            json!({
+                "name": "state_act_batch",
+                "description": "Validate and execute an ordered batch of opaque actions against one state. Each item has action_id plus optional operation, value, key, and code. A normal field failure is reported and the batch continues; a possible send with an unknown outcome stops it and later items are not attempted. The batch returns per-item dispatch/effect/observed value/verified status and a final capture. Use distinct action ids.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "state_id": { "type": "integer", "minimum": 0 },
+                        "items": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 32,
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "action_id": { "type": "integer", "minimum": 0 },
+                                    "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
+                                    "value": { "type": "string" },
+                                    "key": { "type": "string" },
+                                    "code": { "type": "string" }
+                                },
+                                "required": ["action_id"],
+                                "additionalProperties": false
+                            }
+                        },
+                        "compact": { "type": "boolean" },
+                        "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
+                    },
+                    "required": ["state_id", "items"],
+                    "additionalProperties": false
+                }
+            }),
+            ToolServer::state_act_batch,
+        ),
+    ]
+});
 
 fn initialize(request: &Value) -> Value {
     let version = request
