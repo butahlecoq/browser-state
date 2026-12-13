@@ -124,6 +124,8 @@ fn fixture_origin() -> String {
                     ("303 See Other", "Location: /secure\r\n", String::new())
                 } else if matches!(path, "/a" | "/b") {
                     ("200 OK", "", button_page(&path[1..]))
+                } else if path == "/replace" {
+                    ("200 OK", "", r#"<title>original</title><input aria-label="Name" oninput="const copy=this.cloneNode(true);copy.setAttribute('value',this.value);this.replaceWith(copy);document.title='replaced'">"#.to_owned())
                 } else if path == "/late" {
                     (
                     "200 OK",
@@ -414,6 +416,30 @@ fn action_delta_reports_change_and_removal() {
             "{removed}"
         );
     }
+}
+
+#[test]
+fn batch_does_not_credit_a_recreated_input() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    let page = navigate(&mut server, &format!("{origin}/replace"));
+    let result = tool(
+        &mut server,
+        "state_act_batch",
+        json!({
+            "state_id": page["state_id"],
+            "items": [{"action_id": action_id(&page, "Name", "fill"), "value":"Ada"}]
+        }),
+    );
+    assert_eq!(result["next"]["title"], "replaced", "{result}");
+    assert_eq!(result["items"][0]["dispatch"], "acknowledged", "{result}");
+    assert_eq!(result["items"][0]["verified"], false, "{result}");
+    let read = tool(
+        &mut server,
+        "state_read",
+        json!({"entity_id": result["next"]["actions"][0]["entity"]}),
+    );
+    assert_eq!(read["facts"]["value"]["value"], "Ada", "{read}");
 }
 
 #[test]
