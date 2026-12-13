@@ -46,7 +46,11 @@ or independence. Never auto-batch these; the agent can already request
 an ordered batch. Navigation and arbitrary JS may change the document.
 
 Of nine act → read transitions, four used only a pinned predicate, four
-requested entities, one mixed the modes and failed. First product
+requested entities, one mixed the modes and failed. All four predicates
+used `next.state_id`. Two were standalone exists/count checks following
+actions without predicates. One referenced entities from the later
+view, one followed an observation gap. Neither latter case is a safe
+mechanical substitution. First product
 experiment: make existing one-shot `state_act.expect` easier to choose
 for an already known postcondition. Measure displaced read steps and
 new errors, not just adoption. Do not infer the predicate or suppress
