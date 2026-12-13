@@ -604,6 +604,46 @@ fn batch_does_not_credit_a_recreated_input() {
 }
 
 #[test]
+fn asserted_defaults_execute_only_matching_capabilities() {
+    let Some(mut server) = browser() else { return };
+    let view = navigate(&mut server, &format!("{}/form", fixture_origin()));
+    let fill = action_id(&view, "Amount", "fill");
+    let click = action_id(&view, "Agree", "click");
+    let invalid = call(
+        &mut server,
+        "state_act_batch",
+        &json!({"state_id":view["state_id"],"items":[
+            {"action_id":fill,"operation":"fill","value":"42"},
+            {"action_id":click,"operation":"select","value":"2"}
+        ]}),
+    );
+    assert_eq!(invalid["isError"], true, "{invalid}");
+    let view = tool(&mut server, "state_snapshot", json!({}));
+    assert_eq!(view["title"], "starting");
+    let fill = action_id(&view, "Amount", "fill");
+    let select = action_id(&view, "Choice", "select");
+    let result = tool(
+        &mut server,
+        "state_act_batch",
+        json!({"state_id":view["state_id"],"items":[
+            {"action_id":fill,"operation":"fill","value":"42"},
+            {"action_id":select,"operation":"select","value":"2"}
+        ]}),
+    );
+    assert_eq!(result["status"], "complete", "{result}");
+    assert_eq!(result["items"][0]["observed_value"], "42");
+    assert_eq!(result["items"][1]["observed_value"], "2");
+    let next = &result["next"];
+    let clicked = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":next["state_id"],"action_id":action_id(next,"Agree","click"),"operation":"click"}),
+    );
+    assert_eq!(clicked["dispatch"], "acknowledged");
+    assert_eq!(title(&mut server), "checked:true");
+}
+
+#[test]
 fn batch_fills_two_fields_reaches_the_page() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();

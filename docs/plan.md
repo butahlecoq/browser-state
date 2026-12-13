@@ -4,6 +4,26 @@ Source: [`spec-v0.1.ru.md`](spec-v0.1.ru.md). This plan turns the specification
 into stages, GitHub milestones, and testable issues. It does not add product
 requirements.
 
+## General QA — sequential experiments
+
+[Milestone 13](https://github.com/butahlecoq/browser-state/milestone/13).
+Advance one issue at a time after the preceding contract is merged and
+measured. Record a trace-based hypothesis, baseline, negative case,
+Chromium checks, formal or bounded checks where relevant, and paired
+QA-ZH results. Keep failures and report null findings; completion and
+zero false proof precede cost. Freeze each candidate before measurement.
+Keep regression, development, unseen holdout and adversarial evidence
+separate. No site, task or language rules or inferred future user goals.
+
+| Order | Issue | Decision evidence |
+|---|---|---|
+| P0.1 | [#229 Typed action contracts](https://github.com/butahlecoq/browser-state/issues/229) | Rejected inputs, zero mismatched dispatches and no duplicate retry sends |
+| P0.2 | [#230 Predicate algebra](https://github.com/butahlecoq/browser-state/issues/230) | Three-valued logic, partial negatives, independent DOM agreement, reads and evals |
+| P1.1 | [#231 Predicate waits](https://github.com/butahlecoq/browser-state/issues/231) | Deadlines, transient results, stale targets, captures and polls |
+| P1.2 | [#232 Unified observed changes](https://github.com/butahlecoq/browser-state/issues/232) | Owner continuity, coverage, omissions, delivery and compute costs |
+| P2.1 | [#233 Observation-relative delivery](https://github.com/butahlecoq/browser-state/issues/233) | Reconstruction equivalence or checkpoint, bytes, reads and lost passes |
+| P2.2 | [#234 Safe independent operations](https://github.com/butahlecoq/browser-state/issues/234) | Explicit requests only, dependency and retry safety, sequential comparison |
+
 ## Road to v0.2.0
 
 [Release contract #200](https://github.com/butahlecoq/browser-state/issues/200).
