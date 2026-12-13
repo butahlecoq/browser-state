@@ -5,6 +5,11 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+### Removed
+
+- Rust callers of `state_core::delivery` should use `DeliveredEntity` and
+  `deliver_entity` instead of `FactDelivery` and `deliver_entity_facts`.
+
 ### Verified
 
 - State-first full `qa-combined-v1` run: unified MCP 12/12, 273.8 s, 143.1k
