@@ -1878,12 +1878,18 @@ fn delta_view(
         patch_to_state: next.state_id,
         projection_state: next.state_id,
         epochs_match: epoch_key(&before.state) == epoch_key(&after.state),
-        coverage_complete: context.coverage.is_complete(),
-        freshness_observed: context.freshness.is_observed(),
+        coverage_complete: before.context.coverage.is_complete() && context.coverage.is_complete(),
+        freshness_observed: before.context.freshness.is_observed()
+            && context.freshness.is_observed(),
     };
     if let Some(reason) = delta_checkpoint_reason(basis) {
         view.checkpoint_required = true;
         view.reason = Some(reason.description().to_owned());
+        return view;
+    }
+    if after.checkpoint_required {
+        view.checkpoint_required = true;
+        view.reason = Some("capture requires resynchronization".to_owned());
         return view;
     }
     let mut patch = patch_diff(previous, next, old_observation, to_observation);

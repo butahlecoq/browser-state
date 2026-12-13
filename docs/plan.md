@@ -23,6 +23,10 @@ M2 evidence: [compact action results and follow-up reads](reports/action-evidenc
 
 M3 evidence: [CDP response ownership and capture cost](reports/cdp-capture-2026-12-13.md).
 
+M4 evidence: [scoped capture, mirror fallback and live gate](reports/mirror-2026-12-13.md).
+Keep full capture as the default. The bounded input experiment did not
+accelerate large-document navigation.
+
 Keep the [12-task baseline](reports/qa-cursors-2026-12-13.md) frozen, including
 the QA8 discrepancy. Compare like versions only. [QA v2](../benchmarks/tasks/qa-combined-v2.json)
 has 24 tasks on eight origins with independent end-state evidence. PRs run

@@ -464,6 +464,39 @@ delivery restarts from a checkpoint.
 The session assigns captured routes to the page scope before the coordinator
 routes the next event.
 
+The observation ledger retains the engine's checkpoint decision. Even when
+the replacement capture is identical, a queue gap forbids emitting a patch
+from the previous observation. Both endpoints must have complete, observed
+coverage. A partial checkpoint cannot become a delta base just because the
+next observation is complete.
+
+### Experimental one-shot input scope (#103)
+
+The CDP adapter reads `BROWSER_STATE_CAPTURE` at construction. Unset means
+full capture. `scoped` (A1) and `mirror` (A2) are experiments. A complete
+single-document capture with one observed input and a matching included
+AX node seeds a candidate local to this adapter connection. Only one
+acknowledged fill of that exact `NodeRef` can consume it. A second dispatch,
+lost reply, intervening capture or route change precludes reuse. The next
+refresh after consumption is full. Stored reads never consume a candidate.
+
+A2 folds same-target AX updates into the candidate. DOM changes invalidate
+the leaf rather than guessing the backend identity of a frontend event.
+Transport errors, overflow, navigation, ambiguous frame changes and races
+during scoped reads invalidate it. Absence of events is not a freshness
+witness. Both modes resolve the original backend node in an isolated world,
+require a visible focused light-DOM input with unchanged attributes, read
+the property, requested styles and geometry, and check partial AX identity,
+name and role. Any failed check takes the ordinary full path. The reads
+are best effort, not atomic with the page.
+
+Only the witnessed leaf enters `PageCapture` and the normal builder,
+projection and ledger. The issue ledger explicitly excludes everything
+outside it, including ancestors, shadow trees and listener facts. Coverage
+is partial. A local value can support action evidence; it cannot establish
+page completeness or deletion of other entities. `state_snapshot` restores
+the full inventory. There is no general page mirror or navigation fast path.
+
 ## Input binding
 
 `Input::Text` inserts at the current selection and is documented as such.

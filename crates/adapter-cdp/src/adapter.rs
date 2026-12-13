@@ -6,6 +6,8 @@
 //! capture issues, and events it cannot attribute become explicit resync
 //! signals.
 
+mod mirror;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::Path;
 use std::thread;
@@ -52,6 +54,7 @@ pub const COOKIE_SEED_ENV: &str = "BROWSER_STATE_COOKIE_SEED";
 
 /// A direct CDP browser adapter.
 pub struct CdpAdapter {
+    mirror: Option<mirror::Mirror>,
     process: Option<ChromiumProcess>,
     client: CdpClient,
     start: Instant,
@@ -111,6 +114,16 @@ struct CaptureAccumulator {
 }
 
 impl CaptureAccumulator {
+    fn missing_targets(&mut self, request: &CaptureRequest) {
+        let reason = request.targets.as_deref().map_or_else(
+            || "no page targets were reported; capture cannot report a fresh page".to_owned(),
+            |requested| format!(
+                "requested page target(s) {requested:?} were not reported; capture cannot report a fresh page"
+            ),
+        );
+        self.issue(CaptureIssueKind::UnsupportedData, reason);
+    }
+
     fn issue(&mut self, kind: CaptureIssueKind, reason: String) {
         self.issues.push(issue(kind, reason));
     }
@@ -219,6 +232,7 @@ impl CdpAdapter {
         );
 
         Self {
+            mirror: mirror::Mirror::configured(),
             process,
             client,
             start: Instant::now(),
@@ -281,6 +295,9 @@ impl CdpAdapter {
     }
 
     fn map_cdp_error(&mut self, method: &str, error: CdpError) -> AdapterError {
+        if let Some(mirror) = &mut self.mirror {
+            mirror.invalidate();
+        }
         match error {
             CdpError::Protocol { message, .. } => AdapterError::Protocol {
                 method: method.to_owned(),
@@ -645,6 +662,12 @@ impl CdpAdapter {
     }
 
     fn handle_event(&mut self, event: &CdpEvent) {
+        if self.mirror.is_some() {
+            let target = self.event_target(event);
+            if let Some(mirror) = &mut self.mirror {
+                mirror.observe(event, target);
+            }
+        }
         match event.method.as_str() {
             "Target.detachedFromTarget" | "Target.targetDestroyed" => {
                 self.handle_detached_target(event);
@@ -912,6 +935,12 @@ impl CdpAdapter {
     }
 
     fn push_event(&mut self, event: AdapterEvent) {
+        if let Some(mirror) = &mut self.mirror
+            && (self.events.len() >= MAX_EVENT_QUEUE
+                || event.kind != AdapterEventKind::NodesUpdated)
+        {
+            mirror.invalidate();
+        }
         if self.events.len() >= MAX_EVENT_QUEUE {
             self.events.clear();
             let at = self.now();
@@ -1894,19 +1923,13 @@ impl BrowserAdapter for CdpAdapter {
         let targets = capture_page_targets(&self.target_by_id, request);
 
         let mut captured = CaptureAccumulator::default();
+        let partial = self.try_scoped(&targets, request, &mut captured);
         if targets.is_empty() {
-            let reason = request.targets.as_deref().map_or_else(
-                || "no page targets were reported; capture cannot report a fresh page".to_owned(),
-                |requested| {
-                    format!(
-                        "requested page target(s) {requested:?} were not reported; capture cannot report a fresh page"
-                    )
-                },
-            );
-            captured.issue(CaptureIssueKind::UnsupportedData, reason);
-        }
-        for target in targets {
-            self.capture_target(target, request, &mut captured);
+            captured.missing_targets(request);
+        } else if !partial {
+            for target in targets {
+                self.capture_target(target, request, &mut captured);
+            }
         }
 
         if !self.oopif_frames.is_empty()
@@ -1967,6 +1990,12 @@ impl BrowserAdapter for CdpAdapter {
         } else {
             Coverage::Partial
         };
+        if let Some(mirror) = &mut self.mirror
+            && !partial
+            && coverage.is_complete()
+        {
+            mirror.seed(&captured.documents, &captured.ax_nodes);
+        }
         let scopes = if request.scopes.is_empty() {
             vec![ScopeId::from("page")]
         } else {
@@ -2172,6 +2201,9 @@ impl BrowserAdapter for CdpAdapter {
     }
 
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
+        if let Some(mirror) = &mut self.mirror {
+            mirror.begin(request);
+        }
         let capability = match request.input {
             Input::Text(_) | Input::Fill(_) | Input::Select(_) | Input::Key { .. } => {
                 Capability::KeyboardInput
@@ -2214,6 +2246,9 @@ impl BrowserAdapter for CdpAdapter {
             }
         }
 
+        if let Some(mirror) = &mut self.mirror {
+            mirror.acknowledge();
+        }
         Ok(DispatchReceipt {
             acknowledged: true,
             sent_at: self.now(),

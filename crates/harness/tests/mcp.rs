@@ -2151,6 +2151,30 @@ fn batch_rejects_a_repeated_action_id_before_dispatch() {
 }
 
 #[test]
+fn event_gap_requires_checkpoint_even_when_full_refresh_matches() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    adapter.push_event_on_capture(AdapterEvent {
+        at: Timestamp::from_millis(0),
+        target: TargetId::new(1),
+        frame: None,
+        document_epoch: None,
+        kind: AdapterEventKind::QueueOverflow,
+    });
+    let mut server = server(adapter);
+    let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_observe",
+        &json!({
+            "base_observation_id": view["observation_id"]
+        }),
+    ));
+    assert_eq!(result["delta"]["checkpoint_required"], true);
+    assert!(result["delta"]["patch"].is_null());
+}
+
+#[test]
 fn act_delta_from_the_current_observation_is_a_patch() {
     let mut adapter = adapter(capture("https://example.test/"));
     queue_validation(&mut adapter);

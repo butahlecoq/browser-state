@@ -77,6 +77,7 @@ impl TabLease {
 }
 
 pub(crate) struct ObservationRecord {
+    pub checkpoint_required: bool,
     pub state: CanonicalState,
     pub projection: Projection,
     pub context: ReadContext,
@@ -128,6 +129,7 @@ impl ObservationRecord {
             navigation_error: None,
         };
         Self {
+            checkpoint_required: observed.checkpoint_required,
             state,
             projection,
             context,

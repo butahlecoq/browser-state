@@ -118,8 +118,21 @@ Model-checked invariants:
 | `RemovalExplicit` | Every fact removed from the delta base is in `removals`. |
 | `NoSilentDivergence` | An applied result is the current state, never a silent mismatch. |
 
-Liveness: `<>applied` under strong fairness of `Apply`. The no-progress mutant
-disables `Apply` and must fail this property.
+Liveness: eventually apply or checkpoint **with a mismatched base or epoch**
+under strong fairness of `Apply`. The baseline explores both mismatches.
+Application reconstructs the result from base minus removals plus changes.
+The no-progress mutant disables `Apply` and must fail this property.
+
+### `Mirror.tla`
+
+One full seed, a bounded generation/epoch race, and one refresh. A local
+patch retains only directly witnessed leaf facts. Full fallback can itself
+have missing coverage. `NoCrossEpoch`, `UnknownNotFresh`, `NoSilentOmission`,
+`FallbackOnGap` and `PatchSound` check the result against independent live
+facts. `Progress` requires a decision. A patch here is the internal scope
+update, not authorization to deliver a partial page as a client delta.
+The model assumes a reported gap or an independent witness; it does not
+prove that CDP detects every mutation or that two CDP calls are atomic.
 
 ### `Domain.tla`
 
@@ -216,6 +229,10 @@ abstractions; they do not claim that the real browser has only these values.
 | `DeltaEpochMutant.cfg` (`EpochGuard = FALSE`) | `NoCrossEpoch` violated. |
 | `DeltaRemovalMutant.cfg` (`RemovalGuard = FALSE`) | `RemovalExplicit` violated. |
 | `DeltaNoProgress.cfg` (`ApplyEnabled = FALSE`) | `Liveness` violated. |
+| `Mirror.cfg` | Pass. |
+| `MirrorGapMutant.cfg` | `FallbackOnGap` violated. |
+| `MirrorEpochMutant.cfg` | `NoCrossEpoch` violated. |
+| `MirrorRemovalMutant.cfg` | `PatchSound` violated. |
 | `Domain.cfg` | Pass. |
 | `DomainSelectMutant.cfg` (`DomainGuard = FALSE`) | `SuccessInDomain` or `MutationInDomain` violated. |
 | `DomainOfferMutant.cfg` (`OfferGuard = FALSE`) | `MissReportsDomain` violated. |
