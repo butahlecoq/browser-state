@@ -150,3 +150,30 @@ effects and matching retained fields. `omitted` identified ledger reads
 This is a single diagnostic replay, not an estimate of speedup or a
 replacement for the blocked attempt. Action IDs did not change here;
 the separate reordered Chromium fixture tests rebinding and fresh values.
+
+### Checkpoint block (`zh-workflow-checkpoint`)
+
+Same tasks, agent and limits, separately measured 14-tool discovery profile
+without eval or tabs. Command: `python3 benchmarks/runners/replay_live.py
+--mode workflow --catalog record-workflow --out "$PRIVATE_NEW_DIRECTORY"`.
+
+| Task | Agent | Original page | Calls | Agent wall | Workflow |
+|---|---|---|---:|---:|---|
+| ZH1 | pass | match | 14 | 43.642 s | blocked: false predicate |
+| ZH2 | pass | match | 6 | 20.708 s | 3/3 executable, page match, 5.021 s |
+| ZH3 | fail | match | 15 | 49.220 s | blocked: unverified batch click |
+
+1/3 grounded reproductions, 1/2 original passes reproduced, 0 model calls
+on playback. ZH1 had a `False` composite predicate: a broad text search
+still found the previous query. The frozen oracle does not grade that check,
+but playback cannot ignore it. The host emitted completion events for a
+screenshot and expansion in the opposite order to the MCP wire. Retained
+the original session, verified the multiset of tool names and signed input
+bindings for successful calls, then resumed at evaluation without another
+model run. Only signed wire order drives playback.
+
+ZH3's full suites string was correct this time; the traditional field was
+a display label instead of the short value. The batch observed the requested
+selection and `checked false -> true` but lacked an explicit click
+postcondition. Keep this failure; the later typed transition contract
+cannot be backfilled into the signature.

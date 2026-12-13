@@ -3,7 +3,7 @@
 use serde::Serialize;
 use state_core::coverage::Coverage;
 use state_core::projection::{
-    ActionId, ProjectedAction, Provenance, control_delta, live_control_value,
+    ActionId, FactValue, ProjectedAction, Provenance, control_delta, live_control_value,
 };
 use state_engine::action::{ActionKind, DispatchStatus, EffectStatus, ExecutionOutcome};
 
@@ -55,6 +55,8 @@ pub struct ActionEvidence {
     #[serde(skip_serializing_if = "Option::is_none")]
     control: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    checked_transition: Option<[bool; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     url_changed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     title_changed: Option<bool>,
@@ -103,6 +105,7 @@ impl Attempt {
             source: None,
             selection: None,
             control: None,
+            checked_transition: None,
             url_changed: None,
             title_changed: None,
             value_truncated: false,
@@ -188,6 +191,18 @@ impl ActionEvidence {
             .ok_or("target_unavailable")?;
         if comparable {
             self.control = control_delta(&old.projection, &new.projection, id);
+            // Same control across two observations. This does not attribute
+            // the change to a particular member of the ordered batch.
+            if let Some(a) = old.projection.entity(original.entity)
+                && let Some(b) = new.projection.entity(action.entity)
+                && a.node_ref == original.node_ref
+                && b.node_ref == original.node_ref
+                && let Some(FactValue::Bool(from)) = a.facts.get("checked").map(|f| &f.value)
+                && let Some(FactValue::Bool(to)) = b.facts.get("checked").map(|f| &f.value)
+                && from != to
+            {
+                self.checked_transition = Some([*from, *to]);
+            }
         }
         let Some((value, source)) = live_control_value(target) else {
             return Err(if self.predicate.is_some() {

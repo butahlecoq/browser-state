@@ -285,6 +285,12 @@ issue. Workflow observations request checkpoints instead of forwarding
 the original client's acknowledgments. The private inventory rejects overflow
 instead of resolving against a truncated prefix.
 
+An acknowledged batch item with no postcondition may carry a typed
+`checked_transition` on the same node across comparable observations.
+Replay requires identical direction at the same ordered item; missing or
+opposite transitions stop execution. The batch remains unverified. A final
+control transition does not establish which dispatch caused it.
+
 `state_interact` shares the pinned transaction, executor, journal and
 post-action capture with ordinary actions. Hover and drag use live click
 preparation; drag rechecks the source after preparing the destination.
