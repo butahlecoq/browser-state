@@ -112,6 +112,11 @@ impl CaptureSession {
     /// `None` captures every page target. A target that disappears is reported
     /// as a capture issue by the adapter, not silently merged with another tab.
     pub fn set_target(&mut self, target: Option<TargetId>) {
+        if self.target != target {
+            self.builder.reset_page();
+            self.coordinator =
+                ResyncCoordinator::new(self.builder.connection_epoch(), ResyncPolicy::default());
+        }
         self.target = target;
     }
 

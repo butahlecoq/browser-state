@@ -22,54 +22,63 @@ pub struct BrowseRef {
 /// A rendered browse snapshot.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct BrowseSnapshot {
-    /// Tree-shaped text with `[ref=eN]` handles.
+    /// Text with `[ref=eN]` handles.
     pub lines: String,
     /// Snapshot-scoped refs.
     pub refs: BTreeMap<String, BrowseRef>,
 }
 
-/// Renders one snapshot view into browse-shaped lines and refs.
-#[must_use]
-pub fn render(view: &SnapshotView) -> BrowseSnapshot {
-    let mut refs = BTreeMap::new();
-    let mut lines = vec![format!("# {} — {}", view.title, view.url)];
-    let mut next_ref = 1_u32;
-    for entity in &view.entities {
-        let label = entity.label.clone().unwrap_or_default();
-        let actions = entity
-            .actions
-            .iter()
-            .filter_map(|id| {
-                view.actions
-                    .iter()
-                    .find(|action: &&ActionView| action.id == *id)
-                    .map(|action| (action.id, action.kind.clone()))
-            })
-            .collect::<Vec<_>>();
-        if actions.is_empty() {
-            if !label.is_empty() {
-                lines.push(format!("- {} \"{}\"", entity.role, label));
+/// Allocates short handles across all snapshots of a session.
+#[derive(Default)]
+pub struct SnapshotRenderer {
+    last_ref: u64,
+}
+
+impl SnapshotRenderer {
+    /// Renders a view without reissuing any previously delivered handle.
+    pub fn render(&mut self, view: &SnapshotView) -> Result<BrowseSnapshot, String> {
+        let mut refs = BTreeMap::new();
+        let mut lines = vec![format!("# {} — {}", view.title, view.url)];
+        for entity in &view.entities {
+            let label = entity.label.clone().unwrap_or_default();
+            let actions = entity
+                .actions
+                .iter()
+                .filter_map(|id| {
+                    view.actions
+                        .iter()
+                        .find(|action: &&ActionView| action.id == *id)
+                        .map(|action| (action.id, action.kind.clone()))
+                })
+                .collect::<Vec<_>>();
+            if actions.is_empty() {
+                if !label.is_empty() {
+                    lines.push(format!("- {} \"{}\"", entity.role, label));
+                }
+                continue;
             }
-            continue;
+            self.last_ref = self
+                .last_ref
+                .checked_add(1)
+                .ok_or("browse ref space exhausted")?;
+            let reference = format!("e{}", self.last_ref);
+            refs.insert(
+                reference.clone(),
+                BrowseRef {
+                    state_id: view.state_id,
+                    entity: entity.id,
+                    actions,
+                },
+            );
+            lines.push(format!(
+                "- {} \"{}\" [ref={}]",
+                entity.role, label, reference
+            ));
         }
-        let reference = format!("e{next_ref}");
-        next_ref += 1;
-        refs.insert(
-            reference.clone(),
-            BrowseRef {
-                state_id: view.state_id,
-                entity: entity.id,
-                actions,
-            },
-        );
-        lines.push(format!(
-            "- {} \"{}\" [ref={}]",
-            entity.role, label, reference
-        ));
-    }
-    BrowseSnapshot {
-        lines: lines.join("\n"),
-        refs,
+        Ok(BrowseSnapshot {
+            lines: lines.join("\n"),
+            refs,
+        })
     }
 }
 
@@ -122,7 +131,7 @@ mod tests {
 
     #[test]
     fn one_ref_is_minted_per_actionable_entity() {
-        let rendered = render(&view());
+        let rendered = SnapshotRenderer::default().render(&view()).expect("render");
         assert!(rendered.lines.contains("textbox \"Name\" [ref=e1]"));
         assert!(rendered.lines.contains("heading \"Title\""));
         let reference = rendered.refs.get("e1").expect("ref");

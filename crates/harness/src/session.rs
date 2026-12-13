@@ -580,7 +580,6 @@ pub struct BatchActResult {
 /// Owns the browser, the capture session, and the executor for one bridge.
 pub struct BrowserSession {
     adapter: Box<dyn BrowserAdapter>,
-    connection_epoch: ConnectionEpoch,
     capture: CaptureSession,
     executor: Executor,
     lease: TabLease,
@@ -597,7 +596,6 @@ impl BrowserSession {
     pub fn new(adapter: Box<dyn BrowserAdapter>, connection_epoch: ConnectionEpoch) -> Self {
         Self {
             adapter,
-            connection_epoch,
             capture: CaptureSession::new(connection_epoch),
             executor: Executor::new(),
             lease: TabLease::new(),
@@ -689,9 +687,12 @@ impl BrowserSession {
         self.tabs()
     }
 
+    pub(crate) fn current_state_id(&self) -> Option<u64> {
+        self.ledger.projection().map(|view| view.state_id.get())
+    }
+
     fn bind_target(&mut self, target: Option<TargetId>) {
         self.lease.bind(target);
-        self.capture = CaptureSession::new(self.connection_epoch);
         self.capture.set_target(target);
         self.ledger.reset();
         self.settled_epochs.clear();
@@ -722,10 +723,7 @@ impl BrowserSession {
             .ok_or_else(|| {
                 SessionError::TargetSelection(format!("tab {} disappeared", target.get()))
             })?;
-        let state_id = self
-            .ledger
-            .projection()
-            .map_or(0, |projection| projection.state_id.get());
+        let state_id = self.current_state_id().unwrap_or(0);
         let observation_id = self
             .ledger
             .context()

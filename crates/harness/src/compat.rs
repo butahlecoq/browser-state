@@ -13,13 +13,13 @@ use adapter_api::EvalWorld;
 use state_engine::action::ActionOperation;
 
 use crate::session::{ActRequest, BatchItemRequest, BrowserSession};
-use crate::snapshot::{BrowseRef, render};
+use crate::snapshot::{BrowseRef, SnapshotRenderer};
 
 /// Snapshot-scoped refs and the state they were minted from.
 #[derive(Default)]
 pub struct Compat {
     refs: BTreeMap<String, BrowseRef>,
-    state_id: u64,
+    renderer: SnapshotRenderer,
 }
 
 impl Compat {
@@ -85,7 +85,6 @@ impl Compat {
         let observed = session
             .navigate_state(url)
             .map_err(|error| error.to_string())?;
-        self.state_id = observed.state_id;
         self.refs.clear();
         let tabs = session.tabs().map_err(|error| error.to_string())?;
         Ok(json!({
@@ -108,8 +107,7 @@ impl Compat {
         let view = session
             .full_view(&observed, cap)
             .map_err(|error| error.to_string())?;
-        self.state_id = view.state_id;
-        let rendered = render(&view);
+        let rendered = self.renderer.render(&view)?;
         self.refs = rendered.refs;
         let tabs = session.tabs().map_err(|error| error.to_string())?;
         Ok(json!({
@@ -130,7 +128,7 @@ impl Compat {
         tab: Option<u64>,
     ) -> Result<Value, String> {
         self.bind_tab(session, tab)?;
-        let entry = self.resolve(reference)?;
+        let entry = self.resolve(session, reference)?;
         let action = action_of(&entry, "click")?;
         let result = session
             .act_with_delta(
@@ -145,7 +143,7 @@ impl Compat {
                 None,
             )
             .map_err(|error| error.to_string())?;
-        self.after_act(&result);
+        self.refs.clear();
         Ok(json!({
             "ok": result.dispatch == "acknowledged",
             "dispatch": result.dispatch,
@@ -173,7 +171,7 @@ impl Compat {
                 .get("ref")
                 .and_then(Value::as_str)
                 .ok_or_else(|| "browse_fill field needs ref".to_owned())?;
-            let entry = self.resolve(reference)?;
+            let entry = self.resolve(session, reference)?;
             if let Some(expected) = field.get("checked").and_then(Value::as_bool) {
                 let view = session
                     .read(entry.entity)
@@ -217,9 +215,6 @@ impl Compat {
         let result = session
             .act_batch(state_id, &items)
             .map_err(|error| error.to_string())?;
-        if let Some(next) = &result.next {
-            self.state_id = next.state_id;
-        }
         self.refs.clear();
         let ok = result
             .items
@@ -238,7 +233,7 @@ impl Compat {
         let tab = optional_u64(arguments, "tab")?;
         self.bind_tab(session, tab)?;
         let reference = required_str(arguments, "ref")?;
-        let entry = self.resolve(&reference)?;
+        let entry = self.resolve(session, &reference)?;
         let value = arguments
             .get("values")
             .and_then(Value::as_array)
@@ -260,7 +255,7 @@ impl Compat {
                 None,
             )
             .map_err(|error| error.to_string())?;
-        self.after_act(&result);
+        self.refs.clear();
         Ok(json!({
             "ok": result.dispatch == "acknowledged",
             "dispatch": result.dispatch,
@@ -276,12 +271,14 @@ impl Compat {
         tab: Option<u64>,
     ) -> Result<Value, String> {
         self.bind_tab(session, tab)?;
-        let state_id = if self.state_id == 0 {
-            let observed = session.observe_state().map_err(|error| error.to_string())?;
-            self.state_id = observed.state_id;
-            self.state_id
-        } else {
-            self.state_id
+        let state_id = match session.current_state_id() {
+            Some(id) => id,
+            None => {
+                session
+                    .observe_state()
+                    .map_err(|error| error.to_string())?
+                    .state_id
+            }
         };
         let result = session
             .eval(
@@ -292,7 +289,6 @@ impl Compat {
                 true,
             )
             .map_err(|error| error.to_string())?;
-        self.state_id = result.state_id;
         self.refs.clear();
         serde_json::to_value(&result).map_err(|error| error.to_string())
     }
@@ -305,23 +301,16 @@ impl Compat {
         if current != Some(tab) {
             session.switch_tab(tab).map_err(|error| error.to_string())?;
             self.refs.clear();
-            self.state_id = 0;
         }
         Ok(())
     }
 
-    fn resolve(&self, reference: &str) -> Result<BrowseRef, String> {
+    fn resolve(&self, session: &BrowserSession, reference: &str) -> Result<BrowseRef, String> {
         self.refs
             .get(reference)
+            .filter(|entry| Some(entry.state_id) == session.current_state_id())
             .cloned()
             .ok_or_else(|| format!("unknown ref {reference}; call browse_snapshot before acting"))
-    }
-
-    fn after_act(&mut self, result: &crate::session::ActResult) {
-        if let Some(next) = &result.next {
-            self.state_id = next.state_id;
-        }
-        self.refs.clear();
     }
 }
 
