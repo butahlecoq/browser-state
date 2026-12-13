@@ -4,6 +4,8 @@
 //! only read the projected state and act through an opaque action id. No tool
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
+mod changes;
+pub use changes::ControlChanges;
 mod evidence;
 pub use evidence::ActionEvidence;
 use evidence::Attempt;
@@ -432,6 +434,9 @@ pub struct ActResult {
     pub observed_value: Option<String>,
     /// What the pinned observations established, including any gap.
     pub evidence: Option<ActionEvidence>,
+    /// Observed control transitions, independent of the requested effect.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control_changes: Option<ControlChanges>,
     /// Extra detail, such as a lost response.
     pub detail: Option<String>,
     /// Optional delta from the caller's base observation.
@@ -584,6 +589,9 @@ pub struct BatchActResult {
     pub status: String,
     /// Per-item outcomes in request order.
     pub items: Vec<BatchItemResult>,
+    /// One shared comparison, never attributed to individual items.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control_changes: Option<ControlChanges>,
     /// Pinned next state, when capture succeeded.
     #[serde(skip)]
     pub next: Option<ObservedState>,
@@ -1668,6 +1676,7 @@ impl BrowserSession {
         let capture = self.capture_after_action();
         let delta =
             base_observation_id.map(|base| delta_view(base, capture.before(), capture.after()));
+        let control_changes = capture.control_changes([outcome.dispatch]);
         let item = outcome.finish(&capture);
 
         Ok(ActResult {
@@ -1677,6 +1686,7 @@ impl BrowserSession {
             effect: item.effect,
             detail: item.detail,
             evidence: item.evidence,
+            control_changes,
             observed_value: item.observed_value,
             delta,
             next: capture.after().map(|record| record.handle.clone()),
@@ -1749,6 +1759,11 @@ impl BrowserSession {
         }
 
         let capture = self.capture_after_action();
+        let control_changes =
+            capture.control_changes(pending.iter().filter_map(|item| match item {
+                Pending::Dispatched(attempt) => Some(attempt.dispatch),
+                Pending::Rejected(_) => None,
+            }));
         let items: Vec<_> = pending
             .into_iter()
             .map(|item| match item {
@@ -1761,6 +1776,7 @@ impl BrowserSession {
             state_id,
             status,
             items,
+            control_changes,
             next: capture.after().map(|record| record.handle.clone()),
             capture_error: capture.displaced.err(),
         })

@@ -90,6 +90,12 @@ baseline Domain.cfg Domain.tla
 baseline Settle.cfg Settle.tla
 baseline Eval.cfg Eval.tla
 baseline Mirror.cfg Mirror.tla
+baseline ControlChanges.cfg ControlChanges.tla
+
+mutant ControlStaleMutant.cfg ControlChanges.tla "Invariant Sound is violated"
+mutant ControlIdentityMutant.cfg ControlChanges.tla "Invariant Sound is violated"
+mutant ControlMissingMutant.cfg ControlChanges.tla "Invariant Sound is violated"
+mutant ControlCreditMutant.cfg ControlChanges.tla "Invariant NoCredit is violated"
 
 mutant MirrorGapMutant.cfg Mirror.tla "Invariant FallbackOnGap is violated"
 mutant MirrorEpochMutant.cfg Mirror.tla "Invariant NoCrossEpoch is violated"
@@ -154,4 +160,4 @@ mutant EvalImplicitMutant.cfg Eval.tla \
 mutant EvalNoProgress.cfg Eval.tla \
     "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 9 baselines, 32 mutants rejected"
+echo "TLA+ checks passed: 10 baselines, 36 mutants rejected"

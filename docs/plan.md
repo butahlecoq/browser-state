@@ -55,6 +55,10 @@ separately and derive task-mix bounds for candidate experiments.
 [endpoint sensitivity](../specs/paired/README.md#endpoint-sensitivity) separates
 observed agent steps from tool calls and unobserved provider requests.
 
+[M5 #218](https://github.com/butahlecoq/browser-state/issues/218):
+[post-action read audit](reports/post-action-reads-2026-12-13.md) and
+automatic bounded control transitions. Agent step savings remain unmeasured.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a
