@@ -574,6 +574,7 @@ fn build_document(capture: &DocumentCapture) -> Result<DocumentState, BuildError
             node_type: node.node_type,
             node_name: node.node_name.clone(),
             node_value: node.node_value.clone(),
+            current_value: node.current_value.clone(),
             attributes: node.attributes.clone(),
             ax_node_id: node.ax_node_id.clone(),
             layout: node.layout,
@@ -743,6 +744,7 @@ mod tests {
             node_type,
             node_name: name.to_owned(),
             node_value: None,
+            current_value: None,
             attributes: BTreeMap::new(),
             ax_node_id: None,
             layout: Some(Rect {

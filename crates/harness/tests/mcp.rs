@@ -40,6 +40,7 @@ fn node(
         node_type,
         node_name: name.to_owned(),
         node_value: (node_type == NodeType::Text).then(|| name.to_owned()),
+        current_value: None,
         attributes: attrs
             .iter()
             .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
@@ -202,13 +203,7 @@ fn two_field_capture(url: &str, destination: &str, guests: &str) -> PageCapture 
             .iter_mut()
             .find(|node| node.backend_node_id == backend)
             .expect("field");
-        if value.is_empty() {
-            input.attributes.remove("value");
-        } else {
-            input
-                .attributes
-                .insert("value".to_owned(), value.to_owned());
-        }
+        input.current_value = (!value.is_empty()).then(|| value.to_owned());
     }
     capture
 }
@@ -1591,8 +1586,7 @@ fn read_clips_long_values_and_separates_absent_from_hidden() {
         .iter_mut()
         .find(|node| node.backend_node_id == 3)
         .expect("destination input")
-        .attributes
-        .insert("value".to_owned(), long_value);
+        .current_value = Some(long_value);
     let mut server = server(adapter(capture));
     let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
     let entity = snapshot["entities"]
@@ -1661,8 +1655,7 @@ fn compact_observation_reports_a_truncation_reason() {
         .iter_mut()
         .find(|node| node.backend_node_id == 3)
         .expect("destination input")
-        .attributes
-        .insert("value".to_owned(), "y".repeat(260));
+        .current_value = Some("y".repeat(260));
     let mut server = server(adapter(capture));
     let observed = content_json(&call(&mut server, 1, "state_observe", &json!({})));
     let surface = observed["surface"].as_str().expect("surface");

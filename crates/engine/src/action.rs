@@ -1003,7 +1003,7 @@ fn current_material(state: &CanonicalState, node: &DomNode) -> MaterialContext {
         .get("name")
         .cloned()
         .or_else(|| node.attributes.get("id").cloned());
-    let value = node.attributes.get("value").cloned();
+    let value = node.control_value().map(str::to_owned);
 
     MaterialContext {
         role,
@@ -1277,6 +1277,7 @@ mod tests {
             },
             node_name: name.to_owned(),
             node_value: text.map(ToOwned::to_owned),
+            current_value: None,
             attributes: attrs
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
@@ -1364,13 +1365,14 @@ mod tests {
         demo_state_with_name(Some("Save"))
     }
 
-    fn demo_state_with_name(name: Option<&str>) -> (CanonicalState, NodeRef) {
+    fn demo_button(name: Option<&str>) -> DomNodeCapture {
         let mut button = DomNodeCapture {
             backend_node_id: 3,
             parent: Some(0),
             node_type: NodeType::Element,
             node_name: "BUTTON".to_owned(),
             node_value: None,
+            current_value: None,
             attributes: [("class".to_owned(), "primary".to_owned())]
                 .into_iter()
                 .collect(),
@@ -1389,6 +1391,10 @@ mod tests {
                 .attributes
                 .insert("aria-label".to_owned(), name.to_owned());
         }
+        button
+    }
+
+    fn demo_state_with_name(name: Option<&str>) -> (CanonicalState, NodeRef) {
         let capture = PageCapture {
             connection_epoch: ConnectionEpoch::new(1),
             captured_from: Timestamp::from_millis(1),
@@ -1407,19 +1413,21 @@ mod tests {
                         node_type: NodeType::Document,
                         node_name: "#document".to_owned(),
                         node_value: None,
+                        current_value: None,
                         attributes: BTreeMap::new(),
                         ax_node_id: None,
                         layout: None,
                         computed_style: BTreeMap::new(),
                         click_listener: None,
                     },
-                    button,
+                    demo_button(name),
                     DomNodeCapture {
                         backend_node_id: 4,
                         parent: Some(0),
                         node_type: NodeType::Element,
                         node_name: "INPUT".to_owned(),
                         node_value: None,
+                        current_value: None,
                         attributes: [
                             ("aria-label".to_owned(), "Destination".to_owned()),
                             ("name".to_owned(), "destination".to_owned()),

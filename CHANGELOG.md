@@ -7,6 +7,11 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Fixed
 
+- Verify batch fills against captured input and textarea properties rather
+  than initial HTML attributes. `DomNodeCapture` and `DomNode` now carry
+  `current_value`; use `None` when unknown. A matching substring alone no
+  longer verifies a `type` insertion.
+
 - Expire read cursors across tab rebinds without reissuing their tokens.
   Rust `ReadRegistry::mint` now returns `Result` to report sequence exhaustion.
 

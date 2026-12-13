@@ -535,7 +535,17 @@ pub fn control_delta(
     for name in ["checked", "selected", "expanded", "value"] {
         let old = before_entity.facts.get(name).map(|fact| &fact.value);
         let new = after_entity.facts.get(name).map(|fact| &fact.value);
-        if old != new {
+        if name == "value"
+            && !matches!(
+                (old, new),
+                (Some(FactValue::Text(_)), Some(FactValue::Text(_)))
+            )
+        {
+            continue;
+        }
+        if name == "value" && old != new {
+            changes.push("value changed".to_owned());
+        } else if old != new {
             changes.push(format!("{name} {} -> {}", fact_text(old), fact_text(new)));
         }
     }
@@ -1076,6 +1086,18 @@ impl Builder {
                         },
                     );
                 }
+            }
+        }
+        if node.has_live_value() {
+            facts.remove("value");
+            if let Some(value) = &node.current_value {
+                facts.insert(
+                    "value".to_owned(),
+                    Fact {
+                        value: FactValue::Text(value.clone()),
+                        provenance: Provenance::Rule("current-control-value".to_owned()),
+                    },
+                );
             }
         }
         let disabled = disabled_reason(document, topology, index).is_some()
@@ -2889,6 +2911,7 @@ mod tests {
             node_type,
             node_name: name.to_owned(),
             node_value: (node_type == NodeType::Text).then(|| name.to_owned()),
+            current_value: None,
             attributes: attrs
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
@@ -2936,7 +2959,7 @@ mod tests {
     }
 
     fn fixture() -> CanonicalState {
-        let nodes = vec![
+        let mut nodes = vec![
             node(1, None, NodeType::Document, "#document", &[]),
             node(
                 2,
@@ -2973,6 +2996,7 @@ mod tests {
             ),
             node(11, Some(9), NodeType::Text, "Loose text", &[]),
         ];
+        nodes[4].current_value = Some("new".to_owned());
         state_from(
             nodes,
             vec![AxNodeCapture {

@@ -62,6 +62,9 @@ pub struct DomNodeCapture {
     pub node_name: String,
     /// Text value for text/comment nodes.
     pub node_value: Option<String>,
+    /// Observed form property, distinct from markup. Missing or withheld is unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_value: Option<String>,
     /// Attributes, including ARIA attributes.
     pub attributes: BTreeMap<String, String>,
     /// Matching AX node id when one was found.

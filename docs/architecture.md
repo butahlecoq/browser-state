@@ -43,6 +43,14 @@ the same input on that state returns the journaled outcome. Batch verification
 matches the original node ref and action kind in the next projection; a local
 action id alone cannot establish continuity.
 
+Captured `current_value` is distinct from markup defaults. For text entry
+CDP reads the sparse input/textarea properties from the existing snapshot;
+an explicit empty value is known, missing or withheld data is not. Password,
+hidden, file and credential/payment autocomplete fields do not supply this
+property. Projection and material validation use the live property. Batch
+fill verification requires the original node and matching current text;
+substring presence cannot prove an insertion without the selection.
+
 `crates/harness/tests/mcp/retry.rs` checks the single/batch composition at
 the MCP interface, counting calls at the adapter even when a response is lost.
 The [verification skill](../.agents/skills/verify-mcp-retry/SKILL.md) records

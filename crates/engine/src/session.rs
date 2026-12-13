@@ -326,6 +326,7 @@ mod tests {
                     node_type: state_core::capture::NodeType::Document,
                     node_name: "#document".to_owned(),
                     node_value: None,
+                    current_value: None,
                     attributes: BTreeMap::default(),
                     ax_node_id: None,
                     layout: None,

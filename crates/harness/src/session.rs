@@ -1975,11 +1975,9 @@ fn verify_batch(
         }
         if let Some(expected) = &request.value {
             if let Some(observed) = action_value(before, after, request.action_id) {
-                let matches = if request.operation == ActionOperation::Type {
-                    observed.contains(expected)
-                } else {
-                    observed == *expected
-                };
+                // A substring can predate an insertion. Without the original
+                // selection we cannot infer the resulting value of `type`.
+                let matches = request.operation != ActionOperation::Type && observed == *expected;
                 item.observed_value = Some(observed);
                 if matches {
                     item.verified = true;

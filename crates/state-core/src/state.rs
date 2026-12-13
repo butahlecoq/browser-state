@@ -21,6 +21,8 @@ pub struct DomNode {
     pub node_name: String,
     /// Text for text/comment nodes.
     pub node_value: Option<String>,
+    /// Observed form property. An empty string is a known value.
+    pub current_value: Option<String>,
     /// Attributes.
     pub attributes: BTreeMap<String, String>,
     /// Matching AX node id.
@@ -31,6 +33,30 @@ pub struct DomNode {
     pub computed_style: BTreeMap<String, String>,
     /// Adapter-observed click-handler evidence, or unknown when not captured.
     pub click_listener: Option<bool>,
+}
+
+impl DomNode {
+    /// Markup supplies defaults, not the current contents of editable controls.
+    pub(crate) fn has_live_value(&self) -> bool {
+        self.node_name.eq_ignore_ascii_case("textarea")
+            || self.node_name.eq_ignore_ascii_case("select")
+            || (self.node_name.eq_ignore_ascii_case("input")
+                && !self.attributes.get("type").is_some_and(|kind| {
+                    ["button", "submit", "reset", "checkbox", "radio", "image"]
+                        .iter()
+                        .any(|ty| kind.eq_ignore_ascii_case(ty))
+                }))
+    }
+
+    /// Value suitable for material validation, if known.
+    #[must_use]
+    pub fn control_value(&self) -> Option<&str> {
+        if self.has_live_value() {
+            self.current_value.as_deref()
+        } else {
+            self.attributes.get("value").map(String::as_str)
+        }
+    }
 }
 
 /// One document/frame in the canonical forest.
