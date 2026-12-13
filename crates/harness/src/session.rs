@@ -1624,21 +1624,19 @@ impl BrowserSession {
             Ok(observed) => (Some(observed), None),
             Err(error) => (None, Some(error.to_string())),
         };
-        let next_epochs = self.ledger.state().map(epoch_key);
-        let to_observation = self.ledger.context().map(|context| context.observation_id);
-        // A caller-supplied base is exact; without one, the previous
-        // observation is the informational diff base. The diff is a hint, not a
-        // verdict; checkpoint_required still wins when the patch is not safe.
+        let captured = next.as_ref().map(|_| &self.ledger);
+        let next_epochs = captured.and_then(ObservationLedger::state).map(epoch_key);
+        let context = captured.and_then(ObservationLedger::context);
         let delta = base_observation_id.map(|base| {
             delta_view(
                 base,
                 previous_observation,
                 previous_epochs.as_ref(),
                 previous_projection.as_ref(),
-                self.ledger.projection(),
+                captured.and_then(ObservationLedger::projection),
                 next_epochs.as_ref(),
-                to_observation,
-                self.ledger.context(),
+                context.map(|context| context.observation_id),
+                context,
             )
         });
         let current_url = self.ledger.state().and_then(|state| {

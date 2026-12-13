@@ -2496,11 +2496,14 @@ fn capture_failure_after_dispatch_is_reported_for_both_forms() {
                 "state_id": STATE_ONE,
                 "action_id": action["id"],
                 "compact": compact,
+                "base_observation_id": snapshot["observation_id"],
             }),
         );
         let result = content_json(&response);
         assert_eq!(result["dispatch"], "acknowledged", "{result}");
         assert_eq!(result["effect"], "inconclusive", "{result}");
+        assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
+        assert!(result["delta"]["patch"].is_null(), "{result}");
         assert!(
             result["capture_error"]
                 .as_str()
