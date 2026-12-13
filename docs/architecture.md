@@ -32,7 +32,9 @@ handlers decode values and enforce tool-specific constraints. In compat mode,
 `within` supports only `body`, and `waitUntil=settle` uses the session's
 bounded wait and reports `wait_status`. `snapshot.rs` renders the browse-shaped snapshot from the same
 `SnapshotView` as `state_snapshot`. A session never reissues a browse handle;
-resolution requires the current state even after a native tool call.
+resolution requires the current state even after a native tool call. Tab resets
+expire the registry's bindings but retain its token sequence. A saved cursor
+therefore remains `READ_EXPIRED` after another tab issues a continuation.
 
 `ActionTransaction` pins one observation for both single and batch dispatch.
 The executor journal key identifies the state, action, operation and inputs,

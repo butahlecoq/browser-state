@@ -5,6 +5,11 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+### Fixed
+
+- Expire read cursors across tab rebinds without reissuing their tokens.
+  Rust `ReadRegistry::mint` now returns `Result` to report sequence exhaustion.
+
 ### Removed
 
 - Rust callers of `state_core::delivery` should use `DeliveredEntity` and

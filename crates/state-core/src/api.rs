@@ -52,20 +52,18 @@ pub struct ReadBinding {
 
 /// A bounded set of live cursors.
 ///
-/// Expiry is explicit: dropping the registry expires every cursor, and the
+/// Expiry is explicit: resetting page bindings expires every cursor, and the
 /// oldest cursor is evicted when the capacity is reached. A client never
 /// continues from the latest state silently.
 #[derive(Clone, Debug)]
 pub struct ReadRegistry {
     next: u64,
-    next_sequence: u64,
     max_cursors: usize,
     cursors: BTreeMap<String, CursorEntry>,
 }
 
 #[derive(Clone, Debug)]
 struct CursorEntry {
-    sequence: u64,
     binding: ReadBinding,
     offset: usize,
 }
@@ -76,38 +74,26 @@ impl ReadRegistry {
     pub fn new(max_cursors: usize) -> Self {
         Self {
             next: 1,
-            next_sequence: 1,
             max_cursors: max_cursors.max(1),
             cursors: BTreeMap::new(),
         }
     }
 
-    /// Mints a cursor for the next offset.
-    pub fn mint(&mut self, binding: ReadBinding, offset: usize) -> Cursor {
-        while self.cursors.len() >= self.max_cursors {
-            let Some(oldest) = self
-                .cursors
-                .iter()
-                .min_by_key(|(_, entry)| entry.sequence)
-                .map(|(token, _)| token.clone())
-            else {
-                break;
-            };
-            self.cursors.remove(&oldest);
-        }
+    /// Mints a cursor for the next offset. Exhaustion fails without recycling a token.
+    pub fn mint(&mut self, binding: ReadBinding, offset: usize) -> Result<Cursor, ReadError> {
         let token = format!("cur-{:016x}", self.next);
-        self.next = self.next.saturating_add(1);
-        let sequence = self.next_sequence;
-        self.next_sequence = self.next_sequence.saturating_add(1);
-        self.cursors.insert(
-            token.clone(),
-            CursorEntry {
-                sequence,
-                binding,
-                offset,
-            },
-        );
-        Cursor(token)
+        self.next = self
+            .next
+            .checked_add(1)
+            .ok_or_else(|| ReadError::ReadExpired {
+                scope: binding.scope.clone(),
+            })?;
+        if self.cursors.len() == self.max_cursors {
+            self.cursors.pop_first();
+        }
+        self.cursors
+            .insert(token.clone(), CursorEntry { binding, offset });
+        Ok(Cursor(token))
     }
 
     /// Resolves a cursor and checks that the request still matches it.
@@ -136,6 +122,11 @@ impl ReadRegistry {
     /// Expires one cursor.
     pub fn expire(&mut self, cursor: &Cursor) {
         self.cursors.remove(cursor.as_str());
+    }
+
+    /// Drops page bindings while preserving the session's token sequence.
+    pub fn expire_all(&mut self) {
+        self.cursors.clear();
     }
 
     /// Number of live cursors.
@@ -418,7 +409,7 @@ pub fn read(
 
     let has_more = index < records.len();
     let next_cursor = if has_more {
-        Some(registry.mint(binding.clone(), index))
+        Some(registry.mint(binding.clone(), index)?)
     } else {
         None
     };
@@ -891,6 +882,60 @@ pub(crate) mod tests {
         )
         .expect_err("expired");
         assert_eq!(error.code(), "READ_EXPIRED");
+    }
+
+    #[test]
+    fn cursor_lifetime_survives_every_short_reset_and_eviction_sequence() {
+        for capacity in 1..=3 {
+            for mut schedule in 0..3_usize.pow(7) {
+                let mut registry = ReadRegistry::new(capacity);
+                let mut issued = Vec::new();
+                let mut live = std::collections::VecDeque::new();
+                for step in 0..7 {
+                    match schedule % 3 {
+                        0 => {
+                            issued.push((registry.mint(binding(), step).expect("cursor"), step));
+                            live.push_back(step);
+                            if live.len() > capacity {
+                                live.pop_front();
+                            }
+                        }
+                        1 => {
+                            registry.expire_all();
+                            live.clear();
+                        }
+                        _ => {
+                            if let Some((cursor, offset)) = issued.last() {
+                                registry.expire(cursor);
+                                live.retain(|entry| entry != offset);
+                            }
+                        }
+                    }
+                    schedule /= 3;
+                    assert_eq!(registry.len(), live.len());
+                    for (cursor, offset) in &issued {
+                        let result = registry.resume(cursor, &binding());
+                        if live.contains(offset) {
+                            assert_eq!(result, Ok(*offset));
+                        } else {
+                            assert!(matches!(result, Err(ReadError::ReadExpired { .. })));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cursor_exhaustion_cannot_rebind_or_evict_the_last_token() {
+        let mut registry = ReadRegistry::new(1);
+        registry.next = u64::MAX - 1;
+        let last = registry.mint(binding(), 3).expect("last cursor");
+        assert!(matches!(
+            registry.mint(binding(), 8),
+            Err(ReadError::ReadExpired { .. })
+        ));
+        assert_eq!(registry.resume(&last, &binding()), Ok(3));
     }
 
     #[test]
