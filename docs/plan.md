@@ -26,7 +26,7 @@ separate. No site, task or language rules or inferred future user goals.
 | P2.3 | [#240 Post-roadmap QA inventory](https://github.com/butahlecoq/browser-state/issues/240) | [Paired QA v2 and separate QA-ZH](reports/post-roadmap-qa-2026-12-13.md), including source interruptions and failures |
 | P3.1 | [#243 Predicate wait progress](https://github.com/butahlecoq/browser-state/issues/243) | [Immutable gaps and temporary absence](reports/wait-progress-2026-12-13.md), based on the 21 available pairs independently of pending W3C cells |
 | P3.2 | [#245 Stale pin recovery](https://github.com/butahlecoq/browser-state/issues/245) | Stored context or explicit refresh, no remapping, capture or replay |
-| P3.3 | [#246 End-to-end speed ceiling](https://github.com/butahlecoq/browser-state/issues/246) | Decompose measured wall time and identify avoidable decisions without lowering completion |
+| P3.3 | [#246 End-to-end speed ceiling](https://github.com/butahlecoq/browser-state/issues/246) | [Wall decomposition and decision candidates](reports/speed-ceiling-2026-12-13.md) |
 
 ## Road to v0.2.0
 
