@@ -23,3 +23,23 @@ two records. With partial coverage neither membership assertion was
 made; two owners were unresolved. The positive witnesses survived.
 Stale, dirty, overflow and cross-document cases suppress the summary.
 TLC rejected partial membership claims and a dropped omission count.
+
+## Frozen QA-ZH (`44fced2`)
+
+Clean manifest, unchanged QA-ZH v1, `opencode-go/deepseek-v4.1-flash`.
+All six cells passed `qa_release.check_cell` with complete usage.
+
+| Task | Arm | Wall ms | Recorded tokens | Calls | Steps | Eval | Adjacent reads | Errors |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| ZH1 | state | 39913 | 20253 | 10 | 8 | 0 | 1 | 0 |
+| ZH1 | browse | 57623 | 40542 | 14 | 15 | 5 | 2 | 0 |
+| ZH2 | state | 35152 | 20184 | 9 | 8 | 1 | 1 | 0 |
+| ZH2 | browse | 55500 | 35250 | 11 | 12 | 5 | 2 | 1 |
+| ZH3 | state | 34528 | 27127 | 10 | 11 | 2 | 3 | 1 |
+| ZH3 | browse | 63237 | 38797 | 13 | 14 | 3 | 3 | 1 |
+
+Both passed 3/3. State vs browse: 109.593 vs 176.360 s, 67,564 vs
+114,589 tokens, 27 vs 41 completed steps, five vs seven adjacent reads.
+ZH3 rejected a select assertion on a click target. None of the 29
+state calls requested `base_observation_id`. Neither the time difference
+nor the reduction from seven baseline reads can be credited to summaries.

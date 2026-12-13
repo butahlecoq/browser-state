@@ -20,7 +20,7 @@ separate. No site, task or language rules or inferred future user goals.
 | P0.1 | [#229 Typed action contracts](https://github.com/butahlecoq/browser-state/issues/229) | [Seven checked assertions, zero tool errors](reports/action-contracts-2026-12-13.md); no duplicate retry sends |
 | P0.2 | [#230 Predicate algebra](https://github.com/butahlecoq/browser-state/issues/230) | [Lean, Chromium and two QA-ZH runs](reports/predicates-2026-12-13.md): local assertions held, first run still lost a task |
 | P1.1 | [#231 Predicate waits](https://github.com/butahlecoq/browser-state/issues/231) | [Chromium, TLC and QA-ZH](reports/predicate-waits-2026-12-13.md): fewer explicit calls, more captures, no live wait adoption |
-| P1.2 | [#232 Unified observed changes](https://github.com/butahlecoq/browser-state/issues/232) | Owner continuity, coverage, omissions, delivery and compute costs |
+| P1.2 | [#232 Unified observed changes](https://github.com/butahlecoq/browser-state/issues/232) | [Owner continuity, coverage and costs](reports/observed-changes-2026-12-13.md): QA-ZH passed, no explicit delta requests |
 | P2.1 | [#233 Observation-relative delivery](https://github.com/butahlecoq/browser-state/issues/233) | Reconstruction equivalence or checkpoint, bytes, reads and lost passes |
 | P2.2 | [#234 Safe independent operations](https://github.com/butahlecoq/browser-state/issues/234) | Explicit requests only, dependency and retry safety, sequential comparison |
 
