@@ -1459,8 +1459,8 @@ impl CdpAdapter {
                 "functionDeclaration": r"function(wanted) {
                     if (!this.isConnected || this.tagName !== 'SELECT' || this.multiple ||
                         this.matches(':disabled')) return 'unsupported-select';
-                    const matches = [...this.options].filter(o => o.value === wanted);
-                    if (matches.length !== 1 || matches[0].matches(':disabled')) return 'invalid-option';
+                    const option = [...this.options].find(o => o.value === wanted);
+                    if (!option || option.matches(':disabled')) return 'invalid-option';
                     this.value = wanted;
                     this.dispatchEvent(new Event('input', { bubbles: true }));
                     this.dispatchEvent(new Event('change', { bubbles: true }));

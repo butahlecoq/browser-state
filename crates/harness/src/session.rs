@@ -868,7 +868,15 @@ impl BrowserSession {
             .iter()
             .filter(|o| o.value == wanted || o.label == wanted);
         let option = matches.next().ok_or("missing option")?;
-        if option.disabled || matches.next().is_some() {
+        if option.disabled
+            || matches.next().is_some()
+            || action
+                .options
+                .iter()
+                .filter(|o| o.value == option.value)
+                .count()
+                != 1
+        {
             return Err("disabled or ambiguous option".into());
         }
         Ok(())
