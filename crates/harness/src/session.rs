@@ -26,8 +26,8 @@ use state_core::projection::{
 use state_core::search::{SearchQuery, SearchScope, search_action, search_entity};
 use state_core::state::CanonicalState;
 use state_engine::action::{
-    ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
-    prepare_action,
+    ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, ExecutionOutcome,
+    Executor, prepare_action,
 };
 use state_engine::session::CaptureSession;
 
@@ -574,6 +574,66 @@ pub struct BatchActResult {
     pub next: Option<ObservedState>,
     /// Capture failure after a dispatched batch. The actions may have happened.
     pub capture_error: Option<String>,
+}
+
+struct ActionTransaction<'a> {
+    record: &'a ObservationRecord,
+    executor: &'a mut Executor,
+    adapter: &'a mut dyn BrowserAdapter,
+}
+
+enum TransactionError {
+    Prepare(ActionError),
+    Dispatch(ActionError),
+}
+
+impl<'a> ActionTransaction<'a> {
+    fn pin(session: &'a mut BrowserSession, state_id: u64) -> Result<Self, SessionError> {
+        let record = session.ledger.current().ok_or(SessionError::NoState)?;
+        if record.handle.state_id != state_id {
+            return Err(SessionError::UnknownState(state_id));
+        }
+        Ok(Self {
+            record,
+            executor: &mut session.executor,
+            adapter: &mut *session.adapter,
+        })
+    }
+
+    fn check_batch(&self, requests: &[BatchItemRequest]) -> Result<(), SessionError> {
+        let mut seen = BTreeSet::new();
+        for request in requests {
+            if !seen.insert(request.action_id) {
+                return Err(SessionError::Expand(format!(
+                    "batch item {} repeats an action id",
+                    request.action_id
+                )));
+            }
+            self.record
+                .projection
+                .action(ActionId::new(request.action_id))
+                .ok_or(SessionError::UnknownAction(request.action_id))?;
+        }
+        Ok(())
+    }
+
+    fn execute(&mut self, request: ActRequest) -> Result<ExecutionOutcome, TransactionError> {
+        let key = request_id(&request);
+        let prepared = prepare_action(
+            &self.record.projection,
+            request.action_id,
+            ActionInput {
+                operation: request.operation,
+                value: request.value,
+                key: request.key,
+                code: request.code,
+            },
+        )
+        .map_err(TransactionError::Prepare)?;
+        self.executor
+            .execute_prepared(self.adapter, &self.record.state, &prepared, &key)
+            .map_err(TransactionError::Dispatch)
+    }
 }
 
 /// Owns the browser, the capture session, and the executor for one bridge.
@@ -1524,46 +1584,26 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
-        let prepared = {
-            let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
-            if projection.state_id.get() != request.state_id {
-                return Err(SessionError::UnknownState(request.state_id));
-            }
-            projection
-                .action(ActionId::new(request.action_id))
-                .ok_or(SessionError::UnknownAction(request.action_id))?;
-            prepare_action(
-                projection,
-                request.action_id,
-                ActionInput {
-                    operation: request.operation,
-                    value: request.value.clone(),
-                    key: request.key.clone(),
-                    code: request.code.clone(),
-                },
-            )
+        let mut transaction = ActionTransaction::pin(self, request.state_id)?;
+        let outcome = transaction
+            .execute(request.clone())
             .map_err(|error| match error {
-                ActionError::MissingInput {
+                TransactionError::Prepare(ActionError::UnknownProjectedAction { action_id }) => {
+                    SessionError::UnknownAction(action_id)
+                }
+                TransactionError::Prepare(ActionError::MissingInput {
                     action_id,
                     kind,
                     argument,
-                } => SessionError::MissingArgument {
+                }) => SessionError::MissingArgument {
                     action_id,
                     kind: kind.as_str(),
                     argument,
                 },
-                other => SessionError::Action(other),
-            })?
-        };
-
-        // A retry of the same action against the same state reaches the
-        // executor journal, not the browser. After a lost response the state
-        // is still pinned to `request.state_id`, so the retry is idempotent.
-        let request_id = request_id(request);
-        let state = self.ledger.state().ok_or(SessionError::NoState)?;
-        let outcome =
-            self.executor
-                .execute_prepared(&mut *self.adapter, state, &prepared, &request_id)?;
+                TransactionError::Prepare(other) | TransactionError::Dispatch(other) => {
+                    SessionError::Action(other)
+                }
+            })?;
 
         if let Some(target) = self.lease.current() {
             // A non-navigating action returns at once because the document is
@@ -1615,8 +1655,7 @@ impl BrowserSession {
     /// reported for that item and the batch continues. A possible send with an
     /// unknown outcome stops the batch; later items are `not_attempted` and are
     /// never dispatched. The final capture verifies values that are still
-    /// addressable by the original action ids.
-    #[allow(clippy::too_many_lines)] // ordered execution plus final verification
+    /// addressable by their original node refs.
     pub fn act_batch(
         &mut self,
         state_id: u64,
@@ -1627,45 +1666,11 @@ impl BrowserSession {
                 "state_act_batch needs at least one item".to_owned(),
             ));
         }
-        let prepared = {
-            let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
-            if projection.state_id.get() != state_id {
-                return Err(SessionError::UnknownState(state_id));
-            }
-            let mut seen = BTreeSet::new();
-            for request in requests {
-                if !seen.insert(request.action_id) {
-                    return Err(SessionError::Expand(format!(
-                        "batch item {} repeats an action id",
-                        request.action_id
-                    )));
-                }
-                projection
-                    .action(ActionId::new(request.action_id))
-                    .ok_or(SessionError::UnknownAction(request.action_id))?;
-            }
-            requests
-                .iter()
-                .map(|request| {
-                    prepare_action(
-                        projection,
-                        request.action_id,
-                        ActionInput {
-                            operation: request.operation,
-                            value: request.value.clone(),
-                            key: request.key.clone(),
-                            code: request.code.clone(),
-                        },
-                    )
-                    .map_err(|error| error.to_string())
-                })
-                .collect::<Vec<_>>()
-        };
-
-        let state = self.ledger.state().ok_or(SessionError::NoState)?;
+        let mut transaction = ActionTransaction::pin(self, state_id)?;
+        transaction.check_batch(requests)?;
         let mut items = Vec::with_capacity(requests.len());
         let mut stop = false;
-        for (index, (request, prepared)) in requests.iter().zip(prepared).enumerate() {
+        for request in requests {
             if stop {
                 items.push(not_attempted(
                     request.action_id,
@@ -1673,76 +1678,56 @@ impl BrowserSession {
                 ));
                 continue;
             }
-            match prepared {
-                Err(error) => items.push(not_attempted(request.action_id, error)),
-                Ok(prepared) => {
-                    let request_id = format!("tool:batch:{state_id}:{index}:{}", request.action_id);
-                    match self.executor.execute_prepared(
-                        &mut *self.adapter,
-                        state,
-                        &prepared,
-                        &request_id,
-                    ) {
-                        Ok(outcome) => {
-                            let unknown = outcome.dispatch == DispatchStatus::Unknown;
-                            items.push(BatchItemResult {
-                                action_id: request.action_id,
-                                attempted: true,
-                                dispatch: dispatch_name(outcome.dispatch),
-                                effect: effect_name(outcome.effect),
-                                observed_value: None,
-                                verified: false,
-                                error: None,
-                                detail: outcome.detail,
-                            });
-                            if unknown {
-                                stop = true;
-                            }
-                        }
-                        Err(error) => items.push(BatchItemResult {
-                            action_id: request.action_id,
-                            attempted: true,
-                            dispatch: dispatch_name(DispatchStatus::NotSent),
-                            effect: effect_name(EffectStatus::Inconclusive),
-                            observed_value: None,
-                            verified: false,
-                            error: Some(error.to_string()),
-                            detail: None,
-                        }),
+            let outcome = transaction.execute(ActRequest {
+                state_id,
+                action_id: request.action_id,
+                operation: request.operation,
+                value: request.value.clone(),
+                key: request.key.clone(),
+                code: request.code.clone(),
+            });
+            match outcome {
+                Err(TransactionError::Prepare(error)) => {
+                    items.push(not_attempted(request.action_id, error.to_string()));
+                }
+                Ok(outcome) => {
+                    let unknown = outcome.dispatch == DispatchStatus::Unknown;
+                    items.push(BatchItemResult {
+                        action_id: request.action_id,
+                        attempted: true,
+                        dispatch: dispatch_name(outcome.dispatch),
+                        effect: effect_name(outcome.effect),
+                        observed_value: None,
+                        verified: false,
+                        error: None,
+                        detail: outcome.detail,
+                    });
+                    if unknown {
+                        stop = true;
                     }
                 }
+                Err(TransactionError::Dispatch(error)) => items.push(BatchItemResult {
+                    action_id: request.action_id,
+                    attempted: true,
+                    dispatch: dispatch_name(DispatchStatus::NotSent),
+                    effect: effect_name(EffectStatus::Inconclusive),
+                    observed_value: None,
+                    verified: false,
+                    error: Some(error.to_string()),
+                    detail: None,
+                }),
             }
         }
 
-        let (next, capture_error) = match self.observe_state() {
-            Ok(observed) => (Some(observed), None),
+        let (next, capture_error) = match self.capture_page() {
+            Ok(previous) => {
+                if let Some((before, after)) = previous.as_ref().zip(self.ledger.current()) {
+                    verify_batch(&mut items, requests, &before.projection, &after.projection);
+                }
+                (Some(self.stored_state()?), None)
+            }
             Err(error) => (None, Some(error.to_string())),
         };
-        if capture_error.is_none()
-            && let Some(projection) = self.ledger.projection()
-        {
-            for (item, request) in items.iter_mut().zip(requests) {
-                if !item.attempted || item.error.is_some() || item.dispatch == "unknown" {
-                    continue;
-                }
-                if let Some(expected) = &request.value {
-                    if let Some(observed) = action_value(projection, request.action_id) {
-                        item.observed_value = Some(observed.clone());
-                        let matches = if request.operation == ActionOperation::Type {
-                            observed.contains(expected)
-                        } else {
-                            observed == *expected
-                        };
-                        if matches {
-                            item.verified = true;
-                            item.effect = effect_name(EffectStatus::Satisfied);
-                        }
-                    }
-                } else if item.effect == effect_name(EffectStatus::Satisfied) {
-                    item.verified = true;
-                }
-            }
-        }
         let status = batch_status(&items);
         Ok(BatchActResult {
             state_id,
@@ -1978,9 +1963,42 @@ fn not_attempted(action_id: u32, error: String) -> BatchItemResult {
     }
 }
 
-fn action_value(projection: &Projection, action_id: u32) -> Option<String> {
-    let action = projection.action(ActionId::new(action_id))?;
-    let entity = projection.entity(action.entity)?;
+fn verify_batch(
+    items: &mut [BatchItemResult],
+    requests: &[BatchItemRequest],
+    before: &Projection,
+    after: &Projection,
+) {
+    for (item, request) in items.iter_mut().zip(requests) {
+        if !item.attempted || item.error.is_some() || item.dispatch == "unknown" {
+            continue;
+        }
+        if let Some(expected) = &request.value {
+            if let Some(observed) = action_value(before, after, request.action_id) {
+                let matches = if request.operation == ActionOperation::Type {
+                    observed.contains(expected)
+                } else {
+                    observed == *expected
+                };
+                item.observed_value = Some(observed);
+                if matches {
+                    item.verified = true;
+                    item.effect = effect_name(EffectStatus::Satisfied);
+                }
+            }
+        } else if item.effect == effect_name(EffectStatus::Satisfied) {
+            item.verified = true;
+        }
+    }
+}
+
+fn action_value(before: &Projection, after: &Projection, action_id: u32) -> Option<String> {
+    let original = before.action(ActionId::new(action_id))?;
+    let action = after
+        .actions
+        .iter()
+        .find(|action| action.node_ref == original.node_ref && action.kind == original.kind)?;
+    let entity = after.entity(action.entity)?;
     match &entity.facts.get("value")?.value {
         FactValue::Text(text) => Some(text.clone()),
         _ => None,

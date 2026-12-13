@@ -34,6 +34,13 @@ bounded wait and reports `wait_status`. `snapshot.rs` renders the browse-shaped 
 `SnapshotView` as `state_snapshot`. A session never reissues a browse handle;
 resolution requires the current state even after a native tool call.
 
+`ActionTransaction` pins one observation for both single and batch dispatch.
+The executor journal key identifies the state, action, operation and inputs,
+independently of the tool and batch position. After a capture failure, replaying
+the same input on that state returns the journaled outcome. Batch verification
+matches the original node ref and action kind in the next projection; a local
+action id alone cannot establish continuity.
+
 The repository ships the **state bridge**, not an agent harness. The bridge
 never calls a model, owns a prompt, or knows a task; it exposes state and
 validated actions to any external harness (Claude Code, OpenCode, a custom

@@ -1770,6 +1770,101 @@ fn act_rejects_an_action_from_another_state() {
 }
 
 #[test]
+fn retrying_an_unknown_single_as_a_batch_does_not_send_again() {
+    let mut adapter =
+        adapter(capture("https://example.test/")).with_dispatch_error(AdapterError::Timeout {
+            operation: "input".to_owned(),
+        });
+    adapter.push_capture_success();
+    adapter.push_capture_error(AdapterError::Timeout {
+        operation: "capture".to_owned(),
+    });
+    queue_validation(&mut adapter);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let id = action_id(&snapshot, "Destination");
+    let first = content_json(&call(
+        &mut server,
+        2,
+        "state_act",
+        &json!({
+            "state_id":snapshot["state_id"], "action_id":id, "value":"Tokyo"
+        }),
+    ));
+    assert_eq!(first["dispatch"], "unknown", "{first}");
+    assert!(first["capture_error"].is_string());
+    let retry = content_json(&call(
+        &mut server,
+        3,
+        "state_act_batch",
+        &json!({
+            "state_id":snapshot["state_id"], "items":[{"action_id":id,"value":"Tokyo"}]
+        }),
+    ));
+    assert_eq!(retry["items"][0]["dispatch"], "unknown", "{retry}");
+}
+
+#[test]
+fn changed_batch_input_revalidates_after_a_failed_capture() {
+    let mut adapter = adapter(capture("https://example.test/"));
+    adapter.push_capture_success();
+    adapter.push_capture_error(AdapterError::Timeout {
+        operation: "capture".to_owned(),
+    });
+    queue_validation(&mut adapter);
+    adapter.push_validation(TargetValidation {
+        material: ValidatedMaterial::default(),
+        exists: false,
+        route_matches: false,
+        attached: false,
+        hit: None,
+        checked_at: Timestamp::from_millis(4),
+    });
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let batch = |value: &str| {
+        json!({
+            "state_id":snapshot["state_id"],
+            "items":[{"action_id":action_id(&snapshot, "Destination"),"value":value}]
+        })
+    };
+    let first = content_json(&call(&mut server, 2, "state_act_batch", &batch("Tokyo")));
+    assert_eq!(first["items"][0]["dispatch"], "acknowledged");
+    assert!(first["capture_error"].is_string());
+    let changed = content_json(&call(&mut server, 3, "state_act_batch", &batch("Osaka")));
+    assert_eq!(changed["items"][0]["dispatch"], "not_sent", "{changed}");
+}
+
+#[test]
+fn batch_does_not_verify_a_lookalike_with_the_expected_value() {
+    let initial = two_field_capture("https://example.test/", "", "");
+    let mut replacement = two_field_capture("https://example.test/", "Tokyo", "");
+    replacement.documents[0]
+        .nodes
+        .iter_mut()
+        .find(|node| node.backend_node_id == 3)
+        .expect("field")
+        .backend_node_id = 99;
+    let mut adapter = adapter(initial).with_capture_after_dispatch(replacement);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let result = content_json(&call(
+        &mut server,
+        2,
+        "state_act_batch",
+        &json!({
+            "state_id":snapshot["state_id"],
+            "items":[{"action_id":action_id(&snapshot, "Destination"),"value":"Tokyo"}]
+        }),
+    ));
+    assert_eq!(result["items"][0]["dispatch"], "acknowledged");
+    assert_eq!(result["items"][0]["verified"], false, "{result}");
+    assert!(result["items"][0]["observed_value"].is_null());
+}
+
+#[test]
 fn batch_fills_two_fields_and_verifies_the_result() {
     let initial = two_field_capture("https://example.test/", "", "");
     let final_capture = two_field_capture("https://example.test/", "Tokyo", "2");
