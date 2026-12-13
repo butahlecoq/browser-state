@@ -20,9 +20,11 @@ the feature it evaluates. Stage 6/7 references below retain their history;
 | [M5 Agent experience](https://github.com/butahlecoq/browser-state/milestone/12) | [#203](https://github.com/butahlecoq/browser-state/issues/203) action contracts; [#205](https://github.com/butahlecoq/browser-state/issues/205) paired release CI | Completion first, zero false success. Compare rejected calls, follow-up reads, eval, wall and tokens against browse. |
 
 Keep the [12-task baseline](reports/qa-cursors-2026-12-13.md) frozen, including
-the QA8 discrepancy. Compare like versions only. Target ≥24 tasks on ≥6
-origins with independent end-state evidence. PRs run offline contract tests
-and local Chromium scenarios. Run live pairs manually, then periodically
+the QA8 discrepancy. Compare like versions only. [QA v2](../benchmarks/tasks/qa-combined-v2.json)
+has 24 tasks on eight origins with independent end-state evidence. PRs run
+offline contract tests and local Chromium scenarios. A separate [source
+check](../.github/workflows/qa-sources.yml) runs weekly and on demand.
+Run live pairs manually, then periodically
 on dedicated trusted infrastructure. Report invalid sources separately;
 incomplete pairs cannot establish release readiness. Step diagnostics are
 informational. Never put task-specific hints into product code.

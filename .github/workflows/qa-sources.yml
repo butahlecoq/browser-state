@@ -1,0 +1,50 @@
+name: QA live source admission
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency: qa-live-sources
+
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - name: Check QA v2 sources in a disposable browser
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          profile=$(mktemp -d)
+          "$CHROME" --headless --no-first-run --user-data-dir="$profile" \
+            --remote-debugging-port=0 about:blank >"$RUNNER_TEMP/chrome.log" 2>&1 &
+          browser=$!
+          trap 'kill "$browser" 2>/dev/null || true' EXIT
+          for attempt in {1..100}; do
+            if test -s "$profile/DevToolsActivePort"; then break; fi
+            kill -0 "$browser"
+            sleep 0.1
+          done
+          port=$(head -n1 "$profile/DevToolsActivePort")
+          python3 benchmarks/runners/live_feedback.py preflight \
+            --endpoint "http://127.0.0.1:$port" \
+            --suite benchmarks/tasks/qa-combined-v2.json \
+            --out "$RUNNER_TEMP/qa-v2"
+      - name: Summarize admission only
+        if: always()
+        run: |
+          echo '### QA v2 source availability (no agent runs)' >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'to_entries[] | "- \(.key): \(if .value.admitted then "admitted" else "unavailable or changed" end)"' \
+            "$RUNNER_TEMP/qa-v2/admission.json" >> "$GITHUB_STEP_SUMMARY"

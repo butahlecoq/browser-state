@@ -14,8 +14,8 @@ bridge.
 ## Per-commit scenario gate
 
 `crates/harness/tests/scenarios.rs` is the fast regression gate for state logic:
-five end-to-end scenarios through the real MCP surface and a real browser on a
-local fixture, no network and no model. It runs in about five seconds.
+end-to-end scenarios through the real MCP surface and a real browser on a
+local fixture, no public network and no model.
 
 ```sh
 cargo test -p state-harness --test scenarios
@@ -28,6 +28,38 @@ the executor did not implement; that path is now implemented and tested.
 
 The live real-site benchmarks below stay separate because they need the network,
 a model session and a competitor; they are not a per-commit gate.
+
+## QA release suite
+
+`qa-combined-v2.json` contains 24 tasks on eight hosts. QA1–12 preserve
+the original comparison except QA8: follow the actual redirect link and
+report the destination, without claiming an HTTP status. Keep v1 for
+historical comparisons. QA13–24 add persistence across reload, filtering,
+native controls, keyboard tabs, duplicate field labels, ARIA groups,
+disclosures, pagination and editing after an initial result.
+
+- Every PR: `test_qa_suite.py` runs in the existing Python discovery step.
+  It exercises the real judge with missing and contradictory evidence,
+  checks the task inventory and protects the v1 carry-over contract.
+- Weekly and on manual dispatch: **QA live source admission** checks real
+  starting conditions twice in disposable Chrome. A failed source check
+  signals availability or drift, never a model failure. No model credentials
+  or browse pairing are needed. Only task IDs and admission status are public.
+- Paired evaluation: on a dedicated browser with the browse extension and
+  model access, use the command below. Both arms share reset policy and
+  limits; the runner clears cookies, cache and origin storage. Compare
+  completion per task before cost. The final state does not prove the
+  intermediate action sequence. Separate versions and invalid cells.
+
+```sh
+cargo build --locked -p state-harness
+python3 benchmarks/runners/live_feedback.py run \
+  --suite benchmarks/tasks/qa-combined-v2.json --out "$NEW_DIRECTORY"
+```
+
+These are public practice sites, not a representative sample of all
+production applications. Cross-origin frames, downloads, uploads, native
+dialogs and concurrent tabs still need separate coverage.
 
 ## Combined paired series: live-feedback-combined-v1
 
