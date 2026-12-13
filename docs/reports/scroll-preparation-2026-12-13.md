@@ -49,3 +49,22 @@ future mutation and one of four cover cases exhausted preparation.
 This is not equivalent to the original synchronous listener. The
 solution does not predict future layout changes or establish general
 page stability. No longer sleep or automatic retry was introduced.
+
+## Frozen QA-ZH v1 (`ec2f6de`)
+
+Clean manifest, verified suite and harness digests, model
+`opencode-go/deepseek-v4.1-flash`. Independent `qa_release.check_cell`
+replay and `qa_steps.measurements` on all six cells, complete usage.
+
+| Arm | Strict pass | Wall s | Recorded tokens | Steps | Calls | Eval | Adjacent reads | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| State | 2/3 | 136.102 | 93796 | 32 | 41 | 4 | 4 | 1 |
+| Browse | 3/3 | 136.537 | 116879 | 43 | 41 | 18 | 6 | 1 |
+
+Preserve the ZH3 state failure. The answer supplied `jammy` instead of
+`jammy jammy-updates jammy-backports`. The complete string appeared in
+both the batch response and the final eval response. Retained page values
+matched the oracle. The only state tool error was an eval missing its
+pin. No state tab switch occurred. The same answer mismatch was seen
+[before this change](predicates-2026-12-13.md). This run does not
+demonstrate a click failure, a speedup or a general completion gain.
