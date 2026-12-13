@@ -6,7 +6,9 @@ chosen, verifies the effect, and replays a trace without a model.
 
 Status: the core, the trace writer, the mock transport, and both replay engines
 work and are covered by tests. The browse/Pi transport adapter is the remaining
-integration; nothing here attaches to a browser by itself.
+integration. The separate [native CLI](../../docs/native-replay.ru.md)
+launches `state-harness` for strict call recording and exact playback;
+it does not use the mock or the browse/Pi transport.
 
 Spec: [`docs/spec-state-layer-v1.ru.md`](../../docs/spec-state-layer-v1.ru.md).
 Decision: [`docs/adr/0004-browse-runtime-state-layer.md`](../../docs/adr/0004-browse-runtime-state-layer.md).

@@ -102,6 +102,7 @@ observation, with explainable traces and recovery after stale context.**
 
 - [Integration handoff (RU)](docs/handoff-browser-state.ru.md) — configure the state MCP, Windows notes, and the CDP attach conflict.
 - [Browse parity audit (RU)](docs/reports/browse-parity-2026-12-13.ru.md) — runtime ownership, tool contracts, observed gaps and the limits of `--browse-compat`.
+- [Record and replay native MCP calls (RU)](docs/native-replay.ru.md) — strict local traces and fresh-browser playback without a model.
 - [Specification v0.1](docs/spec-v0.1.ru.md) — the source of truth.
 - [Architecture](docs/architecture.md) — contracts and invariants.
 - [Plan](docs/plan.md) — stages, hypotheses, and exit criteria.
