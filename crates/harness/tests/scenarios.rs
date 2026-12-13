@@ -124,6 +124,8 @@ fn fixture_origin() -> String {
                     ("303 See Other", "Location: /secure\r\n", String::new())
                 } else if matches!(path, "/a" | "/b") {
                     ("200 OK", "", button_page(&path[1..]))
+                } else if path == "/values" {
+                    ("200 OK", "", VALUES.to_owned())
                 } else if path == "/replace" {
                     ("200 OK", "", r#"<title>original</title><input aria-label="Name" oninput="const copy=this.cloneNode(true);copy.setAttribute('value',this.value);this.replaceWith(copy);document.title='replaced'">"#.to_owned())
                 } else if path == "/late" {
@@ -137,12 +139,7 @@ setTimeout(()=>{f.textContent='Hello World!';document.title='late:done'},250)})<
                         .to_owned(),
                 )
                 } else if path == "/eval" {
-                    (
-                        "200 OK",
-                        "",
-                        r"<title>eval</title><script>window.secret='main-secret'</script>"
-                            .to_owned(),
-                    )
+                    ("200 OK", "", EVAL.to_owned())
                 } else if path == "/delta" {
                     (
                         "200 OK",
@@ -416,6 +413,60 @@ fn action_delta_reports_change_and_removal() {
             "{removed}"
         );
     }
+}
+
+const EVAL: &str = r"<title>eval</title><script>window.secret='main-secret'</script>";
+const VALUES: &str = r#"<title>values</title>
+<input aria-label="Blank">
+<input aria-label="Default" value="old">
+<input aria-label="Changed" value="new" oninput="this.value='other';document.title=this.value">
+<textarea aria-label="Notes">original</textarea>
+<input aria-label="Secret" type="password">"#;
+
+#[test]
+fn batch_verifies_live_values_not_initial_markup() {
+    let mut server = ToolServer::launch().expect("launch");
+    let page = navigate(&mut server, &format!("{}/values", fixture_origin()));
+    let inputs = [
+        ("Blank", "new"),
+        ("Default", "new"),
+        ("Changed", "new"),
+        ("Notes", "edited"),
+        ("Secret", "private-marker"),
+    ];
+    let items =
+        inputs.map(|(name, value)| json!({"action_id":action_id(&page,name,"fill"),"value":value}));
+    let result = tool(
+        &mut server,
+        "state_act_batch",
+        json!({"state_id":page["state_id"],"items":items}),
+    );
+    assert_eq!(result["next"]["title"], "other");
+    let fields = &result["items"];
+    assert_eq!(
+        fields[2]["verified"], false,
+        "initial markup cannot verify a rewrite"
+    );
+    assert_eq!(fields[2]["observed_value"], "other");
+    for i in [0, 1, 3] {
+        assert_eq!(fields[i]["verified"], true, "{}", fields[i]);
+        assert_eq!(fields[i]["observed_value"], inputs[i].1);
+    }
+    assert_eq!(fields[4]["dispatch"], "acknowledged");
+    assert_eq!(fields[4]["verified"], false);
+    assert!(fields[4]["observed_value"].is_null());
+    assert!(!result.to_string().contains("private-marker"));
+    let next = &result["next"];
+    let typed = tool(
+        &mut server,
+        "state_act_batch",
+        json!({
+            "state_id":next["state_id"],
+            "items":[{"action_id":action_id(next,"Changed","fill"),"operation":"type","value":"the"}]
+        }),
+    );
+    assert_eq!(typed["items"][0]["observed_value"], "other");
+    assert_eq!(typed["items"][0]["verified"], false);
 }
 
 #[test]

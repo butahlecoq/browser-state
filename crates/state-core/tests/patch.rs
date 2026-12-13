@@ -30,6 +30,7 @@ fn node(
             NodeType::Element
         },
         node_name: name.to_owned(),
+        current_value: None,
         node_value: name
             .starts_with('#')
             .then(|| name.trim_start_matches('#').to_owned()),

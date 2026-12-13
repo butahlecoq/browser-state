@@ -106,6 +106,7 @@ fn parse_document(
             node_name: string_at(strings, node_name.get(index).copied())
                 .unwrap_or_else(|| "#unknown".to_owned()),
             node_value: string_at(strings, node_value.get(index).copied()),
+            current_value: None,
             attributes: parse_attributes(attributes.get(index).map(Vec::as_slice), strings),
             ax_node_id: None,
             layout: layout.get(&index).copied(),
@@ -116,11 +117,60 @@ fn parse_document(
         });
     }
 
+    capture_values(nodes, strings, &mut parsed_nodes);
     Ok(ParsedDocument {
         cdp_frame_id,
         url,
         title,
         nodes: parsed_nodes,
+    })
+}
+
+fn capture_values(table: &Value, strings: &[String], nodes: &mut [DomNodeCapture]) {
+    for (column, tag) in [("inputValue", "INPUT"), ("textValue", "TEXTAREA")] {
+        let (Some(indices), Some(values)) = (
+            table[column]["index"].as_array(),
+            table[column]["value"].as_array(),
+        ) else {
+            continue;
+        };
+        if indices.len() != values.len() {
+            continue;
+        }
+        for (index, value) in indices.iter().zip(values) {
+            let Some(node) = index
+                .as_u64()
+                .and_then(|i| usize::try_from(i).ok())
+                .and_then(|i| nodes.get_mut(i))
+            else {
+                continue;
+            };
+            if !node.node_name.eq_ignore_ascii_case(tag) || withheld(&node.attributes) {
+                continue;
+            }
+            // Chromium emits an explicit -1 for an empty property. An absent row is unknown.
+            node.current_value = match value.as_i64() {
+                Some(-1) => Some(String::new()),
+                other => string_at(strings, other),
+            };
+        }
+    }
+}
+
+fn withheld(attrs: &BTreeMap<String, String>) -> bool {
+    attrs.get("type").is_some_and(|kind| {
+        ["password", "hidden", "file"]
+            .iter()
+            .any(|ty| kind.eq_ignore_ascii_case(ty))
+    }) || attrs.get("autocomplete").is_some_and(|tokens| {
+        tokens.split_ascii_whitespace().any(|token| {
+            let token = token.to_ascii_lowercase();
+            token.starts_with("cc-")
+                || matches!(
+                    token.as_str(),
+                    "current-password" | "new-password" | "one-time-code"
+                )
+        })
     })
 }
 
@@ -513,6 +563,26 @@ mod tests {
     fn rejects_snapshot_without_documents() {
         let error = parse_snapshot(&json!({"strings": []}), &[]).expect_err("must fail");
         assert!(error.contains("documents"));
+    }
+
+    #[test]
+    fn sparse_form_values_distinguish_empty_missing_and_withheld() {
+        let value = json!({
+            "strings": ["frame", "INPUT", "TEXTAREA", "type", "Password", "secret", "live", "autocomplete", "one-time-code"],
+            "documents": [{"frameId":0,"nodes":{
+                "nodeName":[1,1,1,1,2,1], "backendNodeId":[1,2,3,4,5,6],
+                "attributes":[[],[],[3,4],[],[],[7,8]],
+                "inputValue":{"index":[0,2,3,5],"value":[-1,5,999,5]},
+                "textValue":{"index":[4],"value":[6]}
+            }}]
+        });
+        let documents = parse_snapshot(&value, &[]).expect("parse");
+        let values = documents[0]
+            .nodes
+            .iter()
+            .map(|n| n.current_value.as_deref())
+            .collect::<Vec<_>>();
+        assert_eq!(values, [Some(""), None, None, None, Some("live"), None]);
     }
 
     #[test]

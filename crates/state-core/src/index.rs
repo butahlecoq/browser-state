@@ -585,6 +585,7 @@ mod tests {
             },
             node_name: name.to_owned(),
             node_value: None,
+            current_value: None,
             attributes: attrs
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
@@ -652,6 +653,7 @@ mod tests {
                 },
                 node_name: name.to_owned(),
                 node_value: None,
+                current_value: None,
                 attributes: attrs
                     .iter()
                     .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
