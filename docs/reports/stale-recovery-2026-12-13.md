@@ -19,3 +19,19 @@ A subsequent matching journal retry still reports unknown dispatch.
 The workspace run after this addition failed once in the Chromium
 scroll-overlay click fixture; the unchanged rerun passed, including
 92 MCP tests and 38 scenarios.
+
+## Frozen QA-ZH v1 (`9439bc8`)
+
+Verified the clean manifest, suite and binary digests. Independent
+`qa_release.check_cell` replay passed all six cells with complete usage.
+`qa_steps.measurements` accepted all step logs.
+
+| Arm | Pass | Wall s | Recorded tokens | Steps | Calls | Eval | Adjacent reads | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| State | 3/3 | 167.499 | 84400 | 38 | 37 | 5 | 7 | 5 |
+| Browse | 3/3 | 206.984 | 112297 | 50 | 47 | 18 | 7 | 3 |
+
+No stale pin occurred. State errors were two conflicting operation
+assertions, two invalid eval requests (cap and missing pin) and mixed
+read modes. The timing difference cannot be attributed to recovery.
+These tasks share one origin; they do not establish cross-site results.
