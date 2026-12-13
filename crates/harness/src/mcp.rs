@@ -463,29 +463,44 @@ impl ToolServer {
     }
 
     fn state_wait(&mut self, arguments: &Value) -> Result<Value, String> {
-        let text = optional_string(arguments, "text")?;
-        let url = optional_string(arguments, "url")?;
-        let url_match = match optional_string(arguments, "url_match")?.as_deref() {
-            None | Some("contains") => UrlMatch::Contains,
-            Some("regex") => UrlMatch::Regex,
-            Some(other) => {
-                return Err(format!("url_match must be contains or regex, not {other}"));
-            }
-        };
-        let request = WaitRequest {
-            text: text.as_deref(),
-            text_disappears: optional_bool(arguments, "text_disappears")?.unwrap_or(false),
-            url: url.as_deref(),
-            url_match,
-            settle: optional_bool(arguments, "settle")?.unwrap_or(false),
-            timeout_ms: optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000),
-        };
         let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
         let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-        let result = self
-            .session
-            .wait_for(&request)
-            .map_err(|error| session_error(&error))?;
+        let result = if let Some(value) = arguments.get("expect") {
+            if ["text", "text_disappears", "url", "url_match", "settle"]
+                .iter()
+                .any(|key| arguments.get(key).is_some())
+            {
+                return Err("expect replaces text, url and settle".into());
+            }
+            self.session.wait_checked(
+                required_u64(arguments, "state_id")?,
+                &Expectation::parse(value)?,
+                wait_budget(arguments, "timeout_ms")?.unwrap_or(5000),
+            )
+        } else {
+            if arguments.get("state_id").is_some() {
+                return Err("state_wait state_id requires expect".into());
+            }
+            let text = optional_string(arguments, "text")?;
+            let url = optional_string(arguments, "url")?;
+            let url_match = match optional_string(arguments, "url_match")?.as_deref() {
+                None | Some("contains") => UrlMatch::Contains,
+                Some("regex") => UrlMatch::Regex,
+                Some(other) => {
+                    return Err(format!("url_match must be contains or regex, not {other}"));
+                }
+            };
+            let request = WaitRequest {
+                text: text.as_deref(),
+                text_disappears: optional_bool(arguments, "text_disappears")?.unwrap_or(false),
+                url: url.as_deref(),
+                url_match,
+                settle: optional_bool(arguments, "settle")?.unwrap_or(false),
+                timeout_ms: optional_u64(arguments, "timeout_ms")?.unwrap_or(5_000),
+            };
+            self.session.wait_for(&request)
+        }
+        .map_err(|error| session_error(&error))?;
         let next = match result.next.as_ref() {
             Some(observed) => Some(self.render(observed, compact, cap)?),
             None => None,
@@ -518,6 +533,10 @@ impl ToolServer {
     }
 
     fn state_act(&mut self, arguments: &Value) -> Result<Value, String> {
+        let wait_ms = wait_budget(arguments, "wait_ms")?;
+        if wait_ms.is_some() && arguments.get("expect").is_none() {
+            return Err("wait_ms requires expect".into());
+        }
         let expect = arguments
             .get("expect")
             .map(Expectation::parse)
@@ -537,7 +556,7 @@ impl ToolServer {
         let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
         let result = self
             .session
-            .act_checked(&request, base_observation_id, expect.as_ref())
+            .act_checked(&request, base_observation_id, expect.as_ref(), wait_ms)
             .map_err(|error| session_error(&error))?;
         let next = match result.next.as_ref() {
             Some(observed) => Some(self.render(observed, compact, cap)?),
@@ -775,6 +794,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "properties": {
                         "operation": operation_schema(),
                         "expect":expect_schema(),
+                        "wait_ms":{"type":"integer","minimum":1,"maximum":10000,"description":"With expect, refresh until True or deadline after the one dispatch. Check expectation.wait.status. Omit for a single sample."},
                         "state_id": { "type": "integer", "minimum": 0 },
                         "action_id": { "type": "integer", "minimum": 0 },
                         "value": value_schema(),
@@ -814,10 +834,12 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_wait",
-                "description": "Wait for page text to appear or disappear, or for the URL to match a substring or regular expression. Optionally run a bounded per-document settle after the condition: it reports DOM stability for 120 ms, does not claim application completeness, and runs at most once per document. A timeout is not success. Pass at least one of text, url, or settle.",
+                "description": "Wait for a projected condition using state_id + expect, or wait for text, url or settle. Predicate waits refresh under timeout_ms without dispatch. Only satisfied confirms the predicate. Settle checks 120 ms DOM stability at most once per document, not application completeness.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
+                        "expect":expect_schema(),
+                        "state_id":{"type":"integer","minimum":0},
                         "text": { "type": "string" },
                         "text_disappears": { "type": "boolean" },
                         "url": { "type": "string" },
@@ -943,9 +965,19 @@ fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, S
 
 const MAX_BATCH_ITEMS: usize = 32;
 
+fn wait_budget(args: &Value, key: &str) -> Result<Option<u64>, String> {
+    args.get(key)
+        .map(|v| {
+            v.as_u64()
+                .filter(|n| (1..=10000).contains(n))
+                .ok_or_else(|| format!("{key} must be an integer in 1..10000"))
+        })
+        .transpose()
+}
+
 fn expect_schema() -> Value {
     json!({"type":"object","required":["op"],
-        "description":"True/False/Unknown for the specified facts only. A control value does not verify generated output. {op:exists,role?,name?,text?} or {op:count,filter:{role?,name?,text?},at_least:N}; supply a filter. {op:visible|enabled,entity:id}; {op:equals|contains,entity:id,field,value}; changed|unchanged take entity and field. Use prior entity IDs on actions. Compose and/or with args array, not with arg. Max 16 nodes, depth 6.",
+        "description":"True/False/Unknown for the specified facts only. A control value does not verify generated output. {op:exists,role?,name?,text?} or {op:count,filter:{role?,name?,text?},at_least:N}; supply a filter. {op:visible|enabled,entity:id}; {op:equals|contains,entity:id,field,value}; changed|unchanged take entity and field. Use original entity IDs on actions and waits. Compose and/or with args array, not with arg. Max 16 nodes, depth 6.",
         "properties":{
             "op":{"type":"string","enum":["exists","count","visible","enabled","equals","contains","changed","unchanged","and","or","not"]},
             "role":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},

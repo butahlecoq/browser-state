@@ -577,6 +577,9 @@ pub struct EvalResult {
 /// The result of one wait.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct WaitResult {
+    /// Predicate evidence for an explicit expectation wait.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expectation: Option<Check>,
     /// State the wait ended on.
     pub state_id: u64,
     /// Observation delivered with the result.
@@ -637,20 +640,20 @@ enum Pending {
 }
 
 struct ActionCapture<'a> {
-    displaced: Result<Option<ObservationRecord>, String>,
+    displaced: Option<ObservationRecord>,
+    error: Option<String>,
     held: Option<&'a ObservationRecord>,
 }
 
 impl<'a> ActionCapture<'a> {
     fn before(&self) -> Option<&ObservationRecord> {
-        match &self.displaced {
-            Ok(previous) => previous.as_ref(),
-            Err(_) => self.held,
-        }
+        self.displaced
+            .as_ref()
+            .or_else(|| self.error.as_ref().and(self.held))
     }
 
     fn after(&self) -> Option<&'a ObservationRecord> {
-        self.displaced.as_ref().ok().and(self.held)
+        self.held.filter(|_| self.error.is_none())
     }
 }
 
@@ -893,8 +896,13 @@ impl BrowserSession {
     }
 
     fn capture_after_action(&mut self) -> ActionCapture<'_> {
+        let (displaced, error) = match self.capture_page() {
+            Ok(record) => (record, None),
+            Err(error) => (None, Some(error.to_string())),
+        };
         ActionCapture {
-            displaced: self.capture_page().map_err(|error| error.to_string()),
+            displaced,
+            error,
             held: self.ledger.current(),
         }
     }
@@ -1668,7 +1676,7 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
-        self.act_checked(request, base_observation_id, None)
+        self.act_checked(request, base_observation_id, None, None)
     }
 
     pub(crate) fn act_checked(
@@ -1676,6 +1684,7 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
         expect: Option<&Expectation>,
+        wait_ms: Option<u64>,
     ) -> Result<ActResult, SessionError> {
         let mut transaction = ActionTransaction::pin(self, request.state_id)?;
         let outcome = transaction
@@ -1706,11 +1715,15 @@ impl BrowserSession {
                 .wait(&WaitPredicate::NavigationComplete { target });
         }
 
-        let capture = self.capture_after_action();
+        let (capture, expectation) = if let Some(expr) = expect {
+            let (capture, check) = self.capture_checked(expr, Some(outcome.dispatch), wait_ms);
+            (capture, Some(check))
+        } else {
+            (self.capture_after_action(), None)
+        };
         let delta =
             base_observation_id.map(|base| delta_view(base, capture.before(), capture.after()));
         let changes = capture.changes([&outcome]);
-        let expectation = expect.map(|expr| capture.check(expr, outcome.dispatch));
         let item = outcome.finish(&capture);
 
         Ok(ActResult {
@@ -1727,7 +1740,7 @@ impl BrowserSession {
             observed_value: item.observed_value,
             delta,
             next: capture.after().map(|record| record.handle.clone()),
-            capture_error: capture.displaced.err(),
+            capture_error: capture.error,
         })
     }
 
@@ -1816,7 +1829,7 @@ impl BrowserSession {
             content_changes: changes.content,
             selection_changes: changes.selections,
             next: capture.after().map(|record| record.handle.clone()),
-            capture_error: capture.displaced.err(),
+            capture_error: capture.error,
         })
     }
 
@@ -2038,6 +2051,7 @@ fn wait_result(
     observed: ObservedState,
 ) -> WaitResult {
     WaitResult {
+        expectation: None,
         state_id: observed.state_id,
         observation_id: observed.observation_id,
         status: status.to_owned(),

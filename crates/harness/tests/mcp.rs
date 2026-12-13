@@ -2423,7 +2423,7 @@ fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
             "state_act",
             &json!({
                 "state_id":page["state_id"],"action_id":action_id(&page,"Destination"),"value":"x",
-                "expect":{"op":"exists","role":"button"}
+                "expect":{"op":"exists","role":"button"},"wait_ms":1000
             }),
         ));
         assert_eq!(
@@ -2432,6 +2432,7 @@ fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
             "{known} {gap} {result}"
         );
         assert_eq!(result.get("content_changes").is_some(), !gap, "{result}");
+        assert_eq!(result["expectation"]["wait"]["captures"], 1);
         assert_eq!(
             result["expectation"]["result"],
             if gap { "Unknown" } else { "True" },
@@ -2557,6 +2558,42 @@ fn state_eval_reports_world_value_and_timeout() {
             .as_str()
             .is_some_and(|value| value.chars().count() <= 8_001),
         "{clipped}"
+    );
+}
+
+#[test]
+fn predicate_wait_preserves_unknown_and_stops_at_navigation() {
+    let initial = capture("https://example.test/");
+    let mut changed = initial.clone();
+    changed.documents[0].document_epoch = DocumentEpoch::new(999);
+    let mut adapter = adapter(initial).with_capture_after_dispatch(changed);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let mut wait = json!({"state_id":page["state_id"],"timeout_ms":40,"expect":{"op":"enabled","entity":9999}});
+    let unknown = content_json(&call(&mut server, 2, "state_wait", &wait));
+    assert_eq!(unknown["status"], "inconclusive");
+    assert_eq!(
+        unknown["expectation"]["leaves"][0]["reason"],
+        "unknown_entity"
+    );
+    wait["state_id"] = unknown["state_id"].clone();
+    wait["expect"] = json!({"op":"exists","role":"button"});
+    wait["timeout_ms"] = json!(1000);
+    let found = content_json(&call(&mut server, 3, "state_wait", &wait));
+    assert_eq!(found["status"], "satisfied");
+    let mut args = json!({"state_id":found["state_id"],"action_id":action_id(&found["next"],"Destination"),"value":"x","expect":wait["expect"],"wait_ms":0});
+    assert_eq!(
+        call(&mut server, 4, "state_act", &args)["result"]["isError"],
+        true
+    );
+    args["wait_ms"] = json!(1000);
+    let after = content_json(&call(&mut server, 5, "state_act", &args));
+    assert_eq!(after["expectation"]["reason"], "observation_gap", "{after}");
+    assert_eq!(after["expectation"]["wait"]["captures"], 1);
+    assert_eq!(
+        call(&mut server, 6, "state_wait", &wait)["result"]["isError"],
+        true
     );
 }
 
