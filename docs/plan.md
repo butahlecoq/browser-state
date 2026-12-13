@@ -79,6 +79,10 @@ aggregate wall-time ordering reversed between runs.
 ground single-select values and labels in observed option identity.
 Report bounded changes to other selects and repeat the frozen QA-ZH slice.
 
+[M5 #228](https://github.com/butahlecoq/browser-state/issues/228):
+consume incoming CDP events during bounded network idle waits; verify a
+held request times out and its completion is seen without another command.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

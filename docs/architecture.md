@@ -100,6 +100,11 @@ value evidence, are not inferred from markup. A failed capture has no
 destination observation. Rejected and skipped items have no evidence.
 No evidence path performs a browser read, wait or retry.
 
+An explicit network-idle wait pumps events from the blocking CDP socket
+between predicate checks. Draining only events buffered by earlier commands
+would miss request completions during the wait. Socket polling is bounded
+by the remaining deadline and does not issue browser commands.
+
 `content_changes` samples positive rendered text from the same observation
 pair as `control_changes`. Both require an acknowledged dispatch, no unknown
 dispatch, fresh clean observations, matching epochs and no intervening gap.

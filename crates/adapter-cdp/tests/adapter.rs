@@ -1,7 +1,7 @@
 //! Integration coverage for the direct-CDP adapter.
 //!
 //! The test skips cleanly when Chromium is not installed. It uses only local
-//! `data:` fixtures, so it never reaches the network.
+//! `data:` and loopback fixtures.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -40,6 +40,65 @@ fn launch_adapter() -> CdpAdapter {
         }
     }
     panic!("launch Chromium through the adapter after 3 attempts: {last:?}");
+}
+
+#[test]
+fn idle_wait_consumes_completion_without_an_intervening_command() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::sync::mpsc;
+
+    if !Path::new(CHROMIUM).exists() {
+        return;
+    }
+    let mut adapter = launch_adapter();
+    let target = wait_for_page(&mut adapter);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    let (started, request) = mpsc::channel();
+    listener.set_nonblocking(true).unwrap();
+    let (stop, stopped) = mpsc::channel();
+    let server = thread::spawn(move || {
+        while let Err(mpsc::TryRecvError::Empty) = stopped.try_recv() {
+            let Ok((socket, _)) = listener.accept() else {
+                thread::sleep(Duration::from_millis(5));
+                continue;
+            };
+            let started = started.clone();
+            thread::spawn(move || {
+                socket.set_nonblocking(false).unwrap();
+                socket.set_read_timeout(Some(TARGET_DEADLINE)).unwrap();
+                let mut socket = BufReader::new(socket);
+                let mut line = String::new();
+                if !matches!(socket.read_line(&mut line), Ok(n) if n > 0) {
+                    return;
+                }
+                if line.starts_with("GET /held ") {
+                    started.send(socket.into_inner()).unwrap();
+                    return;
+                }
+                let body =
+                    "<title>idle</title><link rel=icon href=data:,><script>fetch('/held')</script>";
+                write!(socket.get_mut(), "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+            });
+        }
+    });
+    navigate_and_capture(&mut adapter, target, &url, "idle");
+    let mut held = request.recv_timeout(TARGET_DEADLINE).unwrap();
+    stop.send(()).unwrap();
+    server.join().unwrap();
+    let idle = |timeout_ms| WaitPredicate::NetworkIdle {
+        target,
+        quiet_ms: 20,
+        timeout_ms,
+    };
+    let busy = adapter.wait(&idle(100)).unwrap();
+    assert!(busy.timed_out, "{busy:?}");
+    held.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+        .unwrap();
+    drop(held);
+    let done = adapter.wait(&idle(1000)).unwrap();
+    assert!(done.satisfied, "{done:?}");
 }
 
 #[test]

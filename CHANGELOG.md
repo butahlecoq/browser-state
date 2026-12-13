@@ -37,6 +37,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Fixed
 
+- Network idle waits process request completions arriving between CDP
+  commands instead of timing out with a stale pending count.
+
 - Verify fields nested inside composite entities against the live property
   of the actual control rather than facts on the enclosing entity.
 
