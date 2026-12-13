@@ -1,0 +1,59 @@
+
+-- v1 and v2 are inserted by check.py. Never pool these populations.
+set_option maxRecDepth 4096
+set_option maxHeartbeats 2000000
+
+theorem totals_v1 :
+    summary v1 Pair.state = [12,303436,201465,89,6,24,16] ∧
+    summary v1 Pair.browse = [11,340550,347773,115,1,23,22] := by decide +kernel
+
+theorem totals_v2 :
+    summary v2 Pair.state = [21,723079,499139,219,5,44,41] ∧
+    summary v2 Pair.browse = [21,814396,731280,240,4,53,59] := by decide +kernel
+
+theorem margins_v1 :
+    stats v1 Run.wall = [63581,26467,6] ∧ stats v1 Run.tokens = [146308,0,12] ∧
+    stats v1 Run.calls = [30,4,8] := by decide +kernel
+
+theorem margins_v2 :
+    stats v2 Run.wall = [143515,52198,18] ∧ stats v2 Run.tokens = [240137,7996,22] ∧
+    stats v2 Run.calls = [49,28,18] := by decide +kernel
+
+theorem both_suites (k : Nat) (hk : 1 ≤ k) :
+    (qualifies v1 k ↔ k ≤ 2) ∧ (qualifies v2 k ↔ k ≤ 2) ∧
+    robust v1 Run.tokens k ∧ (robust v2 Run.tokens k ↔ k ≤ 30) := by
+  have kept : preserves v1 = true ∧ preserves v2 = true := by decide +kernel
+  have a := margins_v1
+  have b := margins_v2
+  simp only [stats, List.cons.injEq] at a b
+  simp only [qualifies, kept.1, kept.2, robust_iff _ _ k hk,
+    a.1.1, a.1.2.1, a.2.1.1, a.2.1.2.1, b.1.1, b.1.2.1, b.2.1.1, b.2.1.2.1]
+  simp only [true_and]
+  omega
+
+-- Real counterexample to "fewer calls + fewer tokens implies faster".
+theorem counterexample :
+    (v2.any fun p => p.task == 14 && p.state.calls < p.browse.calls &&
+      p.state.tokens < p.browse.tokens && p.browse.wall < p.state.wall) = true := by
+  decide +kernel
+
+-- Boundaries at 2x mix, holding calls and completion fixed.
+theorem charge_v1 :
+    screen (charge v1 76 1397) 2 = true ∧
+    screen (charge v1 77 0) 2 = false ∧ screen (charge v1 0 1398) 2 = false := by
+  decide +kernel
+
+theorem charge_v2 :
+    screen (charge v2 127 768) 2 = true ∧
+    screen (charge v2 128 0) 2 = false ∧ screen (charge v2 0 769) 2 = false := by
+  decide +kernel
+
+-- Loss reduction required for a 3x mix if gross gains are unchanged.
+theorem target_v2 (ys : List Pair) (saved : Nat)
+    (recover : total ys (loss Run.wall) + saved = total v2 (loss Run.wall))
+    (keep : total ys (gain Run.wall) = total v2 (gain Run.wall)) :
+    robust ys Run.wall 3 ↔ 4360 ≤ saved := by
+  have h := margins_v2.1
+  simp only [stats, List.cons.injEq] at h
+  rw [repair_iff v2 ys Run.wall 3 saved 0 (by decide) recover keep, h.1, h.2.1]
+  omega
