@@ -92,6 +92,10 @@ baseline Eval.cfg Eval.tla
 baseline Mirror.cfg Mirror.tla
 baseline ControlChanges.cfg ControlChanges.tla
 baseline Focus.cfg Focus.tla
+baseline Content.cfg Content.tla
+
+mutant ContentReplacementMutant.cfg Content.tla "Invariant Identity is violated"
+mutant ContentAbsenceMutant.cfg Content.tla "Invariant Positive is violated"
 
 mutant FocusActionsMutant.cfg Focus.tla "Invariant Delivered is violated"
 mutant FocusAmbiguousMutant.cfg Focus.tla "Invariant Sound is violated"

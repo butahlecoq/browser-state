@@ -77,6 +77,24 @@ value evidence, are not inferred from markup. A failed capture has no
 destination observation. Rejected and skipped items have no evidence.
 No evidence path performs a browser read, wait or retry.
 
+`content_changes` samples positive rendered text from the same observation
+pair as `control_changes`. Both require an acknowledged dispatch, no unknown
+dispatch, fresh clean observations, matching epochs and no intervening gap.
+This is one final sample for a batch. It cannot verify an item or establish
+causation. Partial coverage can support an excerpt, never a deletion claim.
+
+`state_core::content` assigns text with nonzero layout to the nearest
+recognized block or its direct parent. It skips hidden and editable
+subtrees and never reads field values. This is a layout-based approximation,
+not a screenshot or a verbatim copy: ordinary text fragments are joined
+with spaces. Alerts, status messages, outputs, rows, preformatted previews
+and other text compete in that order for four slots. `omitted` counts
+additional candidates. A surviving owner of the same kind with different
+sampled text gives `changed`; missing old text or a new owner gives
+`first_observed`, not proof of insertion. Each excerpt carries up to 160
+Unicode scalars around the first difference; `prefix_omitted` and
+`suffix_omitted` mark clipped ends. No field means no delivered evidence.
+
 `crates/harness/tests/mcp/retry.rs` checks the single/batch composition at
 the MCP interface, counting calls at the adapter even when a response is lost.
 The [verification skill](../.agents/skills/verify-mcp-retry/SKILL.md) records

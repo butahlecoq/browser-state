@@ -18,6 +18,14 @@ remove one guard each; a mutant that passes is a failure of the harness.
 
 ## Modules
 
+### `Content.tla`
+
+One sampled block under a shared capture guard. `Positive` forbids reporting
+unknown final text. `Identity` requires a surviving owner and a known
+different prior sample for an edit. `Delivered` distinguishes first
+observations from edits and unchanged text. Mutants treat a replacement as
+the old owner or report an absent final sample.
+
 ### `Refs.tla`
 
 A ref is valid only in the connection and document epoch that created it. A
