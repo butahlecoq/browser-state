@@ -141,12 +141,18 @@ impl Compat {
             .get("fields")
             .and_then(Value::as_array)
             .ok_or_else(|| "browse_fill needs a fields array".to_owned())?;
-        let mut state_id = None;
+        if fields.is_empty() {
+            return Err("browse_fill needs at least one field".into());
+        }
         let mut items = Vec::new();
         for field in fields {
-            if field.get("selector").is_some() {
+            if !field
+                .as_object()
+                .is_some_and(|obj| obj.len() == 2 && obj.contains_key("value"))
+            {
                 return Err(
-                    "selector is unsupported; call browse_snapshot and use a ref".to_owned(),
+                    "browse_fill accepts only ref + value; checked and selector are unsupported"
+                        .into(),
                 );
             }
             let reference = field
@@ -154,46 +160,17 @@ impl Compat {
                 .and_then(Value::as_str)
                 .ok_or_else(|| "browse_fill field needs ref".to_owned())?;
             let entry = self.resolve(session, reference)?;
-            if let Some(expected) = field.get("checked").and_then(Value::as_bool) {
-                let view = session
-                    .read(entry.entity)
-                    .map_err(|error| error.to_string())?;
-                let current = view
-                    .facts
-                    .get("checked")
-                    .and_then(|fact| fact.get("value"))
-                    .and_then(Value::as_bool);
-                if current == Some(expected) {
-                    continue;
-                }
-                let action = action_of(&entry, "click")?;
-                state_id.get_or_insert(entry.state_id);
-                items.push(BatchItemRequest {
-                    operation: ActionOperation::Default,
-                    action_id: action,
-                    value: None,
-                    key: None,
-                    code: None,
-                });
-                continue;
-            }
-            let value = field
-                .get("value")
-                .and_then(Value::as_str)
-                .ok_or_else(|| "browse_fill field needs value or checked".to_owned())?;
+            let value = required_str(field, "value")?;
             let action = action_of(&entry, "fill")?;
-            state_id.get_or_insert(entry.state_id);
             items.push(BatchItemRequest {
                 operation: ActionOperation::Default,
                 action_id: action,
-                value: Some(value.to_owned()),
+                value: Some(value),
                 key: None,
                 code: None,
             });
         }
-        let Some(state_id) = state_id else {
-            return Ok(json!({ "ok": true, "items": [] }));
-        };
+        let state_id = session.current_state_id().ok_or("no current state")?;
         let result = session
             .act_batch(state_id, &items)
             .map_err(|error| error.to_string())?;
@@ -216,14 +193,14 @@ impl Compat {
         self.bind_tab(session, tab)?;
         let reference = required_str(arguments, "ref")?;
         let entry = self.resolve(session, &reference)?;
-        let value = arguments
-            .get("values")
-            .and_then(Value::as_array)
-            .and_then(|values| values.first())
-            .and_then(Value::as_str)
-            .or_else(|| arguments.get("value").and_then(Value::as_str))
-            .ok_or_else(|| "browse_select needs values or value".to_owned())?;
+        let value = match (arguments.get("value"), arguments.get("values")) {
+            (Some(Value::String(value)), None) => Some(value.as_str()),
+            (None, Some(Value::Array(values))) if values.len() == 1 => values[0].as_str(),
+            _ => None,
+        }
+        .ok_or("browse_select requires exactly one string via value or values")?;
         let action = action_of(&entry, "select")?;
+        session.check_single_select(action, value)?;
         let result = session
             .act_with_delta(
                 &ActRequest {
@@ -412,7 +389,7 @@ pub(crate) static BROWSE_TOOLS: std::sync::LazyLock<Vec<BrowseTool>> = std::sync
             BrowseTool::new(
                 json!({
                     "name": "browse_fill",
-                    "description": "Browse-compatible fill: fields with ref plus value or checked. Selector fields are unsupported; use refs.",
+                    "description": "Fill text fields by ref and string value. No checked or selector writes.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -424,10 +401,9 @@ pub(crate) static BROWSE_TOOLS: std::sync::LazyLock<Vec<BrowseTool>> = std::sync
                                     "type": "object",
                                     "properties": {
                                         "ref": { "type": "string" },
-                                        "value": { "type": "string" },
-                                        "checked": { "type": "boolean" },
-                                        "selector": { "type": "string" }
+                                        "value": { "type": "string" }
                                     },
+                                    "required": ["ref", "value"],
                                     "additionalProperties": false
                                 }
                             }
@@ -441,16 +417,17 @@ pub(crate) static BROWSE_TOOLS: std::sync::LazyLock<Vec<BrowseTool>> = std::sync
             BrowseTool::new(
                 json!({
                     "name": "browse_select",
-                    "description": "Browse-compatible select by ref with values or value.",
+                    "description": "Single-select by ref with exactly one option via value or values.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
                             "tab": { "type": "integer", "minimum": 0 },
                             "ref": { "type": "string" },
-                            "values": { "type": "array", "items": { "type": "string" } },
+                            "values": { "type": "array", "minItems": 1, "maxItems": 1, "items": { "type": "string" } },
                             "value": { "type": "string" }
                         },
                         "required": ["ref"],
+                        "oneOf": [{"required":["value"]}, {"required":["values"]}],
                         "additionalProperties": false
                     }
                 }),
