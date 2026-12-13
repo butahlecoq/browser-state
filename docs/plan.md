@@ -47,6 +47,10 @@ the first trusted manual run.
 passed 21/24 on QA v2, with no invalid cells. Dedicated CI execution and
 schedule activation remain tracked in #205.
 
+[M5 #214](https://github.com/butahlecoq/browser-state/issues/214):
+[Lean cost laws](../specs/paired/README.md) check both frozen matrices
+separately and derive task-mix bounds for candidate experiments.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a
