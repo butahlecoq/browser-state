@@ -623,6 +623,11 @@ fn batch_fills_two_fields_reaches_the_page() {
     );
     assert_eq!(result["items"][0]["dispatch"], "acknowledged", "{result}");
     assert_eq!(result["items"][1]["dispatch"], "acknowledged", "{result}");
+    assert_eq!(result["items"][1]["verified"], true, "{result}");
+    assert_eq!(
+        result["items"][1]["evidence"]["selection"]["label"],
+        "Option 2"
+    );
     assert_eq!(title(&mut server), "choice:2");
 }
 
@@ -633,7 +638,53 @@ fn selecting_an_option_reaches_the_page() {
     let view = navigate(&mut server, &format!("{origin}/form"));
     let after = act(&mut server, &view, "Choice", "select", Some("2"));
     assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    assert_eq!(after["effect"], "satisfied", "{after}");
+    assert_eq!(after["observed_value"], "2");
+    assert_eq!(after["evidence"]["selection"]["label"], "Option 2");
     assert_eq!(title(&mut server), "choice:2");
+}
+
+#[test]
+fn selection_evidence_follows_live_owner_not_default_or_lookalike() {
+    let Some(mut server) = browser() else { return };
+    let view = navigate(
+        &mut server,
+        r#"data:text/html;charset=utf-8,<h2>配送</h2><select aria-label="Region" onchange="document.querySelectorAll('select')[1].value='c'"><option selected value="a">First</option><optgroup label="group"><option value="b" label="北京">Other</option></optgroup></select>
+    <h2>账单</h2><select aria-label="Region"><option value="a">First</option><option value="c">上海</option></select>
+    <select aria-label="Duplicate" onchange="this.selectedIndex=2"><option value="a">Default</option><option value="b">One</option><option value="b">Two</option></select>
+    <select aria-label="Replace" onchange="this.replaceWith(this.cloneNode(true))"><option value="a">First</option><option value="b">Second</option></select>"#,
+    );
+    let first = act(&mut server, &view, "Region", "select", Some("b"));
+    let evidence = &first["evidence"]["selection"];
+    assert_eq!(evidence["heading"], "配送", "{first}");
+    assert_eq!(evidence["label"], "北京");
+    assert_eq!(first["observed_value"], "b");
+    let peers = first["selection_changes"]["items"].as_array().unwrap();
+    assert_eq!(peers.len(), 1);
+    assert_eq!(peers[0]["heading"], "账单");
+    assert_eq!(peers[0]["from"], "a");
+    assert_eq!(peers[0]["to"], "c");
+    assert_eq!(peers[0]["label"], "上海");
+    let duplicate = act(
+        &mut server,
+        &first["next"],
+        "Duplicate",
+        "select",
+        Some("b"),
+    );
+    assert_eq!(duplicate["observed_value"], "b");
+    assert_eq!(duplicate["evidence"]["selection"]["label"], "Two");
+    assert!(duplicate.get("selection_changes").is_none());
+    let replaced = act(
+        &mut server,
+        &duplicate["next"],
+        "Replace",
+        "select",
+        Some("b"),
+    );
+    assert_eq!(replaced["effect"], "inconclusive", "{replaced}");
+    assert!(replaced["evidence"].get("selection").is_none());
+    assert!(replaced.get("selection_changes").is_none());
 }
 
 #[test]

@@ -2481,7 +2481,18 @@ impl BrowserAdapter for CdpAdapter {
                     last_value,
                 });
             }
-            thread::sleep(WAIT_POLL);
+            if matches!(predicate, WaitPredicate::NetworkIdle { .. }) {
+                // This predicate sends no command. The blocking transport
+                // otherwise never reads completions that arrive while waiting.
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                match self.client.next_event(WAIT_POLL.min(remaining)) {
+                    Ok(event) => self.handle_event(&event),
+                    Err(CdpError::Timeout { .. }) => {}
+                    Err(error) => return Err(self.map_cdp_error("NetworkIdle", error)),
+                }
+            } else {
+                thread::sleep(WAIT_POLL);
+            }
         }
     }
 }

@@ -7,6 +7,10 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Native single selects with an observed explicit value now support
+  `value_equals` verification. `evidence.selection` identifies the chosen
+  option and `selection_changes` reports changes on other selects.
+
 - `state_act` and `state_act_batch` can include `content_changes`: up to
   four rendered text excerpts from the final observation, with clipping
   and omission indicators.
@@ -32,6 +36,9 @@ The format follows Keep a Changelog; versions follow SemVer.
   mismatch on a fill returns `unsatisfied` at capture time.
 
 ### Fixed
+
+- Network idle waits process request completions arriving between CDP
+  commands instead of timing out with a stale pending count.
 
 - Verify fields nested inside composite entities against the live property
   of the actual control rather than facts on the enclosing entity.

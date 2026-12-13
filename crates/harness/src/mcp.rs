@@ -743,7 +743,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_act",
-                "description": "Use current state_id + action_id (# on surface). Omit operation for click (no input), fill (value replaces text) or select (value). operation=type inserts value at selection on fill. operation=press needs key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No chords. For fill then Enter use separate calls with next.state_id and its action_id. Inspect evidence, observed_value, control_changes (transitions and focused_action) and content_changes (bounded rendered text excerpts) before reading again. Effect tests a predicate at capture, not task completion. Never blindly retry unknown dispatch. Pass base_observation_id for delta or checkpoint_required; compact=true bounds output.",
+                "description": "Use current state_id + action_id (# on surface). Omit operation for click (no input), fill (value replaces text) or select (value). operation=type inserts value at selection on fill. operation=press needs key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No chords. For fill then Enter use separate calls with next.state_id and its action_id. Before reading again check observed_value, evidence.selection (selected label and context), selection_changes (other selects), control_changes (transitions and focused_action) and content_changes (rendered excerpts). Effect tests a predicate at capture, not task completion. Never blindly retry unknown dispatch. Pass base_observation_id for delta or checkpoint_required; compact=true bounds output.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -808,7 +808,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_act_batch",
-                "description": "Use distinct action_id values from one state. Omit operation for click, fill and select. Fill/select need value. For repeated actions on one target use separate state_act calls with next.state_id. Field failures can leave a partially applied batch; unknown dispatch stops later items. Inspect per-item evidence, observed_value and verified. Shared control_changes and content_changes report controls and rendered text at final capture, not per-item proof. Never replay a batch blindly.",
+                "description": "Use distinct action_id values from one state. Omit operation for click, fill and select. Fill/select need value. For repeated actions on one target use separate state_act calls with next.state_id. Field failures can leave a partially applied batch; unknown dispatch stops later items. Inspect per-item evidence.selection, observed_value and verified. Shared selection_changes, control_changes and content_changes report other selects, controls and rendered text at final capture, not per-item proof. Never replay a batch blindly.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

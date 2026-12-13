@@ -1018,6 +1018,7 @@ pub(crate) mod tests {
             node_name: name.to_owned(),
             node_value: (name == "#text").then(|| "Approve".to_owned()),
             current_value: None,
+            selected_option: None,
             attributes: attributes
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))

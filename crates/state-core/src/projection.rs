@@ -2869,6 +2869,27 @@ fn text_content_limited(
     truncate(parts.join(" "), limit)
 }
 
+const OPTION_LIMIT: usize = 128;
+
+impl ProjectedAction {
+    /// Require the live option identity, not a matching scalar or markup
+    /// default. A selected option outside the projected domain has no label.
+    #[must_use]
+    pub fn selected_label(&self, target: &DomNode) -> Option<&str> {
+        target.selected_option?;
+        if self.node_ref != target.node_ref {
+            return None;
+        }
+        let value = target.current_value.as_deref()?;
+        let mut matches = self
+            .options
+            .iter()
+            .filter(|o| o.selected && o.value == value);
+        let label = &matches.next()?.label;
+        (!label.is_empty() && matches.next().is_none()).then_some(label)
+    }
+}
+
 fn select_options(
     document: &DocumentState,
     topology: &dyn Topology,
@@ -2882,12 +2903,18 @@ fn select_options(
         if !node.node_name.eq_ignore_ascii_case("OPTION") {
             continue;
         }
-        let label = normalize(&text_content(document, topology, descendant));
+        let text = normalize(&text_content(document, topology, descendant));
         let value = node
             .attributes
             .get("value")
             .cloned()
-            .unwrap_or_else(|| label.clone());
+            .unwrap_or_else(|| text.clone());
+        let label = node
+            .attributes
+            .get("label")
+            .filter(|s| !s.is_empty())
+            .cloned()
+            .unwrap_or(text);
         let disabled = node
             .attributes
             .get("disabled")
@@ -2896,21 +2923,25 @@ fn select_options(
                 .attributes
                 .get("aria-disabled")
                 .is_some_and(|value| value == "true");
-        let selected = node
-            .attributes
-            .get("selected")
-            .is_some_and(|value| value != "false")
-            || node
-                .attributes
-                .get("aria-selected")
-                .is_some_and(|value| value == "true");
+        let selected = match document.node(index).and_then(|n| n.selected_option) {
+            Some(id) => node.node_ref.backend_node_id() == id,
+            None => {
+                node.attributes
+                    .get("selected")
+                    .is_some_and(|value| value != "false")
+                    || node
+                        .attributes
+                        .get("aria-selected")
+                        .is_some_and(|value| value == "true")
+            }
+        };
         options.push(SelectOption {
             value,
             label,
             disabled,
             selected,
         });
-        if options.len() >= 128 {
+        if options.len() >= OPTION_LIMIT {
             break;
         }
     }
@@ -2947,6 +2978,7 @@ mod tests {
             node_name: name.to_owned(),
             node_value: (node_type == NodeType::Text).then(|| name.to_owned()),
             current_value: None,
+            selected_option: None,
             attributes: attrs
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))

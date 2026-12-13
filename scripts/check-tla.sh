@@ -98,6 +98,11 @@ baseline Mirror.cfg Mirror.tla
 baseline ControlChanges.cfg ControlChanges.tla
 baseline Focus.cfg Focus.tla
 baseline Content.cfg Content.tla
+baseline Selection.cfg Selection.tla
+
+mutant SelectionDefaultMutant.cfg Selection.tla "Invariant Grounded is violated"
+mutant SelectionReplacementMutant.cfg Selection.tla "Invariant Grounded is violated"
+mutant SelectionFirstMutant.cfg Selection.tla "Invariant Exact is violated"
 
 mutant ContentReplacementMutant.cfg Content.tla "Invariant Identity is violated"
 mutant ContentAbsenceMutant.cfg Content.tla "Invariant Positive is violated"

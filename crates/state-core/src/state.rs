@@ -23,6 +23,8 @@ pub struct DomNode {
     pub node_value: Option<String>,
     /// Observed form property. An empty string is a known value.
     pub current_value: Option<String>,
+    /// Document-local backend identity of the observed single selection.
+    pub selected_option: Option<u64>,
     /// Attributes.
     pub attributes: BTreeMap<String, String>,
     /// Matching AX node id.

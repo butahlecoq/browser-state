@@ -18,6 +18,14 @@ remove one guard each; a mutant that passes is a failure of the harness.
 
 ## Modules
 
+### `Selection.tla`
+
+Two options with potentially equal values but distinct labels. `Grounded`
+requires an observed option, explicit scalar, usable sample and surviving
+owner for a verdict. `Exact` prohibits a different option's label.
+`Verdict` distinguishes a match from a mismatch. Mutants trust the markup
+default, accept a replacement control or pick the first equal value.
+
 ### `Content.tla`
 
 One sampled block under a shared capture guard. `Positive` forbids reporting
