@@ -349,10 +349,52 @@ pub enum ActionOperation {
     /// Execute the projected action kind.
     #[default]
     Default,
+    /// Require the declared default capability; never change the action kind.
+    Assert(ProjectionActionKind),
     /// Press a command key on the action's target.
     Press,
     /// Insert text on an editable action's target.
     Type,
+}
+
+impl ActionOperation {
+    /// Check asserted default operations before dispatching any batch item.
+    /// Explicit keyboard operations keep their separate preparation rules.
+    pub fn check_assertion(
+        self,
+        action: &ProjectedAction,
+        value: bool,
+        keyboard: bool,
+    ) -> Result<(), ActionError> {
+        let Self::Assert(kind) = self else {
+            return Ok(());
+        };
+        let needs_value = kind.required_input() == Some("value");
+        if kind != action.kind
+            || keyboard
+            || value != needs_value
+            || kind == ProjectionActionKind::Press
+        {
+            return Err(ActionError::InvalidInput {
+                action_id: action.id.get(),
+                reason: format!(
+                    "operation={} conflicts with default {} or its arguments; omit operation and follow requires",
+                    kind.as_str(),
+                    action.kind.as_str()
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    /// Assertions describe the same intent as the omitted default.
+    #[must_use]
+    pub const fn canonical(self) -> Self {
+        match self {
+            Self::Assert(_) => Self::Default,
+            other => other,
+        }
+    }
 }
 
 /// Caller-supplied arguments for one projected action.
@@ -473,6 +515,11 @@ fn prepare_kind(
     action: &ProjectedAction,
     input: ActionInput,
 ) -> Result<(ActionKind, Vec<Precondition>), ActionError> {
+    input.operation.check_assertion(
+        action,
+        input.value.is_some(),
+        input.key.is_some() || input.code.is_some(),
+    )?;
     let invalid = |reason: &str| ActionError::InvalidInput {
         action_id: action.id.get(),
         reason: reason.to_owned(),

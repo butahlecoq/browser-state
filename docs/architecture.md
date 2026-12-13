@@ -560,7 +560,11 @@ the full inventory. There is no general page mirror or navigation fast path.
 The MCP JSON action view names its default required argument in `requires`;
 the bounded surface prints the same `requires=value` (fill/select) or
 `requires=key` (press). Click has no required input. `operation` overrides
-the default with `press` or `type`; the projected kind is not an operation.
+the default with `press` or `type`. `click`, `fill` and `select` may also be
+supplied as assertions of the projected default, never as overrides. Those
+assertions require the matching kind, exactly its default input and no
+keyboard arguments. They use the same journal identity as omission or
+`default`. A mismatch anywhere in a batch rejects it before any dispatch.
 Single and batch calls parse the same operation and string fields. A malformed
 item (including null or non-string input) rejects the request before the
 first dispatch. Per-target preparation and validation failures remain

@@ -7,6 +7,10 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_act` and `state_act_batch` accept `click`, `fill` and `select`
+  as optional assertions of the projected default. Conflicting assertions
+  reject the request before dispatch. Omission is still preferred.
+
 - Native single selects with an observed explicit value now support
   `value_equals` verification. `evidence.selection` identifies the chosen
   option and `selection_changes` reports changes on other selects.

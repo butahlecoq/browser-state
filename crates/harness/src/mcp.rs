@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 
 use adapter_api::EvalWorld;
-use state_core::projection::FactSet;
+use state_core::projection::{FactSet, ProjectionActionKind};
 use state_engine::action::ActionOperation;
 
 use crate::session::{
@@ -916,9 +916,24 @@ fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, S
 
 const MAX_BATCH_ITEMS: usize = 32;
 
+const OPERATIONS: [(&str, ActionOperation); 6] = [
+    ("default", ActionOperation::Default),
+    ("press", ActionOperation::Press),
+    ("type", ActionOperation::Type),
+    (
+        "click",
+        ActionOperation::Assert(ProjectionActionKind::Click),
+    ),
+    ("fill", ActionOperation::Assert(ProjectionActionKind::Fill)),
+    (
+        "select",
+        ActionOperation::Assert(ProjectionActionKind::Select),
+    ),
+];
+
 fn operation_schema() -> Value {
-    json!({"type":"string","enum":["default","press","type"],"default":"default",
-        "description":"Omit to use the action kind. press requires key; type requires value on a fill action."})
+    json!({"type":"string","enum":OPERATIONS.map(|(name,_)|name),"default":"default",
+        "description":"Omit for the default. click/fill/select only assert the matching kind. press requires key; type requires value on a fill action."})
 }
 
 fn value_schema() -> Value {
@@ -928,15 +943,14 @@ fn value_schema() -> Value {
 fn action_operation(args: &Value) -> Result<ActionOperation, String> {
     match args.get("operation") {
         None => Ok(ActionOperation::Default),
-        Some(value) => match value.as_str() {
-            Some("default") => Ok(ActionOperation::Default),
-            Some("press") => Ok(ActionOperation::Press),
-            Some("type") => Ok(ActionOperation::Type),
-            _ => Err(
-                "operation must be default, press, or type; omit it for click, fill or select"
-                    .to_owned(),
-            ),
-        },
+        Some(value) => OPERATIONS
+            .into_iter()
+            .find(|(name, _)| value.as_str() == Some(*name))
+            .map(|(_, operation)| operation)
+            .ok_or_else(|| {
+                "operation must be default, press, type or a matching click, fill or select"
+                    .to_owned()
+            }),
     }
 }
 

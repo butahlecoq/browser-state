@@ -360,6 +360,16 @@ pub enum ProjectionActionKind {
 }
 
 impl ProjectionActionKind {
+    /// Argument for the default operation in both compact and typed views.
+    #[must_use]
+    pub const fn required_input(self) -> Option<&'static str> {
+        match self {
+            Self::Click => None,
+            Self::Fill | Self::Select => Some("value"),
+            Self::Press => Some("key"),
+        }
+    }
+
     /// Stable display name used by every delivery surface.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

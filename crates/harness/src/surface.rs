@@ -991,7 +991,7 @@ fn action_line(action: &ActionDelivery, facts: bool) -> String {
         action.role.clone(),
         json_string(&action.name),
     ];
-    if let Some(argument) = crate::session::required_input(action.kind) {
+    if let Some(argument) = action.kind.required_input() {
         parts.push(format!("requires={argument}"));
     }
     let mut printed = vec![action.name.clone()];

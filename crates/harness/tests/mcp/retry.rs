@@ -43,11 +43,15 @@ impl Call {
         }
     }
 
-    fn run(&self, server: &mut ToolServer, snapshot: &Value, id: u64) -> Value {
+    fn run(&self, server: &mut ToolServer, snapshot: &Value, id: u64, asserted: bool) -> Value {
         let item = |fill: &Fill| {
-            json!({
+            let mut item = json!({
                 "action_id": action_id(snapshot, fill.field), "value": fill.value
-            })
+            });
+            if asserted {
+                item["operation"] = json!("fill");
+            }
+            item
         };
         let (name, mut args) = match self {
             Self::Single(fill) => ("state_act", item(fill)),
@@ -164,9 +168,16 @@ fn malformed_operation_never_defaults_to_a_fill() {
         ConnectionEpoch::new(1),
     ));
     let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
-    for (n, bad) in [json!(false), json!(null), json!(1), json!("fill")]
-        .into_iter()
-        .enumerate()
+    for (n, bad) in [
+        json!(false),
+        json!(null),
+        json!(1),
+        json!("unknown"),
+        json!("click"),
+        json!("select"),
+    ]
+    .into_iter()
+    .enumerate()
     {
         let item = json!({"operation":bad,"action_id":action_id(&view,"Guests"),"value":"B"});
         for (tool, mut args) in [
@@ -183,6 +194,19 @@ fn malformed_operation_never_defaults_to_a_fill() {
             assert!(super::content_text(&response).contains("default"));
         }
     }
+    for invalid in [
+        json!({"key":"Enter"}),
+        json!({}),
+        json!({"value":"x","code":"Enter"}),
+    ] {
+        let mut item = invalid;
+        item["operation"] = json!("fill");
+        item["action_id"] = json!(action_id(&view, "Guests"));
+        let args = json!({"state_id":view["state_id"],"items":[{"action_id":action_id(&view,"Destination"),"value":"A"},item]});
+        let response = call(&mut server, 12, "state_act_batch", &args);
+        assert_eq!(response["result"]["isError"], true);
+        assert!(attempts.borrow().is_empty(), "{response}");
+    }
 }
 
 #[derive(Debug)]
@@ -194,7 +218,7 @@ struct Trace<'a> {
 }
 
 impl Trace<'_> {
-    fn check(&self) {
+    fn check(&self, asserted: [bool; 2]) {
         let mut inner = adapter(two_field_capture("https://example.test/", "", ""));
         for _ in 0..4 {
             queue_validation(&mut inner);
@@ -220,7 +244,7 @@ impl Trace<'_> {
             ConnectionEpoch::new(1),
         ));
         let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
-        let first = self.first.run(&mut server, &snapshot, 2);
+        let first = self.first.run(&mut server, &snapshot, 2, asserted[0]);
         assert_eq!(first["result"]["isError"], false, "{self:?}: {first}");
         assert_eq!(
             content_json(&first)["capture_error"].is_string(),
@@ -234,7 +258,7 @@ impl Trace<'_> {
             expected.truncate(index + 1);
         }
         assert_eq!(*attempts.borrow(), expected, "initial dispatch: {self:?}");
-        let retry = self.retry.run(&mut server, &snapshot, 3);
+        let retry = self.retry.run(&mut server, &snapshot, 3, asserted[1]);
         assert_eq!(
             retry["result"]["isError"], !self.capture_failed,
             "{self:?}: {retry}"
@@ -269,7 +293,7 @@ fn bounded_retry_dispatch() {
                             replies: [a, b],
                             capture_failed,
                         }
-                        .check();
+                        .check([false, false]);
                         checked += 1;
                     }
                 }
@@ -278,4 +302,22 @@ fn bounded_retry_dispatch() {
     }
     assert_eq!(checked, 4608);
     println!("checked {checked} bounded MCP retry schedules");
+}
+
+#[test]
+fn asserted_and_omitted_fills_share_retry_identity() {
+    for call in calls() {
+        let retry = Call::Batch(call.fills().to_vec());
+        for asserted in [[true, false], [false, true]] {
+            for reply in REPLIES {
+                Trace {
+                    first: &call,
+                    retry: &retry,
+                    replies: [reply; 2],
+                    capture_failed: true,
+                }
+                .check(asserted);
+            }
+        }
+    }
 }

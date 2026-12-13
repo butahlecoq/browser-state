@@ -670,10 +670,19 @@ impl<'a> ActionTransaction<'a> {
                     request.action_id
                 )));
             }
-            self.record
+            let action = self
+                .record
                 .projection
                 .action(ActionId::new(request.action_id))
                 .ok_or(SessionError::UnknownAction(request.action_id))?;
+            request
+                .operation
+                .check_assertion(
+                    action,
+                    request.value.is_some(),
+                    request.key.is_some() || request.code.is_some(),
+                )
+                .map_err(SessionError::Action)?;
         }
         Ok(())
     }
@@ -2066,20 +2075,12 @@ fn actions_for(projection: &Projection, entity: EntityId, cap: usize) -> (Vec<Ac
     (actions, omitted)
 }
 
-pub(crate) fn required_input(kind: ProjectionActionKind) -> Option<&'static str> {
-    match kind {
-        ProjectionActionKind::Click => None,
-        ProjectionActionKind::Fill | ProjectionActionKind::Select => Some("value"),
-        ProjectionActionKind::Press => Some("key"),
-    }
-}
-
 pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {
     ActionView {
         id: action.id.get(),
         entity: action.entity.get(),
         kind: action_kind(action.kind),
-        requires: required_input(action.kind),
+        requires: action.kind.required_input(),
         role: action.role.clone(),
         name: action.name.clone(),
         heading: action.heading.clone(),
@@ -2097,7 +2098,9 @@ fn action_kind(kind: ProjectionActionKind) -> String {
 fn request_id(request: &ActRequest) -> String {
     let mut id = format!(
         "tool:{:?}:{}:{}",
-        request.operation, request.state_id, request.action_id
+        request.operation.canonical(),
+        request.state_id,
+        request.action_id
     );
     for argument in [&request.value, &request.key, &request.code] {
         match argument {
