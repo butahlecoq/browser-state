@@ -502,19 +502,12 @@ impl ToolServer {
         let action_id = required_u32(arguments, "action_id")?;
         let base_observation_id = optional_u64(arguments, "base_observation_id")?;
         let request = ActRequest {
-            operation: match optional_string(arguments, "operation")?.as_deref() {
-                None | Some("default") => ActionOperation::Default,
-                Some("press") => ActionOperation::Press,
-                Some("type") => ActionOperation::Type,
-                Some(_) => {
-                    return Err("operation must be default, press, or type".to_owned());
-                }
-            },
+            operation: action_operation(arguments)?,
             state_id,
             action_id,
-            value: optional_string(arguments, "value")?,
-            key: optional_string(arguments, "key")?,
-            code: optional_string(arguments, "code")?,
+            value: action_string(arguments, "value")?,
+            key: action_string(arguments, "key")?,
+            code: action_string(arguments, "code")?,
         };
         let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
         let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
@@ -750,14 +743,14 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_act",
-                "description": "Validate and execute an opaque action, then capture the next state. Inspect evidence and observed_value before reading again. Effect tests the stated predicate at capture, not task completion; gap explains missing proof. Never blindly retry unknown dispatch. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Pass base_observation_id for a delta or checkpoint_required. Set compact=true for bounded output.",
+                "description": "Use current state_id + action_id (# on surface). Omit operation for click (no input), fill (value replaces text) or select (value). operation=type inserts value at selection on fill. operation=press needs key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No chords. For fill then Enter use separate calls with next.state_id and its action_id. Inspect evidence and observed_value before reading again. Effect tests a predicate at capture, not task completion. Never blindly retry unknown dispatch. Pass base_observation_id for delta or checkpoint_required; compact=true bounds output.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
+                        "operation": operation_schema(),
                         "state_id": { "type": "integer", "minimum": 0 },
                         "action_id": { "type": "integer", "minimum": 0 },
-                        "value": { "type": "string" },
+                        "value": value_schema(),
                         "key": { "type": "string" },
                         "code": { "type": "string" },
                         "compact": { "type": "boolean" },
@@ -815,7 +808,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_act_batch",
-                "description": "Validate and execute an ordered batch against one state. Use distinct action_id values plus optional operation, value, key, and code. A normal field failure is reported and the batch continues; unknown dispatch stops it and later items are not attempted. Inspect per-item evidence, observed_value and verified against one shared final capture. Page changes alone do not verify individual actions.",
+                "description": "Use distinct action_id values from one state. Omit operation for click, fill and select. Fill/select need value. For repeated actions on one target use separate state_act calls with next.state_id. Field failures can leave a partially applied batch; unknown dispatch stops later items. Inspect per-item evidence, observed_value and verified against the shared final capture before recovery. Never replay a batch blindly.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -828,8 +821,8 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                                 "type": "object",
                                 "properties": {
                                     "action_id": { "type": "integer", "minimum": 0 },
-                                    "operation": { "type": "string", "enum": ["default", "press", "type"], "default": "default" },
-                                    "value": { "type": "string" },
+                                    "operation": operation_schema(),
+                                    "value": value_schema(),
                                     "key": { "type": "string" },
                                     "code": { "type": "string" }
                                 },
@@ -923,6 +916,41 @@ fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, S
 
 const MAX_BATCH_ITEMS: usize = 32;
 
+fn operation_schema() -> Value {
+    json!({"type":"string","enum":["default","press","type"],"default":"default",
+        "description":"Omit to use the action kind. press requires key; type requires value on a fill action."})
+}
+
+fn value_schema() -> Value {
+    json!({"type":"string","description":"Required for fill, select or type. Never combine with key or code."})
+}
+
+fn action_operation(args: &Value) -> Result<ActionOperation, String> {
+    match args.get("operation") {
+        None => Ok(ActionOperation::Default),
+        Some(value) => match value.as_str() {
+            Some("default") => Ok(ActionOperation::Default),
+            Some("press") => Ok(ActionOperation::Press),
+            Some("type") => Ok(ActionOperation::Type),
+            _ => Err(
+                "operation must be default, press, or type; omit it for click, fill or select"
+                    .to_owned(),
+            ),
+        },
+    }
+}
+
+fn action_string(args: &Value, key: &str) -> Result<Option<String>, String> {
+    args.get(key)
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| format!("argument {key} must be a string or omitted"))
+        })
+        .transpose()
+}
+
 fn batch_items(arguments: &Value) -> Result<Vec<BatchItemRequest>, String> {
     let items = arguments
         .get("items")
@@ -953,22 +981,13 @@ fn batch_items(arguments: &Value) -> Result<Vec<BatchItemRequest>, String> {
                 .and_then(Value::as_u64)
                 .and_then(|value| u32::try_from(value).ok())
                 .ok_or_else(|| format!("batch item {index} needs a non-negative action_id"))?;
-            let operation = match item.get("operation").and_then(Value::as_str) {
-                None | Some("default") => ActionOperation::Default,
-                Some("press") => ActionOperation::Press,
-                Some("type") => ActionOperation::Type,
-                Some(other) => {
-                    return Err(format!(
-                        "batch item {index} operation must be default, press, or type, not {other}"
-                    ));
-                }
-            };
+            let context = |message: String| format!("batch item {index} {message}");
             Ok(BatchItemRequest {
-                operation,
+                operation: action_operation(item).map_err(context)?,
                 action_id,
-                value: optional_string(item, "value")?,
-                key: optional_string(item, "key")?,
-                code: optional_string(item, "code")?,
+                value: action_string(item, "value").map_err(context)?,
+                key: action_string(item, "key").map_err(context)?,
+                code: action_string(item, "code").map_err(context)?,
             })
         })
         .collect()
@@ -994,7 +1013,9 @@ fn required_u64(arguments: &Value, key: &str) -> Result<u64, String> {
     arguments
         .get(key)
         .and_then(Value::as_u64)
-        .ok_or_else(|| format!("missing integer argument {key}"))
+        .ok_or_else(|| if key == "state_id" {
+            "missing integer argument state_id; use the latest state_id (not observation_id) or state_observe(refresh=false)".to_owned()
+        } else { format!("missing integer argument {key}") })
 }
 
 fn optional_u64(arguments: &Value, key: &str) -> Result<Option<u64>, String> {

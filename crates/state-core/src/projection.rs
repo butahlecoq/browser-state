@@ -139,6 +139,18 @@ pub struct Entity {
 
 const CURRENT_VALUE: &str = "current-control-value";
 
+/// Direct property evidence for the control itself, even inside a composite entity.
+#[must_use]
+pub fn live_control_value(node: &DomNode) -> Option<(&str, Provenance)> {
+    if !node.has_live_value() {
+        return None;
+    }
+    Some((
+        node.current_value.as_deref()?,
+        Provenance::Rule(CURRENT_VALUE.to_owned()),
+    ))
+}
+
 impl Entity {
     /// Only a live property is evidence of current form contents.
     #[must_use]
@@ -539,6 +551,9 @@ pub fn control_delta(
 ) -> Option<String> {
     let action = before.action(action_id)?;
     let before_entity = before.entity(action.entity)?;
+    if before_entity.node_ref != action.node_ref {
+        return None;
+    }
     let after_entity = after
         .entities
         .iter()
@@ -1102,12 +1117,12 @@ impl Builder {
         }
         if node.has_live_value() {
             facts.remove("value");
-            if let Some(value) = &node.current_value {
+            if let Some((value, provenance)) = live_control_value(node) {
                 facts.insert(
                     "value".to_owned(),
                     Fact {
-                        value: FactValue::Text(value.clone()),
-                        provenance: Provenance::Rule(CURRENT_VALUE.to_owned()),
+                        value: FactValue::Text(value.to_owned()),
+                        provenance,
                     },
                 );
             }

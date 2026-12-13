@@ -484,6 +484,28 @@ fn scoped_input_is_one_shot_and_replacement_requires_full_capture() {
 }
 
 #[test]
+fn nested_fill_evidence_belongs_to_the_action_not_its_container() {
+    let Some(mut server) = browser() else { return };
+    let view = navigate(
+        &mut server,
+        "data:text/html,<ul><li><input aria-label='First' value='old'><input aria-label='Second' value='other'></li></ul>",
+    );
+    let result = act(&mut server, &view, "First", "fill", Some("new"));
+    assert_eq!(result["observed_value"], "new");
+    assert_eq!(result["effect"], "satisfied");
+    assert_eq!(result["evidence"]["control"], "value changed");
+    let second = act(
+        &mut server,
+        &result["next"],
+        "Second",
+        "fill",
+        Some("other"),
+    );
+    assert_eq!(second["observed_value"], "other");
+    assert!(second["evidence"]["control"].is_null());
+}
+
+#[test]
 fn compact_fill_reports_the_actual_value_without_a_follow_up_read() {
     let mut server = ToolServer::launch().expect("launch");
     for (field, actual, effect) in [

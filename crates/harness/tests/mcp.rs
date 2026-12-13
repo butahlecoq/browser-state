@@ -2587,6 +2587,19 @@ fn fill_requires_a_value() {
         .find(|action| action["name"] == "Destination")
         .expect("destination action")
         .clone();
+    assert_eq!(action["requires"], "value");
+    let compact = content_json(&call(
+        &mut server,
+        2,
+        "state_observe",
+        &json!({"refresh":false}),
+    ));
+    assert!(
+        compact["surface"]
+            .as_str()
+            .unwrap()
+            .contains("requires=value")
+    );
     let response = call(
         &mut server,
         2,

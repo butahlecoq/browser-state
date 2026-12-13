@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use state_core::coverage::Coverage;
-use state_core::projection::{ActionId, Provenance, control_delta};
+use state_core::projection::{ActionId, Provenance, control_delta, live_control_value};
 use state_engine::action::{ActionKind, DispatchStatus, EffectStatus, ExecutionOutcome};
 
 use super::{ActionCapture, BatchItemResult, dispatch_name, effect_name};
@@ -143,24 +143,34 @@ impl ActionEvidence {
         }
         let id = ActionId::new(attempt.action_id);
         let original = old.projection.action(id).ok_or("target_unavailable")?;
-        let entity = new
+        let target = new
             .projection
             .actions
             .iter()
             .find(|a| a.node_ref == original.node_ref && a.kind == original.kind)
-            .and_then(|a| new.projection.entity(a.entity))
+            .and_then(|a| new.state.node(a.node_ref))
             .ok_or("target_unavailable")?;
         if comparable {
             self.control = control_delta(&old.projection, &new.projection, id);
         }
-        let Some((value, source)) = entity.current_value() else {
+        let Some((value, source)) = live_control_value(target) else {
             return Err(if self.predicate.is_some() {
                 "value_unavailable"
             } else {
                 "no_postcondition"
             });
         };
-        self.source = Some(source.clone());
+        if comparable
+            && self.control.is_none()
+            && old
+                .state
+                .node(original.node_ref)
+                .and_then(live_control_value)
+                .is_some_and(|(previous, _)| previous != value)
+        {
+            self.control = Some("value changed".to_owned());
+        }
+        self.source = Some(source);
         Ok(value)
     }
 }
