@@ -48,11 +48,15 @@ run_tlc() {
         -workers 1 -config "$cfg" -metadir "$WORK/meta" "$module" )
 }
 
+baselines=0
+mutants=0
+
 baseline() {
     local cfg="$1"
     local module="$2"
     local log="$WORK/${cfg}.log"
     if run_tlc "$cfg" "$module" >"$log" 2>&1; then
+        ((baselines += 1))
         echo "PASS baseline ${cfg}"
     else
         echo "FAIL baseline ${cfg}" >&2
@@ -78,6 +82,7 @@ mutant() {
         cat "$log" >&2
         exit 1
     fi
+    ((mutants += 1))
     echo "PASS mutant ${cfg}: ${matched}"
 }
 
@@ -168,4 +173,4 @@ mutant EvalImplicitMutant.cfg Eval.tla \
 mutant EvalNoProgress.cfg Eval.tla \
     "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 11 baselines, 38 mutants rejected"
+echo "TLA+ checks passed: ${baselines} baselines, ${mutants} mutants rejected"
