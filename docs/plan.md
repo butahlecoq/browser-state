@@ -13,7 +13,9 @@ requirements.
    ([#148](https://github.com/butahlecoq/browser-state/issues/148)).
    [Live QA-ZH playback](reports/semantic-replay-2026-12-14.md): 2/3 original
    answers and 3/3 pages matched, but all three traces stopped at preflight.
-   Diagnose missing material and rejected reads before measuring playback speed.
+   The signed [workflow mode](native-replay.ru.md) now reports omitted
+   exploration and binding failures. First independent ZH2 reproduction:
+   7/7 executable calls and retained fields matched with no model calls.
 2. [#93](https://github.com/butahlecoq/browser-state/issues/93) — native
    viewport screenshots, hover, drag and single-file upload now have
    replay contracts. Drag binds both endpoints; upload checks file content.

@@ -129,3 +129,24 @@ application readiness. Increasing the cap alone cannot repair missing
 coverage. Conversely ZH3's timeout shows that material being present does
 not prove a wait has succeeded. These are separate samples, not inferred
 causes for any agent action.
+
+## Follow-up: executable workflows
+
+The original block above is frozen. A separate development block
+`zh-workflow-629cefa` used all 16 tools. The signed log distinguishes
+exploratory ledger reads from executable calls and reports unavailable
+bindings. Original agent and page results were pass/pass (ZH1, 13 calls),
+pass/pass (ZH2, 11 calls), fail/fail (ZH3, zero calls). All three initially
+stopped at preflight. ZH1 included three rejected action requests; these
+remain blockers. ZH2 carried an observation acknowledgment from another
+session. ZH3 supplied no executable recording.
+
+After switching workflow `state_observe` to a checkpoint, replayed **the
+same signed ZH2 trace** in a fresh managed browser with independent source
+admission before and after. All **7/7** executable calls matched, including
+the checked predicate and two selections, with 0 model calls, no unverified
+effects and matching retained fields. `omitted` identified ledger reads
+4, 5, 10 and 11. Wall time was 8.511 s versus the original 40.229 s.
+This is a single diagnostic replay, not an estimate of speedup or a
+replacement for the blocked attempt. Action IDs did not change here;
+the separate reordered Chromium fixture tests rebinding and fresh values.

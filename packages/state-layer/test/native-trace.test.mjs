@@ -6,6 +6,32 @@ import { semanticPlayer } from "../src/native-semantic.mjs";
 
 const key = randomBytes(32);
 const url = "https://example.test/?token=private";
+
+test("workflow omits only signed ledger exploration, not predicates, errors on writes or gaps", () => {
+  function sample(name, args, clean = true) {
+    let text = "";
+    const trace = recorder(key, "build", line => { text += line; });
+    const page = response({});
+    page.result._meta = { url, state: 1, actions: [] };
+    trace.call({ name: "state_navigate", arguments: { url } }, page, 10);
+    trace.call({ name, arguments: args }, { result: { isError: true } }, 1);
+    trace.call({ name: "state_snapshot" }, page, 1);
+    trace.end(clean);
+    return text;
+  }
+  const text = sample("state_entities", { region: 2, query: "private" });
+  assert.throws(() => prepare(text, key, "build", [url]));
+  const omitted = [];
+  const calls = prepare(text, key, "build", [url], omitted);
+  assert.deepEqual(omitted, [{ seq: 3, tool: "state_entities", rejected: true }]);
+  assert.deepEqual(calls.map(c => c.seq), [2, 4]);
+  semanticPlayer(key, calls);
+  for (const bad of [sample("state_read", { expect: {} }), sample("state_act", {}),
+    sample("state_eval", {}), sample("state_find", {}, false),
+    text.replace("state_entities", "state_find")]) {
+    assert.throws(() => prepare(bad, key, "build", [url], []));
+  }
+});
 const response = (body) => ({
   result: { isError: false, content: [{ type: "text", text: JSON.stringify(body) }] },
 });
@@ -20,6 +46,35 @@ function record(dispatch = "acknowledged", clean = true) {
   trace.end(clean);
   return text;
 }
+
+test("AX-only gaps allow ordinary fills but not other operations or ambiguous targets", () => {
+  const action = { id: 1, name: "Field", entity: 5, dom_fill: true, kind: "fill" };
+  function sample(args, actions = [action]) {
+    let text = "";
+    const trace = recorder(key, "build", line => { text += line; });
+    const page = response({});
+    page.result._meta = { url, state: 1, actions, dom_only: true };
+    trace.call({ name: "state_navigate", arguments: { url } }, page, 10);
+    const result = response({ dispatch: "acknowledged", expectation: args.expect ? { result: "True" } : undefined });
+    result.result._meta = page.result._meta;
+    trace.call({ name: "state_act", arguments: { state_id: 1, action_id: 1, ...args } }, result, 1);
+    trace.end(true);
+    return prepare(text, key, "build", [url, "literal", "press", "equals", "value"]);
+  }
+  const args = { value: "literal" };
+  semanticPlayer(key, sample(args));
+  const predicate = { op: "equals", field: "value", entity: 5, value: "literal" };
+  // The recorder must not silently erase the explicit predicate.
+  const checked = sample({ ...args, expect: predicate });
+  assert.ok(checked[1].intent.targets["entity:5"]);
+  for (const invalid of [{ operation: "press" }, { value_from: 1 }, { expect: {} }]) {
+    assert.throws(() => semanticPlayer(key, sample(invalid)), /requires_full_inventory/);
+  }
+  assert.throws(() => semanticPlayer(key, sample(args, [{ ...action, dom_fill: false }])),
+    /requires_full_inventory/);
+  assert.throws(() => semanticPlayer(key, sample(args, [action, { ...action, id: 2 }])),
+    /target_ambiguous/);
+});
 
 test("strict trace resolves values only from external inputs", () => {
   const text = record();
