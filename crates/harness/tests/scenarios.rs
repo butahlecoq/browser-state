@@ -695,6 +695,85 @@ fn keyboard_focus_is_observed_even_outside_the_action_cap() {
 }
 
 #[test]
+fn rendered_changes_show_results_and_rows_without_credit_or_hidden_text() {
+    let Some(mut server) = browser() else { return };
+    let prefix = "界".repeat(220);
+    let page = navigate(
+        &mut server,
+        &format!(
+            r#"data:text/html;charset=utf-8,
+      <pre>{prefix}<span>10</span></pre>
+      <table><tr><td>Price</td><td>10</td></tr></table>
+      <output>10</output><div role=alert hidden>Check total</div>
+      <div aria-hidden=true>secret</div><textarea>private</textarea>
+      <button onclick="document.querySelector('span').textContent='20';
+        document.querySelectorAll('td')[1].textContent='20';
+        document.querySelector('output').value='20';
+        document.querySelector('[role=alert]').hidden=false;
+        document.querySelector('[aria-hidden]').textContent='secret-marker';
+        document.querySelector('textarea').textContent='private-marker'">Update</button>"#
+        ),
+    );
+    let result = act(&mut server, &page, "Update", "click", None);
+    let changes = &result["content_changes"];
+    let items = &changes["items"];
+    assert_eq!(
+        items[0],
+        json!({"kind":"alert","change":"first_observed","text":"Check total"}),
+        "{changes}"
+    );
+    assert_eq!(
+        items[1],
+        json!({"kind":"output","change":"changed","text":"20"})
+    );
+    assert_eq!(items[2]["text"], "Price 20");
+    assert_eq!(items[3]["prefix_omitted"], true);
+    let excerpt = items[3]["text"].as_str().unwrap();
+    assert!(excerpt.ends_with("20") && excerpt.chars().count() == 160);
+    assert_eq!(changes["omitted"], 0);
+    assert!(!changes.to_string().contains("marker"));
+    assert_eq!(result["effect"], "inconclusive");
+    let again = act(&mut server, &result["next"], "Update", "click", None);
+    assert!(again.get("content_changes").is_none(), "{again}");
+}
+
+#[test]
+fn batch_content_is_bounded_and_replacement_is_not_an_edit() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<p>old</p>
+        <button onclick="document.querySelector('p').outerHTML='<p>new</p><p>B</p><p>C</p><p>D</p><p>E</p>'">Replace</button>
+        <button onclick="document.querySelector('output').value='Done'">Finish</button><output>Waiting</output>"#,
+    );
+    let items =
+        ["Replace", "Finish"].map(|name| json!({"action_id":action_id(&page,name,"click")}));
+    let result = tool(
+        &mut server,
+        "state_act_batch",
+        json!({"state_id":page["state_id"],"items":items,"compact":true}),
+    );
+    let changes = &result["content_changes"];
+    assert_eq!(changes["omitted"], 2, "{result}");
+    assert_eq!(changes["items"][0]["text"], "Done");
+    assert_eq!(
+        changes["items"][1],
+        json!({"kind":"text","change":"first_observed","text":"new"})
+    );
+    assert_eq!(
+        changes["to_observation_id"],
+        result["next"]["observation_id"]
+    );
+    assert!(
+        result["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|i| i["verified"] == false && i.get("content_changes").is_none())
+    );
+}
+
+#[test]
 fn control_changes_include_peers_but_not_recreated_controls() {
     let Some(mut server) = browser() else { return };
     let page = navigate(

@@ -22,6 +22,7 @@ pub mod api;
 pub mod bounded;
 pub mod builder;
 pub mod capture;
+pub mod content;
 pub mod coverage;
 pub mod delivery;
 pub mod identity;
