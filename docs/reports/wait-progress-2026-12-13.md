@@ -31,3 +31,31 @@ OR with an impossible alternative. The unknown branch does not block
 the positive witness. MCP tests reject malformed requests before input.
 Lean checks polarity propagation; TLC rejects both premature stopping
 and needless polling of immutable gaps.
+
+## Frozen QA-ZH (`e960990`)
+
+Clean manifest, verified suite and binary digests, same QA-ZH v1 and
+`opencode-go/deepseek-v4.1-flash`. Independent `qa_release.check_cell`
+replay passed all six cells.
+
+| Task | Arm | Wall ms | Recorded tokens | Calls | Steps | Eval | Adjacent reads | Errors |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| ZH1 | state | 56094 | 18000 | 10 | 8 | 0 | 1 | 1 |
+| ZH1 | browse | 61100 | 35217 | 13 | 14 | 4 | 2 | 0 |
+| ZH2 | state | 33498 | 25026 | 9 | 9 | 3 | 2 | 0 |
+| ZH2 | browse | 53150 | 22362 | 15 | unknown | 7 | 2 | 2 |
+| ZH3 | state | 46647 | 37480 | 14 | 13 | 2 | 2 | 1 |
+| ZH3 | browse | 85272 | 43089 | 9 | 10 | 2 | 1 | 0 |
+
+State vs browse: 136.239 vs 199.522 s and 33 vs 37 calls. ZH2 browse
+had a retry between two step starts. `qa_steps.measurements` rejected
+the unpaired markers; token totals may omit retry work. Do not compare
+aggregate steps. State took longer than the previous 124.151 s run.
+Three one-shot assertions held, no waits were requested. This provides
+no causal evidence of live wait savings.
+
+ZH3 rejected a select assertion on a click target. ZH1 submitted
+`contains` with only `value`, missing the original hint for `text`.
+After freezing, the same correction hint was extended to all malformed
+top-level `contains` requests. Both shapes are checked in MCP tests,
+with no change to dispatch or the accepted grammar.

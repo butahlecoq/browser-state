@@ -1013,10 +1013,15 @@ fn wait_budget(args: &Value, key: &str) -> Result<Option<u64>, String> {
 }
 
 fn parse_expect(value: &Value) -> Result<Expectation, String> {
-    Expectation::parse(value).map_err(|error|{
-        if value["op"]=="contains" && value.get("text").is_some(){
-            format!("{error}; for projected text use {{\"op\":\"exists\",\"text\":\"...\"}}; contains requires entity, field and value")
-        }else{error}
+    Expectation::parse(value).map_err(|error| {
+        if value["op"] == "contains" {
+            format!(
+                "{error}; contains requires entity, field and value; \
+                 for projected text use {{\"op\":\"exists\",\"text\":\"...\"}}"
+            )
+        } else {
+            error
+        }
     })
 }
 

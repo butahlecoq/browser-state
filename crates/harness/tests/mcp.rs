@@ -2525,15 +2525,14 @@ fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
         call(&mut server, 2, "state_act", &args)["result"]["isError"],
         true
     );
-    args["expect"] = json!({"op":"contains","text":"pending"});
-    let bad = call(&mut server, 12, "state_act", &args);
-    assert_eq!(bad["result"]["isError"], true);
-    assert!(
-        bad["result"]["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("\"op\":\"exists\"")
-    );
+    for key in ["text", "value"] {
+        args["expect"] = json!({"op":"contains",(key):"pending"});
+        let bad = call(&mut server, 12, "state_act", &args);
+        assert_eq!(bad["result"]["isError"], true);
+        let message = bad["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(message.contains("\"op\":\"exists\""));
+        assert!(message.contains("entity, field and value"));
+    }
     args["expect"] = json!({"op":"exists","role":"nonexistent"});
     let result = content_json(&call(&mut server, 3, "state_act", &args));
     assert_eq!(result["expectation"]["result"], "False", "{result}");
