@@ -4,6 +4,9 @@
 //! protocol surface and the state/action boundary, including the negative cases
 //! that make the opaque ids useful.
 
+#[path = "mcp/retry.rs"]
+mod retry;
+
 use std::collections::BTreeMap;
 use std::io::Cursor;
 

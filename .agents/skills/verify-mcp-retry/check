@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+rustc -V
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+cargo test --locked -p state-harness --test mcp -- --exact retry::bounded_retry_dispatch --nocapture | tee "$log"
+grep -Fxq 'checked 4608 bounded MCP retry schedules' "$log" || {
+    echo 'Incomplete retry exploration: expected 4608 schedules' >&2
+    exit 1
+}

@@ -41,6 +41,11 @@ the same input on that state returns the journaled outcome. Batch verification
 matches the original node ref and action kind in the next projection; a local
 action id alone cannot establish continuity.
 
+`crates/harness/tests/mcp/retry.rs` checks the single/batch composition at
+the MCP interface, counting calls at the adapter even when a response is lost.
+The [verification skill](../.agents/skills/verify-mcp-retry/SKILL.md) records
+the finite domain, exclusions and last reviewed implementation.
+
 The repository ships the **state bridge**, not an agent harness. The bridge
 never calls a model, owns a prompt, or knows a task; it exposes state and
 validated actions to any external harness (Claude Code, OpenCode, a custom
