@@ -2357,6 +2357,9 @@ fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
     let mut server = server(adapter);
     let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
     let id = action_id(&view, "Destination");
+    let read = json!({"state_id":view["state_id"],"entity_ids":[view["actions"][0]["entity"]]});
+    let facts = content_json(&call(&mut server, 10, "state_read", &read));
+    assert_eq!(facts["entities"].as_array().unwrap().len(), 1);
     let mut args = json!({"state_id":view["state_id"],"action_id":id,"value":"C","expect":{"op":"and","args":[]}});
     assert_eq!(
         call(&mut server, 2, "state_act", &args)["result"]["isError"],
@@ -2366,6 +2369,10 @@ fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
     let result = content_json(&call(&mut server, 3, "state_act", &args));
     assert_eq!(result["expectation"]["result"], "False", "{result}");
     assert_eq!(result["effect"], "satisfied");
+    assert_eq!(
+        call(&mut server, 11, "state_read", &read)["result"]["isError"],
+        true
+    );
     let stale = call(
         &mut server,
         4,

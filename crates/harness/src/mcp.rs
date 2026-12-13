@@ -403,7 +403,10 @@ impl ToolServer {
             return to_value(&check);
         }
         if arguments.get("state_id").is_some() {
-            return Err("state_id on state_read requires expect".into());
+            let id = required_u64(arguments, "state_id")?;
+            if self.session.current_state_id() != Some(id) {
+                return Err(session_error(&SessionError::UnknownState(id)));
+            }
         }
         let entity_id = optional_u32(arguments, "entity_id")?;
         let entity_ids = optional_u32_array(arguments, "entity_ids")?;
@@ -744,7 +747,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_read",
-                "description": "Read stored facts via entity_id or entity_ids (1..32), or check a condition via state_id + expect. No browser access; changed/unchanged require state_act's before/after pair.",
+                "description": "Read stored facts via entity_id or entity_ids (1..32), optionally pinned by state_id, or check a condition via state_id + expect. No browser access; changed/unchanged require state_act's before/after pair.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -942,7 +945,7 @@ const MAX_BATCH_ITEMS: usize = 32;
 
 fn expect_schema() -> Value {
     json!({"type":"object","required":["op"],
-        "description":"Check projected entities. True/False/Unknown, separate from effect. {op:exists,role?,name?,text?} or {op:count,filter:{role?,name?,text?},at_least:N}; supply a filter. {op:visible|enabled,entity:id}; {op:equals|contains,entity:id,field,value}; changed|unchanged take entity and field. Use prior entity IDs on actions. Compose and/or with args array, not with arg. Max 16 nodes, depth 6.",
+        "description":"True/False/Unknown for the specified facts only. A control value does not verify generated output. {op:exists,role?,name?,text?} or {op:count,filter:{role?,name?,text?},at_least:N}; supply a filter. {op:visible|enabled,entity:id}; {op:equals|contains,entity:id,field,value}; changed|unchanged take entity and field. Use prior entity IDs on actions. Compose and/or with args array, not with arg. Max 16 nodes, depth 6.",
         "properties":{
             "op":{"type":"string","enum":["exists","count","visible","enabled","equals","contains","changed","unchanged","and","or","not"]},
             "role":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},
