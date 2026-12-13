@@ -90,6 +90,10 @@ class FeedbackTests(unittest.TestCase):
             changed = {**manifest, "model": "different"}
             with self.assertRaisesRegex(RuntimeError, "model"):
                 feedback.recovery_rows(prior, changed)
+            with self.assertRaisesRegex(RuntimeError, "capture_gate"):
+                feedback.recovery_rows(prior, {**manifest, "capture_gate": "mirror"})
+            metrics = feedback.write_metrics(out, retained[:1], 1, paired=False)
+            self.assertFalse(metrics["complete_valid_pairing"])
 
     def test_every_task_has_red_capable_exact_and_grounded_oracle(self):
         for task in self.tasks:

@@ -77,10 +77,8 @@ Build(b) ==
 Apply ==
     /\ ApplyEnabled
     /\ deltaBuilt
-    /\ (StaleGuard => deltaBase = base)
-    /\ (EpochGuard => deltaEpoch = epoch)
     /\ IF (StaleGuard => deltaBase = base) /\ (EpochGuard => deltaEpoch = epoch)
-       THEN /\ result' = StateOf(current)
+       THEN /\ result' = (StateOf(base) \ removals) \cup changes
             /\ status' = "applied"
             /\ applied' = TRUE
        ELSE /\ result' = {}
@@ -109,7 +107,7 @@ Next ==
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(BuildAny) /\ SF_vars(Apply)
 
-Liveness == <>applied
+Liveness == <>(applied \/ (status = "checkpoint" /\ (deltaBase # base \/ deltaEpoch # epoch)))
 
 TypeOK ==
     /\ base \in Versions

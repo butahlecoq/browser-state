@@ -89,6 +89,11 @@ baseline Delta.cfg Delta.tla
 baseline Domain.cfg Domain.tla
 baseline Settle.cfg Settle.tla
 baseline Eval.cfg Eval.tla
+baseline Mirror.cfg Mirror.tla
+
+mutant MirrorGapMutant.cfg Mirror.tla "Invariant FallbackOnGap is violated"
+mutant MirrorEpochMutant.cfg Mirror.tla "Invariant NoCrossEpoch is violated"
+mutant MirrorRemovalMutant.cfg Mirror.tla "Invariant PatchSound is violated"
 
 mutant RefsEpochMutant.cfg Refs.tla \
     "Invariant (RefStaysInEpoch|StaleNeverResolves) is violated"
@@ -149,4 +154,4 @@ mutant EvalImplicitMutant.cfg Eval.tla \
 mutant EvalNoProgress.cfg Eval.tla \
     "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 8 baselines, 29 mutants rejected"
+echo "TLA+ checks passed: 9 baselines, 32 mutants rejected"

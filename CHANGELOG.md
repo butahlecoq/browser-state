@@ -17,6 +17,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Fixed
 
+- Require a checkpoint after a capture event gap, even if a full refresh
+  matches the previous observation. Reject partial or stale delta bases.
+
 - Verify batch fills against captured input and textarea properties rather
   than initial HTML attributes. `DomNodeCapture` and `DomNode` now carry
   `current_value`; use `None` when unknown. A matching substring alone no

@@ -426,6 +426,64 @@ const VALUES: &str = r#"<title>values</title>
 <input aria-label="Secret" type="password">"#;
 
 #[test]
+fn scoped_input_is_one_shot_and_replacement_requires_full_capture() {
+    // Set adapter launch options in a private process, never in the parallel test runner.
+    if std::env::var_os("MIRROR_SCENARIO_CHILD").is_none() {
+        for mode in ["scoped", "mirror"] {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "scoped_input_is_one_shot_and_replacement_requires_full_capture",
+                    "--nocapture",
+                ])
+                .env("BROWSER_STATE_CAPTURE", mode)
+                .env("MIRROR_SCENARIO_CHILD", "1")
+                .status()
+                .unwrap();
+            assert!(status.success(), "{mode}");
+        }
+        return;
+    }
+    let Some(mut server) = browser() else { return };
+    let view = navigate(
+        &mut server,
+        "data:text/html,<button>Other</button><input aria-label='Field' oninput=\"this.value='rewritten'\">",
+    );
+    let args = json!({
+        "state_id":view["state_id"],"action_id":action_id(&view,"Field","fill"),
+        "value":"intent","base_observation_id":view["observation_id"]
+    });
+    let result = tool(&mut server, "state_act", args.clone());
+    assert_eq!(result["observed_value"], "rewritten", "{result}");
+    assert_eq!(result["effect"], "unsatisfied");
+    assert_eq!(result["evidence"]["coverage"], "Partial", "{result}");
+    assert_eq!(result["delta"]["checkpoint_required"], true);
+    assert!(
+        result["next"]["issues"]
+            .to_string()
+            .contains("Scoped input only")
+    );
+    assert_eq!(call(&mut server, "state_act", &args)["isError"], true);
+    let stored = tool(&mut server, "state_observe", json!({"refresh":false}));
+    assert_eq!(stored["observation_id"], result["next"]["observation_id"]);
+    let restored = tool(
+        &mut server,
+        "state_observe",
+        json!({"base_observation_id":stored["observation_id"]}),
+    );
+    assert_eq!(restored["delta"]["checkpoint_required"], true, "{restored}");
+    assert!(restored["surface"].as_str().unwrap().contains("Other"));
+    let view = navigate(
+        &mut server,
+        "data:text/html,<button>Other</button><input aria-label='Field' oninput=\"this.replaceWith(this.cloneNode())\">",
+    );
+    let result = act(&mut server, &view, "Field", "fill", Some("intent"));
+    assert_eq!(result["effect"], "inconclusive", "{result}");
+    assert_eq!(result["evidence"]["gap"], "target_unavailable");
+    action_id(&result["next"], "Other", "click");
+}
+
+#[test]
 fn compact_fill_reports_the_actual_value_without_a_follow_up_read() {
     let mut server = ToolServer::launch().expect("launch");
     for (field, actual, effect) in [

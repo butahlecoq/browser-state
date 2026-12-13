@@ -213,9 +213,9 @@ def root_probe(endpoint, task):
     return probe_root(endpoint, root_task)
 
 
-def write_metrics(out, rows, requested):
+def write_metrics(out, rows, requested, *, paired=True):
     metrics = {"requested_cells": requested, "recorded_cells": len(rows),
-               "complete_valid_pairing": len(rows) == requested and all(
+               "complete_valid_pairing": paired and len(rows) == requested and all(
                    r["judgment"]["status"] != "invalid" for r in rows), "arms": {}}
     for arm in ("state", "browse"):
         cells = [r for r in rows if r["arm"] == arm]
@@ -237,7 +237,7 @@ def write_metrics(out, rows, requested):
 
 def recovery_rows(directory, manifest):
     previous = json.loads((directory / "manifest.json").read_text())
-    for key in ("suite_sha256", "model", "endpoint", "limits", "pass1_sha256", "task_ids"):
+    for key in ("suite_sha256", "model", "endpoint", "limits", "pass1_sha256", "task_ids", "capture_gate"):
         if previous.get(key) != manifest.get(key):
             raise RuntimeError(f"recovery changes frozen {key}")
     rows = json.loads((directory / "summary.json").read_text())
@@ -258,6 +258,8 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9223")
     parser.add_argument("--tasks", nargs="+")
+    parser.add_argument("--capture-gate", choices=("scoped", "mirror"),
+                        help="state-only experiment, not a paired comparison")
     parser.add_argument("--model", default="opencode-go/deepseek-v4.1-flash")
     parser.add_argument("--suite", type=Path, default=SUITE)
     parser.add_argument("--recover-from", type=Path,
@@ -283,6 +285,8 @@ def main():
                 "task_ids": [t["id"] for t in tasks],
                 "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "pass1_sha256": hashlib.sha256(Path(pass1.__file__).read_bytes()).hexdigest()}
+    if args.capture_gate:
+        manifest["capture_gate"] = args.capture_gate
     pass1.save(args.out / "manifest.json", manifest)
     if args.recover_from:
         previous, _ = recovery_rows(args.recover_from, manifest)
@@ -345,6 +349,8 @@ def probe_root(endpoint, task):
 
 
 def run(args, tasks, manifest):
+    gate = manifest.get("capture_gate")
+    requested = len(tasks) if gate else len(tasks) * 2
     binary = args.out / "state-harness-frozen"
     source_binary = (args.recover_from / "state-harness-frozen" if args.recover_from
                      else pass1.REPO / "target/debug/state-harness")
@@ -377,7 +383,8 @@ def run(args, tasks, manifest):
     rows = []
     try:
         for index, task in enumerate(tasks):
-            for arm in (("state", "browse") if index % 2 == 0 else ("browse", "state")):
+            order = ("state", "browse") if index % 2 == 0 else ("browse", "state")
+            for arm in (("state",) if gate else order):
                 previous = previous_rows.get((task["id"], arm))
                 if previous and previous["judgment"]["status"] != "invalid":
                     retained = {**previous, "retained_from": str(
@@ -385,7 +392,7 @@ def run(args, tasks, manifest):
                     pass1.save(args.out / f"{task['id']}-{arm}.json", retained)
                     rows.append(retained)
                     pass1.save(args.out / "summary.json", rows)
-                    write_metrics(args.out, rows, len(tasks) * 2)
+                    write_metrics(args.out, rows, requested, paired=not gate)
                     print("RETAIN", task["id"], arm, previous["judgment"], flush=True)
                     continue
                 before = {p["targetId"] for p in pass1.pages(args.endpoint)}
@@ -404,6 +411,8 @@ def run(args, tasks, manifest):
                     pass1.prepare_cell(args.endpoint, origins, marker)
                     work = (args.out / "workspaces" / f"{task['id']}-{arm}").resolve()
                     env = pass1.workspace(work, arm, args.model, 60, ws, binary)
+                    if gate:
+                        env["BROWSER_STATE_CAPTURE"] = gate
                     if arm == "state":
                         env["BROWSER_STATE_TARGET_URL"] = marker
                     pass1.save(path.with_suffix(".catalog.json"), pass1.catalog_check(work, env, arm))
@@ -445,7 +454,7 @@ def run(args, tasks, manifest):
                 pass1.save(path, row)
                 rows.append(row)
                 pass1.save(args.out / "summary.json", rows)
-                write_metrics(args.out, rows, len(tasks) * 2)
+                write_metrics(args.out, rows, requested, paired=not gate)
                 print("END", task["id"], arm, row["judgment"], flush=True)
                 if row["judgment"]["status"] == "invalid":
                     return 2
