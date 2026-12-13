@@ -15,14 +15,13 @@ use adapter_cdp::CdpAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use state_core::api::{ReadBinding, ReadContext, full_view_records};
-use state_core::coverage::{Coverage, Freshness, ScopeId};
+use state_core::api::full_view_records;
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
-    SemanticProjector, control_delta,
+    control_delta,
 };
 use state_core::search::{SearchQuery, SearchScope, search_action, search_entity};
 use state_core::state::CanonicalState;
@@ -32,7 +31,7 @@ use state_engine::action::{
 };
 use state_engine::session::CaptureSession;
 
-use crate::scope::{ObservationLedger, TabLease};
+use crate::scope::{ObservationLedger, ObservationRecord, TabLease};
 use thiserror::Error;
 
 use crate::surface::{self, ExpandView, ObserveView};
@@ -740,23 +739,14 @@ impl BrowserSession {
 
     /// Captures the current page and returns a pinned handle.
     pub fn observe_state(&mut self) -> Result<ObservedState, SessionError> {
+        self.capture_page()?;
+        self.stored_state()
+    }
+
+    fn capture_page(&mut self) -> Result<Option<ObservationRecord>, SessionError> {
         self.page_target()?;
         let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
-        let projection = SemanticProjector::flat(&observed.state);
-        let dirty = observed
-            .outcome
-            .dirty_scopes
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>();
-        let observation_id = self.ledger.begin_observation();
-        let scope = capture_scope(&observed.state);
-        let context = read_context(&observed.state, &projection, observation_id, scope.clone());
-        let binding = read_binding(&projection, scope);
-        let handle = handle_for(&observed.state, &projection, observation_id, dirty.clone());
-        self.ledger
-            .record(observed.state, projection, context, binding, dirty);
-        Ok(handle)
+        Ok(self.ledger.commit(observed))
     }
 
     /// Captures the current page and optionally returns a delta from a base.
@@ -764,25 +754,10 @@ impl BrowserSession {
         &mut self,
         base_observation_id: Option<u64>,
     ) -> Result<(ObservedState, Option<DeltaView>), SessionError> {
-        let previous_projection = self.ledger.projection().cloned();
-        let previous_observation = self.ledger.context().map(|context| context.observation_id);
-        let previous_epochs = self.ledger.state().map(epoch_key);
-        let observed = self.observe_state()?;
-        let next_epochs = self.ledger.state().map(epoch_key);
-        let to_observation = self.ledger.context().map(|context| context.observation_id);
-        let delta = base_observation_id.map(|base| {
-            delta_view(
-                base,
-                previous_observation,
-                previous_epochs.as_ref(),
-                previous_projection.as_ref(),
-                self.ledger.projection(),
-                next_epochs.as_ref(),
-                to_observation,
-                self.ledger.context(),
-            )
-        });
-        Ok((observed, delta))
+        let previous = self.capture_page()?;
+        let delta = base_observation_id
+            .map(|base| delta_view(base, previous.as_ref(), self.ledger.current()));
+        Ok((self.stored_state()?, delta))
     }
 
     /// Evaluates explicit JavaScript and captures the resulting state.
@@ -1003,19 +978,10 @@ impl BrowserSession {
 
     /// Returns the pinned handle of the stored state without capturing.
     pub fn stored_state(&self) -> Result<ObservedState, SessionError> {
-        let state = self.ledger.state().ok_or(SessionError::NoState)?;
-        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
-        let observation_id = self
-            .ledger
-            .context()
-            .ok_or(SessionError::NoState)?
-            .observation_id;
-        Ok(handle_for(
-            state,
-            projection,
-            observation_id,
-            self.ledger.dirty().to_vec(),
-        ))
+        self.ledger
+            .current()
+            .map(|record| record.handle.clone())
+            .ok_or(SessionError::NoState)
     }
 
     /// Renders the full compatibility snapshot for a pinned handle.
@@ -1553,24 +1519,11 @@ impl BrowserSession {
 
     /// Validates and executes one action, optionally returning a delta from the
     /// caller's base observation.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "prepare, dispatch, capture, delta and effect share one pinned transaction"
-    )]
     pub fn act_with_delta(
         &mut self,
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
-        let previous_projection = self.ledger.projection().cloned();
-        let previous_observation = self.ledger.context().map(|context| context.observation_id);
-        let previous_epochs = self.ledger.state().map(epoch_key);
-        let previous_url = self.ledger.state().and_then(|state| {
-            state
-                .documents()
-                .first()
-                .map(|document| document.url().to_owned())
-        });
         let prepared = {
             let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
             if projection.state_id.get() != request.state_id {
@@ -1620,39 +1573,17 @@ impl BrowserSession {
                 .wait(&WaitPredicate::NavigationComplete { target });
         }
 
-        let (next, capture_error) = match self.observe_state() {
-            Ok(observed) => (Some(observed), None),
-            Err(error) => (None, Some(error.to_string())),
+        let capture = self.capture_page();
+        let (before, after, capture_error) = match &capture {
+            Ok(previous) => (previous.as_ref(), self.ledger.current(), None),
+            Err(error) => (self.ledger.current(), None, Some(error.to_string())),
         };
-        let captured = next.as_ref().map(|_| &self.ledger);
-        let next_epochs = captured.and_then(ObservationLedger::state).map(epoch_key);
-        let context = captured.and_then(ObservationLedger::context);
-        let delta = base_observation_id.map(|base| {
-            delta_view(
-                base,
-                previous_observation,
-                previous_epochs.as_ref(),
-                previous_projection.as_ref(),
-                captured.and_then(ObservationLedger::projection),
-                next_epochs.as_ref(),
-                context.map(|context| context.observation_id),
-                context,
-            )
-        });
-        let current_url = self.ledger.state().and_then(|state| {
-            state
-                .documents()
-                .first()
-                .map(|document| document.url().to_owned())
-        });
-        let change = observed_change(
-            previous_projection.as_ref(),
-            self.ledger.projection(),
-            previous_url.as_deref(),
-            current_url.as_deref(),
-            ActionId::new(request.action_id),
-        )
-        .unwrap_or_default();
+        let next = after.map(|record| record.handle.clone());
+        let delta = base_observation_id.map(|base| delta_view(base, before, after));
+        let change = before
+            .zip(after)
+            .and_then(|(old, new)| observed_change(old, new, ActionId::new(request.action_id)))
+            .unwrap_or_default();
         let (effect, detail) =
             if matches!(outcome.effect, EffectStatus::Inconclusive) && !change.is_empty() {
                 (
@@ -1857,31 +1788,6 @@ pub(crate) fn select_page_target(
         .ok_or(SessionError::NoPageTarget)
 }
 
-fn handle_for(
-    state: &CanonicalState,
-    projection: &Projection,
-    observation_id: ObservationId,
-    dirty_scopes: Vec<String>,
-) -> ObservedState {
-    let (url, title) = state.documents().first().map_or_else(
-        || (String::new(), String::new()),
-        |document| (document.url().to_owned(), document.title().to_owned()),
-    );
-    ObservedState {
-        state_id: projection.state_id.get(),
-        observation_id: observation_id.get(),
-        url,
-        title,
-        issues: state
-            .issues()
-            .iter()
-            .map(|issue| format!("{:?}: {}", issue.kind, issue.reason))
-            .collect(),
-        dirty_scopes,
-        navigation_error: None,
-    }
-}
-
 fn find_score(
     projection: &Projection,
     entity: &state_core::projection::Entity,
@@ -1932,51 +1838,30 @@ fn epoch_key(state: &CanonicalState) -> EpochKey {
     }
 }
 
-#[allow(clippy::too_many_arguments)] // base identity plus the two projections
 fn delta_view(
     base: u64,
-    old_observation: Option<ObservationId>,
-    old_epochs: Option<&EpochKey>,
-    previous: Option<&Projection>,
-    next: Option<&Projection>,
-    new_epochs: Option<&EpochKey>,
-    to_observation: Option<ObservationId>,
-    context: Option<&ReadContext>,
+    before: Option<&ObservationRecord>,
+    after: Option<&ObservationRecord>,
 ) -> DeltaView {
     let mut view = DeltaView {
         base_observation_id: base,
-        to_observation_id: to_observation.map_or(0, ObservationId::get),
-        from_state_id: previous.map_or(0, |projection| projection.state_id.get()),
-        to_state_id: next.map_or(0, |projection| projection.state_id.get()),
+        to_observation_id: after.map_or(0, |record| record.handle.observation_id),
+        from_state_id: before.map_or(0, |record| record.handle.state_id),
+        to_state_id: after.map_or(0, |record| record.handle.state_id),
         patch: None,
         checkpoint_required: false,
         reason: None,
     };
-    let (
-        Some(old_observation),
-        Some(old_epochs),
-        Some(previous),
-        Some(next),
-        Some(new_epochs),
-        Some(to_observation),
-    ) = (
-        old_observation,
-        old_epochs,
-        previous,
-        next,
-        new_epochs,
-        to_observation,
-    )
-    else {
+    let Some((before, after)) = before.zip(after) else {
         view.checkpoint_required = true;
         view.reason = Some("base or capture is unavailable".to_owned());
         return view;
     };
-    let Some(context) = context else {
-        view.checkpoint_required = true;
-        view.reason = Some("scope context is unavailable".to_owned());
-        return view;
-    };
+    let previous = &before.projection;
+    let next = &after.projection;
+    let context = &after.context;
+    let old_observation = before.context.observation_id;
+    let to_observation = context.observation_id;
     let basis = DeltaBasis {
         base: ObservationId::new(base),
         held: old_observation,
@@ -1984,7 +1869,7 @@ fn delta_view(
         patch_from_state: previous.state_id,
         patch_to_state: next.state_id,
         projection_state: next.state_id,
-        epochs_match: old_epochs == new_epochs,
+        epochs_match: epoch_key(&before.state) == epoch_key(&after.state),
         coverage_complete: context.coverage.is_complete(),
         freshness_observed: context.freshness.is_observed(),
     };
@@ -2169,47 +2054,6 @@ fn request_id(request: &ActRequest) -> String {
     id
 }
 
-fn capture_scope(state: &CanonicalState) -> ScopeId {
-    let page = ScopeId::from("page");
-    if state.scopes().contains_key(&page) {
-        return page;
-    }
-    state.scopes().keys().next().cloned().unwrap_or(page)
-}
-
-fn read_context(
-    state: &CanonicalState,
-    projection: &Projection,
-    observation_id: ObservationId,
-    scope: ScopeId,
-) -> ReadContext {
-    let status = state.scopes().get(&scope);
-    ReadContext {
-        state_id: projection.state_id,
-        observation_id,
-        scope,
-        coverage: status.map_or(
-            Coverage::Unobserved,
-            state_core::coverage::ScopeStatus::coverage,
-        ),
-        freshness: status.map_or(
-            Freshness::Unknown,
-            state_core::coverage::ScopeStatus::freshness,
-        ),
-        projection: projection.algorithm.clone(),
-    }
-}
-
-fn read_binding(projection: &Projection, scope: ScopeId) -> ReadBinding {
-    ReadBinding {
-        state_id: projection.state_id,
-        scope,
-        projection: projection.algorithm.clone(),
-        query: "none".to_owned(),
-        order: "page".to_owned(),
-    }
-}
-
 fn dispatch_name(status: DispatchStatus) -> String {
     match status {
         DispatchStatus::NotSent => "not_sent",
@@ -2221,15 +2065,21 @@ fn dispatch_name(status: DispatchStatus) -> String {
 }
 
 fn observed_change(
-    before: Option<&Projection>,
-    after: Option<&Projection>,
-    previous_url: Option<&str>,
-    current_url: Option<&str>,
+    before: &ObservationRecord,
+    after: &ObservationRecord,
     action_id: ActionId,
 ) -> Option<String> {
-    let control = before
-        .zip(after)
-        .and_then(|(before, after)| control_delta(before, after, action_id));
+    let control = control_delta(&before.projection, &after.projection, action_id);
+    let previous_url = before
+        .state
+        .documents()
+        .first()
+        .map(state_core::state::DocumentState::url);
+    let current_url = after
+        .state
+        .documents()
+        .first()
+        .map(state_core::state::DocumentState::url);
     let url = match (previous_url, current_url) {
         (Some(before), Some(after)) if before != after => Some(format!("url {before} -> {after}")),
         _ => None,

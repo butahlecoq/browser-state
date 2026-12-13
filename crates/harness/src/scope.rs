@@ -7,11 +7,12 @@
 use adapter_api::BrowserAdapter;
 use adapter_cdp::cdp::TARGET_URL_ENV;
 use state_core::api::{ReadBinding, ReadContext, ReadRegistry};
+use state_core::coverage::{Coverage, Freshness, ScopeId, ScopeStatus};
 use state_core::ids::{ObservationId, TargetId};
-use state_core::projection::Projection;
+use state_core::projection::{Projection, SemanticProjector};
 use state_core::state::CanonicalState;
 
-use crate::session::{SessionError, select_page_target};
+use crate::session::{ObservedState, SessionError, select_page_target};
 
 /// The page target this session owns.
 #[derive(Clone, Copy, Debug, Default)]
@@ -75,14 +76,79 @@ impl TabLease {
     }
 }
 
+pub(crate) struct ObservationRecord {
+    pub state: CanonicalState,
+    pub projection: Projection,
+    pub context: ReadContext,
+    binding: ReadBinding,
+    pub handle: ObservedState,
+}
+
+impl ObservationRecord {
+    fn new(observed: state_engine::session::Observed, observation_id: ObservationId) -> Self {
+        let state = observed.state;
+        let projection = SemanticProjector::flat(&state);
+        let scope = capture_scope(&state);
+        let status = state.scopes().get(&scope);
+        let context = ReadContext {
+            state_id: projection.state_id,
+            observation_id,
+            scope: scope.clone(),
+            coverage: status.map_or(Coverage::Unobserved, ScopeStatus::coverage),
+            freshness: status.map_or(Freshness::Unknown, ScopeStatus::freshness),
+            projection: projection.algorithm.clone(),
+        };
+        let binding = ReadBinding {
+            state_id: projection.state_id,
+            scope,
+            projection: projection.algorithm.clone(),
+            query: "none".to_owned(),
+            order: "page".to_owned(),
+        };
+        let (url, title) = state.documents().first().map_or_else(
+            || (String::new(), String::new()),
+            |document| (document.url().to_owned(), document.title().to_owned()),
+        );
+        let handle = ObservedState {
+            state_id: projection.state_id.get(),
+            observation_id: observation_id.get(),
+            url,
+            title,
+            issues: state
+                .issues()
+                .iter()
+                .map(|issue| format!("{:?}: {}", issue.kind, issue.reason))
+                .collect(),
+            dirty_scopes: observed
+                .outcome
+                .dirty_scopes
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+            navigation_error: None,
+        };
+        Self {
+            state,
+            projection,
+            context,
+            binding,
+            handle,
+        }
+    }
+}
+
+fn capture_scope(state: &CanonicalState) -> ScopeId {
+    let page = ScopeId::from("page");
+    if state.scopes().contains_key(&page) {
+        return page;
+    }
+    state.scopes().keys().next().cloned().unwrap_or(page)
+}
+
 /// One page's observation, projection, and delivery view.
 pub struct ObservationLedger {
-    state: Option<CanonicalState>,
-    projection: Option<Projection>,
+    current: Option<ObservationRecord>,
     next_observation: u64,
-    context: Option<ReadContext>,
-    binding: Option<ReadBinding>,
-    dirty: Vec<String>,
     registry: ReadRegistry,
 }
 
@@ -91,77 +157,66 @@ impl ObservationLedger {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            state: None,
-            projection: None,
+            current: None,
             next_observation: 1,
-            context: None,
-            binding: None,
-            dirty: Vec::new(),
             registry: ReadRegistry::new(64),
         }
     }
 
     /// Drops the page-scoped view. Observation ids stay monotonic across tabs.
     pub fn reset(&mut self) {
-        self.state = None;
-        self.projection = None;
-        self.context = None;
-        self.binding = None;
-        self.dirty.clear();
+        self.current = None;
         self.registry = ReadRegistry::new(64);
     }
 
     /// Allocates the next observation id.
-    pub fn begin_observation(&mut self) -> ObservationId {
+    fn begin_observation(&mut self) -> ObservationId {
         let id = ObservationId::new(self.next_observation);
         self.next_observation = self.next_observation.saturating_add(1);
         id
     }
 
-    /// Stores one observed page and its delivery view.
-    pub fn record(
+    pub(crate) fn commit(
         &mut self,
-        state: CanonicalState,
-        projection: Projection,
-        context: ReadContext,
-        binding: ReadBinding,
-        dirty: Vec<String>,
-    ) {
-        self.state = Some(state);
-        self.projection = Some(projection);
-        self.context = Some(context);
-        self.binding = Some(binding);
-        self.dirty = dirty;
+        observed: state_engine::session::Observed,
+    ) -> Option<ObservationRecord> {
+        let record = ObservationRecord::new(observed, self.begin_observation());
+        self.current.replace(record)
+    }
+
+    pub(crate) fn current(&self) -> Option<&ObservationRecord> {
+        self.current.as_ref()
     }
 
     /// Current canonical state.
     #[must_use]
     pub fn state(&self) -> Option<&CanonicalState> {
-        self.state.as_ref()
+        self.current().map(|record| &record.state)
     }
 
     /// Current projection.
     #[must_use]
     pub fn projection(&self) -> Option<&Projection> {
-        self.projection.as_ref()
+        self.current().map(|record| &record.projection)
     }
 
     /// Current delivery context.
     #[must_use]
     pub fn context(&self) -> Option<&ReadContext> {
-        self.context.as_ref()
+        self.current().map(|record| &record.context)
     }
 
     /// Current read binding.
     #[must_use]
     pub fn binding(&self) -> Option<&ReadBinding> {
-        self.binding.as_ref()
+        self.current().map(|record| &record.binding)
     }
 
     /// Dirty scopes from the last observation.
     #[must_use]
     pub fn dirty(&self) -> &[String] {
-        &self.dirty
+        self.current()
+            .map_or(&[], |record| &record.handle.dirty_scopes)
     }
 
     /// Borrows the projection, context, binding, and registry together.
@@ -171,18 +226,12 @@ impl ObservationLedger {
     pub fn parts_mut(
         &mut self,
     ) -> Option<(&Projection, &ReadContext, &ReadBinding, &mut ReadRegistry)> {
-        let Self {
-            projection,
-            context,
-            binding,
-            registry,
-            ..
-        } = self;
+        let record = self.current.as_ref()?;
         Some((
-            projection.as_ref()?,
-            context.as_ref()?,
-            binding.as_ref()?,
-            registry,
+            &record.projection,
+            &record.context,
+            &record.binding,
+            &mut self.registry,
         ))
     }
 }
