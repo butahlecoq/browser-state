@@ -35,8 +35,14 @@ impl BrowserSession {
             .ok_or_else(|| "source has no observed control value".into())
     }
 
-    pub(crate) fn trace_material(&self) -> Option<Value> {
+    pub(crate) fn trace_material(&self, stored: bool) -> Option<Value> {
         let record = self.ledger.current()?;
+        if stored {
+            return Some(json!({
+                "reuse":true, "tab":self.lease.current()?.get(),
+                "state":record.handle.state_id, "observation":record.handle.observation_id,
+            }));
+        }
         let unavailable = |reason: &str| Some(json!({"blocked":reason}));
         if record.handle.navigation_error.is_some() {
             return unavailable("navigation_failed");

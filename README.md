@@ -30,6 +30,30 @@ work, never through site-specific branches or task-shaped rules.
 - Not an LLM summarizer. The projection is deterministic for one `state_id` and
   algorithm version.
 
+## Record once, replay without a model
+
+Build `state-harness` with `cargo build --locked -p state-harness`. Set
+`STATE_TRACE_KEY` to a private 32-byte hex key and `STATE_TRACE_VAULT` to
+a new private file path in the MCP launch environment. From the repo root,
+use this as the client's stdio server command:
+
+```sh
+node packages/state-layer/native.mjs record-workflow run.jsonl
+```
+
+Start the task with `state_navigate` and close stdin normally when finished.
+With the same key, vault and build, replay in a fresh managed Chromium:
+
+```sh
+node packages/state-layer/native.mjs workflow run.jsonl
+```
+
+Replay performs real writes. Restore the initial site state first. The signed
+log retains exploratory reads; the report lists those omitted from execution.
+Use `expect` for required checks and `value_from` for live control values.
+`intents_matched` alone does not establish task completion. See the
+[workflow contract](docs/native-replay.ru.md) and [live results](docs/reports/semantic-replay-2026-12-14.md).
+
 ## Design at a glance
 
 ```mermaid

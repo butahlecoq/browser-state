@@ -157,7 +157,16 @@ impl ToolServer {
                     "isError": false,
                 });
                 if self.trace_material {
-                    result["_meta"] = self.session.trace_material().unwrap_or(Value::Null);
+                    let stored = matches!(
+                        name,
+                        "state_read"
+                            | "state_expand"
+                            | "state_entities"
+                            | "state_find"
+                            | "state_plan"
+                            | "state_screenshot"
+                    );
+                    result["_meta"] = self.session.trace_material(stored).unwrap_or(Value::Null);
                 }
                 result
             }

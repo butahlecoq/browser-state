@@ -267,8 +267,15 @@ compatibility rejects duplicate values in its snapshot. Dispatch acknowledgment 
 of observed effect.
 
 The [native recorder](native-replay.ru.md) runs outside the MCP process.
+The host may opt into a separate authenticated input vault. The trace
+digest and a domain-separated HKDF bind its encryption key to one complete
+recording. The host resolves bindings before browser launch and strips
+key, vault path and input list from the child environment.
 Only its `--trace-material` child attaches a bounded action inventory from
-the current ledger to successful responses. The recorder strips that metadata
+the current ledger to successful responses. Ledger reads, plan operations
+and screenshots can reference the preceding inventory by exact tab, state
+and observation identity. A missing or mismatched base cannot authorize
+an action. The recorder strips that metadata
 and persists keyed material comparisons. Replay rebinds against the new
 inventory; the engine still validates the current action before dispatch.
 `state_act.value_from` explicitly identifies a stored source property. No

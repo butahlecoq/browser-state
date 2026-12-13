@@ -3,9 +3,27 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { prepare, recorder } from "../src/native-trace.mjs";
 import { semanticPlayer } from "../src/native-semantic.mjs";
+import { openBindings, sealBindings } from "../src/native-bindings.mjs";
 
 const key = randomBytes(32);
 const url = "https://example.test/?token=private";
+
+test("vault fails closed for key, trace or ciphertext mismatch and excludes eval", () => {
+  const bindings = new Set();
+  let text = "";
+  const trace = recorder(key, "build", line => { text += line; }, bindings);
+  trace.call({ name: "state_navigate", arguments: { url } }, response({}), 1);
+  trace.call({ name: "state_eval", arguments: { expression: "document.cookie='private'" } },
+    response({ value: "private" }), 1);
+  trace.end(true);
+  const digest = randomBytes(32);
+  const bytes = sealBindings(key, digest, bindings);
+  assert.deepEqual(openBindings(key, digest, bytes), [url]);
+  assert.ok(!text.includes("private") && !bytes.includes("private"));
+  assert.throws(() => openBindings(randomBytes(32), digest, bytes), /invalid input vault/);
+  assert.throws(() => openBindings(key, randomBytes(32), bytes), /invalid input vault/);
+  assert.throws(() => openBindings(key, digest, bytes.subarray(0, -1)), /invalid input vault/);
+});
 
 test("workflow omits only signed ledger exploration, not predicates, errors on writes or gaps", () => {
   function sample(name, args, clean = true) {
@@ -118,6 +136,27 @@ test("semantic replay requires complete material and known dispatch", () => {
   assert.throws(() => player.accept(call, response({ dispatch: "unknown" })), /dispatch_unknown/);
   assert.throws(() => player.accept(call, response({ expectation: { result: "Unknown" } })), /expectation_failed/);
   assert.throws(() => semanticPlayer(key, [call, { ...call, intent: null }]), /unsupported/);
+});
+
+test("private material reuse requires the exact tab, state and observation", () => {
+  const nav = { tool: "state_navigate", args: {}, intent: {} };
+  const page = response({});
+  page.result._meta = { url, state: 3, observation: 7, tab: 1, actions: [] };
+  let text = "";
+  const trace = recorder(key, "build", line => { text += line; });
+  trace.call({ name: nav.tool, arguments: { url } }, page, 1);
+  trace.end(true);
+  const [call] = prepare(text, key, "build", [url]);
+  for (const change of [{ tab: 2 }, { state: 4 }, { observation: 8 }]) {
+    const player = semanticPlayer(key, [call]);
+    player.accept(call, page);
+    const read = { ...call, tool: "state_find" };
+    const result = response({});
+    result.result._meta = { reuse: true, state: 3, observation: 7, tab: 1 };
+    player.accept(read, result);
+    Object.assign(result.result._meta, change);
+    assert.throws(() => player.accept(read, result), /incomplete_observation/);
+  }
 });
 
 test("an acknowledged batch click needs the same witnessed transition, never just the same status", () => {

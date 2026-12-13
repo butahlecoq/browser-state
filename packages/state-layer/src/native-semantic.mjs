@@ -18,13 +18,17 @@ function transferredValue(key, session, args, body) {
     .update(JSON.stringify(["transfer", session, body.observed_value])).digest("hex");
 }
 
-function inventory(key, session, meta) {
+function inventory(key, session, meta, prior) {
   if (!meta || meta.blocked) return null;
+  if (meta.reuse) {
+    return prior && prior.state === meta.state && prior.observation === meta.observation &&
+      prior.tab === meta.tab ? prior : null;
+  }
   const hash = (value) => createHmac("sha256", key)
     .update(JSON.stringify(["material", session, value])).digest("hex");
   return {
     url: hash(meta.url), title: hash(meta.title), state: meta.state, observation: meta.observation, epoch: meta.epoch,
-    domOnly: meta.dom_only,
+    domOnly: meta.dom_only, tab: meta.tab,
     actions: meta.actions.map(({ id, entity, name, label, region, heading, dom_fill, ...rest }) => ({
       id, entity, domFill: dom_fill, link: rest.tag === "A" && rest.role === "link" && !!rest.href,
       identity: normalize(name) && hash([normalize(name), normalize(label), rest]),
@@ -132,7 +136,9 @@ export function semanticRecorder(key, session) {
   return (tool, args, response) => {
     const before = previous;
     const meta = response.result?._meta;
-    if (!exploratory(tool, args)) previous = inventory(key, session, meta);
+    if (!exploratory(tool, args) || response.result?.isError === false) {
+      previous = inventory(key, session, meta, before);
+    }
     try {
       requireMatch(supported.has(tool), "unsupported_tool");
       requireMatch(response.result?.isError === false, "tool_error");
@@ -205,7 +211,7 @@ export function semanticPlayer(key, calls) {
       if (call.intent.transferred !== transferredValue(key, call.session, call.args, body)) {
         valueDrift.push(call.seq);
       }
-      current = inventory(key, call.session, response.result._meta);
+      current = inventory(key, call.session, response.result._meta, current);
       requireMatch(current, "incomplete_observation");
       requireMatch(current.url === call.intent.url, "url_changed");
       if (call.intent.title) requireMatch(current.title === call.intent.title, "title_changed");
