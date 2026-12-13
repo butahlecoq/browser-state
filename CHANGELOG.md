@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- MCP actions show `requires` for default fill, select and press inputs.
+  Invalid operation or input types reject the entire batch before dispatch.
+
 - The CDP transport now moves validated results out of response envelopes,
   avoiding a deep copy of each DOM snapshot and accessibility tree.
 
@@ -16,6 +19,9 @@ The format follows Keep a Changelog; versions follow SemVer.
   mismatch on a fill returns `unsatisfied` at capture time.
 
 ### Fixed
+
+- Verify fields nested inside composite entities against the live property
+  of the actual control rather than facts on the enclosing entity.
 
 - Require a checkpoint after a capture event gap, even if a full refresh
   matches the previous observation. Reject partial or stale delta bases.

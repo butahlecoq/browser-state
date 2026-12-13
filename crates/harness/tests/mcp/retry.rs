@@ -148,6 +148,43 @@ impl BrowserAdapter for Probe {
     }
 }
 
+#[test]
+fn malformed_operation_never_defaults_to_a_fill() {
+    let mut inner = adapter(two_field_capture("https://example.test/", "", ""));
+    queue_validation(&mut inner);
+    queue_validation(&mut inner);
+    let attempts = Rc::new(RefCell::new(Vec::new()));
+    let probe = Probe {
+        inner,
+        replies: [Reply::Acknowledged; 2].into(),
+        attempts: Rc::clone(&attempts),
+    };
+    let mut server = ToolServer::new(BrowserSession::new(
+        Box::new(probe),
+        ConnectionEpoch::new(1),
+    ));
+    let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    for (n, bad) in [json!(false), json!(null), json!(1), json!("fill")]
+        .into_iter()
+        .enumerate()
+    {
+        let item = json!({"operation":bad,"action_id":action_id(&view,"Guests"),"value":"B"});
+        for (tool, mut args) in [
+            (
+                "state_act_batch",
+                json!({"items":[{"action_id":action_id(&view,"Destination"),"value":"A"},item]}),
+            ),
+            ("state_act", item),
+        ] {
+            args["state_id"] = view["state_id"].clone();
+            let response = call(&mut server, n as u64 + 2, tool, &args);
+            assert!(attempts.borrow().is_empty(), "{tool}: {response}");
+            assert_eq!(response["result"]["isError"], true);
+            assert!(super::content_text(&response).contains("default"));
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Trace<'a> {
     first: &'a Call,

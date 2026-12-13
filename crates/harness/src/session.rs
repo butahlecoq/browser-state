@@ -64,13 +64,15 @@ pub enum SessionError {
     #[error("no state is available; call state_navigate or state_snapshot first")]
     NoState,
     /// The caller used an action id from another state.
-    #[error("state {0} is not the current state")]
+    #[error(
+        "state {0} is not the current state; use state_observe(refresh=false) and choose a current action_id"
+    )]
     UnknownState(u64),
     /// The handle belongs to an older delivered observation.
     #[error("observation {0} is not the current observation")]
     StaleObservation(u64),
     /// The action id is not in the current projection.
-    #[error("action {0} is not in the current state")]
+    #[error("action {0} is not in the current state; use state_find to get a current action_id")]
     UnknownAction(u32),
     /// The action kind needs an argument.
     #[error("action {action_id} of kind {kind} needs {argument}")]
@@ -118,6 +120,9 @@ pub struct ActionView {
     pub entity: u32,
     /// Action kind.
     pub kind: String,
+    /// Argument for the projected operation; explicit overrides have their own schema.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requires: Option<&'static str>,
     /// Accessible role.
     pub role: String,
     /// Accessible name.
@@ -638,7 +643,7 @@ impl<'a> ActionTransaction<'a> {
         for request in requests {
             if !seen.insert(request.action_id) {
                 return Err(SessionError::Expand(format!(
-                    "batch item {} repeats an action id",
+                    "batch item {} repeats an action id; use separate state_act calls with the returned next.state_id",
                     request.action_id
                 )));
             }
@@ -2023,11 +2028,20 @@ fn actions_for(projection: &Projection, entity: EntityId, cap: usize) -> (Vec<Ac
     (actions, omitted)
 }
 
+pub(crate) fn required_input(kind: ProjectionActionKind) -> Option<&'static str> {
+    match kind {
+        ProjectionActionKind::Click => None,
+        ProjectionActionKind::Fill | ProjectionActionKind::Select => Some("value"),
+        ProjectionActionKind::Press => Some("key"),
+    }
+}
+
 pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {
     ActionView {
         id: action.id.get(),
         entity: action.entity.get(),
         kind: action_kind(action.kind),
+        requires: required_input(action.kind),
         role: action.role.clone(),
         name: action.name.clone(),
     }

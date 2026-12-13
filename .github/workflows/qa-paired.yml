@@ -1,0 +1,66 @@
+name: Trusted paired QA
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 5 * * 2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-paired-dedicated-browser
+  cancel-in-progress: false
+
+jobs:
+  paired:
+    if: >-
+      github.repository == 'butahlecoq/browser-state' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.QA_PAIRED_SCHEDULE == 'enabled')
+    environment: qa-trusted
+    runs-on: [self-hosted, linux, browser-state-qa]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build and freeze the state arm
+        run: |
+          cargo build --locked -p state-harness
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+      - name: Run both arms with the dedicated browser
+        run: |
+          umask 077
+          private="$HOME/.local/state/browser-state/qa/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$(dirname "$private")"
+          mkdir "$private"
+          echo "QA_PRIVATE=$private" >> "$GITHUB_ENV"
+          python3 benchmarks/runners/live_feedback.py run \
+            --suite benchmarks/tasks/qa-combined-v2.json \
+            --endpoint http://127.0.0.1:9223 --out "$private/run" \
+            > "$private/runner.log" 2>&1
+      - name: Verify the matrix and recheck every claimed pass
+        if: always() && env.QA_PRIVATE != ''
+        run: |
+          if ! test -s "$QA_PRIVATE/run/summary.json"; then
+            echo 'Infrastructure or source admission failed. No paired verdict.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 benchmarks/runners/qa_release.py --source "$QA_PRIVATE/run" \
+            --out "$RUNNER_TEMP/qa-public.json" > "$QA_PRIVATE/publication.log" 2>&1
+      - name: Publish only the validated measurements
+        if: always() && env.QA_PRIVATE != ''
+        run: |
+          test -s "$RUNNER_TEMP/qa-public.json"
+          echo '### QA v2: final-page evidence, not intermediate step verification' >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"Complete valid pairs: \(.complete_valid_pairing)", (.totals | to_entries[] | "- \(.key): \(.value.pass) pass, \(.value.fail) fail, \(.value.invalid) invalid, \(.value.unstarted) unstarted, \(.value.false_success) unsupported passes")' \
+            "$RUNNER_TEMP/qa-public.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.QA_PRIVATE != ''
+        with:
+          name: qa-measurements-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qa-public.json
+          if-no-files-found: error
+          retention-days: 30

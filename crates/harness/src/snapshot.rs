@@ -116,6 +116,7 @@ mod tests {
                 id: 10,
                 entity: 1,
                 kind: "fill".to_owned(),
+                requires: Some("value"),
                 role: "textbox".to_owned(),
                 name: "Name".to_owned(),
             }],

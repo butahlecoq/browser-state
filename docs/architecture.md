@@ -499,6 +499,20 @@ the full inventory. There is no general page mirror or navigation fast path.
 
 ## Input binding
 
+The MCP JSON action view names its default required argument in `requires`;
+the bounded surface prints the same `requires=value` (fill/select) or
+`requires=key` (press). Click has no required input. `operation` overrides
+the default with `press` or `type`; the projected kind is not an operation.
+Single and batch calls parse the same operation and string fields. A malformed
+item (including null or non-string input) rejects the request before the
+first dispatch. Per-target preparation and validation failures remain
+individual outcomes; a batch is not an atomic transaction.
+
+An action can belong to a row, list item or other container. Verification
+reads the canonical live property by the original action's node reference
+after matching the projected kind and identity. The owning entity cannot
+lend its own value or checkbox transition to a nested control.
+
 `Input::Text` inserts at the current selection and is documented as such.
 `Input::Fill` focuses the validated node, selects the current value, and then
 inserts the replacement, so Fill replaces instead of appending. `Input::Key`
