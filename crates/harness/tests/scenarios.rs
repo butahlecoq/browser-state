@@ -743,8 +743,9 @@ fn browse_compat_tools_drive_the_same_engine() {
     let nav = tool(
         &mut server,
         "browse_navigate",
-        json!({ "url": format!("{origin}/form") }),
+        json!({ "url": format!("{origin}/form"), "waitUntil": "settle" }),
     );
+    assert_eq!(nav["wait_status"], "scope_stable", "{nav}");
     let tab = nav["tab"].as_u64().expect("tab");
 
     let snapshot = tool(&mut server, "browse_snapshot", json!({ "tab": tab }));

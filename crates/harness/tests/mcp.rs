@@ -397,34 +397,53 @@ fn browse_compat_tools_are_rejected_by_default() {
 }
 
 #[test]
-fn the_catalog_and_argument_declarations_agree() {
-    fn names(tools: &[Value]) -> Vec<String> {
-        tools
-            .iter()
-            .map(|tool| tool["name"].as_str().expect("name").to_owned())
-            .collect()
-    }
-    let state = names(&state_harness::mcp::tool_definitions());
-    assert_eq!(state.len(), state_harness::tools::STATE_TOOLS.len());
-    for declaration in state_harness::tools::STATE_TOOLS {
-        assert!(
-            state.iter().any(|name| name == declaration.name),
-            "missing {}",
-            declaration.name
+fn every_advertised_tool_rejects_unknown_fields_before_dispatch() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    server.enable_browse_compat();
+    let mut names = std::collections::BTreeSet::new();
+    for tool in state_harness::mcp::tool_definitions_for(true) {
+        let name = tool["name"].as_str().expect("name");
+        assert!(names.insert(name.to_owned()), "duplicate {name}");
+        assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+        let response = call(&mut server, 1, name, &json!({"bogus": true}));
+        assert_eq!(
+            response["result"]["content"][0]["text"],
+            format!("unknown {name} argument bogus")
         );
     }
-    let all = names(&state_harness::mcp::tool_definitions_for(true));
-    assert_eq!(
-        all.len(),
-        state_harness::tools::STATE_TOOLS.len() + state_harness::tools::COMPAT_TOOLS.len()
-    );
-    for declaration in state_harness::tools::COMPAT_TOOLS {
+}
+
+#[test]
+fn rejected_compat_options_never_dispatch_or_capture() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    server.enable_browse_compat();
+    for (name, args, field) in [
+        ("browse_snapshot", json!({"within":"e60"}), "within"),
+        (
+            "browse_navigate",
+            json!({"url":"https://example.test/", "waitUntil":"bogus"}),
+            "waitUntil",
+        ),
+        ("browse_status", json!([]), "object"),
+        ("state_snapshot", Value::Null, "object"),
+    ] {
+        let response = call(&mut server, 1, name, &args);
+        assert_eq!(response["result"]["isError"], true, "{response}");
         assert!(
-            all.iter().any(|name| name == declaration.name),
-            "missing {}",
-            declaration.name
+            response["result"]["content"][0]["text"]
+                .as_str()
+                .expect("error")
+                .contains(field),
+            "{response}"
         );
     }
+    let first = content_json(&call(
+        &mut server,
+        2,
+        "browse_snapshot",
+        &json!({"within":"body"}),
+    ));
+    assert_eq!(first["observation_id"], 1);
 }
 
 #[test]

@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use adapter_api::EvalWorld;
 use state_engine::action::ActionOperation;
 
-use crate::session::{ActRequest, BatchItemRequest, BrowserSession};
+use crate::session::{ActRequest, BatchItemRequest, BrowserSession, UrlMatch, WaitRequest};
 use crate::snapshot::{BrowseRef, SnapshotRenderer};
 
 /// Snapshot-scoped refs and the state they were minted from.
@@ -23,44 +23,6 @@ pub struct Compat {
 }
 
 impl Compat {
-    /// Dispatches one browse-shaped tool call.
-    pub fn handle(
-        &mut self,
-        name: &str,
-        arguments: &Value,
-        session: &mut BrowserSession,
-    ) -> Result<Value, String> {
-        match name {
-            "browse_status" => Self::status(session),
-            "browse_navigate" => {
-                let url = required_str(arguments, "url")?;
-                let tab = optional_u64(arguments, "tab")?;
-                self.navigate(session, &url, tab)
-            }
-            "browse_snapshot" => {
-                let tab = optional_u64(arguments, "tab")?;
-                let cap = usize::try_from(optional_u64(arguments, "maxItems")?.unwrap_or(150))
-                    .unwrap_or(300)
-                    .min(300);
-                self.snapshot(session, tab, cap)
-            }
-            "browse_click" => {
-                let reference = required_str(arguments, "ref")?;
-                let tab = optional_u64(arguments, "tab")?;
-                self.click(session, &reference, tab)
-            }
-            "browse_fill" => self.fill(session, arguments),
-            "browse_select" => self.select(session, arguments),
-            "browse_eval" => {
-                let expression = required_str(arguments, "expression")?;
-                let tab = optional_u64(arguments, "tab")?;
-                self.eval(session, &expression, tab)
-            }
-            "browse_tabs" => Self::tabs(session),
-            other => Err(format!("unknown browse tool {other}")),
-        }
-    }
-
     fn status(session: &mut BrowserSession) -> Result<Value, String> {
         let tabs = session.tabs().map_err(|error| error.to_string())?;
         Ok(json!({
@@ -80,20 +42,40 @@ impl Compat {
         session: &mut BrowserSession,
         url: &str,
         tab: Option<u64>,
+        settle: bool,
     ) -> Result<Value, String> {
         self.bind_tab(session, tab)?;
-        let observed = session
+        let mut observed = session
             .navigate_state(url)
             .map_err(|error| error.to_string())?;
         self.refs.clear();
+        let mut wait_status = None;
+        if settle {
+            let waited = session
+                .wait_for(&WaitRequest {
+                    text: None,
+                    text_disappears: false,
+                    url: None,
+                    url_match: UrlMatch::Contains,
+                    settle: true,
+                    timeout_ms: 5000,
+                })
+                .map_err(|error| error.to_string())?;
+            wait_status = Some(waited.status);
+            observed = waited.next.ok_or("settle did not produce an observation")?;
+        }
         let tabs = session.tabs().map_err(|error| error.to_string())?;
-        Ok(json!({
+        let mut result = json!({
             "tab": tabs.current,
             "url": observed.url,
             "title": observed.title,
             "state_id": observed.state_id,
             "observation_id": observed.observation_id,
-        }))
+        });
+        if let Some(status) = wait_status {
+            result["wait_status"] = Value::String(status);
+        }
+        Ok(result)
     }
 
     fn snapshot(
@@ -350,117 +332,158 @@ fn optional_u64(arguments: &Value, key: &str) -> Result<Option<u64>, String> {
     }
 }
 
-/// Browse-shaped tool definitions, appended to the MCP catalog.
-#[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "the browse-compatible catalog is one explicit table"
-)]
-pub fn tool_definitions() -> Vec<Value> {
-    vec![
-        json!({
-            "name": "browse_status",
-            "description": "Browse-compatible status: tabs and the current tab.",
-            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
-        }),
-        json!({
-            "name": "browse_navigate",
-            "description": "Browse-compatible navigation. Returns the tab, url, title, state_id, and observation_id.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "url": { "type": "string" },
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "waitUntil": { "type": "string" }
-                },
-                "required": ["url"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "browse_snapshot",
-            "description": "Browse-compatible snapshot: a bounded tree with snapshot-scoped [ref=eN] handles. Refs die on the next snapshot or action.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "within": { "type": "string" },
-                    "maxItems": { "type": "integer", "minimum": 1, "maximum": 300 }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "browse_click",
-            "description": "Browse-compatible click by a ref from the latest browse_snapshot.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "ref": { "type": "string" }
-                },
-                "required": ["ref"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "browse_fill",
-            "description": "Browse-compatible fill: fields with ref plus value or checked. Selector fields are unsupported; use refs.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "fields": {
-                        "type": "array",
-                        "minItems": 1,
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "ref": { "type": "string" },
-                                "value": { "type": "string" },
-                                "checked": { "type": "boolean" },
-                                "selector": { "type": "string" }
-                            },
-                            "additionalProperties": false
-                        }
+pub(crate) type BrowseTool = crate::tools::ToolDeclaration<
+    fn(&mut Compat, &mut BrowserSession, &Value) -> Result<Value, String>,
+>;
+pub(crate) static BROWSE_TOOLS: std::sync::LazyLock<Vec<BrowseTool>> = std::sync::LazyLock::new(
+    || {
+        vec![
+            BrowseTool::new(
+                json!({
+                    "name": "browse_status",
+                    "description": "Browse-compatible status: tabs and the current tab.",
+                    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+                }),
+                |_, session, _| Compat::status(session),
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_navigate",
+                    "description": "Navigate and wait for document load. waitUntil=settle also runs the bounded state wait and returns wait_status.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "url": { "type": "string" },
+                            "tab": { "type": "integer", "minimum": 0 },
+                            "waitUntil": { "type": "string", "enum": ["load", "settle"] }
+                        },
+                        "required": ["url"],
+                        "additionalProperties": false
                     }
+                }),
+                |compat, session, arguments| {
+                    let url = required_str(arguments, "url")?;
+                    let tab = optional_u64(arguments, "tab")?;
+                    compat.navigate(session, &url, tab, arguments["waitUntil"] == "settle")
                 },
-                "required": ["fields"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "browse_select",
-            "description": "Browse-compatible select by ref with values or value.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "ref": { "type": "string" },
-                    "values": { "type": "array", "items": { "type": "string" } },
-                    "value": { "type": "string" }
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_snapshot",
+                    "description": "Bounded page snapshot with [ref=eN] handles. Only whole-page scope (body) is supported. Refs die on the next snapshot or action.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "tab": { "type": "integer", "minimum": 0 },
+                            "within": { "type": "string", "enum": ["body"] },
+                            "maxItems": { "type": "integer", "minimum": 1, "maximum": 300 }
+                        },
+                        "additionalProperties": false
+                    }
+                }),
+                |compat, session, arguments| {
+                    let tab = optional_u64(arguments, "tab")?;
+                    let cap = usize::try_from(optional_u64(arguments, "maxItems")?.unwrap_or(150))
+                        .unwrap_or(300)
+                        .min(300);
+                    compat.snapshot(session, tab, cap)
                 },
-                "required": ["ref"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "browse_eval",
-            "description": "Browse-compatible evaluation in the page main world. Arrow functions are called; plain expressions are evaluated as-is.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "tab": { "type": "integer", "minimum": 0 },
-                    "expression": { "type": "string" }
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_click",
+                    "description": "Browse-compatible click by a ref from the latest browse_snapshot.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "tab": { "type": "integer", "minimum": 0 },
+                            "ref": { "type": "string" }
+                        },
+                        "required": ["ref"],
+                        "additionalProperties": false
+                    }
+                }),
+                |compat, session, arguments| {
+                    let reference = required_str(arguments, "ref")?;
+                    let tab = optional_u64(arguments, "tab")?;
+                    compat.click(session, &reference, tab)
                 },
-                "required": ["expression"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "browse_tabs",
-            "description": "Browse-compatible tab list.",
-            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
-        }),
-    ]
-}
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_fill",
+                    "description": "Browse-compatible fill: fields with ref plus value or checked. Selector fields are unsupported; use refs.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "tab": { "type": "integer", "minimum": 0 },
+                            "fields": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ref": { "type": "string" },
+                                        "value": { "type": "string" },
+                                        "checked": { "type": "boolean" },
+                                        "selector": { "type": "string" }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "required": ["fields"],
+                        "additionalProperties": false
+                    }
+                }),
+                Compat::fill,
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_select",
+                    "description": "Browse-compatible select by ref with values or value.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "tab": { "type": "integer", "minimum": 0 },
+                            "ref": { "type": "string" },
+                            "values": { "type": "array", "items": { "type": "string" } },
+                            "value": { "type": "string" }
+                        },
+                        "required": ["ref"],
+                        "additionalProperties": false
+                    }
+                }),
+                Compat::select,
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_eval",
+                    "description": "Browse-compatible evaluation in the page main world. Arrow functions are called; plain expressions are evaluated as-is.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "tab": { "type": "integer", "minimum": 0 },
+                            "expression": { "type": "string" }
+                        },
+                        "required": ["expression"],
+                        "additionalProperties": false
+                    }
+                }),
+                |compat, session, arguments| {
+                    let expression = required_str(arguments, "expression")?;
+                    let tab = optional_u64(arguments, "tab")?;
+                    compat.eval(session, &expression, tab)
+                },
+            ),
+            BrowseTool::new(
+                json!({
+                    "name": "browse_tabs",
+                    "description": "Browse-compatible tab list.",
+                    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+                }),
+                |_, session, _| Compat::tabs(session),
+            ),
+        ]
+    },
+);
