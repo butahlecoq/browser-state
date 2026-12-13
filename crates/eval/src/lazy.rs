@@ -12,7 +12,7 @@ use state_core::api::{
     Record, estimate_tokens, expand_entity_records_form, expand_region_records_form,
     full_view_records_form, overview_records, read, read_batch, read_query,
 };
-use state_core::delivery::{FactPolicy, deliver_entity_facts};
+use state_core::delivery::{FactPolicy, deliver_entity};
 use state_core::projection::{
     ActionId, EntityId, FactSet, ObservationForm, ProjectedAction, Projection,
     ProjectionActionKind, RegionId,
@@ -512,7 +512,7 @@ impl ReductionCheck {
 ///
 /// Entity ids are stable across [`Projection::with_fact_set`], so the check
 /// compares the same entity rather than matching by label. The reduced surface
-/// is the same [`deliver_entity_facts`] policy the compact MCP surface uses, so
+/// is the same [`deliver_entity`] policy the compact MCP surface uses, so
 /// a fact hidden by the policy is a loss, not an invisible omission. A fact
 /// that the full projection also lacked is a capture gap, not a reduction loss,
 /// and is not reported here.
@@ -528,9 +528,9 @@ pub fn check_reduction(
         let present_in_full = full
             .entity(need.entity)
             .is_some_and(|entity| entity.facts.contains_key(&need.fact));
-        let present_in_reduced = reduced.entity(need.entity).is_some_and(|entity| {
-            deliver_entity_facts(reduced, entity, policy).contains(&need.fact)
-        });
+        let present_in_reduced = reduced
+            .entity(need.entity)
+            .is_some_and(|entity| deliver_entity(reduced, entity, policy).contains(&need.fact));
         if present_in_full && !present_in_reduced {
             missing.push(MissingFact {
                 entity: need.entity,

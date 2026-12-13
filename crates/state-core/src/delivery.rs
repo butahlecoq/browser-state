@@ -144,13 +144,10 @@ impl DeliveredEntity {
     }
 }
 
-/// Backwards-compatible name for the delivered record.
-pub type FactDelivery = DeliveredEntity;
-
 /// Delivers one entity's facts under one policy.
 ///
 /// A fact hidden by the selected [`FactSet`] is reported as omitted; the same
-/// name absent from the projection is simply not in [`FactDelivery::facts`]
+/// name absent from the projection is simply not in [`DeliveredEntity::facts`]
 /// and has no omission, so a capture gap stays distinguishable from a delivery
 /// decision. `Unknown` and an unknown count are kept as unknown, never as an
 /// empty value.
@@ -253,16 +250,6 @@ pub fn deliver_entity(
     delivery
 }
 
-/// Compatibility wrapper for [`deliver_entity`].
-#[must_use]
-pub fn deliver_entity_facts(
-    projection: &Projection,
-    entity: &Entity,
-    policy: FactPolicy,
-) -> DeliveredEntity {
-    deliver_entity(projection, entity, policy)
-}
-
 /// The text a compact line prints for one delivered value.
 ///
 /// Unknown and an unknown count render as `unknown`, never as zero or empty.
@@ -317,8 +304,8 @@ mod tests {
         projection
     }
 
-    fn deliver(projection: &Projection, set: FactSet) -> FactDelivery {
-        deliver_entity_facts(
+    fn deliver(projection: &Projection, set: FactSet) -> DeliveredEntity {
+        deliver_entity(
             projection,
             projection.entities.first().expect("entity"),
             FactPolicy {
@@ -420,7 +407,7 @@ mod tests {
                 ..FactLimits::default()
             },
         };
-        let delivery = deliver_entity_facts(
+        let delivery = deliver_entity(
             &projection,
             projection.entities.first().expect("entity"),
             policy,
