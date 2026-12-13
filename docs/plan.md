@@ -72,6 +72,8 @@ fewer reads before the first ZH3 edit, no aggregate wall-time win.
 report bounded rendered content after single and batch actions. Check
 replacement and missing-text semantics in Chromium and TLA+, then compare
 follow-up reads on the frozen QA-ZH inventory.
+[Both runs](reports/content-changes-2026-12-13.md) passed 3/3 per arm;
+aggregate wall-time ordering reversed between runs.
 
 ## Operating principles
 
