@@ -16,6 +16,8 @@ use crate::ids::{NodeRef, StateId};
 use crate::state::{CanonicalState, DocumentState, DomNode};
 use crate::tree::{BpTree, NodeIndex, Topology};
 
+mod action_context;
+
 macro_rules! projection_id {
     ($name:ident) => {
         #[derive(
@@ -396,6 +398,9 @@ pub struct ProjectedAction {
     /// attribute. Missing evidence must not fabricate an empty-name constraint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_provenance: Option<Provenance>,
+    /// Nearby structural heading for a repeated action, never part of its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
     /// Observed option domain for a select action. Kept on the action so a
     /// merged entity cannot hide the domain that validation needs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -667,6 +672,7 @@ impl Builder {
         topology: &dyn Topology,
         ax: &crate::state::AxForest,
     ) {
+        let first_action = self.actions.len();
         for node in document.nodes() {
             self.nodes.insert(node.node_ref);
             let participation =
@@ -816,6 +822,7 @@ impl Builder {
             );
             let _ = region_id;
         }
+        action_context::annotate(document, topology, &mut self.actions[first_action..]);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1399,6 +1406,7 @@ impl Builder {
                 role,
                 name,
                 name_provenance,
+                heading: None,
                 options,
             });
             action_ids.push(action_id);
@@ -4766,6 +4774,49 @@ mod tests {
         assert_eq!(
             SemanticProjector::project(&state, TopologyBackend::Flat),
             SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+    }
+
+    #[test]
+    fn repeated_action_context_is_bounded_and_stops_at_section_boundaries() {
+        let long = "界".repeat(80);
+        let same = &[("aria-label", "Edit")];
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(2, Some(0), NodeType::Element, "MAIN", &[]),
+                node(3, Some(1), NodeType::Element, "FIELDSET", &[]),
+                node(4, Some(2), NodeType::Element, "LEGEND", &[]),
+                node(5, Some(3), NodeType::Text, &long, &[]),
+                node(6, Some(2), NodeType::Element, "BUTTON", same),
+                node(7, Some(2), NodeType::Element, "SECTION", &[]),
+                node(8, Some(6), NodeType::Element, "BUTTON", same),
+                node(
+                    9,
+                    Some(2),
+                    NodeType::Element,
+                    "BUTTON",
+                    &[("aria-label", "Unique")],
+                ),
+                node(10, Some(1), NodeType::Element, "H2", &[("hidden", "")]),
+                node(11, Some(9), NodeType::Text, "Hidden", &[]),
+                node(12, Some(1), NodeType::Element, "BUTTON", same),
+            ],
+            vec![],
+        );
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        let hints = flat
+            .actions
+            .iter()
+            .map(|a| a.heading.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            hints,
+            vec![Some(format!("{}…", "界".repeat(64))), None, None, None]
         );
     }
 

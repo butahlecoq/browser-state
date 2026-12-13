@@ -129,6 +129,9 @@ pub struct ActionView {
     pub role: String,
     /// Accessible name.
     pub name: String,
+    /// Nearby structural heading for repeated controls.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
 }
 
 /// A compact entity in a snapshot.
@@ -1337,15 +1340,9 @@ impl BrowserSession {
                 .filter(|entity| entity.region.get() == region_id)
                 .collect()
         } else {
-            let needle = query.unwrap_or_default().trim().to_lowercase();
-            if needle.is_empty() {
-                return Err(SessionError::Expand("query must not be empty".to_owned()));
-            }
-            projection
-                .entities
-                .iter()
-                .filter(|entity| entity_matches(entity, &region_names, &needle))
-                .collect()
+            let needle = SearchQuery::new(query.unwrap_or_default())
+                .ok_or_else(|| SessionError::Expand("query must not be empty".to_owned()))?;
+            matching_entities(projection, &region_names, &needle)
         };
         let matched = selected.len();
         let mut omitted_ids = Vec::new();
@@ -1838,16 +1835,26 @@ fn find_score(
     best
 }
 
-fn entity_matches(
-    entity: &state_core::projection::Entity,
+fn matching_entities<'a>(
+    projection: &'a Projection,
     region_names: &std::collections::BTreeMap<u32, String>,
-    needle: &str,
-) -> bool {
-    let Some(query) = SearchQuery::new(needle) else {
-        return false;
-    };
-    let region = region_names.get(&entity.region.get()).map(String::as_str);
-    search_entity(entity, region, &query, SearchScope::Text).is_some()
+    query: &SearchQuery,
+) -> Vec<&'a state_core::projection::Entity> {
+    let heading_matches: BTreeSet<_> = projection
+        .actions
+        .iter()
+        .filter(|action| query.matches_heading(action))
+        .map(|action| action.entity)
+        .collect();
+    projection
+        .entities
+        .iter()
+        .filter(|entity| {
+            let region = region_names.get(&entity.region.get()).map(String::as_str);
+            heading_matches.contains(&entity.id)
+                || search_entity(entity, region, query, SearchScope::Text).is_some()
+        })
+        .collect()
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -2060,6 +2067,7 @@ pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {
         requires: required_input(action.kind),
         role: action.role.clone(),
         name: action.name.clone(),
+        heading: action.heading.clone(),
     }
 }
 

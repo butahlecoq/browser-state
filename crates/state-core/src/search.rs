@@ -72,6 +72,15 @@ impl SearchQuery {
     pub fn needle(&self) -> &str {
         &self.needle
     }
+
+    /// Matches the same bounded structural hint on every search surface.
+    #[must_use]
+    pub fn matches_heading(&self, action: &ProjectedAction) -> bool {
+        action
+            .heading
+            .as_deref()
+            .is_some_and(|text| contains(text, self.needle()))
+    }
 }
 
 /// Searches one entity in the chosen scope.
@@ -137,6 +146,9 @@ pub fn search_action(
     scope: SearchScope,
 ) -> Option<SearchHit> {
     let mut best = entity.and_then(|entity| search_entity(entity, region_name, query, scope));
+    if query.matches_heading(action) {
+        consider(&mut best, Some((6, SearchField::Context)));
+    }
     consider(
         &mut best,
         ranked(&action.name, query.needle(), 3, 4, 5).map(|score| (score, SearchField::ActionName)),

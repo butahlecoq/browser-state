@@ -66,6 +66,9 @@ pub struct ControlPreview {
     pub role: String,
     /// Action name or entity label.
     pub name: String,
+    /// Structural heading of the named action, if repeated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
     /// Current value, when known.
     pub value: Option<String>,
     /// Expanded state, when known.
@@ -572,12 +575,12 @@ fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlP
         if !stateful && !role_stateful {
             continue;
         }
-        let action_name = projection
+        let action = projection
             .actions
             .iter()
-            .find(|action| action.entity == entity.id)
-            .map(|action| action.name.clone());
-        let name = action_name
+            .find(|action| action.entity == entity.id);
+        let name = action
+            .map(|action| action.name.clone())
             .or_else(|| delivered.label.clone())
             .unwrap_or_default();
         if name.trim().is_empty() && !stateful {
@@ -601,6 +604,7 @@ fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlP
             region: entity.region.get(),
             role: entity.role.clone(),
             name: clip(&name, 120),
+            heading: action.and_then(|a| a.heading.clone()),
             value,
             expanded,
             selected,
@@ -991,6 +995,9 @@ fn action_line(action: &ActionDelivery, facts: bool) -> String {
         parts.push(format!("requires={argument}"));
     }
     let mut printed = vec![action.name.clone()];
+    if let Some(heading) = &action.heading {
+        parts.push(format!("heading={}", json_string(heading)));
+    }
     if let Some(label) = label_text(action) {
         printed.push(label.clone());
         parts.push(format!("label={}", json_string(&label)));
@@ -1069,6 +1076,7 @@ mod tests {
             kind,
             role: "button".to_owned(),
             name: format!("Action {id}"),
+            heading: None,
             entity_label: None,
             facts: BTreeMap::new(),
             omitted_facts: Vec::new(),
