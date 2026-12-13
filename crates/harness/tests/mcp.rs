@@ -1355,6 +1355,14 @@ fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
     ));
     assert_eq!(dirty["checkpoint"], "unsafe_base");
     assert!(dirty["reuse"].is_null());
+    let rejected = content_json(&call(
+        &mut server,
+        4,
+        "state_act",
+        &json!({"state_id":0,"action_id":0}),
+    ));
+    assert_eq!(rejected["recovery"]["mode"], "refresh");
+    assert!(rejected["recovery"].get("actions").is_none());
 }
 
 #[test]
@@ -1845,6 +1853,67 @@ fn decision_fact_set_changes_facts_but_not_addressing() {
 }
 
 #[test]
+fn rejected_pins_offer_only_bounded_stored_context_without_advancing() {
+    let mut page = two_field_capture("https://example.test/", "private-value", "2");
+    page.scopes.insert(ScopeId::from("page"), Coverage::Partial);
+    for backend in 6..20 {
+        page.documents[0].nodes.push(node(
+            backend,
+            Some(0),
+            NodeType::Element,
+            "BUTTON",
+            &[("aria-label", "More")],
+        ));
+    }
+    let mut server = server(adapter(page));
+    let args = json!({"state_id":0,"action_id":0,"value":"never-send"});
+    let missing = call(&mut server, 1, "state_act", &args);
+    assert_eq!(missing["result"]["isError"], true);
+    assert_eq!(content_json(&missing)["recovery"]["mode"], "refresh");
+    let current = content_json(&call(&mut server, 2, "state_snapshot", &json!({})));
+    for (name, input) in [
+        ("state_act", args),
+        (
+            "state_act_batch",
+            json!({"state_id":0,"items":[{"action_id":0,"value":"never-send"}]}),
+        ),
+        (
+            "state_eval",
+            json!({"state_id":0,"expression":"document.title='never-send'"}),
+        ),
+        ("state_scroll", json!({"state_id":0})),
+        ("state_read", json!({"state_id":0,"entity_id":0})),
+        ("state_wait", json!({"state_id":0,"text":"More"})),
+    ] {
+        let response = call(&mut server, 3, name, &input);
+        assert_eq!(response["result"]["isError"], true);
+        let text = content_text(&response);
+        assert!(!text.contains("private-value") && !text.contains("never-send"));
+        assert!(text.len() < 1200);
+        let error = content_json(&response);
+        assert_eq!(error["request_executed"], false);
+        let view = &error["recovery"];
+        assert_eq!(view["mode"], "stored");
+        assert_eq!(view["coverage"], "Partial");
+        assert_eq!(view["state_id"], current["state_id"]);
+        assert_eq!(view["observation_id"], current["observation_id"]);
+        if name.starts_with("state_act") {
+            assert_eq!(view["actions"].as_array().unwrap().len(), 3);
+            assert!(view["omitted_actions"].as_u64().unwrap() > 0);
+        } else {
+            assert!(view.get("actions").is_none());
+        }
+    }
+    let stored = content_json(&call(
+        &mut server,
+        4,
+        "state_observe",
+        &json!({"refresh":false}),
+    ));
+    assert_eq!(stored["observation_id"], current["observation_id"]);
+}
+
+#[test]
 fn act_rejects_an_action_from_another_state() {
     let mut server = server(adapter(capture("https://example.test/")));
     let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
@@ -1977,6 +2046,18 @@ fn retrying_an_unknown_single_as_a_batch_does_not_send_again() {
     assert_eq!(first["dispatch"], "unknown", "{first}");
     assert_eq!(first["evidence"]["gap"], "capture_failed");
     assert!(first["capture_error"].is_string());
+    let stale = call(
+        &mut server,
+        4,
+        "state_act",
+        &json!({"state_id":0,"action_id":id,"value":"Tokyo"}),
+    );
+    assert_eq!(stale["result"]["isError"], true);
+    let error = content_json(&stale);
+    assert_eq!(error["request_executed"], false);
+    assert_eq!(error["recovery"]["mode"], "refresh");
+    assert_eq!(error["recovery"]["reason"], "capture failed");
+    assert!(error["recovery"].get("state_id").is_none());
     let retry = content_json(&call(
         &mut server,
         3,

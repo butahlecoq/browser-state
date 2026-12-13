@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Stale MCP state pins return bounded stored recovery context or an
+  explicit refresh instruction while remaining tool errors.
+
 - Predicate waits stop inconclusively when missing baseline evidence
   precludes satisfaction. Repeated unknowns back off; malformed property
   checks receive more specific guidance.

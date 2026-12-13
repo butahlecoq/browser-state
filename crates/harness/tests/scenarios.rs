@@ -1527,6 +1527,37 @@ fn cursors_expire_across_tab_changes_even_after_new_pages_are_issued() {
 }
 
 #[test]
+fn stale_recovery_shows_current_context_without_replaying_a_reused_id() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let first = navigate(&mut server, &format!("{origin}/a"));
+    let second = navigate(&mut server, &format!("{origin}/b"));
+    let id = action_id(&first, "a", "click");
+    assert_eq!(id, action_id(&second, "b", "click"));
+    let stale = call(
+        &mut server,
+        "state_act",
+        &json!({"state_id":first["state_id"],"action_id":id}),
+    );
+    assert_eq!(stale["isError"], true);
+    let text = stale["content"][0]["text"].as_str().unwrap();
+    let error: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(error["request_executed"], false);
+    let view = &error["recovery"];
+    assert_eq!(view["state_id"], second["state_id"]);
+    assert_eq!(view["observation_id"], second["observation_id"]);
+    assert_eq!(view["actions"], second["actions"]);
+    let stored = tool(&mut server, "state_observe", json!({"refresh":false}));
+    assert_eq!(stored["observation_id"], second["observation_id"]);
+    eprintln!(
+        "rejection={} stored_read={}",
+        text.len(),
+        stored.to_string().len()
+    );
+    assert_eq!(title(&mut server), "b");
+}
+
+#[test]
 fn opening_a_tab_rejects_the_previous_first_action_immediately() {
     let origin = fixture_origin();
     let mut server = ToolServer::launch().expect("launch");
