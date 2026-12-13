@@ -177,3 +177,46 @@ a display label instead of the short value. The batch observed the requested
 selection and `checked false -> true` but lacked an explicit click
 postcondition. Keep this failure; the later typed transition contract
 cannot be backfilled into the signature.
+
+### Typed transition experiment
+
+The next 14-tool agent block (`zh-workflow-batch`) had **0/3** original
+passes, **0/3** page matches and **0/3** executable traces. The client
+received text resembling tool invocations but no MCP calls in any task
+(13.964/9.983/9.989 s). This provides no evidence about batch playback.
+
+In a **separate operator diagnostic**, recorded the observable page actions
+using `record-workflow` with the same live roots, source probes, independent
+final fields and fresh profiles. No model or final answer. These are not
+agent scores or a replacement for the failed block. All three recordings
+began with navigation, screenshot and refresh, used named `state_find`
+candidates and ended with a screenshot. ZH1 used two predicate-checked
+fills, ZH2 checked HTTPS then the two selection values, and ZH3 checked
+the first selection then issued a select/click batch in the other panel.
+
+The first operator driver had a parameter collision before lookup on all
+three pages. The corrected driver recorded ZH1 but encountered both a label
+and checkbox with the same name on ZH2 and ZH3. It stopped before ambiguity,
+then used explicit control roles for the two new recordings. Private artifacts:
+`zh-operator-batch-v2/ZH1` and `zh-operator-batch-v3/{ZH2,ZH3}`. All used
+binary `d0416465f9618d39ed2049cd1b2a9d508260e02042e50a64954477353be84ccb`.
+
+| Operator trace | Recorded | Executed | First playback | Retained fields |
+|---|---:|---:|---:|---|
+| ZH1 | 8 | 6 | 8.645 s | match |
+| ZH2 | 10 | 7 | 5.686 s | match |
+| ZH3 | 9 | 6 | 7.658 s | match |
+
+19/19 executable calls matched with zero model calls. All eight omitted
+calls were ledger lookups. The ZH3 batch remained `unverified` at seq 9:
+the select was satisfied, the checkbox changed false → true and its effect
+remained inconclusive. The independent page extraction matched all three
+fields. No numerical rebinding occurred on the first playback.
+
+Repeated each unchanged signed recording twice more, again with fresh
+profiles and live admission. ZH1: 7.521/6.925 s, ZH2: 5.807/5.636 s,
+ZH3: 5.800/6.013 s. Across **nine playbacks of three recordings**, all
+57 executable calls and all nine retained pages matched, zero model calls,
+no numerical rebinding. All three ZH3 replays reported seq 9 unverified.
+This tests repeatability of these recordings on one origin, not nine
+independent QA tasks or end-to-end agent success.
