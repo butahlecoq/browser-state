@@ -27,6 +27,8 @@ separate. No site, task or language rules or inferred future user goals.
 | P3.1 | [#243 Predicate wait progress](https://github.com/butahlecoq/browser-state/issues/243) | [Immutable gaps and temporary absence](reports/wait-progress-2026-12-13.md), based on the 21 available pairs independently of pending W3C cells |
 | P3.2 | [#245 Stale pin recovery](https://github.com/butahlecoq/browser-state/issues/245) | [Stored context or explicit refresh](reports/stale-recovery-2026-12-13.md), no remapping, capture or replay |
 | P3.3 | [#246 End-to-end speed ceiling](https://github.com/butahlecoq/browser-state/issues/246) | [Wall decomposition and decision candidates](reports/speed-ceiling-2026-12-13.md) |
+| P3.4 | [#248 Evidence sufficiency](https://github.com/butahlecoq/browser-state/issues/248) | [Decisive witnesses and unresolved branches](reports/evidence-basis-2026-12-13.md) |
+| P3.5 | [#249 Scroll preparation](https://github.com/butahlecoq/browser-state/issues/249) | Investigate scroll event ordering, transient covers and lost geometry |
 
 ## Road to v0.2.0
 

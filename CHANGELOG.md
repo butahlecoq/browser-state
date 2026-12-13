@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Predicate results identify decisive leaf witnesses or relevant missing
+  evidence, distinguishing baseline gaps from unresolved observations.
+
 - Stale MCP state pins return bounded stored recovery context or an
   explicit refresh instruction while remaining tool errors.
 
