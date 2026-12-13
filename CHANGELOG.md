@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- The CDP transport now moves validated results out of response envelopes,
+  avoiding a deep copy of each DOM snapshot and accessibility tree.
+
 - `state_act` and dispatched `state_act_batch` items return bounded evidence
   and `observed_value` (128 characters, with truncation marked). A changed
   URL or control alone no longer implies `satisfied`. A directly observed
