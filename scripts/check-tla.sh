@@ -91,6 +91,10 @@ baseline Settle.cfg Settle.tla
 baseline Eval.cfg Eval.tla
 baseline Mirror.cfg Mirror.tla
 baseline ControlChanges.cfg ControlChanges.tla
+baseline Focus.cfg Focus.tla
+
+mutant FocusActionsMutant.cfg Focus.tla "Invariant Delivered is violated"
+mutant FocusAmbiguousMutant.cfg Focus.tla "Invariant Sound is violated"
 
 mutant ControlStaleMutant.cfg ControlChanges.tla "Invariant Sound is violated"
 mutant ControlIdentityMutant.cfg ControlChanges.tla "Invariant Sound is violated"
@@ -160,4 +164,4 @@ mutant EvalImplicitMutant.cfg Eval.tla \
 mutant EvalNoProgress.cfg Eval.tla \
     "Temporal property Liveness was violated"
 
-echo "TLA+ checks passed: 10 baselines, 36 mutants rejected"
+echo "TLA+ checks passed: 11 baselines, 38 mutants rejected"

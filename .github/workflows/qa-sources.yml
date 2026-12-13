@@ -12,6 +12,12 @@ concurrency: qa-live-sources
 
 jobs:
   admission:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [qa-combined-v2, qa-zh-v1]
+    env:
+      SUITE: ${{ matrix.suite }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -21,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Check QA v2 sources in a disposable browser
+      - name: Check sources in a disposable browser
         run: |
           google-chrome --version
           profile=$(mktemp -d)
@@ -41,15 +47,15 @@ jobs:
           port=$(head -n1 "$profile/DevToolsActivePort")
           python3 benchmarks/runners/live_feedback.py preflight \
             --endpoint "http://127.0.0.1:$port" \
-            --suite benchmarks/tasks/qa-combined-v2.json \
-            --out "$RUNNER_TEMP/qa-v2"
+            --suite "benchmarks/tasks/$SUITE.json" \
+            --out "$RUNNER_TEMP/$SUITE"
       - name: Summarize admission only
         if: always()
         run: |
-          echo '### QA v2 source availability (no agent runs)' >> "$GITHUB_STEP_SUMMARY"
-          if ! test -s "$RUNNER_TEMP/qa-v2/admission.json"; then
+          echo "### $SUITE source availability (no agent runs)" >> "$GITHUB_STEP_SUMMARY"
+          if ! test -s "$RUNNER_TEMP/$SUITE/admission.json"; then
             echo 'Infrastructure failure before admission completed.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           jq -r 'to_entries[] | "- \(.key): \(if .value.admitted then "admitted" else "unavailable or changed" end)"' \
-            "$RUNNER_TEMP/qa-v2/admission.json" >> "$GITHUB_STEP_SUMMARY"
+            "$RUNNER_TEMP/$SUITE/admission.json" >> "$GITHUB_STEP_SUMMARY"

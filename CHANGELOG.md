@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `control_changes.focused_action` identifies an observed focused control
+  even when the next action inventory is clipped.
+
 - `state_act` and `state_act_batch` can report `control_changes` for
   related controls from existing observations, including radio peers.
 

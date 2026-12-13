@@ -12,6 +12,11 @@ def suite(version):
     return json.loads((feedback.SUITE.parent / f"qa-combined-v{version}.json").read_text())
 
 
+def live_tasks():
+    zh = json.loads((feedback.SUITE.parent / "qa-zh-v1.json").read_text())
+    return suite(2)["tasks"] + zh["tasks"]
+
+
 class QaSuiteTests(unittest.TestCase):
     def test_version_and_coverage(self):
         baseline, candidate = suite(1), suite(2)
@@ -32,7 +37,7 @@ class QaSuiteTests(unittest.TestCase):
             self.assertEqual(new, old)
 
     def test_tasks_and_admission_are_well_formed(self):
-        for task in suite(2)["tasks"]:
+        for task in live_tasks():
             with self.subTest(task=task["id"]):
                 self.assertTrue(task["qa"] and task["actions"] and task["goal"].strip())
                 self.assertTrue(5 <= len(task["qa_steps"]) <= 20)
@@ -55,7 +60,7 @@ class QaSuiteTests(unittest.TestCase):
                 self.assertTrue(set(prompt).isdisjoint({"expected", "fields", "admit"}))
 
     def test_each_field_needs_both_answer_and_retained_evidence(self):
-        for task in suite(2)["tasks"]:
+        for task in live_tasks():
             with self.subTest(task=task["id"]):
                 answer = {**task["expected"], "url": task["source"]}
                 page = {"values": task["expected"], "location": task["source"], "ready": "complete"}

@@ -59,6 +59,10 @@ observed agent steps from tool calls and unobserved provider requests.
 [post-action read audit](reports/post-action-reads-2026-12-13.md) and
 automatic bounded control transitions. Agent step savings remain unmeasured.
 
+[M5 #220](https://github.com/butahlecoq/browser-state/issues/220):
+observed keyboard focus and the independent [Chinese-language QA
+slice](../benchmarks/README.md#chinese-language-qa-slice) on Tsinghua TUNA.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

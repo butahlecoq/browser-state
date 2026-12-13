@@ -2304,6 +2304,50 @@ fn act_delta_refuses_an_unknown_scope() {
 }
 
 #[test]
+fn focus_is_positive_and_unambiguous_among_observed_actions() {
+    for (first, second, expected) in [
+        (None, None, false),
+        (Some("false"), Some("true"), true),
+        (Some("true"), Some("true"), false),
+    ] {
+        let initial = capture("https://example.test/");
+        let mut changed = initial.clone();
+        let mut field = changed.ax_nodes[0].clone();
+        field.ax_id = "ax-field".into();
+        field.backend_node_id = Some(3);
+        field.role = Some("textbox".into());
+        field.name = Some("Destination".into());
+        changed.ax_nodes.push(field);
+        for (ax, focus) in changed.ax_nodes.iter_mut().zip([second, first]) {
+            ax.target = Some(TargetId::new(1));
+            ax.frame = Some(FrameId::new(2));
+            if let Some(value) = focus {
+                ax.properties.insert("focused".into(), value.into());
+            }
+        }
+        changed.documents[0].nodes[2].ax_node_id = Some("ax-field".into());
+        changed.documents[0].nodes[3].ax_node_id = Some("ax-button".into());
+        let mut adapter = adapter(initial).with_capture_after_dispatch(changed);
+        queue_validation(&mut adapter);
+        let mut server = server(adapter);
+        let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let result = content_json(&call(
+            &mut server,
+            2,
+            "state_act",
+            &json!({
+                "state_id":page["state_id"],"action_id":action_id(&page,"Destination"),"operation":"press","key":"Tab"
+            }),
+        ));
+        let focus = &result["control_changes"]["focused_action"];
+        assert_eq!(focus.is_object(), expected, "{result}");
+        if expected {
+            assert_eq!(focus["name"], "Search");
+        }
+    }
+}
+
+#[test]
 fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
     for (known, gap) in [(true, false), (false, false), (true, true)] {
         let mut initial = capture("https://example.test/");
