@@ -19,19 +19,21 @@ function transferredValue(key, session, args, body) {
 }
 
 function inventory(key, session, meta) {
-  if (!meta) return null;
+  if (!meta || meta.blocked) return null;
   const hash = (value) => createHmac("sha256", key)
     .update(JSON.stringify(["material", session, value])).digest("hex");
   return {
     url: hash(meta.url), title: hash(meta.title), state: meta.state, observation: meta.observation, epoch: meta.epoch,
-    actions: meta.actions.map(({ id, entity, name, label, region, heading, ...rest }) => ({
-      id, entity, identity: normalize(name) && hash([normalize(name), normalize(label), rest]),
+    domOnly: meta.dom_only,
+    actions: meta.actions.map(({ id, entity, name, label, region, heading, dom_fill, ...rest }) => ({
+      id, entity, domFill: dom_fill, link: rest.tag === "A" && rest.role === "link" && !!rest.href,
+      identity: normalize(name) && hash([normalize(name), normalize(label), rest]),
       context: hash([region, heading]),
     })),
   };
 }
 
-function unique(view, target) {
+function unique(view, target, tool) {
   requireMatch(view && target?.identity, "incomplete_material");
   let matches = view.actions.filter(a => a.identity === target.identity);
   requireMatch(matches.length, "target_not_found");
@@ -39,7 +41,27 @@ function unique(view, target) {
     matches = matches.filter(a => a.context === target.context);
     requireMatch(matches.length === 1, "target_ambiguous");
   }
+  requireMatch(!view.domOnly || (tool === "state_interact" ? matches[0].link : matches[0].domFill),
+    "requires_full_inventory");
   return matches[0];
+}
+
+// These calls consult the ledger only. They are never a source of implicit
+// value provenance. An explicit predicate always remains executable.
+const exploration = new Set(["state_read", "state_find", "state_entities", "state_expand"]);
+export function exploratory(tool, args) {
+  return exploration.has(tool) && !("expect" in args) &&
+    !("base_observation_id" in args) && !("applied_observation_id" in args);
+}
+
+function checkScope(view, tool, args) {
+  if (!view?.domOnly) return;
+  requireMatch(tool === "state_screenshot" || tool === "state_observe" ||
+    tool === "state_snapshot" || tool === "state_plan" || exploratory(tool, args) ||
+    (tool === "state_interact" && args.operation === "hover") ||
+    (tool === "state_act" && (!("expect" in args) ||
+      (args.expect?.op === "equals" && args.expect.field === "value")) && !("value_from" in args) &&
+      (args.operation ?? "fill") === "fill"), "requires_full_inventory");
 }
 
 function references(args, bind) {
@@ -98,20 +120,24 @@ export function semanticRecorder(key, session) {
   let previous;
   return (tool, args, response) => {
     const before = previous;
-    previous = inventory(key, session, response.result?._meta);
+    const meta = response.result?._meta;
+    if (!exploratory(tool, args)) previous = inventory(key, session, meta);
     try {
-      if (!supported.has(tool) || !previous || response.result.isError) return null;
+      requireMatch(supported.has(tool), "unsupported_tool");
+      requireMatch(response.result?.isError === false, "tool_error");
+      requireMatch(previous, meta?.blocked ?? "incomplete_observation");
       const body = payload(response);
       check(body, tool);
-      if ("region" in args || "cursor" in args) return null;
+      requireMatch(!("region" in args || "cursor" in args), "unbound_scope");
       const targets = {};
       if (tool !== "state_navigate") {
-        requireMatch(before && (args.state_id === undefined || before.state === args.state_id));
+        requireMatch(before && (args.state_id === undefined || before.state === args.state_id), "stale_pin");
+        checkScope(before, tool, args);
         references(structuredClone(args), (field, id) => {
           const actions = before.actions.filter(a => a[field] === id);
-          requireMatch(actions.length === 1);
+          requireMatch(actions.length === 1, "non_unique_reference");
           const { identity, context } = actions[0];
-          requireMatch(unique(before, actions[0]).id === actions[0].id);
+          requireMatch(unique(before, actions[0], tool).id === actions[0].id, "wrong_target");
           targets[`${field}:${id}`] = { identity, context };
           return id;
         });
@@ -123,12 +149,15 @@ export function semanticRecorder(key, session) {
         title: body.evidence?.title_changed ? previous.title : undefined,
         title_changed: body.evidence?.title_changed, url_changed: body.evidence?.url_changed,
       };
-    } catch { return null; }
+    } catch (error) {
+      return { blocked: /^[a-z_]+$/.test(error.message) ? error.message : "invalid_material" };
+    }
   };
 }
 
 export function semanticPlayer(key, calls) {
-  for (const { intent, args, tool } of calls) {
+  for (const { intent, args, tool, blocked } of calls) {
+    requireMatch(!blocked, blocked);
     requireMatch(intent && supported.has(tool) && !("base_observation_id" in args) &&
       !("applied_observation_id" in args), "unsupported semantic recording");
   }
@@ -140,10 +169,11 @@ export function semanticPlayer(key, calls) {
   return {
     args(call) {
       const args = structuredClone(call.args);
+      if (call.tool !== "state_navigate") checkScope(current, call.tool, args);
       if ("state_id" in args) args.state_id = current.state;
       references(args, (field, id) => {
         const target = call.intent.targets[`${field}:${id}`];
-        const action = unique(current, target);
+        const action = unique(current, target, call.tool);
         if (action.context !== target.context && !regionDrift.includes(call.seq)) regionDrift.push(call.seq);
         if (action[field] !== id) rebound++;
         return action[field];

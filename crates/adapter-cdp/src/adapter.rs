@@ -1770,9 +1770,24 @@ fn capture_evidence(
     request: &CaptureRequest,
     scopes: &[ScopeId],
     coverage: Coverage,
-    documents: &[DocumentCapture],
-    ax_nodes: &[AxNodeCapture],
+    partial: bool,
+    snapshot: &CaptureAccumulator,
 ) -> BTreeMap<ScopeId, ScopeEvidence> {
+    // Duplicate AX ids do not truncate the separately captured DOM/layout
+    // tables. Keep aggregate coverage partial; never upgrade scoped captures.
+    let dom_layout = if !partial
+        && request.include_accessibility
+        && coverage == Coverage::Partial
+        && !snapshot.issues.is_empty()
+        && snapshot
+            .issues
+            .iter()
+            .all(|i| i.kind == CaptureIssueKind::DuplicateAxNode)
+    {
+        Coverage::CompleteInScope
+    } else {
+        coverage
+    };
     let mut requested = vec![DataKind::Dom];
     if request.include_accessibility {
         requested.push(DataKind::Accessibility);
@@ -1781,11 +1796,11 @@ fn capture_evidence(
         requested.push(DataKind::Layout);
     }
     let mut captured = BTreeMap::new();
-    captured.insert(DataKind::Dom, coverage);
+    captured.insert(DataKind::Dom, dom_layout);
     if request.include_accessibility {
         captured.insert(
             DataKind::Accessibility,
-            if coverage.is_complete() && !ax_nodes.is_empty() {
+            if coverage.is_complete() && !snapshot.ax_nodes.is_empty() {
                 Coverage::CompleteInScope
             } else {
                 Coverage::Partial
@@ -1795,14 +1810,13 @@ fn capture_evidence(
     if request.include_layout {
         captured.insert(
             DataKind::Layout,
-            if coverage.is_complete() {
+            if dom_layout.is_complete() {
                 Coverage::CompleteInScope
             } else {
                 Coverage::Partial
             },
         );
     }
-    let _ = documents;
     scopes
         .iter()
         .cloned()
@@ -2042,13 +2056,7 @@ impl BrowserAdapter for CdpAdapter {
         };
         let captured_to = self.now();
 
-        let evidence = capture_evidence(
-            request,
-            &scopes,
-            coverage,
-            &captured.documents,
-            &captured.ax_nodes,
-        );
+        let evidence = capture_evidence(request, &scopes, coverage, partial, &captured);
         Ok(PageCapture {
             connection_epoch: self.connection_epoch,
             captured_from,
@@ -2759,6 +2767,30 @@ fn read_cookie_seed(path: &Path) -> Result<Vec<Value>, String> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn duplicate_ax_only_preserves_independent_full_dom_and_layout() {
+        let request = CaptureRequest::initial();
+        let mut snapshot = CaptureAccumulator::default();
+        snapshot.issue(CaptureIssueKind::DuplicateAxNode, "duplicate".into());
+        let check = |snapshot: &CaptureAccumulator, partial, expected| {
+            let evidence = capture_evidence(
+                &request,
+                &request.scopes,
+                Coverage::Partial,
+                partial,
+                snapshot,
+            );
+            let kinds = &evidence[&request.scopes[0]].captured;
+            assert_eq!(kinds[&DataKind::Dom], expected);
+            assert_eq!(kinds[&DataKind::Layout], expected);
+            assert_eq!(kinds[&DataKind::Accessibility], Coverage::Partial);
+        };
+        check(&snapshot, false, Coverage::CompleteInScope);
+        check(&snapshot, true, Coverage::Partial);
+        snapshot.issue(CaptureIssueKind::FrameDetached, "drift".into());
+        check(&snapshot, false, Coverage::Partial);
+    }
 
     fn seed_file(body: &str) -> std::path::PathBuf {
         let path = std::env::temp_dir().join(format!(

@@ -25,12 +25,14 @@ async function record(key, id) {
   const trace = recorder(key, id, (line) => writeFileSync(fd, line));
   const { child, lines, done } = launch();
   const pending = new Map();
+  const catalogs = new Set();
   let gap = false;
   let closed = false;
   const input = createInterface({ input: process.stdin });
   input.on("line", (line) => {
     try {
       const request = JSON.parse(line);
+      if (mode === "record-workflow" && request.method === "tools/list") catalogs.add(request.id);
       if (request.method === "tools/call") {
         if (request.id == null || pending.has(request.id)) gap = true;
         pending.set(request.id, { params: request.params, start: performance.now() });
@@ -45,6 +47,10 @@ async function record(key, id) {
   });
   for await (const line of lines) {
     const response = JSON.parse(line);
+    if (catalogs.delete(response.id) && response.result?.tools) {
+      response.result.tools = response.result.tools.filter(t =>
+        !["state_tabs", "state_eval"].includes(t.name));
+    }
     try {
       const entry = pending.get(response.id);
       if (entry) {
@@ -67,8 +73,9 @@ async function record(key, id) {
 }
 
 async function replay(key, id) {
-  const calls = prepare(readFileSync(file, "utf8"), key, id, JSON.parse(inputs));
-  const player = mode === "semantic" ? semanticPlayer(key, calls) : null;
+  const omitted = mode === "workflow" ? [] : null;
+  const calls = prepare(readFileSync(file, "utf8"), key, id, JSON.parse(inputs), omitted);
+  const player = mode !== "replay" ? semanticPlayer(key, calls) : null;
   if (!player && calls.some(call => "value_from" in call.args)) {
     throw new Error("dynamic input requires semantic replay");
   }
@@ -122,20 +129,21 @@ async function replay(key, id) {
   } finally {
     child.stdin.end();
     if (!(await done)) status = "dispatch_unknown";
-    console.log(JSON.stringify({ status, matched, total: calls.length, llm_calls: 0, ...player?.report() }));
+    console.log(JSON.stringify({ status, matched, total: calls.length, omitted: omitted ?? undefined,
+      llm_calls: 0, ...player?.report() }));
     if (!["calls_matched", "intents_matched"].includes(status)) process.exitCode = 1;
   }
 }
 
 try {
-  if (!["record", "replay", "semantic"].includes(mode) || !file) {
-    throw new Error("usage: native.mjs record|replay|semantic trace.jsonl [state-harness]");
+  if (!["record", "record-workflow", "replay", "semantic", "workflow"].includes(mode) || !file) {
+    throw new Error("usage: native.mjs record|record-workflow|replay|semantic|workflow trace.jsonl [state-harness]");
   }
   if (!/^[a-f0-9]{64}$/i.test(hex ?? "")) throw new Error("need 32-byte STATE_TRACE_KEY (hex)");
   if ("BROWSER_STATE_CDP_URL" in env || "BROWSER_STATE_PROFILE" in env) {
     throw new Error("native exact requires a fresh managed browser");
   }
-  await (mode === "record" ? record : replay)(Buffer.from(hex, "hex"), binaryId(binary));
+  await (mode.startsWith("record") ? record : replay)(Buffer.from(hex, "hex"), binaryId(binary));
 } catch (error) {
   console.error(error instanceof SyntaxError ? "invalid trace or input JSON" : error.message);
   process.exitCode = 1;

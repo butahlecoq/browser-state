@@ -265,6 +265,17 @@ inventory; the engine still validates the current action before dispatch.
 `state_act.value_from` explicitly identifies a stored source property. No
 string equality heuristic establishes provenance.
 
+Workflow replay derives an ordered executable subsequence from the signed
+audit log. Only stored exploratory reads without predicates or relative
+delivery may be omitted, including explicit tool rejections. Gaps, eval,
+failed writes and missing executable bindings block launch. The adapter
+keeps aggregate coverage partial for duplicate AX IDs; independent full
+DOM and layout evidence permits unique ordinary literal fills (optionally
+checking value equality) and anchor hover when that is the sole capture
+issue. Workflow observations request checkpoints instead of forwarding
+the original client's acknowledgments. The private inventory rejects overflow
+instead of resolving against a truncated prefix.
+
 `state_interact` shares the pinned transaction, executor, journal and
 post-action capture with ordinary actions. Hover and drag use live click
 preparation; drag rechecks the source after preparing the destination.

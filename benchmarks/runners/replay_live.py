@@ -2,6 +2,8 @@
 """Operator-only native recording and zero-model replay, with independent page evidence."""
 import argparse
 import hashlib
+import hmac
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -84,6 +86,30 @@ def values(obj):
             yield from values(item)
 
 
+def verify_calls(agent_calls, calls, key, session):
+    """Host completion events can arrive out of wire order. Never reorder the trace."""
+    def redact(value):
+        if isinstance(value, str):
+            data = json.dumps(["input", session, value], ensure_ascii=False, separators=(",", ":"))
+            return "«secret:" + hmac.digest(bytes.fromhex(key), data.encode(), "sha256").hex() + "»"
+        if isinstance(value, dict):
+            return {k: redact(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [redact(v) for v in value]
+        return value
+
+    def pair(name, args):
+        return name, json.dumps(args, sort_keys=True)
+
+    if Counter(p["tool"] for p in agent_calls) != Counter("browser_state_" + c["tool"] for c in calls):
+        raise RuntimeError("agent tools differ from recorded calls")
+    supplied = Counter(pair(p["tool"], redact(p["state"]["input"])) for p in agent_calls)
+    recorded = Counter(pair("browser_state_" + c["tool"], c["args"]) for c in calls if not c["error"])
+    if recorded - supplied:
+        raise RuntimeError("recorded arguments differ from agent inputs")
+    return [p["tool"] for p in agent_calls] == ["browser_state_" + c["tool"] for c in calls]
+
+
 def admitted(endpoint, task):
     admission = live.admit_task(task)
     page = live.probe(endpoint, admission)
@@ -91,7 +117,7 @@ def admitted(endpoint, task):
         live.root_probe(endpoint, task).get("values", {}).get("body"))
 
 
-def record(directory, env, model, task, args):
+def record(directory, env, model, task, args, catalog_mode):
     work = directory / "work"
     agent_env = pass1.workspace(work, "state", model, 60, "", directory.parent / "binary")
     del agent_env["BROWSER_STATE_CDP_URL"]
@@ -111,7 +137,7 @@ def record(directory, env, model, task, args):
             conn, _ = listener.accept()
             with conn:
                 outcome["exit"] = subprocess.run(
-                    ["node", str(CLI), "record", *args], env=env, stdin=conn,
+                    ["node", str(CLI), catalog_mode, *args], env=env, stdin=conn,
                     stdout=conn, timeout=480, check=False).returncode
 
         server = threading.Thread(target=serve, daemon=True)
@@ -129,7 +155,7 @@ def record(directory, env, model, task, args):
         return result
 
 
-def run_cell(directory, model, endpoint, task):
+def run_cell(directory, model, endpoint, task, mode, catalog_mode):
     directory.mkdir()
     if not admitted(endpoint, task):
         return {"admission": "invalid"}
@@ -141,7 +167,7 @@ def run_cell(directory, model, endpoint, task):
            if not k.startswith(("BROWSER_STATE_", "STATE_TRACE_"))}
     env.update(STATE_TRACE_KEY=key, EXTRACT_FIELDS=json.dumps(task["fields"]),
                RETAINED_PAGE=str(directory / "original.json"))
-    result = record(directory, env, model, task, args)
+    result = record(directory, env, model, task, args, catalog_mode)
     original = json.loads((directory / "original.json").read_text())
     answer = live.parse_answer(result["texts"], task["expected"])
     after = live.probe(endpoint, live.admit_task(task))
@@ -155,9 +181,10 @@ def run_cell(directory, model, endpoint, task):
            "trace": events[-1]["status"], "original_page": any(
                live.same_origin(p["location"], task["source"]) and p["values"] == task["expected"]
                for p in original),
-           "unsupported": [[c["seq"], c["tool"], c["error"]] for c in calls if not c.get("intent")]}
-    if [p["tool"] for p in agent_calls] != ["browser_state_" + c["tool"] for c in calls]:
-        raise RuntimeError("agent events differ from recorded calls")
+           "mode": mode, "exploratory": [c["seq"] for c in calls if c.get("exploratory")],
+           "unsupported": [[c["seq"], c["tool"], c.get("blocked") or c["error"]]
+                           for c in calls if not c.get("intent")]}
+    row["same_event_order"] = verify_calls(agent_calls, calls, key, events[0]["session"])
     if not live.probe_ready(live.admit_task(task), after) or not admitted(endpoint, task):
         return {**row, "replay_admission": "invalid"}
     # Bind only the agent's own arguments, never the oracle or page output.
@@ -165,7 +192,7 @@ def run_cell(directory, model, endpoint, task):
     env.update(STATE_TRACE_INPUTS=json.dumps(sorted(strings)),
                RETAINED_PAGE=str(directory / "replayed.json"))
     start = time.monotonic()
-    replay = subprocess.run(["node", str(CLI), "semantic", *args], env=env,
+    replay = subprocess.run(["node", str(CLI), mode, *args], env=env,
                             capture_output=True, text=True, timeout=420, check=False)
     row.update(replay_ms=round((time.monotonic() - start) * 1000), replay_exit=replay.returncode,
                replay=json.loads(replay.stdout) if replay.stdout else {"blocked": replay.stderr.strip()})
@@ -180,6 +207,8 @@ def run_cell(directory, model, endpoint, task):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--mode", choices=["semantic", "workflow"], default="semantic")
+    parser.add_argument("--catalog", choices=["record", "record-workflow"], default="record")
     parser.add_argument("--model", default="opencode-go/deepseek-v4.1-flash")
     parser.add_argument("--endpoint", default="http://127.0.0.1:9223")
     args = parser.parse_args()
@@ -196,6 +225,7 @@ def main():
                         f"'observe',{str(binary)!r},{sha(binary)!r},*sys.argv[1:]])\n")
     observer.chmod(0o700)
     pass1.save(root / "manifest.json", {"suite": FROZEN, "model": args.model, "binary": sha(binary),
+                                        "catalog": args.catalog, "mode": args.mode,
                                         "observer": sha(observer), "runner": sha(Path(__file__)),
                                         "cli": sha(CLI), "revision": subprocess.check_output(
                                             ["git", "rev-parse", "HEAD"], text=True).strip()})
@@ -203,7 +233,7 @@ def main():
     for task in json.loads(SUITE.read_text())["tasks"]:
         name = task["id"]
         print("START", name, flush=True)
-        rows[name] = run_cell(root / name, args.model, args.endpoint, task)
+        rows[name] = run_cell(root / name, args.model, args.endpoint, task, args.mode, args.catalog)
         pass1.save(root / "summary.json", rows)
         print(name, rows[name], flush=True)
 

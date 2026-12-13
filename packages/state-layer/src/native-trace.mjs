@@ -2,7 +2,7 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { validateTrace } from "../../../benchmarks/readiness/check-state-trace.mjs";
-import { semanticRecorder } from "./native-semantic.mjs";
+import { exploratory, semanticRecorder } from "./native-semantic.mjs";
 
 const tools = new Set([
   "state_navigate", "state_observe", "state_snapshot", "state_expand",
@@ -89,8 +89,11 @@ export function recorder(key, binary, write) {
       if (ok && tool === "state_interact" && params.arguments.operation === "upload") {
         args.sha256 = JSON.parse(response.result.content[0].text).sha256;
       }
+      const binding = intent(tool, params.arguments ?? {}, response);
       append("call", {
-        intent: intent(tool, params.arguments ?? {}, response),
+        exploratory: exploratory(tool, params.arguments ?? {}) &&
+          !response.error && (ok || response.result?.isError === true),
+        intent: binding.blocked ? null : binding, blocked: binding.blocked,
         tool: tools.has(tool) || tool === "state_eval" ? tool : "unsupported",
         args, duration_ms, result: { fingerprint: fingerprint(key, session, response) },
         error: ok ? null : "not_replayable",
@@ -107,7 +110,7 @@ export function recorder(key, binary, write) {
 
 // Verify the entire recording, including the end marker and every binding,
 // before starting the browser. Never run a valid prefix of an invalid trace.
-export function prepare(text, key, binary, inputs) {
+export function prepare(text, key, binary, inputs, omitted = null) {
   if (!validateTrace(text).ok) throw new Error("invalid or incomplete trace");
   const events = text.trim().split("\n").map((line) => JSON.parse(line));
   const [header, ...calls] = events;
@@ -117,7 +120,9 @@ export function prepare(text, key, binary, inputs) {
   const mac = createHmac("sha256", key);
   for (const event of events) mac.update(JSON.stringify(event) + "\n");
   if (signature !== mac.digest("hex") || header.binary !== binary ||
-      header.harness !== "native-exact-1" || end.status !== "complete" ||
+      header.harness !== "native-exact-1" ||
+      !(end.status === "complete" || (omitted && end.status === "unknown" &&
+        calls.some(c => c.error && c.exploratory))) ||
       !calls.length || calls.length !== end.steps || calls[0].tool !== "state_navigate") {
     throw new Error("untrusted, incompatible or non-replayable recording");
   }
@@ -125,9 +130,14 @@ export function prepare(text, key, binary, inputs) {
     if (typeof s !== "string") throw new Error("expected string inputs");
     return [`«secret:${digest(key, ["input", header.session, s])}»`, s];
   }));
-  return calls.map((event) => {
+  return calls.filter(event => {
+    if (!omitted || event.type !== "call" || !event.exploratory ||
+        !exploratory(event.tool, event.args)) return true;
+    omitted.push({ seq: event.seq, tool: event.tool, rejected: !!event.error });
+    return false;
+  }).map((event) => {
     if (event.type !== "call" || event.error || !tools.has(event.tool)) {
-      throw new Error("unsupported event");
+      throw new Error(`unsupported event at seq ${event.seq}: ${event.blocked ?? "not_replayable"}`);
     }
     const raw = { ...event.args };
     const digest = event.tool === "state_interact" ? raw.sha256 : undefined;
@@ -137,6 +147,12 @@ export function prepare(text, key, binary, inputs) {
       return values.get(ref);
     });
     if (digest !== undefined) args.sha256 = digest;
+    // Delivery acknowledgments belong to the recording client. A workflow
+    // consumes a full checkpoint, never an old client's relative patch.
+    if (omitted && event.tool === "state_observe") {
+      delete args.applied_observation_id;
+      delete args.base_observation_id;
+    }
     return { ...event, args };
   });
 }

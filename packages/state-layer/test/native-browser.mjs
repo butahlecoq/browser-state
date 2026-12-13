@@ -32,21 +32,28 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
     const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
     return { child, lines, exit: once(child, "close") };
   }
-  const { child, lines, exit } = run("record");
-  async function call(name, args) {
+  const { child, lines, exit } = run("record-workflow");
+  child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
+  const names = JSON.parse((await lines.next()).value).result.tools.map(t => t.name);
+  assert.ok(names.includes("state_interact") && !names.includes("state_eval") && !names.includes("state_tabs"));
+  async function call(name, args, rejected = false) {
     child.stdin.write(JSON.stringify({
       jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args },
     }) + "\n");
     const { result } = JSON.parse((await lines.next()).value);
-    assert.equal(result.isError, false, result.content[0].text);
+    assert.equal(result.isError, rejected, result.content[0].text);
+    if (rejected) return;
     return result.content[0].type === "image" ? result.content[0] : JSON.parse(result.content[0].text);
   }
   const page = await call("state_navigate", { url });
-  const image = await call("state_screenshot", { state_id: page.state_id });
+  await call("state_entities", { region: 1, query: "bad selector" }, true);
+  await call("state_expand", { query: "From" });
+  const fresh = await call("state_observe", { applied_observation_id: page.observation_id });
+  const image = await call("state_screenshot", { state_id: fresh.state_id });
   assert.equal(image.mimeType, "image/png");
   const png = Buffer.from(image.data, "base64");
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1440, 900]);
-  const hover = await call("state_interact", { state_id: page.state_id, operation: "hover", action_id: 0 });
+  const hover = await call("state_interact", { state_id: fresh.state_id, operation: "hover", action_id: 0 });
   assert.equal(hover.next.title, "hover");
   const drag = await call("state_interact", {
     state_id: hover.next.state_id, operation: "drag", action_id: 0, destination_id: 1,
@@ -61,10 +68,15 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
   assert.doesNotMatch(readFileSync(trace, "utf8"), /iVBOR|sample\.txt/);
   for (const changed of [false, true]) {
     if (changed) writeFileSync(join(dir, file), "changed");
-    const replay = run("semantic");
+    const replay = run("workflow");
     const output = await replay.lines.next();
     if (changed) assert.equal(output.done, true);
-    else assert.equal(JSON.parse(output.value).status, "intents_matched");
+    else {
+      const report = JSON.parse(output.value);
+      assert.equal(report.status, "intents_matched");
+      assert.equal(report.matched, 6);
+      assert.deepEqual(report.omitted.map(o => o.rejected), [true, false]);
+    }
     assert.equal((await replay.exit)[0], changed ? 1 : 0);
   }
 });
