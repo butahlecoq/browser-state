@@ -4,6 +4,18 @@ Source: [`spec-v0.1.ru.md`](spec-v0.1.ru.md). This plan turns the specification
 into stages, GitHub milestones, and testable issues. It does not add product
 requirements.
 
+## Native harness priorities after the Browse audit
+
+1. [#140](https://github.com/butahlecoq/browser-state/issues/140) — [guarded
+   exact replay](native-replay.ru.md) first, then explicit intent/effect hooks
+   and dynamic value provenance. Keep secret and file bindings external
+   ([#148](https://github.com/butahlecoq/browser-state/issues/148)).
+2. [#93](https://github.com/butahlecoq/browser-state/issues/93) — required:
+   screenshots, hover, drag and upload. Each needs a replay contract; drag
+   binds both endpoints and upload requires matching file content.
+   Optional: screenshot diff, human handoff for authentication and SMS,
+   execute sandbox. Device emulation deferred pending a mobile QA need.
+
 ## General QA — sequential experiments
 
 [Milestone 13](https://github.com/butahlecoq/browser-state/milestone/13).
