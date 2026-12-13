@@ -150,6 +150,25 @@ success. `PredicateWait.tla` checks termination under fair, finite
 refreshes, no redispatch and rejection of late successes. It does not
 bound a blocking adapter call or guarantee detection between samples.
 
+### Observed entity changes
+
+Only explicit `base_observation_id` requests compute `delta.changes`.
+The summary and the existing action witnesses share a clean pair guard:
+same scope, projection algorithm, connection and target/frame/document
+epochs, observed freshness, no dirty scopes or incoming capture gap.
+Action witnesses also require acknowledged input. A summary is observational
+and carries no causal credit.
+
+Match projected owners by `NodeRef` and require role continuity. Compare
+known scalar facts (live values only for `value`) and observed direct
+parents. A move means reparenting, not sibling renumbering. A replacement
+is a removal plus an addition only when both scopes are complete; otherwise
+unmatched owners are unresolved. Missing facts are not transitions.
+Report endpoint coverage and freshness, source classes and local entity
+IDs without copying values. Eight witnesses fit; excess witnesses increment
+`omitted`. Empty summaries never certify page equality. Positive witnesses
+can accompany a checkpoint, but cannot be applied as a patch.
+
 An explicit network-idle wait pumps events from the blocking CDP socket
 between predicate checks. Draining only events buffered by earlier commands
 would miss request completions during the wait. Socket polling is bounded

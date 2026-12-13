@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Explicit deltas include bounded projected entity changes, with separate
+  counts for unresolved owners and omitted witnesses.
+
 - `state_wait` accepts `state_id` + `expect`; `state_act` can wait for
   an explicit expectation with `wait_ms` without repeating the action.
 

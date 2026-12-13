@@ -97,6 +97,9 @@ baseline PredicateWait.cfg PredicateWait.tla
 baseline Eval.cfg Eval.tla
 baseline Mirror.cfg Mirror.tla
 baseline ControlChanges.cfg ControlChanges.tla
+baseline OwnerChanges.cfg OwnerChanges.tla
+mutant OwnerPartial.cfg OwnerChanges.tla "Invariant Sound is violated"
+mutant OwnerDrop.cfg OwnerChanges.tla "Invariant Accounted is violated"
 baseline Focus.cfg Focus.tla
 baseline Content.cfg Content.tla
 baseline Selection.cfg Selection.tla
