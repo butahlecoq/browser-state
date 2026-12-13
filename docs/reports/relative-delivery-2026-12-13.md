@@ -22,3 +22,31 @@ holding the wrong base breaks it. This is a byte comparison; it does
 not predict provider token accounting. Retaining one materialized
 set of sections costs memory even without adoption, and opted-in calls
 also compute the ordinary delta eligibility check.
+
+## Historical eligibility
+
+In the P1.2 logs all seven completed single-action replies reported
+`Partial` in `evidence.coverage`. Separately, all 70 completed
+single-action replies in the older QA v2 `e5838a7` logs did too. Those
+endpoints would fail the completeness guard even with acknowledgment.
+This limits the expected reach of section reuse on the live suites.
+Neither audit includes batches or simulates changes to agent behavior.
+
+## Frozen QA-ZH (`d03bbb5`)
+
+Clean manifest, unchanged QA-ZH v1, `opencode-go/deepseek-v4.1-flash`.
+All six cells passed `qa_release.check_cell` with complete usage.
+
+| Task | Arm | Wall ms | Recorded tokens | Calls | Steps | Eval | Adjacent reads | Errors |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| ZH1 | state | 63209 | 27216 | 16 | 12 | 3 | 2 | 1 |
+| ZH1 | browse | 57928 | 36791 | 15 | 16 | 7 | 2 | 1 |
+| ZH2 | state | 23915 | 21894 | 5 | 6 | 0 | 1 | 0 |
+| ZH2 | browse | 58262 | 40630 | 15 | 16 | 5 | 2 | 0 |
+| ZH3 | state | 52850 | 28461 | 9 | 10 | 2 | 2 | 1 |
+| ZH3 | browse | 55415 | 37039 | 12 | 13 | 5 | 2 | 0 |
+
+Both passed 3/3. State used 139.974 s and 77,571 recorded tokens vs
+171.605 s and 114,460 for browse. Compared to P1.2, zero lost passes,
+five adjacent reads again and 10,007 more state tokens. None of the 30
+state calls acknowledged a base. No live savings from reuse were observed.
