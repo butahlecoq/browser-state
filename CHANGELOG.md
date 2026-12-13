@@ -7,6 +7,10 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Predicate waits stop inconclusively when missing baseline evidence
+  precludes satisfaction. Repeated unknowns back off; malformed property
+  checks receive more specific guidance.
+
 - Clients retaining a materialized page can pass `applied_observation_id`
   to `state_observe` or `state_act` for exact section reuse.
 

@@ -225,6 +225,34 @@ fn browser() -> Option<ToolServer> {
 }
 
 #[test]
+fn wait_allows_the_same_owner_to_return_despite_an_impossible_alternative() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<input aria-label="Name" value="old"><button onclick="const a=document.querySelector('input');a.remove();setTimeout(()=>{a.value='back';document.body.append(a)},800)">Go</button>"#,
+    );
+    let input = action_id(&page, "Name", "fill");
+    let entity = &page["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == input)
+        .unwrap()["entity"];
+    let after = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id":page["state_id"],"action_id":action_id(&page,"Go","click"),"wait_ms":4000,
+            "expect":{"op":"or","args":[{"op":"enabled","entity":9999},{"op":"changed","entity":entity,"field":"value"}]}
+        }),
+    );
+    let check = &after["expectation"];
+    assert_eq!(check["leaves"][0]["result"], "Unknown", "{check}");
+    assert_eq!(check["leaves"][1]["result"], "True", "{check}");
+    assert_eq!(check["wait"]["status"], "satisfied", "{check}");
+}
+
+#[test]
 fn predicate_wait_samples_a_transient_change_without_replaying_input() {
     let Some(mut server) = browser() else { return };
     for automatic in [false, true] {

@@ -140,6 +140,13 @@ impl Expectation {
         );
         Verdict { result, leaves }
     }
+
+    /// False only when no future sample can establish truth against this
+    /// immutable baseline. This is a reachability bound, not a verdict.
+    #[must_use]
+    pub fn can_satisfy(&self, baseline: &Projection) -> bool {
+        self.0.possible(baseline, true)
+    }
 }
 
 struct Context<'a> {
@@ -149,6 +156,29 @@ struct Context<'a> {
 }
 
 impl Expr {
+    // Unknown can establish neither polarity. A future query or a property
+    // of an existing owner may change, even if the owner is absent now.
+    fn possible(&self, base: &Projection, want: bool) -> bool {
+        match self {
+            Self::Not { arg } => arg.possible(base, !want),
+            Self::And { args } | Self::Or { args } => {
+                if matches!(self, Self::And { .. }) == want {
+                    args.iter().all(|arg| arg.possible(base, want))
+                } else {
+                    args.iter().any(|arg| arg.possible(base, want))
+                }
+            }
+            Self::Exists(_) | Self::Count { .. } => true,
+            Self::Changed { entity, field } | Self::Unchanged { entity, field } => base
+                .entity(EntityId::new(*entity))
+                .is_some_and(|e| scalar(e, field).is_ok()),
+            Self::Enabled { entity }
+            | Self::Visible { entity }
+            | Self::Equals { entity, .. }
+            | Self::Contains { entity, .. } => base.entity(EntityId::new(*entity)).is_some(),
+        }
+    }
+
     fn valid(&self, depth: usize, remaining: &mut usize) -> bool {
         if depth > 6 || *remaining == 0 {
             return false;
