@@ -223,6 +223,8 @@ fn late_content_after_click_becomes_observable() {
     let view = navigate(&mut server, &format!("{origin}/late"));
     let after = act(&mut server, &view, "Start", "click", None);
     assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    assert_eq!(after["effect"], "inconclusive");
+    assert_eq!(after["evidence"]["gap"], "no_postcondition");
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         let title = title(&mut server);
@@ -424,6 +426,34 @@ const VALUES: &str = r#"<title>values</title>
 <input aria-label="Secret" type="password">"#;
 
 #[test]
+fn compact_fill_reports_the_actual_value_without_a_follow_up_read() {
+    let mut server = ToolServer::launch().expect("launch");
+    for (field, actual, effect) in [
+        ("Changed", "other", "unsatisfied"),
+        ("Default", "new", "satisfied"),
+    ] {
+        let view = navigate(&mut server, &format!("{}/values", fixture_origin()));
+        let result = tool(
+            &mut server,
+            "state_act",
+            json!({
+                "state_id":view["state_id"],"action_id":action_id(&view,field,"fill"),
+                "value":"new","compact":true,"cap":1
+            }),
+        );
+        assert_eq!(result["effect"], effect);
+        assert_eq!(result["observed_value"], actual);
+        assert_eq!(result["evidence"]["predicate"], "value_equals");
+        assert_eq!(
+            result["evidence"]["source"],
+            json!({"kind":"rule","value":"current-control-value"})
+        );
+        assert_eq!(result["evidence"]["control"], "value changed");
+        assert_eq!(result["evidence"]["title_changed"], field == "Changed");
+    }
+}
+
+#[test]
 fn batch_verifies_live_values_not_initial_markup() {
     let mut server = ToolServer::launch().expect("launch");
     let page = navigate(&mut server, &format!("{}/values", fixture_origin()));
@@ -561,6 +591,8 @@ fn checking_a_box_reaches_the_page() {
     let view = navigate(&mut server, &format!("{origin}/form"));
     let after = act(&mut server, &view, "Agree", "click", None);
     assert_eq!(after["dispatch"], "acknowledged", "{after}");
+    assert_eq!(after["evidence"]["control"], "checked false -> true");
+    assert_eq!(after["effect"], "inconclusive");
     assert_eq!(title(&mut server), "checked:true");
 }
 

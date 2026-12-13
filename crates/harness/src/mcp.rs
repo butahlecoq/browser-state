@@ -750,7 +750,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_act",
-                "description": "Validate and execute an opaque action from the current state, then capture the next state. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Pass base_observation_id to receive a delta or an explicit checkpoint_required result. Set compact=true for bounded output.",
+                "description": "Validate and execute an opaque action, then capture the next state. Inspect evidence and observed_value before reading again. Effect tests the stated predicate at capture, not task completion; gap explains missing proof. Never blindly retry unknown dispatch. Default uses the projected kind (Fill replaces text). operation=type inserts value at the current selection on a Fill target, without per-character key events. operation=press focuses the target and presses key: Enter, Escape, Tab, Backspace, Delete, ArrowLeft/Right/Up/Down, Home, End, PageUp/Down, Space. No modifier chords. Do not combine value with key/code; use separate calls and the returned state_id. Pass base_observation_id for a delta or checkpoint_required. Set compact=true for bounded output.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -815,7 +815,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_act_batch",
-                "description": "Validate and execute an ordered batch of opaque actions against one state. Each item has action_id plus optional operation, value, key, and code. A normal field failure is reported and the batch continues; a possible send with an unknown outcome stops it and later items are not attempted. The batch returns per-item dispatch/effect/observed value/verified status and a final capture. Use distinct action ids.",
+                "description": "Validate and execute an ordered batch against one state. Use distinct action_id values plus optional operation, value, key, and code. A normal field failure is reported and the batch continues; unknown dispatch stops it and later items are not attempted. Inspect per-item evidence, observed_value and verified against one shared final capture. Page changes alone do not verify individual actions.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

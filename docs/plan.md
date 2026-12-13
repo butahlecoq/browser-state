@@ -19,6 +19,8 @@ the feature it evaluates. Stage 6/7 references below retain their history;
 | [M4 Event-driven updates](https://github.com/butahlecoq/browser-state/milestone/11) | [#103](https://github.com/butahlecoq/browser-state/issues/103) incremental capture | Compare with full observation; prove fallback on gaps and epoch changes before default adoption. |
 | [M5 Agent experience](https://github.com/butahlecoq/browser-state/milestone/12) | [#203](https://github.com/butahlecoq/browser-state/issues/203) action contracts; [#205](https://github.com/butahlecoq/browser-state/issues/205) paired release CI | Completion first, zero false success. Compare rejected calls, follow-up reads, eval, wall and tokens against browse. |
 
+M2 evidence: [compact action results and follow-up reads](reports/action-evidence-2026-12-13.md).
+
 Keep the [12-task baseline](reports/qa-cursors-2026-12-13.md) frozen, including
 the QA8 discrepancy. Compare like versions only. [QA v2](../benchmarks/tasks/qa-combined-v2.json)
 has 24 tasks on eight origins with independent end-state evidence. PRs run

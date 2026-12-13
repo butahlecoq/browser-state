@@ -51,6 +51,32 @@ property. Projection and material validation use the live property. Batch
 fill verification requires the original node and matching current text;
 substring presence cannot prove an insertion without the selection.
 
+`session/evidence.rs` evaluates the prepared action against the pinned
+observation and the existing final capture. Single and batch use the same
+comparison. `evidence.from_observation_id` and `to_observation_id` name
+observations, not state IDs. All dispatched items in a batch share the same
+endpoints, so a change cannot be attributed to an individual item by timing.
+URL, title and original-control changes are observations, never sufficient
+to verify an action. A click, press or insertion without a predicate stays
+`inconclusive`, even if `control` reports a checkbox transition.
+
+For fill and select the `value_equals` predicate compares the prepared
+value (canonicalized for select) with a fresh, directly observed property
+on the original node and action kind. `satisfied` and `unsatisfied` apply
+at capture time only. A matching value does not prove causation or application
+completion. Partial coverage is disclosed and can support a direct field
+observation, not a claim about missing nodes. `observed_value` is limited
+to 128 Unicode scalar values **after** comparison; `value_truncated` flags
+an omitted suffix. `source` records the projected fact provenance.
+
+`gap` reports `capture_failed`, `unobserved_scope`, `not_fresh`,
+`dispatch_unknown`, `target_unavailable`, `value_unavailable` or
+`no_postcondition`. Missing changes do not mean the page was unchanged.
+Missing or masked properties, including native selections without live
+value evidence, are not inferred from markup. A failed capture has no
+destination observation. Rejected and skipped items have no evidence.
+No evidence path performs a browser read, wait or retry.
+
 `crates/harness/tests/mcp/retry.rs` checks the single/batch composition at
 the MCP interface, counting calls at the adapter even when a response is lost.
 The [verification skill](../.agents/skills/verify-mcp-retry/SKILL.md) records
