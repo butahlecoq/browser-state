@@ -29,6 +29,7 @@ separate. No site, task or language rules or inferred future user goals.
 | P3.3 | [#246 End-to-end speed ceiling](https://github.com/butahlecoq/browser-state/issues/246) | [Wall decomposition and decision candidates](reports/speed-ceiling-2026-12-13.md) |
 | P3.4 | [#248 Evidence sufficiency](https://github.com/butahlecoq/browser-state/issues/248) | [Decisive witnesses and unresolved branches](reports/evidence-basis-2026-12-13.md) |
 | P3.5 | [#249 Scroll preparation](https://github.com/butahlecoq/browser-state/issues/249) | [Hidden tab scroll ordering](reports/scroll-preparation-2026-12-13.md), explicit activation and live geometry rejection |
+| P3.6 | [#252 Reject lossy compatibility writes](https://github.com/butahlecoq/browser-state/issues/252) | [Audit reproductions](reports/browse-parity-2026-12-13.ru.md): ambiguous checked targets, empty fields and discarded selection values |
 
 ## Road to v0.2.0
 
@@ -189,10 +190,10 @@ cost second. Unsupported optimizations are documented and not silently kept.
 
 ### Stage 7 — State layer on browse
 
-**Deliverable:** one engine on the stand. The state core owns Chromium and is
-the default surface; a browse-shaped compatibility mode maps the same engine to
-browse names/refs. The long-term packaging is a browse fork with the state core
-inside it (ADR 0005, `browse-fork-plan.ru.md`).
+**Deliverable:** one engine on the stand. The default state surface and
+optional local facade share `BrowserSession` and the CDP adapter. See the
+[#93 parity audit](reports/browse-parity-2026-12-13.ru.md) before treating
+the ADR 0005 fork plan as an implementation roadmap.
 
 **Exit criteria:** the no-regression gate passes on the pinned suites; a 5–10
 step QA flow replays from a new session with zero LLM calls and re-reads a
@@ -428,8 +429,8 @@ contracts, not site rules.
 - [x] [#193 S6.110 Remove redundant fact delivery names](https://github.com/butahlecoq/browser-state/issues/193) — `area/core`, `type/feature`; use `deliver_entity` and `DeliveredEntity` directly in eval and core.
 - [x] [#196 S6.111 Preserve cursor identity across tab resets](https://github.com/butahlecoq/browser-state/issues/196) — `area/core`, `type/feature`; bounded lifetime checks and Chromium A→B→A, close and rebind.
 - [x] [#128 S6.92 QA plan arm: measure the harness plan runner](https://github.com/butahlecoq/browser-state/issues/128) — **withdrawn 2026-12-12** by #154. The operator's task shape is a natural-language goal plus steps, not a privileged machine plan; a deterministic plan arm measures a contract production does not have. The plan code, runner, data, and reports are removed. The general engine fixes found through it stay: select options travel on the action, `<input type=submit>` is a button named from `value`, labels without `for` resolve from the adjacent or previous-column label, and delayed effects are observed through `state_wait`. Natural-language QA is measured by the agent arm.
-- [ ] [#130 S6.93 Map browser capability gaps](https://github.com/butahlecoq/browser-state/issues/130) — `area/docs`, `area/api`, `type/spike`; capability matrix and P0/P1 state contracts for tabs/windows, upload, dialogs, session snapshots, hover/drag/modifiers, OOPIF, shadow DOM, and the remaining browser surface. No parity claim; each feature is chosen by a failing QA case and a coverage/unknown contract.
-- [ ] [#132 S6.94 Design a browse-compatible MCP facade](https://github.com/butahlecoq/browser-state/issues/132) — `area/api`, `area/docs`, `type/spike`; three compatibility levels (interface, behavior, drop-in), browse → state mapping, a `browse_compat` facade with snapshot-scoped refs, explicit `unsupported` operations, and P0 capability prerequisites. No claim of full replacement before tabs/windows/upload/dialogs are covered.
+- [x] [#130 S6.93 Map browser capability gaps](https://github.com/butahlecoq/browser-state/issues/130) — `area/docs`, `area/api`, `type/spike`; capability matrix and P0/P1 state contracts for tabs/windows, upload, dialogs, session snapshots, hover/drag/modifiers, OOPIF, shadow DOM, and the remaining browser surface. No parity claim; each feature is chosen by a failing QA case and a coverage/unknown contract.
+- [x] [#132 S6.94 Design a browse-compatible MCP facade](https://github.com/butahlecoq/browser-state/issues/132) — `area/api`, `area/docs`, `type/spike`; three compatibility levels (interface, behavior, drop-in), browse → state mapping, a `browse_compat` facade with snapshot-scoped refs, explicit `unsupported` operations, and P0 capability prerequisites. No claim of full replacement before tabs/windows/upload/dialogs are covered.
 - [x] [#134 S6.95 Add multi-tab primitives on direct CDP](https://github.com/butahlecoq/browser-state/issues/134) — `area/adapter`, `area/api`, `type/feature`; `state_tabs` list/open/switch/close, `open_target`/`close_target` on the adapter, an owned tab when attaching to a shared browser, per-target capture reset, and stale-ref rejection by `state_id`. Scenario `tabs_open_switch_and_close_keep_refs_scoped` and `a_shared_browser_gets_a_new_owned_tab`; manual shared-browser smoke preserved all existing tabs. Interop notes in `docs/browse-state-interop.ru.md`.
 - [x] [#107 S6.77 Default navigation to the bounded view](https://github.com/butahlecoq/browser-state/issues/107) — `area/api`, `area/projection`, `type/feature`; default compact was tried on `fb3e142` and regressed the suite: state 130.0k→160.6k tokens, 53→66 calls, LF2 16.4k→42.6k, LF1 4→8 calls, wall 250.4→302.0 s. Reverted; `compact=false` remains the explicit full snapshot and bounded compact is opt-in. Negative result recorded in `docs/reports/observation-budget-2026-12-11.md`.
 - [ ] [#81 S6.51 Compare observation patches with browse snapshot diffs](https://github.com/butahlecoq/browser-state/issues/81) — `area/eval`, `type/spike`; patch 527 B vs full 958 B; browse 109 B vs 156 B; see `docs/reports/diff-comparison-2026-12-04.md`

@@ -257,24 +257,26 @@ contract.
 
 ## Product boundary on the stand
 
-ADR 0005 makes the shipped product **one engine**: the Rust state core owns
-Chromium, the default MCP surface is state-first, and the browse-shaped surface
-is an opt-in compatibility mode. The long-term packaging is a fork of browse
-whose page/state layer is replaced by `state-core`/`state-engine` while its
-relay, extension, input, upload, dialog, screenshot, and `execute` shell stay.
-There is no second runtime and no second browser owner. The fork plan is
-[`browse-fork-plan.ru.md`](browse-fork-plan.ru.md); the earlier layer contracts
-remain in [`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
+One `state-harness` process has one `BrowserSession`. The CDP adapter
+launches Chromium or attaches to it; `state-core` is transport-independent.
+`--browse-compat` adds eight local translations to the native catalog.
+It does not start Browse, import its shell or implement its full MCP
+contract. The separately launched `browse mcp` is the comparison arm.
+
+ADR 0005's [fork plan](browse-fork-plan.ru.md) is a proposed integration
+path, not the current dependency graph. See the [parity audit](reports/browse-parity-2026-12-13.ru.md)
+for overlapping ownership and unresolved contracts. The earlier layer
+contracts remain in [`spec-state-layer-v1.ru.md`](spec-state-layer-v1.ru.md).
 
 ## Shared browser and tab ownership
 
-Browse and browser-state may share one Chromium and one profile, but never one
-tab: Chrome allows one page-level debugger client per target. The default for an
+When running external Browse and browser-state on one Chromium profile,
+use separate tabs to avoid competing debugger attachments. The default for an
 attached browser is therefore to open an owned tab (`Target.createTarget`), not
 to take the first page. `state_tabs` lists/opens/switches/closes page targets;
 an explicit switch activates the page before binding and capturing it.
 Routing a compatibility read by tab does not activate that target. Changing
-the binding rebuilds the capture session, so refs from the previous tab are
+the binding resets the current observation ledger, so refs from the previous tab are
 rejected by `state_id`. `BROWSER_STATE_TARGET_URL` is the explicit lease on an
 existing tab and is a swap, not a coexist. Refs and observations are per tab and
 document. The full contract is
