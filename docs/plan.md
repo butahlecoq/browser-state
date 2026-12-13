@@ -16,6 +16,9 @@ requirements.
    The signed [workflow mode](native-replay.ru.md) now reports omitted
    exploration and binding failures. First independent ZH2 reproduction:
    7/7 executable calls and retained fields matched with no model calls.
+   [Typed batch follow-up](reports/semantic-replay-2026-12-14.md):
+   nine fresh playbacks of three operator recordings matched retained
+   pages; the separate agent block produced no calls. Keep these distinct.
 2. [#93](https://github.com/butahlecoq/browser-state/issues/93) — native
    viewport screenshots, hover, drag and single-file upload now have
    replay contracts. Drag binds both endpoints; upload checks file content.

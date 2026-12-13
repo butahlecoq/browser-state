@@ -119,3 +119,27 @@ test("semantic replay requires complete material and known dispatch", () => {
   assert.throws(() => player.accept(call, response({ expectation: { result: "Unknown" } })), /expectation_failed/);
   assert.throws(() => semanticPlayer(key, [call, { ...call, intent: null }]), /unsupported/);
 });
+
+test("an acknowledged batch click needs the same witnessed transition, never just the same status", () => {
+  const args = { items: [{ action_id: 4 }] };
+  const item = { action_id: 4, attempted: true, dispatch: "acknowledged", verified: false,
+    effect: "inconclusive" };
+  const page = response({});
+  page.result._meta = { url, state: 1, actions: [{ id: 4, name: "Enabled" }] };
+  let text = "";
+  const trace = recorder(key, "build", line => { text += line; });
+  trace.call({ name: "state_navigate", arguments: { url } }, page, 1);
+  const result = pair => response({ items: [{ ...item, evidence: {
+    gap: "no_postcondition", checked_transition: pair,
+  } }] });
+  const original = result([false, true]);
+  original.result._meta = page.result._meta;
+  trace.call({ name: "state_act_batch", arguments: args }, original, 1);
+  trace.end(true);
+  const [nav, batch] = prepare(text, key, "build", [url]);
+  const player = semanticPlayer(key, [nav, batch]);
+  player.accept(nav, page);
+  player.args(batch);
+  assert.throws(() => player.accept(batch, result(undefined)), /batch_incomplete/);
+  assert.throws(() => player.accept(batch, result([true, false])), /batch_transition_mismatch/);
+});

@@ -19,11 +19,13 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
   const url = "data:text/html," + encodeURIComponent(`<title>start</title>
     <button onmouseenter="document.title='hover'" onmousedown="window.dragging=true">From</button>
     <button style="margin-left:120px" onmouseup="if(window.dragging)document.title='drag'">To</button>
-    <input type=file aria-label="File" onchange="document.title=this.files[0].name">`);
+    <input type=file aria-label="File" onchange="document.title=this.files[0].name">
+    <select aria-label="Mode"><option value="A">A</option><option value="B">B</option></select>
+    <input type=checkbox aria-label="Enabled">`);
   const env = {
     ...process.env, STATE_TRACE_KEY: randomBytes(32).toString("hex"),
     BROWSER_STATE_UPLOAD_DIR: dir,
-    STATE_TRACE_INPUTS: JSON.stringify([url, "hover", "drag", "upload", file]),
+    STATE_TRACE_INPUTS: JSON.stringify([url, "hover", "drag", "upload", file, "B"]),
   };
   function run(mode) {
     const child = spawn(process.execPath, ["packages/state-layer/native.mjs", mode, trace],
@@ -63,6 +65,12 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
     state_id: drag.next.state_id, operation: "upload", action_id: 2, file,
   });
   assert.equal(upload.next.title, file);
+  const batch = await call("state_act_batch", {
+    state_id: upload.next.state_id, items: [{ action_id: 3, value: "B" }, { action_id: 4 }],
+  });
+  assert.equal(batch.items[0].verified, true);
+  assert.equal(batch.items[1].effect, "inconclusive");
+  assert.deepEqual(batch.items[1].evidence.checked_transition, [false, true]);
   child.stdin.end();
   assert.equal((await exit)[0], 0);
   assert.doesNotMatch(readFileSync(trace, "utf8"), /iVBOR|sample\.txt/);
@@ -74,7 +82,8 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
     else {
       const report = JSON.parse(output.value);
       assert.equal(report.status, "intents_matched");
-      assert.equal(report.matched, 6);
+      assert.equal(report.matched, 7);
+      assert.deepEqual(report.unverified, [7, 8, 9, 10]);
       assert.deepEqual(report.omitted.map(o => o.rejected), [true, false]);
     }
     assert.equal((await replay.exit)[0], changed ? 1 : 0);

@@ -97,15 +97,26 @@ function payload(response) {
   return JSON.parse(first.text);
 }
 
-function check(body, tool) {
+function batchEvidence(body, args) {
+  requireMatch(body.items?.length && body.items.length === args.items?.length &&
+    !body.capture_error, "batch_incomplete");
+  return body.items.map((item, index) => {
+    requireMatch(item.action_id === args.items[index].action_id && item.attempted &&
+      item.dispatch === "acknowledged" && !item.error, "batch_incomplete");
+    if (item.verified && item.effect === "satisfied") return null;
+    const pair = item.evidence?.checked_transition;
+    requireMatch(item.effect === "inconclusive" && item.evidence?.gap === "no_postcondition" &&
+      pair?.length === 2 && typeof pair[0] === "boolean" && pair[1] === !pair[0],
+      "batch_incomplete");
+    return pair;
+  });
+}
+
+function check(body, tool, args) {
   if (tool === "state_read" && "result" in body) requireMatch(body.result === "True", "expectation_failed");
   if (tool === "state_wait") requireMatch(["satisfied", "scope_stable", "already_settled", "settled"].includes(body.status), "wait_failed");
-  if (tool === "state_act_batch") {
-    requireMatch(body.items?.length && !body.capture_error, "batch_incomplete");
-    for (const item of body.items) {
-      requireMatch(item.dispatch === "acknowledged" && item.verified, "batch_incomplete");
-    }
-  }
+  if (tool === "state_act_batch") return batchEvidence(body, args);
+  if (tool === "state_act" && args?.expect) requireMatch(body.expectation, "expectation_missing");
   if (body.expectation) {
     requireMatch(body.expectation.result === "True" &&
       (!body.expectation.wait || body.expectation.wait.status === "satisfied"), "expectation_failed");
@@ -127,7 +138,7 @@ export function semanticRecorder(key, session) {
       requireMatch(response.result?.isError === false, "tool_error");
       requireMatch(previous, meta?.blocked ?? "incomplete_observation");
       const body = payload(response);
-      check(body, tool);
+      const batch = check(body, tool, args);
       requireMatch(!("region" in args || "cursor" in args), "unbound_scope");
       const targets = {};
       if (tool !== "state_navigate") {
@@ -143,7 +154,7 @@ export function semanticRecorder(key, session) {
         });
       }
       return {
-        targets, url: previous.url, epoch: previous.epoch, observation: previous.observation,
+        targets, batch, url: previous.url, epoch: previous.epoch, observation: previous.observation,
         transferred: transferredValue(key, session, args, body),
         effect: body.effect, status: body.status,
         title: body.evidence?.title_changed ? previous.title : undefined,
@@ -166,6 +177,7 @@ export function semanticPlayer(key, calls) {
   const valueDrift = [];
   const regionDrift = [];
   const unverified = [];
+  let bound;
   return {
     args(call) {
       const args = structuredClone(call.args);
@@ -178,12 +190,17 @@ export function semanticPlayer(key, calls) {
         if (action[field] !== id) rebound++;
         return action[field];
       });
+      bound = args;
       return args;
     },
     accept(call, response) {
       requireMatch(response.result?.isError === false, "tool_error");
       const body = payload(response);
-      check(body, call.tool);
+      const batch = check(body, call.tool, bound);
+      if (batch) {
+        requireMatch(JSON.stringify(batch) === JSON.stringify(call.intent.batch), "batch_transition_mismatch");
+        if (batch.some(Boolean)) unverified.push(call.seq);
+      }
       if (body.effect === "inconclusive" && !body.expectation) unverified.push(call.seq);
       if (call.intent.transferred !== transferredValue(key, call.session, call.args, body)) {
         valueDrift.push(call.seq);
