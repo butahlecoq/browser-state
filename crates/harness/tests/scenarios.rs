@@ -99,6 +99,12 @@ fn button_page(name: &str) -> String {
     )
 }
 
+const PULSE: &str = r#"<title>0</title><input aria-label="Signal" value="idle">
+<button onclick="document.title=Number(document.title)+1;
+const field=document.querySelector('input');
+setTimeout(()=>field.value='ready',250);
+setTimeout(()=>field.value='idle',2500)">Start</button>"#;
+
 /// Serves the fixture routes and returns the origin. The thread ends when the
 /// test process exits; each test uses its own listener.
 fn fixture_origin() -> String {
@@ -128,6 +134,8 @@ fn fixture_origin() -> String {
                     ("200 OK", "", VALUES.to_owned())
                 } else if path == "/replace" {
                     ("200 OK", "", r#"<title>original</title><input aria-label="Name" oninput="const copy=this.cloneNode(true);copy.setAttribute('value',this.value);this.replaceWith(copy);document.title='replaced'">"#.to_owned())
+                } else if path == "/pulse" {
+                    ("200 OK", "", PULSE.to_owned())
                 } else if path == "/late" {
                     (
                     "200 OK",
@@ -214,6 +222,75 @@ fn browser() -> Option<ToolServer> {
     Some(ToolServer::new(
         BrowserSession::launch().expect("launch browser"),
     ))
+}
+
+#[test]
+fn predicate_wait_samples_a_transient_change_without_replaying_input() {
+    let Some(mut server) = browser() else { return };
+    for automatic in [false, true] {
+        let view = navigate(&mut server, &format!("{}/pulse", fixture_origin()));
+        let id = action_id(&view, "Signal", "fill");
+        let entity = &view["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"] == id)
+            .unwrap()["entity"];
+        let mut args =
+            json!({"state_id":view["state_id"],"action_id":action_id(&view,"Start","click")});
+        let ready = json!({"op":"equals","entity":entity,"field":"value","value":"ready"});
+        if automatic {
+            args["expect"] =
+                json!({"op":"and","args":[ready,{"op":"changed","entity":entity,"field":"value"}]});
+            args["wait_ms"] = json!(2000);
+        }
+        let start = Instant::now();
+        let result = tool(&mut server, "state_act", args);
+        assert_eq!(result["dispatch"], "acknowledged");
+        assert_eq!(result["effect"], "inconclusive");
+        let mut current = result["next"].clone();
+        let mut calls = 1;
+        if automatic {
+            let check = &result["expectation"];
+            assert_eq!(check["wait"]["status"], "satisfied", "{check}");
+            assert_eq!(check["from_observation_id"], view["observation_id"]);
+            assert_eq!(check["observation_id"], current["observation_id"]);
+            assert_eq!(
+                check["wait"]["captures"].as_u64().unwrap(),
+                current["observation_id"].as_u64().unwrap()
+                    - view["observation_id"].as_u64().unwrap()
+            );
+        } else {
+            loop {
+                calls += 1;
+                let check = tool(
+                    &mut server,
+                    "state_read",
+                    json!({"state_id":current["state_id"],"expect":ready}),
+                );
+                if check["result"] == "True" {
+                    break;
+                }
+                assert!(start.elapsed() < Duration::from_secs(3));
+                thread::sleep(Duration::from_millis(100));
+                current = tool(&mut server, "state_observe", json!({}));
+                calls += 1;
+            }
+        }
+        eprintln!(
+            "automatic={automatic} calls={calls} captures={} wall_ms={}",
+            current["observation_id"].as_u64().unwrap() - view["observation_id"].as_u64().unwrap(),
+            start.elapsed().as_millis()
+        );
+        assert_eq!(current["title"], "1");
+        let timeout = tool(
+            &mut server,
+            "state_wait",
+            json!({"state_id":current["state_id"],"timeout_ms":100,"expect":{"op":"not","arg":ready}}),
+        );
+        assert_eq!(timeout["status"], "timeout", "{}", timeout["expectation"]);
+        assert_eq!(timeout["expectation"]["result"], "False");
+    }
 }
 
 #[test]
