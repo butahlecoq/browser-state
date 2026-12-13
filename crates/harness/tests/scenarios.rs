@@ -665,6 +665,36 @@ fn selecting_an_absent_option_reports_the_domain_without_mutating() {
 }
 
 #[test]
+fn keyboard_focus_is_observed_even_outside_the_action_cap() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        "data:text/html;charset=utf-8,<input aria-label='搜索'><button aria-pressed=false>下一页</button>",
+    );
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id":page["state_id"],"action_id":action_id(&page,"搜索","fill"),
+            "operation":"press","key":"Tab","cap":1,"compact":true
+        }),
+    );
+    let changes = &result["control_changes"];
+    assert_eq!(changes["focused_action"]["name"], "下一页", "{result}");
+    assert_eq!(changes["items"], json!([]));
+    assert_eq!(result["effect"], "inconclusive");
+    let live = tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id":result["next"]["state_id"],
+            "expression":"document.activeElement.textContent"
+        }),
+    );
+    assert!(live["value"].as_str().unwrap().contains("下一页"));
+}
+
+#[test]
 fn control_changes_include_peers_but_not_recreated_controls() {
     let Some(mut server) = browser() else { return };
     let page = navigate(

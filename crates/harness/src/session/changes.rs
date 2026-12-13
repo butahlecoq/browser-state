@@ -2,6 +2,7 @@
 use serde::Serialize;
 use state_core::coverage::Coverage;
 use state_core::ids::NodeRef;
+use state_core::projection::ProjectedAction;
 use state_core::state::{AxNode, CanonicalState};
 
 use super::{ActionCapture, DispatchStatus, ObservationRecord, epoch_key};
@@ -15,17 +16,37 @@ pub struct ControlChanges {
     from_observation_id: u64,
     to_observation_id: u64,
     source: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    focused_action: Option<ActionHint>,
     items: Vec<Transition>,
     omitted: usize,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-struct Transition {
+struct ActionHint {
     next_action_id: u32,
     #[serde(skip_serializing_if = "String::is_empty")]
     name: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     name_truncated: bool,
+}
+
+impl ActionHint {
+    fn new(action: &ProjectedAction) -> Self {
+        // The corresponding action can fall outside the next view's cap.
+        let mut name = action.name.chars();
+        Self {
+            next_action_id: action.id.get(),
+            name: name.by_ref().take(NAME_LIMIT).collect(),
+            name_truncated: name.next().is_some(),
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+struct Transition {
+    #[serde(flatten)]
+    action: ActionHint,
     property: &'static str,
     from: &'static str,
     to: &'static str,
@@ -82,6 +103,8 @@ impl ActionCapture<'_> {
         }
         let mut items = Vec::new();
         let mut omitted = 0;
+        let mut focused = None;
+        let mut ambiguous = false;
         let mut seen = std::collections::BTreeSet::new();
         for action in &new.projection.actions {
             let id = action.node_ref;
@@ -91,6 +114,11 @@ impl ActionCapture<'_> {
             let Some(after) = control(&new.state, id) else {
                 continue;
             };
+            // AX commonly omits focused=false. Report only a positive observation,
+            // never a fabricated transition. Multiple actions may share one node.
+            if flag(after, "focused") == Some("true") {
+                ambiguous |= focused.replace(action).is_some();
+            }
             let Some(before) = control(&old.state, id) else {
                 continue;
             };
@@ -107,12 +135,8 @@ impl ActionCapture<'_> {
                 if items.len() == LIMIT {
                     omitted += 1;
                 } else {
-                    // The corresponding action can fall outside the next view's cap.
-                    let mut name = action.name.chars();
                     items.push(Transition {
-                        next_action_id: action.id.get(),
-                        name: name.by_ref().take(NAME_LIMIT).collect(),
-                        name_truncated: name.next().is_some(),
+                        action: ActionHint::new(action),
                         property,
                         from,
                         to,
@@ -120,10 +144,12 @@ impl ActionCapture<'_> {
                 }
             }
         }
-        (!items.is_empty()).then_some(ControlChanges {
+        let focused_action = focused.filter(|_| !ambiguous).map(ActionHint::new);
+        (!items.is_empty() || focused_action.is_some()).then_some(ControlChanges {
             from_observation_id: old.handle.observation_id,
             to_observation_id: new.handle.observation_id,
             source: "accessibility-property",
+            focused_action,
             items,
             omitted,
         })

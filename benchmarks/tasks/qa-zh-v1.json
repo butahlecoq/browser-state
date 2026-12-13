@@ -1,0 +1,100 @@
+{
+  "id": "qa-zh-v1",
+  "status": "Independent Chinese-language QA slice; admit live before every run",
+  "scope": "Tsinghua University TUNA mirror UI. Inspect the final page only. No downloads, commands or system changes.",
+  "sources": ["https://mirrors.tuna.tsinghua.edu.cn/"],
+  "tasks": [
+    {
+      "id": "ZH1",
+      "qa": true,
+      "actions": true,
+      "root": "https://mirrors.tuna.tsinghua.edu.cn/",
+      "source": "https://mirrors.tuna.tsinghua.edu.cn/",
+      "goal": "Check the live mirror filter. Report the final query, the remaining mirror name and its Chinese description (without the name). Do not download anything.",
+      "qa_steps": [
+        "Open the 镜像列表 section.",
+        "Locate the search field marked 按 / 搜索.",
+        "Search for ubuntu and confirm a matching mirror appears.",
+        "Replace the query with pypi without leaving the page.",
+        "Check that the Ubuntu entry disappeared and only one mirror remains.",
+        "Read the Chinese description from the mirror's accessible label or tooltip. Leave the filter applied."
+      ],
+      "admit": {
+        "source": "https://mirrors.tuna.tsinghua.edu.cn/",
+        "fields": {
+          "search": {"selector": "input[type=search]", "attribute": "placeholder", "pattern": "^(.+)$"},
+          "ubuntu": {"selector": "a.mirror-item-label[href='/ubuntu/']", "pattern": "^(.+)$"},
+          "pypi": {"selector": "a.mirror-item-label[href='/pypi/']", "pattern": "^(.+)$"}
+        },
+        "expected": {"search": "按 / 搜索", "ubuntu": "ubuntu", "pypi": "pypi"}
+      },
+      "fields": {
+        "query": {"selector": "input[type=search]", "property": "value", "pattern": "^(.+)$"},
+        "mirror": {"selector": "a.mirror-item-label", "pattern": "^(.+)$"},
+        "description": {"selector": "a.mirror-item-label", "property": "ariaLabel", "pattern": "^[^,]+,\\s*(.+)$"}
+      },
+      "expected": {"query": "pypi", "mirror": "pypi", "description": "Python 软件包索引源"}
+    },
+    {
+      "id": "ZH2",
+      "qa": true,
+      "actions": true,
+      "root": "https://mirrors.tuna.tsinghua.edu.cn/help/pypi/",
+      "source": "https://mirrors.tuna.tsinghua.edu.cn/help/pypi/",
+      "goal": "Check the PyPI help page's route switcher. Return the final route label, the temporary pip index URL and the default pip index URL. Read the examples only; never execute commands.",
+      "qa_steps": [
+        "Find 线路选择 in the PyPI help article.",
+        "Keep 是否使用 HTTPS enabled.",
+        "Select IPv4 and inspect the address under 临时使用.",
+        "Change the same selector to IPv6.",
+        "Read the URL after -i in the temporary example.",
+        "Compare it with the URL after global.index-url under 设为默认. Leave IPv6 selected."
+      ],
+      "admit": {
+        "source": "https://mirrors.tuna.tsinghua.edu.cn/help/pypi/",
+        "fields": {
+          "route": {"selector": "select[data-z-name=ipv6] option:checked", "property": "text", "pattern": "^(.+)$"},
+          "host": {"selector": "pre[data-z-code='0']", "pattern": "https://([^/]+)/"}
+        },
+        "expected": {"route": "自动", "host": "mirrors.tuna.tsinghua.edu.cn"}
+      },
+      "fields": {
+        "route": {"selector": "select[data-z-name=ipv6] option:checked", "property": "text", "pattern": "^(.+)$"},
+        "temporary": {"selector": "pre[data-z-code='0']", "pattern": "-i\\s+(\\S+)"},
+        "default": {"selector": "pre[data-z-code='1']", "pattern": "global\\.index-url\\s+(\\S+)"}
+      },
+      "expected": {"route": "IPv6", "temporary": "https://mirrors6.tuna.tsinghua.edu.cn/pypi/web/simple", "default": "https://mirrors6.tuna.tsinghua.edu.cn/pypi/web/simple"}
+    },
+    {
+      "id": "ZH3",
+      "qa": true,
+      "actions": true,
+      "root": "https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/",
+      "source": "https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/",
+      "goal": "Verify that two Ubuntu configuration panels can be edited independently. Report the traditional release codename, the first DEB822 Suites line's value and the enabled source-package Types value. Read only; never apply configuration.",
+      "qa_steps": [
+        "Locate 传统格式 and DEB822 格式 under 配置内容.",
+        "In the traditional panel choose Ubuntu 24.04 LTS in Ubuntu 版本.",
+        "In the DEB822 panel choose Ubuntu 22.04 LTS in the identically named selector.",
+        "Enable 启用源码源 only in DEB822.",
+        "Check that the first traditional deb line still refers to the first chosen release.",
+        "Read the first Suites value and the uncommented source-package Types value in the DEB822 preview."
+      ],
+      "admit": {
+        "source": "https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/",
+        "fields": {
+          "traditional": {"selector": "select[data-z-name=release] option[value=noble]", "property": "text", "pattern": "^(.+)$"},
+          "modern": {"selector": "select[data-z-name=release_deb822] option[value=jammy]", "property": "text", "pattern": "^(.+)$"},
+          "sources": {"selector": "input[data-z-name=src]:not(:checked)", "count": true}
+        },
+        "expected": {"traditional": "Ubuntu 24.04 LTS", "modern": "Ubuntu 22.04 LTS", "sources": 2}
+      },
+      "fields": {
+        "traditional": {"selector": "#help-content:has(input[data-z-name=src][data-z-for-code='0']:not(:checked)) pre[data-z-code='0']", "pattern": "\\ndeb \\S+ (\\S+) "},
+        "suites": {"selector": "pre[data-z-code='1']", "pattern": "(?:^|\\n)Suites: ([^\\n]+)"},
+        "sourceType": {"selector": "pre[data-z-code='1']", "pattern": "\\nTypes: (deb-src)\\n"}
+      },
+      "expected": {"traditional": "noble", "suites": "jammy jammy-updates jammy-backports", "sourceType": "deb-src"}
+    }
+  ]
+}
