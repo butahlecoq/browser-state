@@ -77,7 +77,8 @@ aggregate wall-time ordering reversed between runs.
 
 [M5 #226](https://github.com/butahlecoq/browser-state/issues/226):
 ground single-select values and labels in observed option identity.
-Report bounded changes to other selects and repeat the frozen QA-ZH slice.
+Report bounded changes to other selects. [QA-ZH repeat](reports/selection-evidence-2026-12-13.md):
+both arms 3/3, ZH2 state had zero evals; ZH3 needed more steps.
 
 [M5 #228](https://github.com/butahlecoq/browser-state/issues/228):
 consume incoming CDP events during bounded network idle waits; verify a
