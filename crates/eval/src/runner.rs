@@ -976,6 +976,7 @@ mod tests {
                         node_name: "#document".to_owned(),
                         node_value: None,
                         current_value: None,
+                        selected_option: None,
                         attributes: BTreeMap::new(),
                         ax_node_id: None,
                         layout: None,
@@ -989,6 +990,7 @@ mod tests {
                         node_name: "BUTTON".to_owned(),
                         node_value: None,
                         current_value: None,
+                        selected_option: None,
                         attributes: [("aria-label".to_owned(), "Approve".to_owned())]
                             .into_iter()
                             .collect(),

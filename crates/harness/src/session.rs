@@ -5,7 +5,7 @@
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
 mod changes;
-pub use changes::{ContentView, ControlChanges};
+pub use changes::{ContentView, ControlChanges, SelectionChanges};
 mod evidence;
 pub use evidence::ActionEvidence;
 use evidence::Attempt;
@@ -443,6 +443,9 @@ pub struct ActResult {
     /// Bounded rendered text observed after the action.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content_changes: Option<ContentView>,
+    /// Observed changes on other single-select controls.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection_changes: Option<SelectionChanges>,
     /// Extra detail, such as a lost response.
     pub detail: Option<String>,
     /// Optional delta from the caller's base observation.
@@ -601,6 +604,9 @@ pub struct BatchActResult {
     /// Shared final rendered text, not per-item proof.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content_changes: Option<ContentView>,
+    /// Changes outside the batch targets, shared by the batch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection_changes: Option<SelectionChanges>,
     /// Pinned next state, when capture succeeded.
     #[serde(skip)]
     pub next: Option<ObservedState>,
@@ -621,7 +627,7 @@ enum TransactionError {
 
 enum Pending {
     Dispatched(Attempt),
-    Rejected(BatchItemResult),
+    Rejected(Box<BatchItemResult>),
 }
 
 struct ActionCapture<'a> {
@@ -1679,7 +1685,7 @@ impl BrowserSession {
         let capture = self.capture_after_action();
         let delta =
             base_observation_id.map(|base| delta_view(base, capture.before(), capture.after()));
-        let changes = capture.changes([outcome.dispatch]);
+        let changes = capture.changes([&outcome]);
         let item = outcome.finish(&capture);
 
         Ok(ActResult {
@@ -1691,6 +1697,7 @@ impl BrowserSession {
             evidence: item.evidence,
             control_changes: changes.controls,
             content_changes: changes.content,
+            selection_changes: changes.selections,
             observed_value: item.observed_value,
             delta,
             next: capture.after().map(|record| record.handle.clone()),
@@ -1721,10 +1728,10 @@ impl BrowserSession {
         let mut stop = false;
         for request in requests {
             if stop {
-                pending.push(Pending::Rejected(not_attempted(
+                pending.push(Pending::Rejected(Box::new(not_attempted(
                     request.action_id,
                     "not attempted after an unknown dispatch".to_owned(),
-                )));
+                ))));
                 continue;
             }
             let outcome = transaction.execute(ActRequest {
@@ -1737,17 +1744,17 @@ impl BrowserSession {
             });
             match outcome {
                 Err(TransactionError::Prepare(error)) => {
-                    pending.push(Pending::Rejected(not_attempted(
+                    pending.push(Pending::Rejected(Box::new(not_attempted(
                         request.action_id,
                         error.to_string(),
-                    )));
+                    ))));
                 }
                 Ok(attempt) => {
                     stop = attempt.dispatch == DispatchStatus::Unknown;
                     pending.push(Pending::Dispatched(attempt));
                 }
                 Err(TransactionError::Dispatch(error)) => {
-                    pending.push(Pending::Rejected(BatchItemResult {
+                    pending.push(Pending::Rejected(Box::new(BatchItemResult {
                         action_id: request.action_id,
                         attempted: true,
                         dispatch: dispatch_name(DispatchStatus::NotSent),
@@ -1757,21 +1764,21 @@ impl BrowserSession {
                         verified: false,
                         error: Some(error.to_string()),
                         detail: None,
-                    }));
+                    })));
                 }
             }
         }
 
         let capture = self.capture_after_action();
         let changes = capture.changes(pending.iter().filter_map(|item| match item {
-            Pending::Dispatched(attempt) => Some(attempt.dispatch),
+            Pending::Dispatched(attempt) => Some(attempt),
             Pending::Rejected(_) => None,
         }));
         let items: Vec<_> = pending
             .into_iter()
             .map(|item| match item {
                 Pending::Dispatched(attempt) => attempt.finish(&capture),
-                Pending::Rejected(item) => item,
+                Pending::Rejected(item) => *item,
             })
             .collect();
         let status = batch_status(&items);
@@ -1781,6 +1788,7 @@ impl BrowserSession {
             items,
             control_changes: changes.controls,
             content_changes: changes.content,
+            selection_changes: changes.selections,
             next: capture.after().map(|record| record.handle.clone()),
             capture_error: capture.displaced.err(),
         })

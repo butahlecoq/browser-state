@@ -1,10 +1,12 @@
 //! Sparse witnesses, not a patch or proof that an input caused a transition.
+use super::evidence::{Attempt, Selection, VALUE_LIMIT};
 use serde::Serialize;
 use state_core::content::ContentChanges;
 use state_core::coverage::Coverage;
 use state_core::ids::NodeRef;
-use state_core::projection::ProjectedAction;
+use state_core::projection::{ProjectedAction, ProjectionActionKind, live_control_value};
 use state_core::state::{AxNode, CanonicalState};
+use std::collections::BTreeSet;
 
 use super::{ActionCapture, DispatchStatus, ObservationRecord, epoch_key};
 
@@ -25,6 +27,88 @@ pub struct ContentView {
 pub(super) struct Changes {
     pub controls: Option<ControlChanges>,
     pub content: Option<ContentView>,
+    pub selections: Option<SelectionChanges>,
+}
+
+/// Other surviving selects with different known scalar values.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct SelectionChanges {
+    from_observation_id: u64,
+    to_observation_id: u64,
+    source: &'static str,
+    items: Vec<SelectionChange>,
+    omitted: usize,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+struct SelectionChange {
+    #[serde(flatten)]
+    selection: Selection,
+    from: String,
+    to: String,
+}
+
+impl SelectionChanges {
+    fn compare(
+        old: &ObservationRecord,
+        new: &ObservationRecord,
+        targets: &BTreeSet<u32>,
+    ) -> Option<Self> {
+        let peers: BTreeSet<_> = old
+            .projection
+            .actions
+            .iter()
+            .filter(|a| a.kind == ProjectionActionKind::Select && !targets.contains(&a.id.get()))
+            .map(|a| a.node_ref)
+            .collect();
+        let mut items = Vec::new();
+        let mut omitted = 0;
+        for action in &new.projection.actions {
+            if action.kind != ProjectionActionKind::Select || !peers.contains(&action.node_ref) {
+                continue;
+            }
+            let Some((before, after)) = old
+                .state
+                .node(action.node_ref)
+                .zip(new.state.node(action.node_ref))
+            else {
+                continue;
+            };
+            if !after.node_name.eq_ignore_ascii_case("select")
+                || before.node_name != after.node_name
+            {
+                continue;
+            }
+            let Some(((from, _), (to, _))) =
+                live_control_value(before).zip(live_control_value(after))
+            else {
+                continue;
+            };
+            if from == to {
+                continue;
+            }
+            // Never show two indistinguishable clipped values as a transition.
+            if items.len() >= 3
+                || from.chars().nth(VALUE_LIMIT).is_some()
+                || to.chars().nth(VALUE_LIMIT).is_some()
+            {
+                omitted += 1;
+                continue;
+            }
+            items.push(SelectionChange {
+                selection: Selection::observed(action, action.selected_label(after)),
+                from: from.to_owned(),
+                to: to.to_owned(),
+            });
+        }
+        (!items.is_empty() || omitted > 0).then_some(Self {
+            from_observation_id: old.handle.observation_id,
+            to_observation_id: new.handle.observation_id,
+            source: "current-value",
+            items,
+            omitted,
+        })
+    }
 }
 
 /// Known changes on controls addressable in the returned state.
@@ -97,10 +181,12 @@ fn flag(ax: &AxNode, key: &str) -> Option<&'static str> {
 }
 
 impl ActionCapture<'_> {
-    pub(super) fn changes(&self, dispatches: impl IntoIterator<Item = DispatchStatus>) -> Changes {
+    pub(super) fn changes<'a>(&self, attempts: impl IntoIterator<Item = &'a Attempt>) -> Changes {
         let mut acknowledged = false;
-        for dispatch in dispatches {
-            match dispatch {
+        let mut targets = BTreeSet::new();
+        for attempt in attempts {
+            targets.insert(attempt.action_id);
+            match attempt.dispatch {
                 DispatchStatus::Unknown => return Changes::default(),
                 DispatchStatus::Acknowledged => acknowledged = true,
                 DispatchStatus::NotSent | DispatchStatus::Sent => {}
@@ -124,6 +210,7 @@ impl ActionCapture<'_> {
             }
         }
         Changes {
+            selections: SelectionChanges::compare(old, new, &targets),
             controls: ControlChanges::compare(old, new),
             content: (!changes.is_empty()).then_some(ContentView {
                 from_observation_id: old.handle.observation_id,

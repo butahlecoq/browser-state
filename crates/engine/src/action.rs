@@ -1278,6 +1278,7 @@ mod tests {
             node_name: name.to_owned(),
             node_value: text.map(ToOwned::to_owned),
             current_value: None,
+            selected_option: None,
             attributes: attrs
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
@@ -1373,6 +1374,7 @@ mod tests {
             node_name: "BUTTON".to_owned(),
             node_value: None,
             current_value: None,
+            selected_option: None,
             attributes: [("class".to_owned(), "primary".to_owned())]
                 .into_iter()
                 .collect(),
@@ -1414,6 +1416,7 @@ mod tests {
                         node_name: "#document".to_owned(),
                         node_value: None,
                         current_value: None,
+                        selected_option: None,
                         attributes: BTreeMap::new(),
                         ax_node_id: None,
                         layout: None,
@@ -1428,6 +1431,7 @@ mod tests {
                         node_name: "INPUT".to_owned(),
                         node_value: None,
                         current_value: None,
+                        selected_option: None,
                         attributes: [
                             ("aria-label".to_owned(), "Destination".to_owned()),
                             ("name".to_owned(), "destination".to_owned()),

@@ -107,6 +107,7 @@ fn parse_document(
                 .unwrap_or_else(|| "#unknown".to_owned()),
             node_value: string_at(strings, node_value.get(index).copied()),
             current_value: None,
+            selected_option: None,
             attributes: parse_attributes(attributes.get(index).map(Vec::as_slice), strings),
             ax_node_id: None,
             layout: layout.get(&index).copied(),
@@ -118,6 +119,7 @@ fn parse_document(
     }
 
     capture_values(nodes, strings, &mut parsed_nodes);
+    capture_selections(nodes, &mut parsed_nodes);
     Ok(ParsedDocument {
         cdp_frame_id,
         url,
@@ -153,6 +155,57 @@ fn capture_values(table: &Value, strings: &[String], nodes: &mut [DomNodeCapture
                 Some(-1) => Some(String::new()),
                 other => string_at(strings, other),
             };
+        }
+    }
+}
+
+// DOMSnapshot's sparse optionSelected column reports live selectedness,
+// unlike the selected attribute, which only sets the default. Only an
+// explicit option value under one single-select supplies a scalar here.
+fn capture_selections(table: &Value, nodes: &mut [DomNodeCapture]) {
+    let Some(indices) = table["optionSelected"]["index"].as_array() else {
+        return;
+    };
+    let mut selections = BTreeMap::new();
+    for raw in indices {
+        let Some(index) = raw.as_u64().and_then(|n| usize::try_from(n).ok()) else {
+            return;
+        };
+        let Some(option) = nodes
+            .get(index)
+            .filter(|n| n.node_name.eq_ignore_ascii_case("OPTION"))
+        else {
+            return;
+        };
+        let Some(mut parent) = option.parent.map(|p| p as usize).filter(|p| *p < index) else {
+            continue;
+        };
+        if nodes[parent].node_name.eq_ignore_ascii_case("OPTGROUP") {
+            let Some(owner) = nodes[parent]
+                .parent
+                .map(|p| p as usize)
+                .filter(|p| *p < parent)
+            else {
+                continue;
+            };
+            parent = owner;
+        }
+        let owner = &nodes[parent];
+        if !owner.node_name.eq_ignore_ascii_case("SELECT")
+            || owner.attributes.contains_key("multiple")
+            || withheld(&owner.attributes)
+        {
+            continue;
+        }
+        selections
+            .entry(parent)
+            .and_modify(|entry| *entry = None)
+            .or_insert(Some(index));
+    }
+    for (parent, index) in selections {
+        if let Some(index) = index {
+            nodes[parent].selected_option = Some(nodes[index].backend_node_id);
+            nodes[parent].current_value = nodes[index].attributes.get("value").cloned();
         }
     }
 }
@@ -563,6 +616,36 @@ mod tests {
     fn rejects_snapshot_without_documents() {
         let error = parse_snapshot(&json!({"strings": []}), &[]).expect_err("must fail");
         assert!(error.contains("documents"));
+    }
+
+    #[test]
+    fn selections_need_one_live_option_and_an_explicit_value() {
+        let mut snapshot = json!({
+            "strings":["frame","SELECT","OPTGROUP","OPTION","selected","value","A","B","multiple","autocomplete","cc-type"],
+            "documents":[{"frameId":0,"nodes":{
+                "nodeName":[1,2,3,3,3,1,3,1,3,1,3],
+                "backendNodeId":[1,2,3,4,5,6,7,8,9,10,11],
+                "parentIndex":[-1,0,1,1,1,-1,5,-1,7,-1,9],
+                "attributes":[[],[],[4,-1,5,6],[5,7],[],[8,-1],[5,6],[9,10],[5,7],[],[5,-1]]
+            }}]
+        });
+        for (indices, expected) in [
+            (json!([]), None),
+            (json!([3]), Some("B")),
+            (json!([2, 3]), None),
+            (json!([4]), None),
+            (json!([3, 999]), None),
+        ] {
+            snapshot["documents"][0]["nodes"]["optionSelected"] = json!({"index":indices});
+            let parsed = parse_snapshot(&snapshot, &[]).unwrap();
+            assert_eq!(parsed[0].nodes[0].current_value.as_deref(), expected);
+        }
+        snapshot["documents"][0]["nodes"]["optionSelected"] = json!({"index":[6,8,10]});
+        let parsed = parse_snapshot(&snapshot, &[]).unwrap();
+        let nodes = &parsed[0].nodes;
+        assert_eq!(nodes[5].current_value, None);
+        assert_eq!(nodes[7].current_value, None);
+        assert_eq!(nodes[9].current_value.as_deref(), Some(""));
     }
 
     #[test]

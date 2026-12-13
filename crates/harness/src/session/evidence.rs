@@ -2,12 +2,42 @@
 
 use serde::Serialize;
 use state_core::coverage::Coverage;
-use state_core::projection::{ActionId, Provenance, control_delta, live_control_value};
+use state_core::projection::{
+    ActionId, ProjectedAction, Provenance, control_delta, live_control_value,
+};
 use state_engine::action::{ActionKind, DispatchStatus, EffectStatus, ExecutionOutcome};
 
 use super::{ActionCapture, BatchItemResult, dispatch_name, effect_name};
 
-const VALUE_LIMIT: usize = 128;
+pub(super) const VALUE_LIMIT: usize = 128;
+
+/// Final action context. The value predicate uses the full property, not
+/// the display label, which may be ambiguous or clipped.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub(super) struct Selection {
+    next_action_id: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    heading: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    label: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    label_truncated: bool,
+}
+
+impl Selection {
+    pub(super) fn observed(action: &ProjectedAction, label: Option<&str>) -> Self {
+        Self {
+            next_action_id: action.id.get(),
+            name: (!action.name.is_empty() && action.name.chars().count() <= VALUE_LIMIT)
+                .then(|| action.name.clone()),
+            heading: action.heading.clone(),
+            label: label.map(|s| s.chars().take(VALUE_LIMIT).collect()),
+            label_truncated: label.is_some_and(|s| s.chars().nth(VALUE_LIMIT).is_some()),
+        }
+    }
+}
 
 /// Bounded facts about the original target and the enclosing page.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
@@ -21,6 +51,8 @@ pub struct ActionEvidence {
     #[serde(skip_serializing_if = "Option::is_none")]
     source: Option<Provenance>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    selection: Option<Selection>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     control: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     url_changed: Option<bool>,
@@ -33,7 +65,7 @@ pub struct ActionEvidence {
 }
 
 pub(super) struct Attempt {
-    action_id: u32,
+    pub(super) action_id: u32,
     observation_id: u64,
     expected: Option<String>,
     pub(super) dispatch: DispatchStatus,
@@ -69,6 +101,7 @@ impl Attempt {
             coverage: capture.after().map(|record| record.context.coverage),
             predicate: self.expected.as_ref().map(|_| "value_equals"),
             source: None,
+            selection: None,
             control: None,
             url_changed: None,
             title_changed: None,
@@ -143,12 +176,15 @@ impl ActionEvidence {
         }
         let id = ActionId::new(attempt.action_id);
         let original = old.projection.action(id).ok_or("target_unavailable")?;
-        let target = new
+        let action = new
             .projection
             .actions
             .iter()
             .find(|a| a.node_ref == original.node_ref && a.kind == original.kind)
-            .and_then(|a| new.state.node(a.node_ref))
+            .ok_or("target_unavailable")?;
+        let target = new
+            .state
+            .node(action.node_ref)
             .ok_or("target_unavailable")?;
         if comparable {
             self.control = control_delta(&old.projection, &new.projection, id);
@@ -169,6 +205,9 @@ impl ActionEvidence {
                 .is_some_and(|(previous, _)| previous != value)
         {
             self.control = Some("value changed".to_owned());
+        }
+        if target.node_name.eq_ignore_ascii_case("select") {
+            self.selection = Some(Selection::observed(action, action.selected_label(target)));
         }
         self.source = Some(source);
         Ok(value)

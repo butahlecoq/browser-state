@@ -634,6 +634,7 @@ mod tests {
             node_name: name.to_owned(),
             node_value: None,
             current_value: None,
+            selected_option: None,
             attributes: attrs
                 .iter()
                 .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))

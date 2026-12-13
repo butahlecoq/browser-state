@@ -65,6 +65,9 @@ pub struct DomNodeCapture {
     /// Observed form property, distinct from markup. Missing or withheld is unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_value: Option<String>,
+    /// Backend node of a directly observed selected option on a single select.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected_option: Option<u64>,
     /// Attributes, including ARIA attributes.
     pub attributes: BTreeMap<String, String>,
     /// Matching AX node id when one was found.

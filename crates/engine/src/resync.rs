@@ -507,6 +507,7 @@ mod tests {
                     node_name: "#document".to_owned(),
                     node_value: None,
                     current_value: None,
+                    selected_option: None,
                     attributes: BTreeMap::new(),
                     ax_node_id: None,
                     layout: Some(Rect {
