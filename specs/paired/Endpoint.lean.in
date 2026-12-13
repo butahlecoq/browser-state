@@ -1,0 +1,91 @@
+
+-- Observed partitions. No residual is labelled provider latency.
+def workload (xs : List Pair) (arm : Pair → Run) : Profile :=
+  let sum := fun (f : Profile → Nat) => total xs fun p => f (arm p).profile
+  ⟨sum Profile.steps, sum Profile.input, sum Profile.output, sum Profile.reasoning,
+   sum Profile.cacheRead, sum Profile.toolsMs, sum Profile.gapsMs,
+   sum Profile.withinMs, sum Profile.outsideMs⟩
+
+theorem workloads_v1 :
+    workload v1 Pair.state = ⟨101,186295,8823,6347,668800,72388,115521,72141,43386⟩ ∧
+    workload v1 Pair.browse = ⟨125,337723,8355,1695,1487744,115459,153239,23088,48764⟩ := by
+  decide +kernel
+
+theorem workloads_v2 :
+    workload v2 Pair.state = ⟨235,466327,21298,11514,2279808,161087,288218,151172,122602⟩ ∧
+    workload v2 Pair.browse = ⟨264,709658,19084,2538,3214976,250587,370085,50496,143228⟩ := by
+  decide +kernel
+
+-- Incremental prices only. Units: microseconds per observed step or token.
+structure Extra where
+  step : Nat
+  input : Nat
+  output : Nat
+  reasoning : Nat
+  cacheRead : Nat
+
+def projected (p : Profile) (e : Extra) : Nat :=
+  1000 * (p.toolsMs + p.gapsMs + p.withinMs + p.outsideMs) +
+  p.steps * e.step + p.input * e.input + p.output * e.output +
+  p.reasoning * e.reasoning + p.cacheRead * e.cacheRead
+
+def faster (xs : List Pair) (e : Extra) :=
+  projected (workload xs Pair.state) e < projected (workload xs Pair.browse) e
+
+theorem endpoint_v2 (e : Extra) :
+    faster v2 e ↔ 2214 * e.output + 8976 * e.reasoning <
+      91317000 + 29 * e.step + 243331 * e.input + 935168 * e.cacheRead := by
+  unfold faster
+  rw [workloads_v2.1, workloads_v2.2]
+  simp only [projected]
+  omega
+
+-- Relative savings increase iff the share of steps saved exceeds the
+-- baseline share of time saved. Cross multiplication avoids rounding.
+theorem share_grows (s b ns nb d : Nat) (hd : 0 < d) :
+    (s + ns * d) * b < (b + nb * d) * s ↔ ns * b < nb * s := by
+  rw [Nat.add_mul, Nat.add_mul, Nat.mul_comm b s, Nat.add_lt_add_iff_left,
+      Nat.mul_right_comm ns d b, Nat.mul_right_comm nb d s]
+  exact Nat.mul_lt_mul_right hd
+
+def fixedDelay (d : Nat) : Extra := ⟨d, 0, 0, 0, 0⟩
+
+theorem fixed_v1 (d : Nat) :
+    projected (workload v1 Pair.state) (fixedDelay d) + 37114000 + 24 * d =
+    projected (workload v1 Pair.browse) (fixedDelay d) := by
+  rw [workloads_v1.1, workloads_v1.2]
+  simp only [projected, fixedDelay]
+  omega
+
+-- A candidate pays a net overhead on the original endpoint to avoid steps.
+theorem fewer_steps (base overhead remaining removed d : Nat) :
+    base + overhead + remaining * d < base + (remaining + removed) * d ↔
+    overhead < removed * d := by
+  rw [Nat.add_mul]
+  omega
+
+-- A 20% cut in the step-dependent component alone, not total time.
+theorem step_target (remaining removed : Nat)
+    (h : remaining + removed = (workload v2 Pair.state).steps) :
+    5 * remaining ≤ 4 * (workload v2 Pair.browse).steps ↔ 24 ≤ removed := by
+  rw [workloads_v2.1] at h
+  rw [workloads_v2.2]
+  change remaining + removed = 235 at h
+  change 5 * remaining ≤ 4 * 264 ↔ 24 ≤ removed
+  omega
+
+-- For all nonnegative delays, v2 savings stay between 10.98% and 11.22%.
+theorem fixed_v2 (d : Nat) :
+    let s := projected (workload v2 Pair.state) (fixedDelay d)
+    let b := projected (workload v2 Pair.browse) (fixedDelay d)
+    s + 91317000 + 29 * d = b ∧ 8878 * b < 10000 * s ∧ 10000 * s < 8902 * b := by
+  rw [workloads_v2.1, workloads_v2.2]
+  simp only [projected, fixedDelay]
+  omega
+
+-- An extra step can consume a small existing lead (QA15).
+theorem reversal :
+    (v2.any fun p => p.task == 15 && p.state.wall + 1826 == p.browse.wall &&
+      p.state.profile.steps == p.browse.profile.steps + 1 &&
+      projected p.state.profile (fixedDelay 1827000) >
+        projected p.browse.profile (fixedDelay 1827000)) = true := by decide +kernel
