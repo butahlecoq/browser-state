@@ -1,5 +1,6 @@
-//! Sparse AX witnesses, not a patch or proof that an input caused a transition.
+//! Sparse witnesses, not a patch or proof that an input caused a transition.
 use serde::Serialize;
+use state_core::content::ContentChanges;
 use state_core::coverage::Coverage;
 use state_core::ids::NodeRef;
 use state_core::projection::ProjectedAction;
@@ -9,6 +10,22 @@ use super::{ActionCapture, DispatchStatus, ObservationRecord, epoch_key};
 
 const LIMIT: usize = 6;
 const NAME_LIMIT: usize = 48;
+
+/// Shared observation endpoints for rendered content evidence.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ContentView {
+    from_observation_id: u64,
+    to_observation_id: u64,
+    source: &'static str,
+    #[serde(flatten)]
+    changes: ContentChanges,
+}
+
+#[derive(Default)]
+pub(super) struct Changes {
+    pub controls: Option<ControlChanges>,
+    pub content: Option<ContentView>,
+}
 
 /// Known changes on controls addressable in the returned state.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
@@ -80,27 +97,46 @@ fn flag(ax: &AxNode, key: &str) -> Option<&'static str> {
 }
 
 impl ActionCapture<'_> {
-    pub(super) fn control_changes(
-        &self,
-        dispatches: impl IntoIterator<Item = DispatchStatus>,
-    ) -> Option<ControlChanges> {
+    pub(super) fn changes(&self, dispatches: impl IntoIterator<Item = DispatchStatus>) -> Changes {
         let mut acknowledged = false;
         for dispatch in dispatches {
             match dispatch {
-                DispatchStatus::Unknown => return None,
+                DispatchStatus::Unknown => return Changes::default(),
                 DispatchStatus::Acknowledged => acknowledged = true,
                 DispatchStatus::NotSent | DispatchStatus::Sent => {}
             }
         }
-        let (old, new) = self.before().zip(self.after())?;
+        let Some((old, new)) = self.before().zip(self.after()) else {
+            return Changes::default();
+        };
         if !acknowledged
             || !observed(old)
             || !observed(new)
             || new.checkpoint_required
             || epoch_key(&old.state) != epoch_key(&new.state)
         {
-            return None;
+            return Changes::default();
         }
+        let mut changes = ContentChanges::default();
+        for doc in new.state.documents() {
+            if let Some(previous) = old.state.document(doc.target(), doc.frame()) {
+                changes.compare(previous, doc);
+            }
+        }
+        Changes {
+            controls: ControlChanges::compare(old, new),
+            content: (!changes.is_empty()).then_some(ContentView {
+                from_observation_id: old.handle.observation_id,
+                to_observation_id: new.handle.observation_id,
+                source: "rendered-text",
+                changes,
+            }),
+        }
+    }
+}
+
+impl ControlChanges {
+    fn compare(old: &ObservationRecord, new: &ObservationRecord) -> Option<Self> {
         let mut items = Vec::new();
         let mut omitted = 0;
         let mut focused = None;

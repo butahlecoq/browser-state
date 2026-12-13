@@ -2363,6 +2363,9 @@ fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
                 .insert("expanded".into(), "false".into());
         }
         let mut changed = initial.clone();
+        changed.documents[0]
+            .nodes
+            .push(node(5, Some(1), NodeType::Text, "Result", &[]));
         changed.ax_nodes[0]
             .properties
             .insert("expanded".into(), "true".into());
@@ -2392,6 +2395,7 @@ fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
             known && !gap,
             "{known} {gap} {result}"
         );
+        assert_eq!(result.get("content_changes").is_some(), !gap, "{result}");
     }
 }
 

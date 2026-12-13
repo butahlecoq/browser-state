@@ -68,6 +68,13 @@ use nearby structural headings to distinguish repeated actions.
 [QA-ZH repeat](reports/action-context-2026-12-13.md): both arms 3/3;
 fewer reads before the first ZH3 edit, no aggregate wall-time win.
 
+[M5 #224](https://github.com/butahlecoq/browser-state/issues/224):
+report bounded rendered content after single and batch actions. Check
+replacement and missing-text semantics in Chromium and TLA+, then compare
+follow-up reads on the frozen QA-ZH inventory.
+[Both runs](reports/content-changes-2026-12-13.md) passed 3/3 per arm;
+aggregate wall-time ordering reversed between runs.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

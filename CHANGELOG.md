@@ -7,6 +7,10 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_act` and `state_act_batch` can include `content_changes`: up to
+  four rendered text excerpts from the final observation, with clipping
+  and omission indicators.
+
 - Repeated actions can show a nearby heading or fieldset legend. Search
   for the heading in `state_find`, `state_expand` or `state_entities`.
 
