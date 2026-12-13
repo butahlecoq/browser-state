@@ -1,5 +1,10 @@
 # After P0–P2: paired QA (#240)
 
+**Incomplete: 21 of 24 pairs.** State passed 19 and browse 18 on
+the matched subset. State used 27.4% fewer recorded tokens, but took
+14.258 s longer in aggregate. The three outstanding pairs prevent a
+full-suite ranking.
+
 ## Protocol
 
 Local Chromium, `opencode-go/deepseek-v4.1-flash`, full capture, browse
@@ -78,6 +83,19 @@ two failed verdicts. No explicit base or acknowledgment was requested.
 | QA16 | pass | 33728 | 20832 | 9 | pass | 17453 | 27984 | 6 |
 | QA9 | pass | 29167 | 20609 | 6 | pass | 18942 | 28059 | 5 |
 | QA24 | pass | 34467 | 28950 | 12 | pass | 29358 | 29929 | 10 |
+
+## Unpaired W3C outcomes
+
+The three-task W3C block stopped at QA21 admission. Separate single-task
+attempts kept the same admission checks and state-first ordering. QA19
+state passed independent replay (18.795 s, 17,752 recorded tokens, eight
+steps, seven calls). Browse failed source validation before agent start;
+that cell is infrastructure-invalid. QA20 and QA21 failed admission
+before either arm ran. The QA19 state pass is retained outside the
+paired totals. Do not retry it. A future recovery needs the QA19
+`--recover-from` directory and the two missing pairs. Never treat
+unstarted cells as product failures or combine the blocks into a release
+manifest.
 
 ## Independent QA-ZH
 
