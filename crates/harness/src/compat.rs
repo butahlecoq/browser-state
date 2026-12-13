@@ -281,7 +281,7 @@ impl Compat {
         };
         let current = session.tabs().map_err(|error| error.to_string())?.current;
         if current != Some(tab) {
-            session.switch_tab(tab).map_err(|error| error.to_string())?;
+            session.route_tab(tab).map_err(|error| error.to_string())?;
             self.refs.clear();
         }
         Ok(())

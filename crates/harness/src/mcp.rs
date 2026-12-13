@@ -646,7 +646,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_tabs",
-                "description": "List, open, switch, or close page tabs. Each session owns the tab it opens; opening or switching returns the new state_id and observation_id. Closing the current tab leaves the session unbound, and the next observation opens a fresh tab. Refs from another tab are never valid.",
+                "description": "List, open, switch, or close page tabs. Switch brings the selected tab to the foreground. Opening or switching returns the new state_id and observation_id. Closing the current tab leaves the session unbound, and the next observation opens a fresh tab. Refs from another tab are never valid.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

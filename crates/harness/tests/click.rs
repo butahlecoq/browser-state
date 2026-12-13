@@ -51,6 +51,82 @@ fn click(server: &mut ToolServer, view: &Value, name: &str) -> Value {
     )
 }
 
+fn tab_browser() -> Option<ToolServer> {
+    if !std::path::Path::new("/usr/bin/chromium").exists()
+        && std::env::var_os("BROWSER_STATE_CHROMIUM").is_none()
+    {
+        return None;
+    }
+    Some(ToolServer::new(
+        BrowserSession::launch().expect("launch Chromium"),
+    ))
+}
+
+fn open_other_tab(server: &mut ToolServer) -> Value {
+    let first = content(&call(server, "state_tabs", &json!({"action":"list"})))["current"].clone();
+    content(&call(
+        server,
+        "state_tabs",
+        &json!({"action":"open","url":"about:blank"}),
+    ));
+    first
+}
+
+#[test]
+fn routing_a_background_read_does_not_authorize_a_hidden_click() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    server.enable_browse_compat();
+    navigate(
+        &mut server,
+        r#"<title>untouched</title>
+        <button onclick="document.title='clicked'">Apply</button>"#,
+    );
+    let first = open_other_tab(&mut server);
+    content(&call(&mut server, "browse_snapshot", &json!({"tab":first})));
+    let current = content(&call(&mut server, "state_snapshot", &json!({})));
+    let result = click(&mut server, &current, "Apply");
+    assert_eq!(result["isError"], true, "{result}");
+    assert!(
+        result["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("background")
+    );
+    let after = content(&call(&mut server, "state_snapshot", &json!({})));
+    assert_eq!(after["title"], "untouched");
+}
+
+#[test]
+fn switched_tab_processes_scroll_before_a_click_can_be_sent() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    let page = navigate(
+        &mut server,
+        r#"<title>untouched</title>
+        <div style="height:3000px"></div>
+        <button onclick="document.title='clicked'">Apply</button>
+        <script>addEventListener('scroll',()=>{
+          document.querySelector('button').hidden=true;
+          document.title='scrolled';
+        }, {once:true})</script>"#,
+    );
+    let first = open_other_tab(&mut server);
+    content(&call(
+        &mut server,
+        "state_tabs",
+        &json!({"action":"switch","tab":first}),
+    ));
+    let current = content(&call(&mut server, "state_snapshot", &json!({})));
+    assert_ne!(page["state_id"], current["state_id"]);
+    let result = click(&mut server, &current, "Apply");
+    assert_eq!(result["isError"], true, "{result}");
+    let after = content(&call(&mut server, "state_snapshot", &json!({})));
+    assert_eq!(after["title"], "scrolled");
+}
+
 #[test]
 fn live_click_reaches_a_scrolled_form_and_a_clipped_toolbar() {
     if !std::path::Path::new("/usr/bin/chromium").exists() {

@@ -464,6 +464,15 @@ pub trait BrowserAdapter {
     /// Enumerates page targets.
     fn targets(&mut self) -> Result<Vec<TargetInfo>, AdapterError>;
 
+    /// Activate a page for an explicit tab switch. Merely attaching a
+    /// debugger session does not resume a background page's rendering.
+    fn activate_target(&mut self, _target: TargetId) -> Result<(), AdapterError> {
+        Err(AdapterError::UnsupportedCapability {
+            capability: Capability::Targets,
+            reason: "adapter cannot activate a target".to_owned(),
+        })
+    }
+
     /// Enumerates frames of a target.
     fn frames(&mut self, target: TargetId) -> Result<Vec<FrameInfo>, AdapterError>;
 
