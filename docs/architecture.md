@@ -566,6 +566,31 @@ base; its patch arrives as a lost base and takes the checkpoint path.
 `apply_patch_unchecked` remains the low-level primitive for patch-shape tests
 and does not claim verification.
 
+### Acknowledged page sections (MCP)
+
+`mcp/delivery` retains one materialized set of reusable **rendered**
+fields per server. It cannot infer receipt from a state ID. When a
+client explicitly supplies `applied_observation_id` on `state_act` or
+refreshing `state_observe`, require a usable delta basis and that exact
+last delivery. Two different sets of sections rendered under the same
+observation ID make that ID ambiguous until a new observation. Stored
+entity reads, expansions and agent memory are not page checkpoints.
+
+To materialize the result, take the new page object (`next` on action),
+remove `reuse`, then copy **only** the keys in `reuse.fields` from the
+materialized page named by `reuse.observation_id`. Do not merge any other
+keys. Only identical delivered actions, entities, regions, controls, data
+and surface are eligible. Metadata, omissions, current IDs and evidence
+remain explicit. A `checkpoint` reason accompanies a full bounded page
+if reuse cannot be proved or its marker would erase the byte savings.
+Without acknowledgment return the ordinary view. A caller that lost its
+base can recover with `state_observe(refresh=false)` without replaying input.
+
+`specs/paired/Delivery.lean` proves reconstruction for any section map
+under the acknowledgment assumption, and checkpoint recovery without
+that assumption. It includes a counterexample for two different held
+views. Tests compare actual MCP replies with separate full rendering.
+
 ## Topology
 
 `FlatTree` and `BpTree` share one `Topology` trait and one payload; only the

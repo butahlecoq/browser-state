@@ -51,6 +51,7 @@ jobs:
           echo "$RUNNER_TEMP/lean-${version#v}-linux/bin" >> "$GITHUB_PATH"
       - run: python3 specs/paired/check.py
       - run: lean -DwarningAsError=true specs/paired/Predicates.lean
+      - run: lean -DwarningAsError=true specs/paired/Delivery.lean
       - run: python3 -m unittest discover -s specs/paired
 
   tla:

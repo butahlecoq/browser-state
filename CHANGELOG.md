@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- Clients retaining a materialized page can pass `applied_observation_id`
+  to `state_observe` or `state_act` for exact section reuse.
+
 - Explicit deltas include bounded projected entity changes, with separate
   counts for unresolved owners and omitted witnesses.
 
