@@ -94,6 +94,7 @@ baseline Delta.cfg Delta.tla
 baseline Domain.cfg Domain.tla
 baseline Settle.cfg Settle.tla
 baseline PredicateWait.cfg PredicateWait.tla
+baseline EvidenceBasis.cfg EvidenceBasis.tla
 baseline Eval.cfg Eval.tla
 baseline Mirror.cfg Mirror.tla
 baseline ControlChanges.cfg ControlChanges.tla
@@ -173,6 +174,8 @@ mutant PredicateWaitSpin.cfg PredicateWait.tla \
     "Invariant BlockedStops is violated"
 mutant PredicateWaitPremature.cfg PredicateWait.tla \
     "Invariant TransientContinues is violated"
+mutant EvidenceAccumulate.cfg EvidenceBasis.tla \
+    "Invariant SameSample is violated"
 mutant SettleUnsoundMutant.cfg Settle.tla \
     "Invariant SettleSound is violated"
 mutant SettleCrossDocMutant.cfg Settle.tla \

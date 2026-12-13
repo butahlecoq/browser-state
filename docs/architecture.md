@@ -188,6 +188,19 @@ or any negative one, and disjunction is dual. Lean `future_covered`
 proves this abstraction under the immutable-gap assumption. It need
 not discover contradictions between individually possible leaves.
 
+The `expect` evaluator carries truth and two bounded leaf masks through
+one depth-first fold (#248). A false conjunct or true disjunct selects
+its own support, first in expression order on ties. Otherwise a definite
+result requires both supports. An unknown result keeps the unknown
+children only. Negation flips truth without changing support. All leaf
+witnesses remain available. The `basis` indices refer only to this verdict.
+
+Unresolved support distinguishes missing pinned inputs from missing
+observations. These are local dependencies, not instructions to refresh
+or a claim that every branch must be resolved. Each poll starts from an
+empty mask. A missing observation pair exposes no support. The wait
+deadline, dispatch journal and action effect remain independent.
+
 ### Observed entity changes
 
 Only explicit `base_observation_id` requests compute `delta.changes`.

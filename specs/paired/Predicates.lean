@@ -6,6 +6,7 @@ namespace Observed
 
 inductive Truth where
   | yes | no | unknown
+  deriving DecidableEq
 open Truth
 
 def agrees : Truth → Bool → Prop
@@ -119,5 +120,41 @@ theorem future_covered (available : Nat → Bool) (future : Nat → Truth)
     generalize check future x = a at *
     generalize check future y = b at *
     cases a <;> cases b <;> simp_all [covers, either, possible]
+
+-- Agreement on just the selected witnesses must preserve a definite
+-- result even if the remaining leaves change arbitrarily.
+def keeps (seen other : Nat → Truth) : Expr → Prop
+  | .atom i => other i = seen i
+  | .invert x => keeps seen other x
+  | .conj x y =>
+    if check seen x = no then keeps seen other x
+    else if check seen y = no then keeps seen other y
+    else keeps seen other x ∧ keeps seen other y
+  | .disj x y =>
+    if check seen x = yes then keeps seen other x
+    else if check seen y = yes then keeps seen other y
+    else keeps seen other x ∧ keeps seen other y
+
+theorem decisive_suffices (seen other : Nat → Truth) (e : Expr)
+    (known : check seen e ≠ unknown) (same : keeps seen other e) :
+    check other e = check seen e := by
+  induction e with
+  | atom i => exact same
+  | invert x ih =>
+    simp only [check, keeps] at *
+    generalize check seen x = a at *
+    cases a <;> simp_all [neg]
+  | conj x y left right =>
+    simp only [check, keeps] at *
+    generalize check seen x = a at *
+    generalize check seen y = b at *
+    cases a <;> cases b <;> simp_all [both]
+      <;> cases check other x <;> rfl
+  | disj x y left right =>
+    simp only [check, keeps] at *
+    generalize check seen x = a at *
+    generalize check seen y = b at *
+    cases a <;> cases b <;> simp_all [either]
+      <;> cases check other x <;> rfl
 
 end Observed

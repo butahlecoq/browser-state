@@ -249,6 +249,7 @@ fn wait_allows_the_same_owner_to_return_despite_an_impossible_alternative() {
     let check = &after["expectation"];
     assert_eq!(check["leaves"][0]["result"], "Unknown", "{check}");
     assert_eq!(check["leaves"][1]["result"], "True", "{check}");
+    assert_eq!(check["basis"], json!({"decisive":[1]}));
     assert_eq!(check["wait"]["status"], "satisfied", "{check}");
 }
 
@@ -779,6 +780,15 @@ fn composable_expectations_check_the_pinned_pair_without_granting_effect() {
         json!({"state_id":view["state_id"],"expect":matches}),
     );
     assert_eq!(initial["result"], "False", "{initial}");
+    assert_eq!(initial["basis"], json!({"decisive":[0]}));
+    let exclusive = json!({"op":"and","args":[matches,{"op":"not","arg":matches}]});
+    let before = tool(
+        &mut server,
+        "state_read",
+        json!({"state_id":view["state_id"],"expect":exclusive}),
+    );
+    assert_eq!(before["basis"], json!({"decisive":[0]}));
+    assert_eq!(before["observation_id"], initial["observation_id"]);
     let result = tool(
         &mut server,
         "state_act",
@@ -800,6 +810,27 @@ fn composable_expectations_check_the_pinned_pair_without_granting_effect() {
         initial["observation_id"]
     );
     assert_eq!(
+        result["expectation"]["basis"],
+        json!({"decisive":[0,1,2,3,4,5,6]})
+    );
+    let next = &result["next"];
+    let next_id = action_id(next, "Choice", "select");
+    let next_entity = &next["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == next_id)
+        .unwrap()["entity"];
+    let current_match = json!({"op":"equals","entity":next_entity,"field":"value","value":"2"});
+    let now = tool(
+        &mut server,
+        "state_read",
+        json!({"state_id":next["state_id"],"expect":{"op":"and","args":[current_match,{"op":"not","arg":current_match}]}}),
+    );
+    assert_eq!(now["result"], "False");
+    assert_eq!(now["basis"], json!({"decisive":[1]}));
+    assert_eq!(now["observation_id"], result["next"]["observation_id"]);
+    assert_eq!(
         result["expectation"]["observation_id"],
         result["next"]["observation_id"]
     );
@@ -818,6 +849,10 @@ fn composable_expectations_check_the_pinned_pair_without_granting_effect() {
         "expect":{"op":"equals","entity":page["actions"][0]["entity"],"field":"value","value":"x"}}),
     );
     assert_eq!(after["expectation"]["result"], "Unknown", "{after}");
+    assert_eq!(
+        after["expectation"]["basis"],
+        json!({"unresolved":{"observation":[0]}})
+    );
     assert_eq!(
         after["expectation"]["leaves"][0]["reason"],
         "target_unavailable"
