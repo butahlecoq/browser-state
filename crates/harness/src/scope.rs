@@ -166,7 +166,7 @@ impl ObservationLedger {
     /// Drops the page-scoped view. Observation ids stay monotonic across tabs.
     pub fn reset(&mut self) {
         self.current = None;
-        self.registry = ReadRegistry::new(64);
+        self.registry.expire_all();
     }
 
     /// Allocates the next observation id.

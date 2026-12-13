@@ -309,7 +309,8 @@ pub fn deliver_window(
     }
     let next_offset = offset.saturating_add(cap);
     let next_cursor = (continuation && next_offset < total_actions)
-        .then(|| registry.mint(binding.clone(), next_offset));
+        .then(|| registry.mint(binding.clone(), next_offset))
+        .transpose()?;
     let envelope = envelope_for(context, &reasons, next_cursor, spent);
     let shown = actions.len();
     Ok(BoundedObservation {

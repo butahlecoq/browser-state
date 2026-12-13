@@ -697,6 +697,56 @@ fn tabs_open_switch_and_close_keep_refs_scoped() {
 }
 
 #[test]
+fn cursors_expire_across_tab_changes_even_after_new_pages_are_issued() {
+    let origin = fixture_origin();
+    let mut server = ToolServer::launch().expect("launch");
+    navigate(&mut server, &format!("{origin}/form"));
+    let first = tool(&mut server, "state_tabs", json!({"action":"list"}))["current"].clone();
+    let mut saved = Vec::new();
+    let mut check = |server: &mut ToolServer, step: &str| {
+        let view = tool(server, "state_observe", json!({"refresh":false,"cap":1}));
+        let fresh = view["envelope"]["next_cursor"]
+            .as_str()
+            .expect("cursor")
+            .to_owned();
+        for old in &saved {
+            let stale = call(server, "state_expand", &json!({"cursor":old,"cap":1}));
+            assert_eq!(stale["isError"], true, "{step}: {stale}");
+            assert!(
+                stale["content"][0]["text"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("READ_EXPIRED")),
+                "{step}: {stale}"
+            );
+        }
+        let page = tool(server, "state_expand", json!({"cursor":fresh,"cap":1}));
+        assert_eq!(page["state_id"], view["state_id"]);
+        assert_eq!(page["shown"], 1);
+        saved.push(fresh);
+    };
+    check(&mut server, "initial");
+    tool(
+        &mut server,
+        "state_tabs",
+        json!({"action":"open","url":format!("{origin}/login")}),
+    );
+    check(&mut server, "open");
+    tool(
+        &mut server,
+        "state_tabs",
+        json!({"action":"switch","tab":first}),
+    );
+    check(&mut server, "switch");
+    tool(
+        &mut server,
+        "state_tabs",
+        json!({"action":"close","tab":first}),
+    );
+    navigate(&mut server, &format!("{origin}/form"));
+    check(&mut server, "close and rebind");
+}
+
+#[test]
 fn opening_a_tab_rejects_the_previous_first_action_immediately() {
     let origin = fixture_origin();
     let mut server = ToolServer::launch().expect("launch");
