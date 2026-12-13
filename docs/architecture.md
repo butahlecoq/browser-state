@@ -257,6 +257,20 @@ contract.
 
 ## Product boundary on the stand
 
+The [native recorder](native-replay.ru.md) runs outside the MCP process.
+Only its `--trace-material` child attaches a bounded action inventory from
+the current ledger to successful responses. The recorder strips that metadata
+and persists keyed material comparisons. Replay rebinds against the new
+inventory; the engine still validates the current action before dispatch.
+`state_act.value_from` explicitly identifies a stored source property. No
+string equality heuristic establishes provenance.
+
+`state_interact` shares the pinned transaction, executor, journal and
+post-action capture with ordinary actions. Hover and drag use live click
+preparation; drag rechecks the source after preparing the destination.
+File access requires a configured local upload directory and managed browser.
+`state_screenshot` returns a live viewport PNG and does not advance the ledger.
+
 One `state-harness` process has one `BrowserSession`. The CDP adapter
 launches Chromium or attaches to it; `state-core` is transport-independent.
 `--browse-compat` adds eight local translations to the native catalog.

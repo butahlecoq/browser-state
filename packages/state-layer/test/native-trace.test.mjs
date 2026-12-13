@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { prepare, recorder } from "../src/native-trace.mjs";
+import { semanticPlayer } from "../src/native-semantic.mjs";
 
 const key = randomBytes(32);
 const url = "https://example.test/?token=private";
@@ -53,4 +54,13 @@ test("eval and tool errors leave a diagnostic event but block the entire recordi
   assert.ok(!text.includes("private"));
   assert.equal(text.trim().split("\n").length, 5);
   assert.throws(() => prepare(text, key, "build", [url]), /non-replayable/);
+});
+
+test("semantic replay requires complete material and known dispatch", () => {
+  const call = { tool: "state_navigate", args: {}, intent: {} };
+  const player = semanticPlayer(key, [call]);
+  assert.throws(() => player.accept(call, response({})), /incomplete_observation/);
+  assert.throws(() => player.accept(call, response({ dispatch: "unknown" })), /dispatch_unknown/);
+  assert.throws(() => player.accept(call, response({ expectation: { result: "Unknown" } })), /expectation_failed/);
+  assert.throws(() => semanticPlayer(key, [call, { ...call, intent: null }]), /unsupported/);
 });

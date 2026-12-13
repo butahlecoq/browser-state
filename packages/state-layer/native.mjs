@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { closeSync, openSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { closeSync, createReadStream, lstatSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { binaryId, fingerprint, prepare, recorder } from "./src/native-trace.mjs";
+import { semanticPlayer } from "./src/native-semantic.mjs";
 
 const [mode, file, path = "target/debug/state-harness"] = process.argv.slice(2);
 const binary = resolve(path);
 const { STATE_TRACE_KEY: hex, STATE_TRACE_INPUTS: inputs = "[]", ...env } = process.env;
 
 function launch() {
-  const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env });
+  const child = spawn(binary, ["--trace-material"], { stdio: ["pipe", "pipe", "inherit"], env });
   const done = once(child, "close").then(([code]) => code === 0, () => false);
   child.stdin.on("error", () => child.kill());
   const lines = createInterface({ input: child.stdout });
@@ -42,15 +44,16 @@ async function record(key, id) {
     child.stdin.end();
   });
   for await (const line of lines) {
+    const response = JSON.parse(line);
     try {
-      const response = JSON.parse(line);
       const entry = pending.get(response.id);
       if (entry) {
         pending.delete(response.id);
         if (!gap) trace.call(entry.params, response, performance.now() - entry.start);
       }
     } catch { gap = true; }
-    if (!process.stdout.write(line + "\n")) await once(process.stdout, "drain");
+    if (response.result) delete response.result._meta;
+    if (!process.stdout.write(JSON.stringify(response) + "\n")) await once(process.stdout, "drain");
   }
   if (!closed) {
     gap = true;
@@ -65,6 +68,21 @@ async function record(key, id) {
 
 async function replay(key, id) {
   const calls = prepare(readFileSync(file, "utf8"), key, id, JSON.parse(inputs));
+  const player = mode === "semantic" ? semanticPlayer(key, calls) : null;
+  if (!player && calls.some(call => "value_from" in call.args)) {
+    throw new Error("dynamic input requires semantic replay");
+  }
+  // Fail before earlier writes, and check again in Rust immediately before dispatch.
+  for (const { tool, args } of calls) {
+    if (tool !== "state_interact" || args.operation !== "upload") continue;
+    const root = env.BROWSER_STATE_UPLOAD_DIR;
+    if (!root || basename(args.file) !== args.file) throw new Error("missing upload binding");
+    const file = join(root, args.file);
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) throw new Error("missing upload");
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(file)) hash.update(chunk);
+    if (hash.digest("hex") !== args.sha256) throw new Error("upload digest mismatch");
+  }
   const { child, lines, done } = launch();
   const output = lines[Symbol.asyncIterator]();
   async function send(method, params, id) {
@@ -89,26 +107,29 @@ async function replay(key, id) {
     await send("notifications/initialized", {});
     for (const call of calls) {
       const response = await send("tools/call", {
-        name: call.tool, arguments: call.args,
+        name: call.tool, arguments: player ? player.args(call) : call.args,
       }, call.seq);
-      if (fingerprint(key, call.session, response) !== call.result.fingerprint) {
+      if (player) player.accept(call, response);
+      else if (fingerprint(key, call.session, response) !== call.result.fingerprint) {
         status = "replay_mismatch";
         break;
       }
       matched++;
     }
-    if (matched === calls.length) status = "calls_matched";
+    if (matched === calls.length) status = player ? "intents_matched" : "calls_matched";
+  } catch (error) {
+    if (player && /^[a-z_]+$/.test(error.message)) status = error.message;
   } finally {
     child.stdin.end();
     if (!(await done)) status = "dispatch_unknown";
-    console.log(JSON.stringify({ status, matched, total: calls.length, llm_calls: 0 }));
-    if (status !== "calls_matched") process.exitCode = 1;
+    console.log(JSON.stringify({ status, matched, total: calls.length, llm_calls: 0, ...player?.report() }));
+    if (!["calls_matched", "intents_matched"].includes(status)) process.exitCode = 1;
   }
 }
 
 try {
-  if (!["record", "replay"].includes(mode) || !file) {
-    throw new Error("usage: native.mjs record|replay trace.jsonl [state-harness]");
+  if (!["record", "replay", "semantic"].includes(mode) || !file) {
+    throw new Error("usage: native.mjs record|replay|semantic trace.jsonl [state-harness]");
   }
   if (!/^[a-f0-9]{64}$/i.test(hex ?? "")) throw new Error("need 32-byte STATE_TRACE_KEY (hex)");
   if ("BROWSER_STATE_CDP_URL" in env || "BROWSER_STATE_PROFILE" in env) {

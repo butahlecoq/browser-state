@@ -3,23 +3,88 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
 
-test("native replay matches a fresh session and stops before a changed button", async (t) => {
+test("viewport, hover, two-point drag and digest-bound upload through native replay", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "native-interact-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const file = "sample.txt";
+  writeFileSync(join(dir, file), "first");
+  const trace = join(dir, "calls.jsonl");
+  const url = "data:text/html," + encodeURIComponent(`<title>start</title>
+    <button onmouseenter="document.title='hover'" onmousedown="window.dragging=true">From</button>
+    <button style="margin-left:120px" onmouseup="if(window.dragging)document.title='drag'">To</button>
+    <input type=file aria-label="File" onchange="document.title=this.files[0].name">`);
+  const env = {
+    ...process.env, STATE_TRACE_KEY: randomBytes(32).toString("hex"),
+    BROWSER_STATE_UPLOAD_DIR: dir,
+    STATE_TRACE_INPUTS: JSON.stringify([url, "hover", "drag", "upload", file]),
+  };
+  function run(mode) {
+    const child = spawn(process.execPath, ["packages/state-layer/native.mjs", mode, trace],
+      { env, stdio: ["pipe", "pipe", "inherit"] });
+    t.after(() => child.stdin.end());
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+    return { child, lines, exit: once(child, "close") };
+  }
+  const { child, lines, exit } = run("record");
+  async function call(name, args) {
+    child.stdin.write(JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args },
+    }) + "\n");
+    const { result } = JSON.parse((await lines.next()).value);
+    assert.equal(result.isError, false, result.content[0].text);
+    return result.content[0].type === "image" ? result.content[0] : JSON.parse(result.content[0].text);
+  }
+  const page = await call("state_navigate", { url });
+  const image = await call("state_screenshot", { state_id: page.state_id });
+  assert.equal(image.mimeType, "image/png");
+  const png = Buffer.from(image.data, "base64");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1440, 900]);
+  const hover = await call("state_interact", { state_id: page.state_id, operation: "hover", action_id: 0 });
+  assert.equal(hover.next.title, "hover");
+  const drag = await call("state_interact", {
+    state_id: hover.next.state_id, operation: "drag", action_id: 0, destination_id: 1,
+  });
+  assert.equal(drag.next.title, "drag");
+  const upload = await call("state_interact", {
+    state_id: drag.next.state_id, operation: "upload", action_id: 2, file,
+  });
+  assert.equal(upload.next.title, file);
+  child.stdin.end();
+  assert.equal((await exit)[0], 0);
+  assert.doesNotMatch(readFileSync(trace, "utf8"), /iVBOR|sample\.txt/);
+  for (const changed of [false, true]) {
+    if (changed) writeFileSync(join(dir, file), "changed");
+    const replay = run("semantic");
+    const output = await replay.lines.next();
+    if (changed) assert.equal(output.done, true);
+    else assert.equal(JSON.parse(output.value).status, "intents_matched");
+    assert.equal((await replay.exit)[0], changed ? 1 : 0);
+  }
+});
+
+for (const semantic of [false, true]) {
+test(semantic ? "semantic replay rebinds both controls, copies fresh data and rejects duplicates"
+  : "native replay matches a fresh session and stops before a changed button", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "native-record-"));
   t.after(() => rmSync(dir, { recursive: true }));
   let name = "Go";
-  let clicks = 0;
+  let reordered = false;
+  const clicks = [];
   const server = createServer((req, res) => {
-    if (req.url === "/click") clicks++;
+    if (req.url.startsWith("/click?")) clicks.push(req.url.split("?")[1]);
     res.setHeader("Content-Type", "text/html");
-    res.end(`<title>Start</title><input aria-label="Name">
-      <button onclick="document.title=123;fetch('/click')">${name}</button>`);
+    const source = `<input aria-label="Source" value="${reordered ? "today" : "yesterday"}">`;
+    const button = `<button onclick="document.title=123;fetch('/click?'+dest.value)">${semantic ? "Go" : name}</button>`;
+    res.end(`<title>Start</title>${reordered ? button + source : ""}
+      <input id="dest" aria-label="Name">${reordered ? "" : source + button}
+      ${semantic && name !== "Go" ? button : ""}`);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -43,13 +108,14 @@ test("native replay matches a fresh session and stops before a changed button", 
       jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args },
     }) + "\n");
     const { result } = JSON.parse((await lines.next()).value);
+    assert.ok(!("_meta" in result));
     assert.equal(result.isError, false);
     return JSON.parse(result.content[0].text);
   }
   const page = await call("state_navigate", { url });
   const fill = await call("state_act", {
     state_id: page.state_id, action_id: page.actions.find(a => a.kind === "fill").id,
-    value: "Example",
+    ...(semantic ? { value_from: page.actions.find(a => a.name === "Source").id } : { value: "Example" }),
   });
   const click = await call("state_act", {
     state_id: fill.next.state_id, action_id: fill.next.actions.find(a => a.kind === "click").id,
@@ -59,16 +125,24 @@ test("native replay matches a fresh session and stops before a changed button", 
   await call("state_snapshot", {});
   child.stdin.end();
   assert.equal((await exit)[0], 0);
-  assert.equal(clicks, 1);
+  assert.deepEqual(clicks, [semantic ? "yesterday" : "Example"]);
+  reordered = semantic;
   for (const changed of [false, true]) {
     if (changed) name = "Different";
-    const replay = run("replay");
+    const replay = run(semantic ? "semantic" : "replay");
     const report = JSON.parse((await replay.lines.next()).value);
-    assert.deepEqual(report, {
+    if (semantic) {
+      assert.equal(report.status, changed ? "target_ambiguous" : "intents_matched", JSON.stringify(report));
+      assert.ok(report.rebound > 0);
+      assert.deepEqual(report.value_drift, [3]);
+      if (!changed) assert.deepEqual(report.unverified, [4]);
+      assert.equal(report.llm_calls, 0);
+    } else assert.deepEqual(report, {
       status: changed ? "replay_mismatch" : "calls_matched",
       total: 5, matched: changed ? 0 : 5, llm_calls: 0,
     });
     assert.equal((await replay.exit)[0], changed ? 1 : 0);
-    assert.equal(clicks, 2);
+    assert.deepEqual(clicks, semantic ? ["yesterday", "today"] : ["Example", "Example"]);
   }
 });
+}

@@ -37,6 +37,10 @@ pub enum Capability {
     HitTest,
     /// Dispatch pointer input.
     PointerInput,
+    /// Capture viewport pixels as PNG.
+    Screenshot,
+    /// Bind a local file to a file input.
+    Upload,
     /// Dispatch keyboard/text input.
     KeyboardInput,
     /// Navigate a target.
@@ -62,6 +66,8 @@ impl fmt::Display for Capability {
             Self::NodeValidation => "node_validation",
             Self::HitTest => "hit_test",
             Self::PointerInput => "pointer_input",
+            Self::Screenshot => "screenshot",
+            Self::Upload => "upload",
             Self::KeyboardInput => "keyboard_input",
             Self::Navigation => "navigation",
             Self::Waits => "waits",
@@ -311,6 +317,15 @@ pub enum LiveClickPoint {
 /// A low-level input to dispatch.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Input {
+    /// Drag between two validated document points.
+    Drag {
+        /// Start in CSS pixels.
+        from: (f64, f64),
+        /// End in CSS pixels.
+        to: (f64, f64),
+    },
+    /// Host-authorized local file.
+    Upload(String),
     /// Pointer click at document coordinates.
     Click {
         /// X in CSS pixels.
@@ -550,6 +565,14 @@ pub trait BrowserAdapter {
 
     /// Sends low-level input. The caller must have validated the target.
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError>;
+
+    /// A viewport PNG encoded as base64, on the selected page only.
+    fn screenshot(&mut self, _target: TargetId) -> Result<String, AdapterError> {
+        Err(AdapterError::UnsupportedCapability {
+            capability: Capability::Screenshot,
+            reason: "viewport capture unavailable".into(),
+        })
+    }
 
     /// Navigates a target.
     fn navigate(&mut self, target: TargetId, url: &str) -> Result<(), AdapterError>;

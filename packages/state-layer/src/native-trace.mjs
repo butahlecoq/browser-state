@@ -2,11 +2,13 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { validateTrace } from "../../../benchmarks/readiness/check-state-trace.mjs";
+import { semanticRecorder } from "./native-semantic.mjs";
 
 const tools = new Set([
   "state_navigate", "state_observe", "state_snapshot", "state_expand",
   "state_read", "state_find", "state_entities", "state_plan", "state_scroll",
   "state_wait", "state_act", "state_act_batch", "state_tabs",
+  "state_interact", "state_screenshot",
 ]);
 
 function digest(key, value) {
@@ -34,6 +36,7 @@ function mapStrings(value, convert) {
 export function fingerprint(key, session, response) {
   const result = response.result;
   if (result?.isError !== false) return digest(key, ["error", session, result]);
+  if (result.content[0].type === "image") return digest(key, ["png", session, result.content[0]]);
   const body = JSON.parse(result.content[0].text, (name, value) => {
     // Monotonic time is relative to each fresh process. Keep the variant.
     if (name === "freshness" && Number.isFinite(value?.Observed?.checked_at)) {
@@ -46,9 +49,10 @@ export function fingerprint(key, session, response) {
 
 function admissible(tool, response) {
   if (!tools.has(tool) || response.error || response.result?.isError !== false) return false;
+  if (tool === "state_screenshot") return response.result.content[0].mimeType === "image/png";
   const body = JSON.parse(response.result.content[0].text);
   if (body.capture_error || body.dispatch === "unknown") return false;
-  if (tool === "state_act") return body.dispatch === "acknowledged";
+  if (tool === "state_act" || tool === "state_interact") return body.dispatch === "acknowledged";
   if (tool === "state_act_batch") {
     return body.items?.length > 0 && body.items.every((item) =>
       item.dispatch === "acknowledged" && !item.error);
@@ -58,6 +62,7 @@ function admissible(tool, response) {
 
 export function recorder(key, binary, write) {
   const session = randomUUID();
+  const intent = semanticRecorder(key, session);
   const start = performance.now();
   const mac = createHmac("sha256", key);
   let seq = 0;
@@ -81,7 +86,11 @@ export function recorder(key, binary, write) {
       safe &&= ok;
       const args = ok ? mapStrings(params.arguments ?? {}, (s) =>
         `«secret:${digest(key, ["input", session, s])}»`) : { redacted: true };
+      if (ok && tool === "state_interact" && params.arguments.operation === "upload") {
+        args.sha256 = JSON.parse(response.result.content[0].text).sha256;
+      }
       append("call", {
+        intent: intent(tool, params.arguments ?? {}, response),
         tool: tools.has(tool) || tool === "state_eval" ? tool : "unsupported",
         args, duration_ms, result: { fingerprint: fingerprint(key, session, response) },
         error: ok ? null : "not_replayable",
@@ -120,10 +129,14 @@ export function prepare(text, key, binary, inputs) {
     if (event.type !== "call" || event.error || !tools.has(event.tool)) {
       throw new Error("unsupported event");
     }
-    const args = mapStrings(event.args, (ref) => {
+    const raw = { ...event.args };
+    const digest = event.tool === "state_interact" ? raw.sha256 : undefined;
+    if (digest !== undefined) delete raw.sha256;
+    const args = mapStrings(raw, (ref) => {
       if (!values.has(ref)) throw new Error(`missing input at seq ${event.seq}`);
       return values.get(ref);
     });
+    if (digest !== undefined) args.sha256 = digest;
     return { ...event, args };
   });
 }

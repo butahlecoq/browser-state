@@ -219,6 +219,8 @@ impl CdpAdapter {
             Capability::NodeValidation,
             Capability::HitTest,
             Capability::PointerInput,
+            Capability::Screenshot,
+            Capability::Upload,
             Capability::KeyboardInput,
             Capability::Navigation,
             Capability::Waits,
@@ -1298,6 +1300,32 @@ impl CdpAdapter {
         Ok(())
     }
 
+    fn dispatch_drag(
+        &mut self,
+        session: &str,
+        from: (f64, f64),
+        to: (f64, f64),
+    ) -> Result<(), AdapterError> {
+        let (x, y) = self.viewport_offset(session)?;
+        let mut mouse = |kind: &str, fraction: f64, buttons: u8| {
+            self.call_input(
+                session,
+                "Input.dispatchMouseEvent",
+                json!({
+                    "type":kind, "button":"left", "buttons":buttons, "clickCount":1,
+                    "x":from.0-x+(to.0-from.0)*fraction,
+                    "y":from.1-y+(to.1-from.1)*fraction,
+                }),
+            )
+        };
+        mouse("mousePressed", 0.0, 1)?;
+        for step in 1..=12 {
+            mouse("mouseMoved", f64::from(step) / 12.0, 1)?;
+        }
+        mouse("mouseReleased", 1.0, 0)?;
+        Ok(())
+    }
+
     fn dispatch_move(&mut self, session: &str, x: f64, y: f64) -> Result<(), AdapterError> {
         let (page_x, page_y) = self.viewport_offset(session)?;
         self.call_input(
@@ -2211,11 +2239,32 @@ impl BrowserAdapter for CdpAdapter {
         )
     }
 
+    fn screenshot(&mut self, target: TargetId) -> Result<String, AdapterError> {
+        let session = self.ensure_session(target)?;
+        let image = self.call(
+            Some(&session),
+            "Page.captureScreenshot",
+            json!({
+                "format":"png","fromSurface":true,"captureBeyondViewport":false
+            }),
+        )?;
+        image["data"]
+            .as_str()
+            .filter(|s| s.starts_with("iVBOR") && s.len() <= 12 * 1024 * 1024)
+            .map(str::to_owned)
+            .ok_or_else(|| AdapterError::InvalidResponse {
+                operation: "Page.captureScreenshot".into(),
+                reason: "missing or oversized PNG".into(),
+            })
+    }
+
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError> {
         if let Some(mirror) = &mut self.mirror {
             mirror.begin(request);
         }
         let capability = match request.input {
+            Input::Upload(_) => Capability::Upload,
+            Input::Drag { .. } => Capability::PointerInput,
             Input::Text(_) | Input::Fill(_) | Input::Select(_) | Input::Key { .. } => {
                 Capability::KeyboardInput
             }
@@ -2235,6 +2284,16 @@ impl BrowserAdapter for CdpAdapter {
         }
 
         match &request.input {
+            Input::Drag { from, to } => self.dispatch_drag(&session, *from, *to)?,
+            Input::Upload(path) => {
+                self.call_input(
+                    &session,
+                    "DOM.setFileInputFiles",
+                    json!({
+                        "backendNodeId":backend, "files":[path]
+                    }),
+                )?;
+            }
             Input::Click {
                 x,
                 y,

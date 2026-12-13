@@ -340,6 +340,8 @@ fn initialize_ping_and_tools_list() {
             "state_tabs",
             "state_snapshot",
             "state_observe",
+            "state_screenshot",
+            "state_interact",
             "state_scroll",
             "state_expand",
             "state_find",
@@ -657,6 +659,62 @@ fn scroll_recaptures_without_changing_the_state_contract() {
         content_text(&stale).contains("not the current state"),
         "{stale}"
     );
+}
+
+#[test]
+fn interactions_reject_stale_pins_and_invalid_bindings_before_recapture() {
+    let mut server = server(adapter(capture("https://example.test/")));
+    let view = content_json(&call(
+        &mut server,
+        1,
+        "state_navigate",
+        &json!({"url":"https://example.test/"}),
+    ));
+    let pin = view["state_id"].as_u64().unwrap();
+    let id = &view["actions"][0]["id"];
+    for (tool, args, reason) in [
+        (
+            "state_screenshot",
+            json!({"state_id":pin+1}),
+            "not the current state",
+        ),
+        (
+            "state_interact",
+            json!({"state_id":pin+1,"action_id":id,"operation":"hover"}),
+            "not the current state",
+        ),
+        (
+            "state_interact",
+            json!({"state_id":pin,"action_id":id,"operation":"drag","destination_id":id}),
+            "distinct endpoints",
+        ),
+        (
+            "state_interact",
+            json!({"state_id":pin,"action_id":id,"operation":"hover","destination_id":id}),
+            "invalid arguments",
+        ),
+        (
+            "state_act",
+            json!({"state_id":pin,"action_id":id,"value":"x","value_from":id}),
+            "choose value",
+        ),
+        (
+            "state_act",
+            json!({"state_id":pin,"action_id":id,"value_from":9999}),
+            "source",
+        ),
+    ] {
+        let response = call(&mut server, 2, tool, &args);
+        assert_eq!(response["result"]["isError"], true, "{response}");
+        assert!(content_text(&response).contains(reason), "{response}");
+    }
+    let stored = content_json(&call(
+        &mut server,
+        3,
+        "state_observe",
+        &json!({"refresh":false}),
+    ));
+    assert_eq!(stored["state_id"], pin);
 }
 
 #[test]
