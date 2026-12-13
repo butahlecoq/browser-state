@@ -1981,6 +1981,11 @@ fn delta_view(
         view.reason = Some("capture requires resynchronization".to_owned());
         return view;
     }
+    if view.changes.is_none() {
+        view.checkpoint_required = true;
+        view.reason = Some("observation pair is not comparable".into());
+        return view;
+    }
     let mut patch = patch_diff(previous, next, old_observation, to_observation);
     patch.scope.clone_from(&context.scope);
     let full_bytes =

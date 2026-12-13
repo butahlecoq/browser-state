@@ -798,6 +798,89 @@ fn observe_cap_reports_a_hidden_action_reason_and_count() {
 }
 
 #[test]
+fn relative_delivery_reconstructs_full_views_and_expires_old_bases() {
+    let make = || server(adapter(capture("https://example.test/")));
+    let mut relative = make();
+    let mut full = make();
+    let mut prior = content_json(&call(&mut relative, 1, "state_observe", &json!({})));
+    assert_eq!(
+        prior,
+        content_json(&call(&mut full, 1, "state_observe", &json!({})))
+    );
+    let expired = prior["observation_id"].clone();
+    for id in 2..=3 {
+        let mut next = content_json(&call(
+            &mut relative,
+            id,
+            "state_observe",
+            &json!({"applied_observation_id":prior["observation_id"]}),
+        ));
+        let expected = content_json(&call(&mut full, id, "state_observe", &json!({})));
+        assert!(
+            next.to_string().len() < expected.to_string().len(),
+            "{next}"
+        );
+        let reuse = next.as_object_mut().unwrap().remove("reuse").unwrap();
+        assert_eq!(reuse["observation_id"], prior["observation_id"]);
+        for field in reuse["fields"].as_array().unwrap() {
+            let key = field.as_str().unwrap();
+            assert!(next.get(key).is_none());
+            next[key] = prior[key].clone();
+        }
+        assert_eq!(next, expected);
+        prior = next;
+    }
+    let checkpoint = content_json(&call(
+        &mut relative,
+        4,
+        "state_observe",
+        &json!({"applied_observation_id":expired}),
+    ));
+    assert!(checkpoint["checkpoint"].is_string());
+    assert!(checkpoint["surface"].is_string());
+    assert!(checkpoint["reuse"].is_null());
+}
+
+#[test]
+fn relative_delivery_needs_complete_unambiguous_context() {
+    for partial in [true, false] {
+        let mut initial = capture("https://example.test/");
+        if partial {
+            initial
+                .scopes
+                .insert(ScopeId::from("page"), Coverage::Partial);
+        }
+        let mut server = server(adapter(initial));
+        let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        if !partial {
+            let other = content_json(&call(
+                &mut server,
+                2,
+                "state_observe",
+                &json!({"refresh":false,"cap":1}),
+            ));
+            assert_eq!(page["observation_id"], other["observation_id"]);
+        }
+        let next = content_json(&call(
+            &mut server,
+            3,
+            "state_observe",
+            &json!({"applied_observation_id":page["observation_id"]}),
+        ));
+        assert_eq!(
+            next["checkpoint"],
+            if partial {
+                "unsafe_base"
+            } else {
+                "missing_or_ambiguous_delivery"
+            }
+        );
+        assert!(next["reuse"].is_null());
+        assert!(next["surface"].is_string());
+    }
+}
+
+#[test]
 fn stored_observe_reuses_the_last_snapshot() {
     let mut server = server(adapter(capture("https://example.test/")));
     let snapshot = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
@@ -1264,6 +1347,14 @@ fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
     ));
     assert!(update["delta"]["changes"].is_null());
     assert_eq!(update["delta"]["checkpoint_required"], true);
+    let dirty = content_json(&call(
+        &mut server,
+        3,
+        "state_observe",
+        &json!({"applied_observation_id":update["observation_id"]}),
+    ));
+    assert_eq!(dirty["checkpoint"], "unsafe_base");
+    assert!(dirty["reuse"].is_null());
 }
 
 #[test]

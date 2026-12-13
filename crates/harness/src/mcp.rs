@@ -7,6 +7,8 @@
 use std::io::{BufRead, Write};
 
 use serde_json::{Value, json};
+mod delivery;
+use delivery::Delivery;
 use thiserror::Error;
 
 use adapter_api::EvalWorld;
@@ -33,6 +35,7 @@ pub enum ServerError {
 
 /// Owns one browser session and answers MCP requests.
 pub struct ToolServer {
+    delivery: Delivery,
     session: BrowserSession,
     compat: crate::compat::Compat,
     browse_compat: bool,
@@ -43,6 +46,7 @@ impl ToolServer {
     #[must_use]
     pub fn new(session: BrowserSession) -> Self {
         Self {
+            delivery: Delivery::default(),
             session,
             compat: crate::compat::Compat::default(),
             browse_compat: false,
@@ -172,6 +176,16 @@ impl ToolServer {
         compact: bool,
         cap: usize,
     ) -> Result<Value, String> {
+        let view = self.render_view(observed, compact, cap)?;
+        Ok(self.delivery.send(view, None, None))
+    }
+
+    fn render_view(
+        &mut self,
+        observed: &ObservedState,
+        compact: bool,
+        cap: usize,
+    ) -> Result<Value, String> {
         if compact {
             let view = self
                 .session
@@ -265,10 +279,14 @@ impl ToolServer {
         let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
         let refresh = optional_bool(arguments, "refresh")?.unwrap_or(true);
         let base_observation_id = optional_u64(arguments, "base_observation_id")?;
-        let view = if refresh {
+        let applied = delivery::applied(arguments, base_observation_id)?;
+        if applied.is_some() && !refresh {
+            return Err("applied_observation_id requires refresh".into());
+        }
+        let mut view = if refresh {
             let (observed, delta) = self
                 .session
-                .observe_with_delta(base_observation_id)
+                .observe_with_delta(base_observation_id.or(applied))
                 .map_err(|error| session_error(&error))?;
             let mut view = self
                 .session
@@ -285,7 +303,13 @@ impl ToolServer {
                 .compact_view(&observed, cap)
                 .map_err(|error| session_error(&error))?
         };
-        Ok(self.attach_plan(to_value(&view)?))
+        let proof = if applied.is_some() {
+            view.delta.take()
+        } else {
+            None
+        };
+        let value = self.attach_plan(to_value(&view)?);
+        Ok(self.delivery.send(value, applied, proof.as_ref()))
     }
 
     fn state_scroll(&mut self, arguments: &Value) -> Result<Value, String> {
@@ -547,6 +571,7 @@ impl ToolServer {
         let state_id = required_u64(arguments, "state_id")?;
         let action_id = required_u32(arguments, "action_id")?;
         let base_observation_id = optional_u64(arguments, "base_observation_id")?;
+        let applied = delivery::applied(arguments, base_observation_id)?;
         let request = ActRequest {
             operation: action_operation(arguments)?,
             state_id,
@@ -557,12 +582,25 @@ impl ToolServer {
         };
         let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
         let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-        let result = self
+        let mut result = self
             .session
-            .act_checked(&request, base_observation_id, expect.as_ref(), wait_ms)
+            .act_checked(
+                &request,
+                base_observation_id.or(applied),
+                expect.as_ref(),
+                wait_ms,
+            )
             .map_err(|error| session_error(&error))?;
+        let proof = if applied.is_some() {
+            result.delta.take()
+        } else {
+            None
+        };
         let next = match result.next.as_ref() {
-            Some(observed) => Some(self.render(observed, compact, cap)?),
+            Some(observed) => {
+                let view = self.render_view(observed, compact, cap)?;
+                Some(self.delivery.send(view, applied, proof.as_ref()))
+            }
             None => None,
         };
         let mut value = to_value(&result)?;
@@ -652,6 +690,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "properties": {
                         "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
                         "refresh": { "type": "boolean" },
+                        "applied_observation_id":delivery::schema(),
                         "base_observation_id": { "type": "integer", "minimum": 0 }
                     },
                     "additionalProperties": false
@@ -805,6 +844,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                         "code": { "type": "string" },
                         "compact": { "type": "boolean" },
                         "cap": { "type": "integer", "minimum": 1, "maximum": 300 },
+                        "applied_observation_id":delivery::schema(),
                         "base_observation_id": { "type": "integer", "minimum": 0 }
                     },
                     "required": ["state_id", "action_id"],
