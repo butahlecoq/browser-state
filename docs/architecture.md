@@ -22,7 +22,11 @@ Data flow: adapter → `StateBuilder` → `CanonicalState` → (`QueryEngine`,
 adapter. `TraceRecorder` observes every boundary. Inside the bridge,
 `BrowserSession` composes `TabLease` (owned target) and `ObservationLedger`
 (state, projection, context, binding, registry); a tab switch resets the ledger
-and keeps observation and state ids monotonic. `tools.rs` checks top-level
+and keeps observation and state ids monotonic. A successful capture replaces
+one `ObservationRecord` and returns the previous record for delta and effect
+checks. A failed post-action capture has no destination record: a requested
+delta requires a checkpoint, even when the previous record is still held.
+`tools.rs` checks top-level
 argument names. `snapshot.rs` renders the browse-shaped snapshot from the same
 `SnapshotView` as `state_snapshot`. A session never reissues a browse handle;
 resolution requires the current state even after a native tool call.
