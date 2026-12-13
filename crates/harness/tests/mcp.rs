@@ -2304,6 +2304,54 @@ fn act_delta_refuses_an_unknown_scope() {
 }
 
 #[test]
+fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
+    for (known, gap) in [(true, false), (false, false), (true, true)] {
+        let mut initial = capture("https://example.test/");
+        initial
+            .scopes
+            .insert(ScopeId::from("page"), Coverage::Partial);
+        initial.documents[0].nodes[3].ax_node_id = Some("ax-button".into());
+        initial.ax_nodes[0].target = Some(TargetId::new(1));
+        initial.ax_nodes[0].frame = Some(FrameId::new(2));
+        if known {
+            initial.ax_nodes[0]
+                .properties
+                .insert("expanded".into(), "false".into());
+        }
+        let mut changed = initial.clone();
+        changed.ax_nodes[0]
+            .properties
+            .insert("expanded".into(), "true".into());
+        let mut adapter = adapter(initial).with_capture_after_dispatch(changed);
+        if gap {
+            adapter.push_event_on_capture(AdapterEvent {
+                at: Timestamp::from_millis(0),
+                target: TargetId::new(1),
+                frame: None,
+                document_epoch: None,
+                kind: AdapterEventKind::QueueOverflow,
+            });
+        }
+        queue_validation(&mut adapter);
+        let mut server = server(adapter);
+        let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let result = content_json(&call(
+            &mut server,
+            2,
+            "state_act",
+            &json!({
+                "state_id":page["state_id"],"action_id":action_id(&page,"Destination"),"value":"x"
+            }),
+        ));
+        assert_eq!(
+            result.get("control_changes").is_some(),
+            known && !gap,
+            "{known} {gap} {result}"
+        );
+    }
+}
+
+#[test]
 fn act_delta_names_a_removed_record() {
     let mut initial = capture("https://example.test/");
     initial.documents[0].nodes.push(node(

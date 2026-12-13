@@ -665,6 +665,61 @@ fn selecting_an_absent_option_reports_the_domain_without_mutating() {
 }
 
 #[test]
+fn control_changes_include_peers_but_not_recreated_controls() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        "data:text/html,<input type=radio name=g aria-label=First checked><input type=radio name=g aria-label=Second><button onclick=\"this.outerHTML='<button aria-pressed=true>Replace</button>'\" aria-pressed=false>Replace</button>",
+    );
+    let result = act(&mut server, &page, "Second", "click", None);
+    let next = &result["next"];
+    assert_eq!(result["effect"], "inconclusive");
+    assert_eq!(
+        result["control_changes"]["items"],
+        json!([
+            {"next_action_id":action_id(next,"First","click"),"name":"First","property":"checked","from":"true","to":"false"},
+            {"next_action_id":action_id(next,"Second","click"),"name":"Second","property":"checked","from":"false","to":"true"}
+        ]),
+        "{result}"
+    );
+    let replaced = act(&mut server, next, "Replace", "click", None);
+    assert_eq!(replaced["dispatch"], "acknowledged");
+    assert!(replaced.get("control_changes").is_none());
+}
+
+#[test]
+fn batch_control_changes_are_bounded_and_shared() {
+    use std::fmt::Write as _;
+    let Some(mut server) = browser() else { return };
+    let mut controls = String::new();
+    for i in 0..8 {
+        write!(controls, "<input type=checkbox aria-label=Box{i}>").unwrap();
+    }
+    let page = navigate(&mut server, &format!("data:text/html,{controls}"));
+    let items = (0..8)
+        .map(|i| json!({"action_id":action_id(&page,&format!("Box{i}"),"click")}))
+        .collect::<Vec<_>>();
+    let result = tool(
+        &mut server,
+        "state_act_batch",
+        json!({"state_id":page["state_id"],"items":items,"compact":true,"cap":1}),
+    );
+    assert_eq!(result["control_changes"]["omitted"], 2, "{result}");
+    assert_eq!(result["control_changes"]["items"][5]["name"], "Box5");
+    assert_eq!(
+        result["control_changes"]["items"].as_array().unwrap().len(),
+        6
+    );
+    assert!(
+        result["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|i| i["verified"] == false)
+    );
+}
+
+#[test]
 fn checking_a_box_reaches_the_page() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();

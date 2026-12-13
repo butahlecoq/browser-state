@@ -513,6 +513,20 @@ reads the canonical live property by the original action's node reference
 after matching the projected kind and identity. The owning entity cannot
 lend its own value or checkbox transition to a nested control.
 
+Single and batch action results may include a shared `control_changes`
+summary. It compares pinned captures locally after acknowledgement, never
+after unknown dispatch, a resync gap, dirty state or epoch change. It
+matches accessible controls by scoped DOM identity, backing AX node and
+role. Both ends must explicitly report a known checked, selected, expanded
+or pressed flag. Partial coverage permits individual positive witnesses,
+not negative conclusions. Each item points into `next` by action ID and
+includes a name preview when available (48 Unicode scalars, explicit
+truncation), even if the action is outside the returned inventory cap.
+At most six transitions are shown; `omitted` counts additional eligible
+transitions, not unobserved controls. Missing summary means no evidence
+delivered. This is neither a patch nor causal attribution; it cannot change
+dispatch, effect or verification. Batch intermediate states are unknown.
+
 `Input::Text` inserts at the current selection and is documented as such.
 `Input::Fill` focuses the validated node, selects the current value, and then
 inserts the replacement, so Fill replaces instead of appending. `Input::Key`

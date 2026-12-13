@@ -74,6 +74,22 @@ theorem step_target (remaining removed : Nat)
   change 5 * remaining ≤ 4 * 264 ↔ 24 ≤ removed
   omega
 
+-- Charge all responses, including ones whose witness nobody uses.
+theorem evidence_break_even (common removed kept stepCost bytes price overhead : Nat) :
+    common + kept * stepCost + overhead + bytes * price <
+      common + (kept + removed) * stepCost ↔
+    overhead + bytes * price < removed * stepCost := by
+  rw [Nat.add_mul]
+  omega
+
+-- Even removing all 11 peer inspections in isolation misses the 20% target.
+theorem peers_alone (remaining removed : Nat)
+    (h : remaining + removed = (workload v2 Pair.state).steps)
+    (limit : removed ≤ 11) :
+    4 * (workload v2 Pair.browse).steps < 5 * remaining := by
+  have threshold := step_target remaining removed h
+  omega
+
 -- For all nonnegative delays, v2 savings stay between 10.98% and 11.22%.
 theorem fixed_v2 (d : Nat) :
     let s := projected (workload v2 Pair.state) (fixedDelay d)

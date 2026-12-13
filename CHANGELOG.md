@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_act` and `state_act_batch` can report `control_changes` for
+  related controls from existing observations, including radio peers.
+
 - MCP actions show `requires` for default fill, select and press inputs.
   Invalid operation or input types reject the entire batch before dispatch.
 
