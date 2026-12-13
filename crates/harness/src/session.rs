@@ -6,6 +6,7 @@
 
 mod changes;
 mod checks;
+mod recovery;
 pub use changes::{ChangeSummary, ContentView, ControlChanges, SelectionChanges};
 pub use checks::Check;
 mod evidence;

@@ -37,6 +37,17 @@ expire the registry's bindings but retain its token sequence. A saved cursor
 therefore remains `READ_EXPIRED` after another tab issues a continuation.
 
 `ActionTransaction` pins one observation for both single and batch dispatch.
+
+The state MCP checks a supplied `state_id` before entering the handler.
+On mismatch `session/recovery` inspects the current ledger without a
+capture, cursor allocation or journal access. An absent, dirty, gapped or
+failed navigation record requires explicit refresh. An observed record
+can identify the current state and observation, preserving partial
+coverage. Only stale action requests receive a bounded page-order sample
+of current actions, never a mapping from old IDs. This sample is not a
+page delivery or an acknowledgment. `request_executed=false` concerns
+only the rejected call; a prior unknown send remains unknown.
+
 The executor journal key identifies the state, action, operation and inputs,
 independently of the tool and batch position. After a capture failure, replaying
 the same input on that state returns the journaled outcome. Batch verification
