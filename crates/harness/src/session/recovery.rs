@@ -33,6 +33,7 @@ impl BrowserSession {
         };
         let recovery = match current {
             None => refresh("no state is available"),
+            Some(_) if self.ledger.capture_pending() => refresh("capture failed"),
             Some(r)
                 if !observed(r) || r.checkpoint_required || r.handle.navigation_error.is_some() =>
             {

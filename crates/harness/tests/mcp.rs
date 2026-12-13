@@ -2046,6 +2046,18 @@ fn retrying_an_unknown_single_as_a_batch_does_not_send_again() {
     assert_eq!(first["dispatch"], "unknown", "{first}");
     assert_eq!(first["evidence"]["gap"], "capture_failed");
     assert!(first["capture_error"].is_string());
+    let stale = call(
+        &mut server,
+        4,
+        "state_act",
+        &json!({"state_id":0,"action_id":id,"value":"Tokyo"}),
+    );
+    assert_eq!(stale["result"]["isError"], true);
+    let error = content_json(&stale);
+    assert_eq!(error["request_executed"], false);
+    assert_eq!(error["recovery"]["mode"], "refresh");
+    assert_eq!(error["recovery"]["reason"], "capture failed");
+    assert!(error["recovery"].get("state_id").is_none());
     let retry = content_json(&call(
         &mut server,
         3,

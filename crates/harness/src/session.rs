@@ -894,6 +894,7 @@ impl BrowserSession {
     }
 
     fn capture_page(&mut self) -> Result<Option<ObservationRecord>, SessionError> {
+        self.ledger.start_capture();
         self.page_target()?;
         let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
         Ok(self.ledger.commit(observed))

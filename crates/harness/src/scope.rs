@@ -150,6 +150,7 @@ fn capture_scope(state: &CanonicalState) -> ScopeId {
 /// One page's observation, projection, and delivery view.
 pub struct ObservationLedger {
     current: Option<ObservationRecord>,
+    capture_pending: bool,
     next_observation: u64,
     registry: ReadRegistry,
 }
@@ -160,6 +161,7 @@ impl ObservationLedger {
     pub fn new() -> Self {
         Self {
             current: None,
+            capture_pending: false,
             next_observation: 1,
             registry: ReadRegistry::new(64),
         }
@@ -168,6 +170,7 @@ impl ObservationLedger {
     /// Drops the page-scoped view. Observation ids stay monotonic across tabs.
     pub fn reset(&mut self) {
         self.current = None;
+        self.capture_pending = false;
         self.registry.expire_all();
     }
 
@@ -178,11 +181,22 @@ impl ObservationLedger {
         id
     }
 
+    // Keep the original pin available to the retry journal on failure, but
+    // don't advertise its actions as recovery context until a capture commits.
+    pub(crate) fn start_capture(&mut self) {
+        self.capture_pending = true;
+    }
+
+    pub(crate) fn capture_pending(&self) -> bool {
+        self.capture_pending
+    }
+
     pub(crate) fn commit(
         &mut self,
         observed: state_engine::session::Observed,
     ) -> Option<ObservationRecord> {
         let record = ObservationRecord::new(observed, self.begin_observation());
+        self.capture_pending = false;
         self.current.replace(record)
     }
 

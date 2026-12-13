@@ -41,7 +41,9 @@ therefore remains `READ_EXPIRED` after another tab issues a continuation.
 The state MCP checks a supplied `state_id` before entering the handler.
 On mismatch `session/recovery` inspects the current ledger without a
 capture, cursor allocation or journal access. An absent, dirty, gapped or
-failed navigation record requires explicit refresh. An observed record
+failed navigation record requires explicit refresh. A failed capture
+also suppresses recovery suggestions until a commit, even though the
+original pin stays available for journal lookup. An observed record
 can identify the current state and observation, preserving partial
 coverage. Only stale action requests receive a bounded page-order sample
 of current actions, never a mapping from old IDs. This sample is not a
