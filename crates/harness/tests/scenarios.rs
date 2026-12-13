@@ -837,6 +837,89 @@ fn asserted_defaults_execute_only_matching_capabilities() {
 }
 
 #[test]
+fn disjoint_action_ids_do_not_establish_independence() {
+    let Some(mut server) = browser() else { return };
+    let mut surface = None;
+    for coupled in [false, true] {
+        for mode in ["sequential", "batch", "reverse"] {
+            let html = format!(
+                r#"data:text/html;charset=utf-8,<input aria-label="First"><input aria-label="Second">
+<script>(()=>{{
+const [a,b]=document.querySelectorAll('input');
+const linked={coupled};
+b.addEventListener('input',()=>{{if(linked)a.value=''}});
+}})()</script>"#
+            );
+            let view = navigate(&mut server, &html);
+            assert_eq!(
+                surface.get_or_insert_with(|| view["actions"].clone()),
+                &view["actions"]
+            );
+            let first = action_id(&view, "First", "fill");
+            let second = action_id(&view, "Second", "fill");
+            assert_ne!(first, second);
+            let start = Instant::now();
+            let (last, bytes, calls) = if mode == "batch" {
+                let result = tool(
+                    &mut server,
+                    "state_act_batch",
+                    json!({
+                        "state_id":view["state_id"],"items":[{"action_id":first,"value":"a"},{"action_id":second,"value":"b"}]
+                    }),
+                );
+                assert_eq!(
+                    result["status"],
+                    if coupled { "partial" } else { "complete" },
+                    "{result}"
+                );
+                assert_eq!(result["items"][0]["verified"], !coupled);
+                assert_eq!(result["items"][1]["verified"], true);
+                (next_view(&result), result.to_string().len(), 1)
+            } else {
+                let mut requests = [("First", "a"), ("Second", "b")];
+                if mode == "reverse" {
+                    requests.reverse();
+                }
+                let a = act(
+                    &mut server,
+                    &view,
+                    requests[0].0,
+                    "fill",
+                    Some(requests[0].1),
+                );
+                assert_eq!(a["effect"], "satisfied");
+                let b = act(
+                    &mut server,
+                    &next_view(&a),
+                    requests[1].0,
+                    "fill",
+                    Some(requests[1].1),
+                );
+                assert_eq!(b["effect"], "satisfied");
+                (next_view(&b), a.to_string().len() + b.to_string().len(), 2)
+            };
+            let elapsed = start.elapsed().as_millis();
+            let captures =
+                last["observation_id"].as_u64().unwrap() - view["observation_id"].as_u64().unwrap();
+            let dom = tool(
+                &mut server,
+                "state_eval",
+                json!({"state_id":last["state_id"],"expression":"Array.from(document.querySelectorAll('input'), e=>e.value)"}),
+            );
+            let expected = if coupled && mode != "reverse" {
+                ""
+            } else {
+                "a"
+            };
+            assert_eq!(dom["value"], json!([expected, "b"]).to_string());
+            eprintln!(
+                "coupled={coupled} mode={mode} calls={calls} captures={captures} bytes={bytes} ms={elapsed}"
+            );
+        }
+    }
+}
+
+#[test]
 fn batch_fills_two_fields_reaches_the_page() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();
