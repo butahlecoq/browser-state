@@ -1604,6 +1604,9 @@ impl CdpAdapter {
 const CLICK_POINT_FUNCTION: &str = r#"function() {
   if (!this.isConnected) return {reason: "target is detached"};
   if (window !== window.top) return {reason: "nested-frame click coordinates are not supported"};
+  // Background pages can expose stable coordinates before queued scroll
+  // handlers get a rendering opportunity. Do not send input on that basis.
+  if (document.hidden) return {reason: "background page; switch to the tab before clicking"};
   const style = getComputedStyle(this);
   if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse")
     return {reason: "target is hidden"};
@@ -1832,6 +1835,14 @@ impl BrowserAdapter for CdpAdapter {
         self.target_by_id
             .get(&target)
             .map(|state| state.cdp_id.clone())
+    }
+
+    fn activate_target(&mut self, target: TargetId) -> Result<(), AdapterError> {
+        let id = self
+            .target_key(target)
+            .ok_or(AdapterError::TargetNotFound { target })?;
+        self.call(None, "Target.activateTarget", json!({ "targetId": id }))?;
+        Ok(())
     }
 
     fn close_target(&mut self, target: TargetId) -> Result<(), AdapterError> {

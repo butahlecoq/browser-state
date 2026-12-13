@@ -36,8 +36,10 @@ browse-поведение (`ref` → `click` → `snapshot`), а мы хотим
 - Material validation: роль, имя, label, регион, состояние до действия.
 - Dispatch и effect — разные оси; потерянный ответ = `unknown`, без повтора.
 - Bounded observations и omission ledger; никаких «первый похожий».
-- `state_tabs` list/open/switch/close; switch пересоздаёт capture-сессию и
-  отклоняет старые refs по `state_id`.
+- `state_tabs` list/open/switch/close; явный switch активирует вкладку,
+  пересоздаёт capture-сессию и отклоняет старые refs по `state_id`.
+  Выбор `tab` для чтения через browse не выводит вкладку на передний план.
+  Для клика в скрытой вкладке сначала нужно явно переключиться на неё.
 
 ## Как это выглядит в browse-парадигме
 

@@ -272,7 +272,9 @@ Browse and browser-state may share one Chromium and one profile, but never one
 tab: Chrome allows one page-level debugger client per target. The default for an
 attached browser is therefore to open an owned tab (`Target.createTarget`), not
 to take the first page. `state_tabs` lists/opens/switches/closes page targets;
-switching rebuilds the capture session, so refs from the previous tab are
+an explicit switch activates the page before binding and capturing it.
+Routing a compatibility read by tab does not activate that target. Changing
+the binding rebuilds the capture session, so refs from the previous tab are
 rejected by `state_id`. `BROWSER_STATE_TARGET_URL` is the explicit lease on an
 existing tab and is a swap, not a coexist. Refs and observations are per tab and
 document. The full contract is
@@ -759,6 +761,12 @@ scrolls a target explicitly and samples the visible part of its client rect,
 rather than requiring its entire box or captured center inside the viewport. A
 point with no hit-testable node is `NEEDS_OBSERVATION` for `geometry`; only a
 different node actually returned by hit-testing is "covered".
+
+CDP rejects live click points on hidden documents (#249). A background
+page may report stable, scrolled coordinates while its scroll event is
+still pending. Activation is an explicit tab operation, not a side effect
+of geometry sampling. A visible document is necessary but does not prove
+that every pending handler has run.
 
 Projected action display names and material name evidence are distinct (#93).
 `ProjectedAction::name_provenance` preserves the computed-name source: an empty

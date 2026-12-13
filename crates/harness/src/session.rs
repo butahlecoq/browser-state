@@ -811,15 +811,26 @@ impl BrowserSession {
     /// Opens a new owned tab and captures it.
     pub fn open_tab(&mut self, url: &str) -> Result<TabSwitch, SessionError> {
         let target = self.adapter.open_target(url)?;
-        self.bind_target(Some(target));
-        self.observe_state()?;
-        self.tab_switch(target)
+        self.capture_tab(target)
     }
 
-    /// Switches to an existing page target and captures it.
+    /// Activates an existing page target before capturing it.
     pub fn switch_tab(&mut self, tab: u64) -> Result<TabSwitch, SessionError> {
         let target = TargetId::new(tab);
         self.require_page(target)?;
+        self.adapter.activate_target(target)?;
+        self.capture_tab(target)
+    }
+
+    /// A compatibility tool's tab selector routes the request without
+    /// changing foreground focus just to read a background document.
+    pub(crate) fn route_tab(&mut self, tab: u64) -> Result<TabSwitch, SessionError> {
+        let target = TargetId::new(tab);
+        self.require_page(target)?;
+        self.capture_tab(target)
+    }
+
+    fn capture_tab(&mut self, target: TargetId) -> Result<TabSwitch, SessionError> {
         self.bind_target(Some(target));
         self.observe_state()?;
         self.tab_switch(target)
