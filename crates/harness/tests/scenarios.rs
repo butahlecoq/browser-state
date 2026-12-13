@@ -454,6 +454,16 @@ fn action_delta_reports_change_and_removal() {
         }),
     );
     assert_eq!(changed["delta"]["checkpoint_required"], false, "{changed}");
+    let summary = &changed["delta"]["changes"];
+    assert!(
+        summary["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["kind"] == "updated"),
+        "{summary}"
+    );
+    eprintln!("update summary bytes={}", summary.to_string().len());
     assert!(
         changed["delta"]["patch"]["ops"]
             .as_array()
@@ -475,6 +485,16 @@ fn action_delta_reports_change_and_removal() {
             "base_observation_id": base
         }),
     );
+    let summary = &removed["delta"]["changes"];
+    assert!(
+        summary["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["kind"] == "removed"),
+        "{summary}"
+    );
+    eprintln!("removal summary bytes={}", summary.to_string().len());
     if removed["delta"]["checkpoint_required"] == true {
         assert!(
             removed["delta"]["reason"]

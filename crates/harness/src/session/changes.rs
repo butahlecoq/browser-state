@@ -9,6 +9,8 @@ use state_core::state::{AxNode, CanonicalState};
 use std::collections::BTreeSet;
 
 use super::{ActionCapture, DispatchStatus, ObservationRecord, epoch_key};
+mod summary;
+pub use summary::ChangeSummary;
 
 const LIMIT: usize = 6;
 const NAME_LIMIT: usize = 48;
@@ -162,6 +164,15 @@ pub(super) fn observed(record: &ObservationRecord) -> bool {
         )
 }
 
+pub(super) fn comparable(old: &ObservationRecord, new: &ObservationRecord) -> bool {
+    observed(old)
+        && observed(new)
+        && !new.checkpoint_required
+        && old.context.scope == new.context.scope
+        && old.projection.algorithm == new.projection.algorithm
+        && epoch_key(&old.state) == epoch_key(&new.state)
+}
+
 fn control(state: &CanonicalState, id: NodeRef) -> Option<&AxNode> {
     let doc = state.document(id.target(), id.frame())?;
     let node = doc.node(doc.index_of(id)?)?;
@@ -195,12 +206,7 @@ impl ActionCapture<'_> {
         let Some((old, new)) = self.before().zip(self.after()) else {
             return Changes::default();
         };
-        if !acknowledged
-            || !observed(old)
-            || !observed(new)
-            || new.checkpoint_required
-            || epoch_key(&old.state) != epoch_key(&new.state)
-        {
+        if !acknowledged || !comparable(old, new) {
             return Changes::default();
         }
         let mut changes = ContentChanges::default();
