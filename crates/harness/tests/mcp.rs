@@ -2824,6 +2824,10 @@ fn predicate_wait_preserves_unknown_and_stops_at_navigation() {
     assert_eq!(unknown["status"], "inconclusive");
     assert_eq!(unknown["expectation"]["wait"]["captures"], 1);
     assert_eq!(
+        unknown["expectation"]["basis"],
+        json!({"unresolved":{"baseline":[0]}})
+    );
+    assert_eq!(
         unknown["expectation"]["wait"]["reason"],
         "baseline_unavailable"
     );
@@ -2844,6 +2848,7 @@ fn predicate_wait_preserves_unknown_and_stops_at_navigation() {
     args["wait_ms"] = json!(1000);
     let after = content_json(&call(&mut server, 5, "state_act", &args));
     assert_eq!(after["expectation"]["reason"], "observation_gap", "{after}");
+    assert_eq!(after["expectation"]["basis"], "unavailable");
     assert_eq!(after["expectation"]["wait"]["captures"], 1);
     assert_eq!(
         call(&mut server, 6, "state_wait", &wait)["result"]["isError"],

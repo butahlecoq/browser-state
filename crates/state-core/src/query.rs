@@ -342,6 +342,41 @@ mod tests {
     }
 
     #[test]
+    fn evidence_basis_masks_irrelevant_branches_and_preserves_leaf_order() {
+        use crate::expectation::Expectation;
+        use serde_json::json;
+        let p = projection();
+        let check = |expr| {
+            serde_json::to_value(Expectation::parse(&expr).unwrap().check(
+                None,
+                &p,
+                Coverage::Partial,
+            ))
+            .unwrap()
+        };
+        let observed = json!({"op":"exists","role":"button"});
+        let absent = json!({"op":"exists","role":"combobox"});
+        let missing = json!({"op":"enabled","entity":9999});
+        let masked = json!({"op":"or","args":[missing,observed]});
+        let negative = json!({"op":"not","arg":masked});
+        let no = check(json!({"op":"and","args":[absent,negative,missing]}));
+        assert_eq!(no["result"], "False");
+        assert_eq!(no["basis"], json!({"decisive":[2]}));
+        assert_eq!(no["leaves"].as_array().unwrap().len(), 4);
+        let mixed = check(json!({"op":"and","args":[masked,absent,missing]}));
+        assert_eq!(mixed["result"], "Unknown");
+        assert_eq!(
+            mixed["basis"],
+            json!({"unresolved":{"observation":[2],"baseline":[3]}})
+        );
+        let all = check(json!({"op":"and","args":vec![observed;15]}));
+        assert_eq!(all["basis"]["decisive"], json!((0..15).collect::<Vec<_>>()));
+        let changed =
+            check(json!({"op":"changed","entity":p.entities[0].id.get(),"field":"value"}));
+        assert_eq!(changed["basis"], json!({"unresolved":{"baseline":[0]}}));
+    }
+
+    #[test]
     fn expectation_thresholds_keep_unknowns_and_kleene_logic() {
         use crate::expectation::Expectation;
         use serde_json::json;

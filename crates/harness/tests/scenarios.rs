@@ -249,6 +249,7 @@ fn wait_allows_the_same_owner_to_return_despite_an_impossible_alternative() {
     let check = &after["expectation"];
     assert_eq!(check["leaves"][0]["result"], "Unknown", "{check}");
     assert_eq!(check["leaves"][1]["result"], "True", "{check}");
+    assert_eq!(check["basis"], json!({"decisive":[1]}));
     assert_eq!(check["wait"]["status"], "satisfied", "{check}");
 }
 

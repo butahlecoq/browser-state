@@ -100,7 +100,11 @@ impl Wait {
 #[serde(untagged)]
 enum Outcome {
     Evaluated(Verdict),
-    Missing { result: Tri, reason: &'static str },
+    Missing {
+        result: Tri,
+        reason: &'static str,
+        basis: &'static str,
+    },
 }
 
 impl Check {
@@ -110,19 +114,15 @@ impl Check {
         after: Option<&ObservationRecord>,
         gap: Option<&'static str>,
     ) -> Self {
+        let missing = |reason| Outcome::Missing {
+            result: Tri::Unknown,
+            basis: "unavailable",
+            reason,
+        };
         let outcome = match (gap, after) {
-            (Some(reason), _) => Outcome::Missing {
-                result: Tri::Unknown,
-                reason,
-            },
-            (None, None) => Outcome::Missing {
-                result: Tri::Unknown,
-                reason: "capture_failed",
-            },
-            (None, Some(record)) if !observed(record) => Outcome::Missing {
-                result: Tri::Unknown,
-                reason: "not_fresh_or_unobserved",
-            },
+            (Some(reason), _) => missing(reason),
+            (None, None) => missing("capture_failed"),
+            (None, Some(record)) if !observed(record) => missing("not_fresh_or_unobserved"),
             (None, Some(record)) => Outcome::Evaluated(expr.check(
                 before.map(|r| &r.projection),
                 &record.projection,

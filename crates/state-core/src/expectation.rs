@@ -80,7 +80,70 @@ enum Scalar {
 pub struct Verdict {
     /// Kleene truth of the whole expression.
     pub result: Tri,
+    basis: Basis,
     leaves: Vec<Witness>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Basis {
+    Decisive(Vec<usize>),
+    Unresolved {
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        baseline: Vec<usize>,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        observation: Vec<usize>,
+    },
+    Unavailable,
+}
+
+// One bit per leaf in the bounded expression. Keep a single decisive
+// branch, or every still-relevant unknown when neither side decides.
+struct Evidence {
+    truth: Tri,
+    selected: u16,
+    blocked: u16,
+}
+
+impl Evidence {
+    fn combine(self, other: Self, conjunction: bool) -> Self {
+        let truth = if conjunction {
+            self.truth.and(other.truth)
+        } else {
+            self.truth.or(other.truth)
+        };
+        let decisive = Tri::from(!conjunction);
+        if self.truth == decisive {
+            return self;
+        }
+        if other.truth == decisive {
+            return other;
+        }
+        let keep = |part: &Self| {
+            if part.truth == truth {
+                part.selected
+            } else {
+                0
+            }
+        };
+        Self {
+            truth,
+            selected: keep(&self) | keep(&other),
+            blocked: self.blocked | other.blocked,
+        }
+    }
+
+    fn basis(&self) -> Basis {
+        let indices = |mask: u16| (0..16).filter(|i| mask & (1 << i) != 0).collect();
+        if self.truth.is_unknown() {
+            Basis::Unresolved {
+                baseline: indices(self.selected & self.blocked),
+                observation: indices(self.selected & !self.blocked),
+            }
+        } else {
+            Basis::Decisive(indices(self.selected))
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -126,6 +189,7 @@ impl Expectation {
         if matches!(coverage, Coverage::Unsupported | Coverage::Unobserved) {
             return Verdict {
                 result: Tri::Unknown,
+                basis: Basis::Unavailable,
                 leaves: Vec::new(),
             };
         }
@@ -138,7 +202,11 @@ impl Expectation {
             },
             &mut leaves,
         );
-        Verdict { result, leaves }
+        Verdict {
+            result: result.truth,
+            basis: result.basis(),
+            leaves,
+        }
     }
 
     /// False only when no future sample can establish truth against this
@@ -203,7 +271,7 @@ impl Expr {
         }
     }
 
-    fn eval(&self, ctx: &Context<'_>, leaves: &mut Vec<Witness>) -> Tri {
+    fn eval(&self, ctx: &Context<'_>, leaves: &mut Vec<Witness>) -> Evidence {
         let mut witness = Witness {
             result: Tri::Unknown,
             reason: None,
@@ -212,17 +280,21 @@ impl Expr {
             unresolved: None,
         };
         let result = match self {
-            Self::And { args } => {
+            Self::And { args } | Self::Or { args } => {
+                let conjunction = matches!(self, Self::And { .. });
                 return args
                     .iter()
-                    .fold(Tri::True, |v, arg| v.and(arg.eval(ctx, leaves)));
+                    .map(|arg| arg.eval(ctx, leaves))
+                    .reduce(|a, b| a.combine(b, conjunction))
+                    .expect("validated nonempty operands");
             }
-            Self::Or { args } => {
-                return args
-                    .iter()
-                    .fold(Tri::False, |v, arg| v.or(arg.eval(ctx, leaves)));
+            Self::Not { arg } => {
+                let child = arg.eval(ctx, leaves);
+                return Evidence {
+                    truth: child.truth.not(),
+                    ..child
+                };
             }
-            Self::Not { arg } => return arg.eval(ctx, leaves).not(),
             Self::Exists(filter) => filter.threshold(ctx, 1, &mut witness),
             Self::Count { at_least, filter } => filter.threshold(ctx, *at_least, &mut witness),
             Self::Visible { entity }
@@ -239,8 +311,17 @@ impl Expr {
             Err(reason) => witness.reason = Some(reason),
         }
         let truth = witness.result;
+        let selected = 1 << leaves.len();
+        let blocked = truth.is_unknown()
+            && ((ctx.before.is_none()
+                && matches!(self, Self::Changed { .. } | Self::Unchanged { .. }))
+                || !self.possible(ctx.before.unwrap_or(ctx.after), true));
         leaves.push(witness);
-        truth
+        Evidence {
+            truth,
+            selected,
+            blocked: if blocked { selected } else { 0 },
+        }
     }
 
     fn property(
