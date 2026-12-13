@@ -318,6 +318,56 @@ mod tests {
     }
 
     #[test]
+    fn expectation_thresholds_keep_unknowns_and_kleene_logic() {
+        use crate::expectation::Expectation;
+        use serde_json::json;
+        let p = projection();
+        let check = |expr, coverage| {
+            Expectation::parse(&expr)
+                .unwrap()
+                .check(None, &p, coverage)
+                .result
+        };
+        let buttons = json!({"op":"count","filter":{"role":"button"},"at_least":2});
+        let missing = json!({"op":"exists","role":"combobox"});
+        let unknown = json!({"op":"not","arg":missing});
+        assert_eq!(check(buttons.clone(), Coverage::Partial), Tri::True);
+        assert_eq!(check(buttons.clone(), Coverage::Unobserved), Tri::Unknown);
+        assert_eq!(check(unknown.clone(), Coverage::Partial), Tri::Unknown);
+        assert_eq!(check(unknown.clone(), Coverage::CompleteInScope), Tri::True);
+        assert_eq!(
+            check(
+                json!({"op":"or","args":[unknown,buttons]}),
+                Coverage::Partial
+            ),
+            Tri::True
+        );
+        assert_eq!(
+            check(
+                json!({"op":"and","args":[{"op":"not","arg":buttons},unknown]}),
+                Coverage::Partial
+            ),
+            Tri::False
+        );
+        assert_eq!(
+            check(
+                json!({"op":"exists","role":"button","text":"missing"}),
+                Coverage::CompleteInScope
+            ),
+            Tri::Unknown
+        );
+        for invalid in [
+            json!({"op":"and","args":[]}),
+            json!({"op":"exists","name":null,"role":"button"}),
+            json!({"op":"count","filter":{"role":"button"},"at_least":0}),
+            json!({"op":"exists","typo":"x","role":"button"}),
+            json!({"op":"or","args":vec![buttons;16]}),
+        ] {
+            assert!(Expectation::parse(&invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
     fn definite_matches_are_separate_from_unresolved_candidates() {
         let projection = projection();
         let result = query(

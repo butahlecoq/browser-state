@@ -153,7 +153,7 @@ struct Transition {
     to: &'static str,
 }
 
-fn observed(record: &ObservationRecord) -> bool {
+pub(super) fn observed(record: &ObservationRecord) -> bool {
     record.context.freshness.is_observed()
         && record.handle.dirty_scopes.is_empty()
         && matches!(

@@ -25,6 +25,7 @@ pub mod capture;
 pub mod content;
 pub mod coverage;
 pub mod delivery;
+pub mod expectation;
 pub mod identity;
 pub mod ids;
 pub mod index;

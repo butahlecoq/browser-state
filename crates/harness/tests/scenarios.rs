@@ -604,6 +604,69 @@ fn batch_does_not_credit_a_recreated_input() {
 }
 
 #[test]
+fn composable_expectations_check_the_pinned_pair_without_granting_effect() {
+    let Some(mut server) = browser() else { return };
+    let view = navigate(&mut server, &format!("{}/form", fixture_origin()));
+    let id = action_id(&view, "Choice", "select");
+    let entity = &view["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == id)
+        .unwrap()["entity"];
+    let matches = json!({"op":"equals","entity":entity,"field":"value","value":"2"});
+    let initial = tool(
+        &mut server,
+        "state_read",
+        json!({"state_id":view["state_id"],"expect":matches}),
+    );
+    assert_eq!(initial["result"], "False", "{initial}");
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":view["state_id"],"action_id":id,"value":"2","expect":{"op":"and","args":[
+            matches,{"op":"changed","entity":entity,"field":"value"},
+            {"op":"unchanged","entity":entity,"field":"disabled"},
+            {"op":"visible","entity":entity},{"op":"enabled","entity":entity},
+            {"op":"contains","entity":entity,"field":"value","value":"2"},
+            {"op":"exists","role":"combobox","name":"choice"}
+        ]}}),
+    );
+    assert_eq!(
+        result["expectation"]["result"], "True",
+        "{}",
+        result["expectation"]
+    );
+    assert_eq!(
+        result["expectation"]["from_observation_id"],
+        initial["observation_id"]
+    );
+    assert_eq!(
+        result["expectation"]["observation_id"],
+        result["next"]["observation_id"]
+    );
+    let dom = tool(
+        &mut server,
+        "state_eval",
+        json!({"state_id":result["next"]["state_id"],"expression":"document.querySelector('select').value"}),
+    );
+    assert_eq!(dom["value"], "\"2\"");
+    let page = navigate(&mut server, &format!("{}/replace", fixture_origin()));
+    let id = action_id(&page, "Name", "fill");
+    let after = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":page["state_id"],"action_id":id,"value":"x",
+        "expect":{"op":"equals","entity":page["actions"][0]["entity"],"field":"value","value":"x"}}),
+    );
+    assert_eq!(after["expectation"]["result"], "Unknown", "{after}");
+    assert_eq!(
+        after["expectation"]["leaves"][0]["reason"],
+        "target_unavailable"
+    );
+}
+
+#[test]
 fn asserted_defaults_execute_only_matching_capabilities() {
     let Some(mut server) = browser() else { return };
     let view = navigate(&mut server, &format!("{}/form", fixture_origin()));

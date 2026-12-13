@@ -2349,6 +2349,33 @@ fn focus_is_positive_and_unambiguous_among_observed_actions() {
 }
 
 #[test]
+fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
+    let before = two_field_capture("https://example.test/", "A", "B");
+    let after = two_field_capture("https://example.test/", "C", "B");
+    let mut adapter = adapter(before).with_capture_after_dispatch(after);
+    queue_validation(&mut adapter);
+    let mut server = server(adapter);
+    let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let id = action_id(&view, "Destination");
+    let mut args = json!({"state_id":view["state_id"],"action_id":id,"value":"C","expect":{"op":"and","args":[]}});
+    assert_eq!(
+        call(&mut server, 2, "state_act", &args)["result"]["isError"],
+        true
+    );
+    args["expect"] = json!({"op":"exists","role":"nonexistent"});
+    let result = content_json(&call(&mut server, 3, "state_act", &args));
+    assert_eq!(result["expectation"]["result"], "False", "{result}");
+    assert_eq!(result["effect"], "satisfied");
+    let stale = call(
+        &mut server,
+        4,
+        "state_read",
+        &json!({"state_id":view["state_id"],"expect":args["expect"]}),
+    );
+    assert_eq!(stale["result"]["isError"], true);
+}
+
+#[test]
 fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
     for (known, gap) in [(true, false), (false, false), (true, true)] {
         let mut initial = capture("https://example.test/");
@@ -2388,7 +2415,8 @@ fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
             2,
             "state_act",
             &json!({
-                "state_id":page["state_id"],"action_id":action_id(&page,"Destination"),"value":"x"
+                "state_id":page["state_id"],"action_id":action_id(&page,"Destination"),"value":"x",
+                "expect":{"op":"exists","role":"button"}
             }),
         ));
         assert_eq!(
@@ -2397,6 +2425,11 @@ fn peer_evidence_needs_two_known_flags_and_no_capture_gap() {
             "{known} {gap} {result}"
         );
         assert_eq!(result.get("content_changes").is_some(), !gap, "{result}");
+        assert_eq!(
+            result["expectation"]["result"],
+            if gap { "Unknown" } else { "True" },
+            "{result}"
+        );
     }
 }
 
