@@ -51,6 +51,10 @@ schedule activation remain tracked in #205.
 [Lean cost laws](../specs/paired/README.md) check both frozen matrices
 separately and derive task-mix bounds for candidate experiments.
 
+[M5 #216](https://github.com/butahlecoq/browser-state/issues/216):
+[endpoint sensitivity](../specs/paired/README.md#endpoint-sensitivity) separates
+observed agent steps from tool calls and unobserved provider requests.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

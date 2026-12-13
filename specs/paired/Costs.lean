@@ -2,6 +2,18 @@ import Std
 
 namespace Paired
 
+structure Profile where
+  steps : Nat
+  input : Nat
+  output : Nat
+  reasoning : Nat
+  cacheRead : Nat
+  toolsMs : Nat
+  gapsMs : Nat
+  withinMs : Nat
+  outsideMs : Nat
+  deriving DecidableEq
+
 structure Run where
   passed : Bool
   wall : Nat
@@ -10,6 +22,7 @@ structure Run where
   errors : Nat
   evals : Nat
   reads : Nat
+  profile : Profile
 
 structure Pair where
   task : Nat

@@ -68,3 +68,51 @@ a task adds to gain rather than continuing to reduce loss. A useful next
 experiment is to measure whether avoiding redundant reads on slow traces
 can reach that target without adding cost elsewhere. Recompute both sides
 from fresh pairs: a read count alone cannot establish time saved.
+
+## Endpoint sensitivity
+
+`Endpoint.lean.in` uses elapsed time already paid and **additional** costs.
+It does not replay traffic. V1 includes timing in its report. The [v2
+supplement](../../docs/reports/qa-steps-2026-12-13.json) can be regenerated
+with `python3 benchmarks/runners/qa_steps.py --source PRIVATE_RUN --out FILE`.
+It rechecks the frozen matrix, paired step markers, usage, tool counts and
+disjoint timing intervals. Only counts and times leave the private run.
+All scored cells are included. Lean checks the following totals.
+
+| Suite / arm | Steps | Input | Output | Reasoning | Cache read | Tool ms | Gap ms | Other within ms | Outside ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v1 state | 101 | 186295 | 8823 | 6347 | 668800 | 72388 | 115521 | 72141 | 43386 |
+| v1 browse | 125 | 337723 | 8355 | 1695 | 1487744 | 115459 | 153239 | 23088 | 48764 |
+| v2 state | 235 | 466327 | 21298 | 11514 | 2279808 | 161087 | 288218 | 151172 | 122602 |
+| v2 browse | 264 | 709658 | 19084 | 2538 | 3214976 | 250587 | 370085 | 50496 | 143228 |
+
+Tool time is interval union, gaps are between steps, other within is the
+rest of the event span, outside is wall minus span. None isolates provider
+time. A step is one recorded `step_finish`, not a provider request receipt.
+Multiple tool calls may share a step; retries may be invisible.
+
+Assume unchanged traces, no overlap of added costs, and equal incremental
+delay `d` seconds per step. Browse minus state becomes `37.114 + 24d` s
+in v1 and `91.317 + 29d` s in v2. The relative saving grows exactly when
+the fraction of steps saved exceeds the original fraction of time saved
+(`share_grows`). That holds for v1 but not v2. For every nonnegative
+whole-microsecond delay v2 saves between 10.98% and 11.22%. QA15 flips
+against state above 1.826 s per step.
+
+For asymmetric token throughput, use incremental microseconds per step
+`D` and per reported input/output/reasoning/cache-read token `I,O,R,C`.
+`endpoint_v2` proves state wins exactly when
+`2214 O + 8976 R < 91317000 + 29 D + 243331 I + 935168 C`.
+These are sensitivity coefficients, not measured prices. Set a coefficient
+to zero when its channel is unchanged or already included in another.
+Provider retries, different decisions, timeouts or changed task completion
+require new paired observations.
+
+**Candidate:** v2 has 41 state steps consisting of one read immediately
+after an action step (17 evals), versus 59 for browse (27 evals). These
+are trace counts, not proven redundancies. Cutting the step-dependent
+component by 20% relative to browse requires at least 24 fewer state steps
+(`step_target`). Inspect whether post-action evidence can answer a later
+read without loss of freshness or coverage. If a candidate avoids `n`
+steps but adds net baseline overhead `H`, it wins against the old state
+arm iff `H < n × d` (`fewer_steps`). Check completion independently.
