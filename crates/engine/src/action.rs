@@ -21,6 +21,12 @@ use thiserror::Error;
 /// What the action does.
 #[derive(Clone, PartialEq, Debug)]
 pub enum ActionKind {
+    /// Move to a validated live point.
+    Hover,
+    /// Drag to a second, independently validated target.
+    Drag(Box<ActionDescriptor>),
+    /// Set a host-approved file on a file input.
+    Upload(String),
     /// Pointer click.
     Click {
         /// Click count.
@@ -450,6 +456,59 @@ pub fn prepare_action(
         let canonical = canonical_select_value(projection, action, value)?;
         kind = ActionKind::Select { value: canonical };
     }
+    Ok(bind_action(projection, action, kind, preconditions))
+}
+
+/// Additional operations which share the executor and its dispatch journal.
+pub enum Interaction {
+    /// Move to the action.
+    Hover,
+    /// Drag to the supplied projection-local action.
+    Drag(u32),
+    /// Bind one host-approved file.
+    Upload(String),
+}
+
+/// Pin both endpoints before any input or scrolling.
+pub fn prepare_interaction(
+    projection: &Projection,
+    action_id: u32,
+    operation: Interaction,
+) -> Result<PreparedAction, ActionError> {
+    let lookup = |id| {
+        projection
+            .action(ActionId::new(id))
+            .ok_or(ActionError::UnknownProjectedAction { action_id: id })
+    };
+    let action = lookup(action_id)?;
+    let kind = match operation {
+        Interaction::Hover => ActionKind::Hover,
+        Interaction::Upload(path) => ActionKind::Upload(path),
+        Interaction::Drag(id) => {
+            let destination = lookup(id)?;
+            if action.node_ref == destination.node_ref
+                || action.node_ref.frame() != destination.node_ref.frame()
+                || action.node_ref.target() != destination.node_ref.target()
+            {
+                return Err(ActionError::InvalidInput {
+                    action_id,
+                    reason: "drag requires distinct endpoints in one frame".into(),
+                });
+            }
+            ActionKind::Drag(Box::new(
+                bind_action(projection, destination, ActionKind::Hover, vec![]).descriptor,
+            ))
+        }
+    };
+    Ok(bind_action(projection, action, kind, vec![]))
+}
+
+fn bind_action(
+    projection: &Projection,
+    action: &ProjectedAction,
+    kind: ActionKind,
+    preconditions: Vec<Precondition>,
+) -> PreparedAction {
     let current = current_action(action);
     let descriptor = ActionDescriptor {
         action_ref: current.action_ref,
@@ -470,10 +529,10 @@ pub fn prepare_action(
         preconditions,
         postcondition: None,
     };
-    Ok(PreparedAction {
+    PreparedAction {
         state_id: projection.state_id,
         descriptor,
-    })
+    }
 }
 
 fn canonical_select_value(
@@ -524,6 +583,14 @@ fn prepare_kind(
         action_id: action.id.get(),
         reason: reason.to_owned(),
     };
+    if matches!(
+        action.kind,
+        ProjectionActionKind::Pointer | ProjectionActionKind::Upload
+    ) {
+        return Err(invalid(
+            "explicit interaction required for pointer or file targets",
+        ));
+    }
     if input.value.is_some() && (input.key.is_some() || input.code.is_some()) {
         return Err(invalid(
             "value cannot be combined with key/code; use separate actions",
@@ -568,6 +635,9 @@ fn prepare_kind(
         ));
     }
     Ok(match action.kind {
+        ProjectionActionKind::Pointer | ProjectionActionKind::Upload => {
+            return Err(invalid("explicit interaction required"));
+        }
         ProjectionActionKind::Click => (
             ActionKind::Click { count: 1 },
             vec![Precondition::NodeExists, Precondition::HasLayout],
@@ -815,7 +885,22 @@ impl Executor {
             }
         }
 
-        let hit_point = if matches!(descriptor.kind, ActionKind::Click { .. }) {
+        if matches!(descriptor.kind, ActionKind::Upload(_))
+            && !(node.node_name.eq_ignore_ascii_case("input")
+                && node
+                    .attributes
+                    .get("type")
+                    .is_some_and(|ty| ty.eq_ignore_ascii_case("file")))
+        {
+            return Err(ActionError::NotActionable {
+                node: descriptor.node_ref,
+                reason: "upload requires a file input".into(),
+            });
+        }
+        let hit_point = if matches!(
+            descriptor.kind,
+            ActionKind::Click { .. } | ActionKind::Hover | ActionKind::Drag(_)
+        ) {
             adapter.capabilities().require(Capability::HitTest)?;
             Some(prepare_click(adapter, state, descriptor, node, &current)?)
         } else {
@@ -823,7 +908,25 @@ impl Executor {
             None
         };
 
-        let input = input_for(descriptor, node, hit_point)?;
+        let input =
+            if let (ActionKind::Drag(destination), Some(from)) = (&descriptor.kind, hit_point) {
+                let other =
+                    state
+                        .node(destination.node_ref)
+                        .ok_or_else(|| ActionError::StaleTarget {
+                            node: destination.node_ref,
+                            reason: "destination is not present".into(),
+                        })?;
+                let material = current_material(state, other);
+                compare_material(destination, &material)?;
+                let to = prepare_click(adapter, state, destination, other, &material)?;
+                // Preparing the destination can scroll or move the source.
+                let source = validate_target(adapter, descriptor, &current, Some(from))?;
+                check_hit(state, descriptor, &source)?;
+                Input::Drag { from, to }
+            } else {
+                input_for(descriptor, node, hit_point)?
+            };
         let receipt = match adapter.dispatch(&DispatchRequest {
             node_ref: descriptor.node_ref,
             input,
@@ -1065,7 +1168,10 @@ fn click_point(
     descriptor: &ActionDescriptor,
     node: &DomNode,
 ) -> Result<Option<(f64, f64)>, ActionError> {
-    if !matches!(descriptor.kind, ActionKind::Click { .. }) {
+    if !matches!(
+        descriptor.kind,
+        ActionKind::Click { .. } | ActionKind::Hover | ActionKind::Drag(_)
+    ) {
         return Ok(None);
     }
     let rect = node.layout.ok_or_else(|| ActionError::NeedsObservation {
@@ -1235,6 +1341,18 @@ fn input_for(
     point: Option<(f64, f64)>,
 ) -> Result<Input, ActionError> {
     match &descriptor.kind {
+        ActionKind::Upload(path) => Ok(Input::Upload(path.clone())),
+        ActionKind::Hover => {
+            let (x, y) = point.ok_or_else(|| ActionError::NeedsObservation {
+                scope: "geometry".into(),
+                reason: "hover has no point".into(),
+            })?;
+            Ok(Input::Move { x, y })
+        }
+        ActionKind::Drag(_) => Err(ActionError::NeedsObservation {
+            scope: "geometry".into(),
+            reason: "drag needs two points".into(),
+        }),
         ActionKind::Click { count } => {
             let (x, y) = point.ok_or_else(|| ActionError::NeedsObservation {
                 scope: "geometry".to_owned(),

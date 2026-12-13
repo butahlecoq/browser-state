@@ -6,6 +6,8 @@
 
 mod changes;
 mod checks;
+mod interaction;
+mod material;
 mod recovery;
 pub use changes::{ChangeSummary, ContentView, ControlChanges, SelectionChanges};
 pub use checks::Check;
@@ -1723,6 +1725,25 @@ impl BrowserSession {
                 }
             })?;
 
+        Ok(self.finish_action(
+            request.state_id,
+            request.action_id,
+            outcome,
+            base_observation_id,
+            expect,
+            wait_ms,
+        ))
+    }
+
+    fn finish_action(
+        &mut self,
+        state_id: u64,
+        action_id: u32,
+        outcome: Attempt,
+        base_observation_id: Option<u64>,
+        expect: Option<&Expectation>,
+        wait_ms: Option<u64>,
+    ) -> ActResult {
         if let Some(target) = self.lease.current() {
             // A non-navigating action returns at once because the document is
             // already complete. A navigation gets a bounded wait.
@@ -1742,10 +1763,10 @@ impl BrowserSession {
         let changes = capture.changes([&outcome]);
         let item = outcome.finish(&capture);
 
-        Ok(ActResult {
+        ActResult {
             expectation,
-            action_id: request.action_id,
-            state_id: request.state_id,
+            action_id,
+            state_id,
             dispatch: item.dispatch,
             effect: item.effect,
             detail: item.detail,
@@ -1757,7 +1778,7 @@ impl BrowserSession {
             delta,
             next: capture.after().map(|record| record.handle.clone()),
             capture_error: capture.error,
-        })
+        }
     }
 
     /// Executes an ordered batch against one state.

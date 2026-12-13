@@ -349,6 +349,10 @@ pub enum DependencyKind {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProjectionActionKind {
+    /// Pointer-only endpoint, with no implicit click.
+    Pointer,
+    /// File input requiring explicit file binding, never text insertion.
+    Upload,
     /// Click the node.
     Click,
     /// Fill a text field.
@@ -365,6 +369,8 @@ impl ProjectionActionKind {
     pub const fn required_input(self) -> Option<&'static str> {
         match self {
             Self::Click => None,
+            Self::Pointer => Some("operation"),
+            Self::Upload => Some("file"),
             Self::Fill | Self::Select => Some("value"),
             Self::Press => Some("key"),
         }
@@ -375,6 +381,8 @@ impl ProjectionActionKind {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Click => "click",
+            Self::Pointer => "pointer",
+            Self::Upload => "upload",
             Self::Fill => "fill",
             Self::Select => "select",
             Self::Press => "press",
@@ -2435,6 +2443,7 @@ fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
         "button" => Some(ProjectionActionKind::Click),
         "a" if node.attributes.contains_key("href") => Some(ProjectionActionKind::Click),
         "input" => match node.attributes.get("type").map(String::as_str) {
+            Some(ty) if ty.eq_ignore_ascii_case("file") => Some(ProjectionActionKind::Upload),
             Some("submit" | "button" | "reset" | "checkbox" | "radio") => {
                 Some(ProjectionActionKind::Click)
             }
@@ -2471,6 +2480,24 @@ fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
     kind.or_else(|| {
         (node.node_type == NodeType::Element && node.click_listener == Some(true))
             .then_some(ProjectionActionKind::Click)
+    })
+    .or_else(|| {
+        (node.node_type == NodeType::Element
+            && (node
+                .attributes
+                .get("draggable")
+                .is_some_and(|s| s.eq_ignore_ascii_case("true"))
+                || [
+                    "ondrop",
+                    "ondragover",
+                    "onmouseenter",
+                    "onmouseover",
+                    "onpointerenter",
+                    "onpointerover",
+                ]
+                .iter()
+                .any(|key| node.attributes.contains_key(*key))))
+        .then_some(ProjectionActionKind::Pointer)
     })
 }
 

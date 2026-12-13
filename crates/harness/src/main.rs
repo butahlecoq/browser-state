@@ -7,13 +7,14 @@ use state_harness::ToolServer;
 
 fn main() -> ExitCode {
     let arguments = std::env::args().skip(1).collect::<Vec<_>>();
+    let trace = arguments.iter().any(|arg| arg == "--trace-material");
     let browse_compat = arguments
         .iter()
         .any(|argument| argument == "--browse-compat");
     let fact_set = match parse_fact_set(
         arguments
             .into_iter()
-            .filter(|argument| argument != "--browse-compat"),
+            .filter(|argument| argument != "--browse-compat" && argument != "--trace-material"),
     ) {
         Ok(fact_set) => fact_set,
         Err(message) => {
@@ -30,6 +31,9 @@ fn main() -> ExitCode {
     };
     if browse_compat {
         server.enable_browse_compat();
+    }
+    if trace {
+        server.enable_trace_material();
     }
     match server.run_stdio() {
         Ok(()) => ExitCode::SUCCESS,

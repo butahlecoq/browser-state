@@ -8,6 +8,7 @@ use std::io::{BufRead, Write};
 
 use serde_json::{Value, json};
 mod delivery;
+mod interaction;
 use delivery::Delivery;
 use thiserror::Error;
 
@@ -39,6 +40,7 @@ pub struct ToolServer {
     session: BrowserSession,
     compat: crate::compat::Compat,
     browse_compat: bool,
+    trace_material: bool,
 }
 
 impl ToolServer {
@@ -50,6 +52,7 @@ impl ToolServer {
             session,
             compat: crate::compat::Compat::default(),
             browse_compat: false,
+            trace_material: false,
         }
     }
 
@@ -60,6 +63,11 @@ impl ToolServer {
     /// the agent does not drift into browse-style calls by default.
     pub fn enable_browse_compat(&mut self) {
         self.browse_compat = true;
+    }
+
+    /// Include stored binding evidence for the local recording host only.
+    pub fn enable_trace_material(&mut self) {
+        self.trace_material = true;
     }
 
     /// Launches headless Chromium and wraps it with the full fact set.
@@ -138,10 +146,21 @@ impl ToolServer {
             .cloned()
             .unwrap_or_else(|| json!({}));
         match self.call_tool(name, &arguments) {
-            Ok(value) => json!({
-                "content": [{ "type": "text", "text": value.to_string() }],
-                "isError": false,
-            }),
+            Ok(value) => {
+                let content = if name == "state_screenshot" {
+                    json!({"type":"image","mimeType":"image/png","data":value})
+                } else {
+                    json!({ "type": "text", "text": value.to_string() })
+                };
+                let mut result = json!({
+                    "content": [content],
+                    "isError": false,
+                });
+                if self.trace_material {
+                    result["_meta"] = self.session.trace_material().unwrap_or(Value::Null);
+                }
+                result
+            }
             Err(message) => tool_error(&message),
         }
     }
@@ -208,7 +227,7 @@ impl ToolServer {
             // handler: a failure after dispatch must never look unsent.
             if arguments.get("state_id").is_some() {
                 let id = required_u64(arguments, "state_id")?;
-                let actions = matches!(name, "state_act" | "state_act_batch");
+                let actions = matches!(name, "state_act" | "state_act_batch" | "state_interact");
                 if let Some(error) = self.session.pin_error(id, actions) {
                     return Err(error);
                 }
@@ -563,11 +582,22 @@ impl ToolServer {
         let action_id = required_u32(arguments, "action_id")?;
         let base_observation_id = optional_u64(arguments, "base_observation_id")?;
         let applied = delivery::applied(arguments, base_observation_id)?;
+        let value = if arguments.get("value_from").is_some() {
+            if arguments.get("value").is_some() {
+                return Err("choose value or value_from, not both".into());
+            }
+            Some(
+                self.session
+                    .source_value(required_u32(arguments, "value_from")?)?,
+            )
+        } else {
+            action_string(arguments, "value")?
+        };
         let request = ActRequest {
             operation: action_operation(arguments)?,
             state_id,
             action_id,
-            value: action_string(arguments, "value")?,
+            value,
             key: action_string(arguments, "key")?,
             code: action_string(arguments, "code")?,
         };
@@ -688,6 +718,27 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                 }
             }),
             ToolServer::state_observe,
+        ),
+        StateTool::new(
+            json!({
+                "name":"state_screenshot",
+                "description":"Capture the current tab viewport as a PNG image. Live pixels, not a stored observation.",
+                "inputSchema":{"type":"object","properties":{"state_id":{"type":"integer","minimum":0}},"required":["state_id"],"additionalProperties":false}
+            }),
+            ToolServer::state_screenshot,
+        ),
+        StateTool::new(
+            json!({
+                "name":"state_interact",
+                "description":"Hover a control, pointer-drag it to destination_id (another action ID), or upload one file by basename from the configured upload directory to an input of type file. Returns dispatch and a new observation, not proof of application success.",
+                "inputSchema":{"type":"object","properties":{
+                    "state_id":{"type":"integer","minimum":0},"action_id":{"type":"integer","minimum":0},
+                    "operation":{"type":"string","enum":["hover","drag","upload"]},
+                    "destination_id":{"type":"integer","minimum":0},"file":{"type":"string"},
+                    "sha256":{"type":"string","description":"Optional expected file digest; required to match on replay."}
+                },"required":["state_id","action_id","operation"],"additionalProperties":false}
+            }),
+            ToolServer::state_interact,
         ),
         StateTool::new(
             json!({
@@ -831,6 +882,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                         "state_id": { "type": "integer", "minimum": 0 },
                         "action_id": { "type": "integer", "minimum": 0 },
                         "value": value_schema(),
+                        "value_from": {"type":"integer","minimum":0,"description":"Instead of value, copy the observed value of this source control action ID in the same pinned state. Semantic replay reads the new value."},
                         "key": { "type": "string" },
                         "code": { "type": "string" },
                         "compact": { "type": "boolean" },

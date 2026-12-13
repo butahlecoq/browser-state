@@ -311,7 +311,9 @@ impl BrowserAdapter for MockAdapter {
             | crate::Input::Fill(_)
             | crate::Input::Select(_)
             | crate::Input::Key { .. } => Capability::KeyboardInput,
-            crate::Input::Click { .. }
+            crate::Input::Upload(_) => Capability::Upload,
+            crate::Input::Drag { .. }
+            | crate::Input::Click { .. }
             | crate::Input::Move { .. }
             | crate::Input::Scroll { .. } => Capability::PointerInput,
         };

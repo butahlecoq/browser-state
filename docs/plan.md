@@ -7,12 +7,13 @@ requirements.
 ## Native harness priorities after the Browse audit
 
 1. [#140](https://github.com/butahlecoq/browser-state/issues/140) — [guarded
-   exact replay](native-replay.ru.md) first, then explicit intent/effect hooks
-   and dynamic value provenance. Keep secret and file bindings external
+   exact and semantic replay](native-replay.ru.md) with keyed target material,
+   explicit control-to-control value provenance and effect checks. Broader
+   intent hooks remain open. Keep secret and file bindings external
    ([#148](https://github.com/butahlecoq/browser-state/issues/148)).
-2. [#93](https://github.com/butahlecoq/browser-state/issues/93) — required:
-   screenshots, hover, drag and upload. Each needs a replay contract; drag
-   binds both endpoints and upload requires matching file content.
+2. [#93](https://github.com/butahlecoq/browser-state/issues/93) — native
+   viewport screenshots, hover, drag and single-file upload now have
+   replay contracts. Drag binds both endpoints; upload checks file content.
    Optional: screenshot diff, human handoff for authentication and SMS,
    execute sandbox. Device emulation deferred pending a mobile QA need.
 
