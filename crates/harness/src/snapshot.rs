@@ -119,6 +119,7 @@ mod tests {
                 requires: Some("value"),
                 role: "textbox".to_owned(),
                 name: "Name".to_owned(),
+                heading: None,
             }],
             actions_omitted: 0,
             entities_omitted: 0,

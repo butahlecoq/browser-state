@@ -669,6 +669,9 @@ fn action_record(id: u32, entity: &Entity, action: &crate::projection::Projected
     fields.insert("kind".to_owned(), format!("{:?}", action.kind));
     fields.insert("role".to_owned(), action.role.clone());
     fields.insert("name".to_owned(), action.name.clone());
+    if let Some(heading) = &action.heading {
+        fields.insert("heading".to_owned(), heading.clone());
+    }
     fields.insert("node".to_owned(), action.node_ref.to_string());
     record(
         format!("action:{id}"),
@@ -691,7 +694,12 @@ fn entity_record(projection: &Projection, entity: &Entity) -> Record {
         .actions
         .iter()
         .filter_map(|id| projection.action(*id))
-        .map(|action| format!("{:?}:{}", action.kind, action.name))
+        .map(|action| {
+            if let Some(heading) = &action.heading {
+                fields.insert(format!("heading:{}", action.id), heading.clone());
+            }
+            format!("{:?}:{}", action.kind, action.name)
+        })
         .collect::<Vec<_>>()
         .join(" | ");
     if !actions.is_empty() {

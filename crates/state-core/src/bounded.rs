@@ -93,6 +93,9 @@ pub struct ActionDelivery {
     pub role: String,
     /// Accessible name.
     pub name: String,
+    /// Structural heading when repeated actions need context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
     /// Entity label before any presentation decision.
     pub entity_label: Option<String>,
     /// Facts delivered with this action, already filtered and clipped.
@@ -271,6 +274,7 @@ pub fn deliver_window(
             kind: action.kind,
             role: action.role.clone(),
             name: action.name.clone(),
+            heading: action.heading.clone(),
             entity_label: entity.label.clone(),
             facts,
             omitted_facts,
@@ -500,6 +504,11 @@ fn action_cost(
     fetch: &str,
 ) -> u64 {
     let mut cost = 8_u64;
+    if let Some(heading) = &action.heading {
+        cost = cost
+            .saturating_add(estimate_tokens(heading))
+            .saturating_add(2);
+    }
     for value in [
         action.name.as_str(),
         action.role.as_str(),

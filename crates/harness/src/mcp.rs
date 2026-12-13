@@ -654,7 +654,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_find",
-                "description": "Find ranked target candidates by role, visible name, region, or action kind. Reads the stored state; never touches the browser. Use it before state_act to ground one semantic step.",
+                "description": "Find ranked target candidates by role, name, region, or action kind in stored state. For repeated controls, name can match a nearby heading. Check the returned action name and heading before acting.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

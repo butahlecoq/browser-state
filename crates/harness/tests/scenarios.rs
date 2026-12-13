@@ -801,6 +801,61 @@ fn submitting_a_form_navigates_and_exposes_the_result() {
 }
 
 #[test]
+fn repeated_controls_keep_names_and_are_searchable_by_panel() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        "data:text/html;charset=utf-8,<main><h3>配送 <span hidden>secret</span></h3><div><div><input aria-label='地址'></div></div><h3>账单 <em>Billing</em></h3><div><input aria-label='地址'></div><div><input aria-label='地址'></div></main>",
+    );
+    let actions = page["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|a| a["kind"] == "fill")
+        .collect::<Vec<_>>();
+    assert_eq!(actions.len(), 3);
+    assert!(actions.iter().all(|a| a["name"] == "地址"));
+    assert_eq!(actions[0]["heading"], "配送");
+    assert_eq!(actions[1]["heading"], "账单 Billing");
+    assert!(actions[2].get("heading").is_none());
+    let found = tool(
+        &mut server,
+        "state_find",
+        json!({"name":"billing","action":"fill"}),
+    );
+    assert_eq!(found["matched"], 1, "{found}");
+    let id = &found["candidates"][0]["actions"][0]["id"];
+    assert_eq!(*id, actions[1]["id"]);
+    let entities = tool(&mut server, "state_entities", json!({"query":"账单"}));
+    assert!(
+        entities["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["id"] == actions[1]["entity"])
+    );
+    let expanded = tool(&mut server, "state_expand", json!({"query":"账单"}));
+    assert!(
+        expanded["surface"]
+            .as_str()
+            .unwrap()
+            .contains("heading=\"账单 Billing\"")
+    );
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":page["state_id"],"action_id":id,"value":"B"}),
+    );
+    assert_eq!(result["effect"], "satisfied", "{result}");
+    let check = tool(
+        &mut server,
+        "state_eval",
+        json!({"state_id":result["next"]["state_id"],"expression":"Array.from(document.querySelectorAll('input'),i=>i.value).join('|')"}),
+    );
+    assert_eq!(check["value"], "\"|B|\"");
+}
+
+#[test]
 fn one_search_model_answers_find_entities_and_expand() {
     let origin = fixture_origin();
     let mut server = ToolServer::launch().expect("launch");
