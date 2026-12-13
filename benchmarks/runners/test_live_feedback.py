@@ -39,7 +39,22 @@ class FeedbackTests(unittest.TestCase):
     def test_close_target_ignores_a_target_that_already_vanished(self):
         with patch.object(feedback.pass1, "cdp",
                           side_effect=RuntimeError("No target with given id found")):
-            feedback.close_target("endpoint", "gone")
+                feedback.close_target("endpoint", "gone")
+
+    def test_only_invalid_admission_is_rechecked_and_still_needs_two_witnesses(self):
+        tasks = [{**task, "actions": True} for task in self.tasks[:2]]
+        first, second = [{"location": t["source"], "values": t["expected"]} for t in tasks]
+        missing = {**first, "values": {}}
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(feedback, "probe", side_effect=[missing, missing, second, second,
+                                                           first, missing]) as probe, \
+                patch.object(feedback, "root_probe", return_value={"values": {"body": "ok"}}):
+            admitted = feedback.admit_sources(SimpleNamespace(endpoint="test", out=Path(tmp)), tasks)
+        self.assertEqual(probe.call_count, 6)
+        self.assertTrue(admitted[tasks[1]["id"]]["admitted"])
+        failed = admitted[tasks[0]["id"]]
+        self.assertFalse(failed["admitted"])
+        self.assertFalse(failed["previous_invalid"]["admitted"])
         with patch.object(feedback.pass1, "cdp",
                           side_effect=RuntimeError("other CDP failure")):
             with self.assertRaises(RuntimeError):

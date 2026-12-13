@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Live-only iteration gate. Oracles and operator CDP never enter agent context."""
 import argparse
+from collections import deque
 import datetime as dt
 import hashlib
 import json
@@ -296,8 +297,21 @@ def main():
             "previous_runner_sha256": previous["runner_sha256"],
             "policy": "retain all valid pass/fail outcomes; retry only explicitly invalid cells; originals and invalid usage remain separate"}
         pass1.save(args.out / "manifest.json", manifest)
+    admitted = admit_sources(args, tasks)
+    if not all(item["admitted"] for item in admitted.values()):
+        return 2  # Do not silently drop bad tasks from a requested matrix.
+    if args.mode == "preflight":
+        return 0
+    return run(args, tasks, manifest)
+
+
+def admit_sources(args, tasks):
+    """Recheck unavailable sources once after the sweep, before any agent call."""
     admitted = {}
-    for task in tasks:
+    pending = deque(tasks)
+    while pending:
+        task = pending.popleft()
+        previous = admitted.get(task["id"])
         try:
             # Verify source semantics, not just HTTP status. Action tasks admit
             # on their initial controls, not their post-action state.
@@ -323,13 +337,14 @@ def main():
                 "source_semantic_sha256": digest(page.get("values"))}
         except Exception as error:
             admitted[task["id"]] = {"admitted": False, "error": str(error)}
-        print(task["id"], "admitted" if admitted[task["id"]]["admitted"] else "INVALID", flush=True)
+        outcome = admitted[task["id"]]
+        if previous is not None:
+            outcome["previous_invalid"] = previous
+        elif not outcome["admitted"]:
+            pending.append(task)
+        print(task["id"], "admitted" if outcome["admitted"] else "INVALID", flush=True)
     pass1.save(args.out / "admission.json", admitted)
-    if not all(item["admitted"] for item in admitted.values()):
-        return 2  # Do not silently drop bad tasks from a requested matrix.
-    if args.mode == "preflight":
-        return 0
-    return run(args, tasks, manifest)
+    return admitted
 
 
 def probe_root(endpoint, task):

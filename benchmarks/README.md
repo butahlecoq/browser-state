@@ -61,6 +61,54 @@ These are public practice sites, not a representative sample of all
 production applications. Cross-origin frames, downloads, uploads, native
 dialogs and concurrent tabs still need separate coverage.
 
+### Trusted paired CI
+
+[Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`
+in the upstream repository. It has no pull request trigger. Use a dedicated
+Linux `browser-state-qa` runner isolated from untrusted jobs, with the
+`qa-trusted` environment restricted to main. The runner needs Rust, Python,
+Node, jq, OpenCode with model access, and the same dedicated Chromium
+(`127.0.0.1:9223`) and connected browse relay as local paired runs.
+The benchmark clears browser data. Never use a personal browser or a shared
+PR worker. The runner label is a routing hint, not an isolation boundary.
+
+Run `gh workflow run qa-paired.yml --ref main` first. Only after a verified
+manual run, set repository variable `QA_PAIRED_SCHEDULE=enabled` for the
+weekly run. Remove the variable to suspend scheduled runs. A missing
+runner, source admission failure or incomplete matrix is not a QA score.
+
+Private results stay on the worker under
+`~/.local/state/browser-state/qa/<run-id>-<attempt>/`. The public artifact
+contains the fixed task IDs, arm, verdict, product and suite hashes and
+numeric diagnostics, not raw commands, answers, URLs, screenshots or logs.
+To check a local result with the same publisher:
+
+```sh
+python3 benchmarks/runners/qa_release.py --source "$NEW_DIRECTORY" --out qa-public.json
+```
+
+The publisher requires the entire checked-in v2 inventory, both arms, a
+clean product revision and matching frozen binary. It reparses answers,
+replays the oracle, checks for completed tool use by the right arm and
+requires evidence for the cited page. `false_success` is a recorded pass
+that fails these checks. This tests final evidence, not all intermediate
+steps. Missing, invalid or unsupported passes make the command fail.
+Ordinary task failures remain in the comparison. A complete matrix is
+necessary evidence, not an automatic release decision.
+
+Before any agent starts, an invalid source gets one more admission check
+at the end of the sweep. Both fresh probes and the root check must pass.
+The first invalid check remains in `admission.json` as `previous_invalid`.
+This never retries an agent action or replaces a scored failure.
+
+`tool_errors` counts calls reported with error status. `follow_up_reads`
+counts immediate read/observe/eval calls after an action or batch; it
+includes refreshes and screenshots but not waits. Browse `execute` is
+opaque and is not classified as an eval or a read. Recorded tokens sum
+input, output and reasoning, excluding cache reads. Interrupted usage is
+marked incomplete. Costs exclude previous invalid attempts, which are
+listed separately when recovering via `--recover-from`.
+
 ## State-only capture experiments
 
 `live_feedback.py run --capture-gate scoped` or `--capture-gate mirror`
