@@ -2525,6 +2525,15 @@ fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
         call(&mut server, 2, "state_act", &args)["result"]["isError"],
         true
     );
+    args["expect"] = json!({"op":"contains","text":"pending"});
+    let bad = call(&mut server, 12, "state_act", &args);
+    assert_eq!(bad["result"]["isError"], true);
+    assert!(
+        bad["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"op\":\"exists\"")
+    );
     args["expect"] = json!({"op":"exists","role":"nonexistent"});
     let result = content_json(&call(&mut server, 3, "state_act", &args));
     assert_eq!(result["expectation"]["result"], "False", "{result}");
@@ -2730,9 +2739,14 @@ fn predicate_wait_preserves_unknown_and_stops_at_navigation() {
     queue_validation(&mut adapter);
     let mut server = server(adapter);
     let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
-    let mut wait = json!({"state_id":page["state_id"],"timeout_ms":40,"expect":{"op":"enabled","entity":9999}});
+    let mut wait = json!({"state_id":page["state_id"],"timeout_ms":1000,"expect":{"op":"enabled","entity":9999}});
     let unknown = content_json(&call(&mut server, 2, "state_wait", &wait));
     assert_eq!(unknown["status"], "inconclusive");
+    assert_eq!(unknown["expectation"]["wait"]["captures"], 1);
+    assert_eq!(
+        unknown["expectation"]["wait"]["reason"],
+        "baseline_unavailable"
+    );
     assert_eq!(
         unknown["expectation"]["leaves"][0]["reason"],
         "unknown_entity"

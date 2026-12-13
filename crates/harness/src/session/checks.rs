@@ -24,9 +24,76 @@ pub struct Check {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 struct WaitEvidence {
-    status: &'static str,
+    status: Stop,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
     captures: u32,
     elapsed_ms: u128,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Stop {
+    Satisfied,
+    Timeout,
+    Inconclusive,
+}
+
+impl Stop {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Satisfied => "satisfied",
+            Self::Timeout => "timeout",
+            Self::Inconclusive => "inconclusive",
+        }
+    }
+}
+
+enum Progress {
+    Poll(Duration),
+    Done(Stop, Option<&'static str>),
+}
+
+struct Wait {
+    end: Instant,
+    reachable: bool,
+    pause: Duration,
+    previous_unknown: Option<Verdict>,
+}
+
+impl Wait {
+    fn expired(check: &Check) -> Stop {
+        match &check.outcome {
+            Outcome::Evaluated(v) if !v.result.is_unknown() => Stop::Timeout,
+            _ => Stop::Inconclusive,
+        }
+    }
+
+    fn advance(&mut self, check: &Check, now: Instant) -> Progress {
+        let Outcome::Evaluated(v) = &check.outcome else {
+            return Progress::Done(Stop::Inconclusive, None);
+        };
+        if now >= self.end {
+            return Progress::Done(Self::expired(check), Some("deadline"));
+        }
+        if v.result.is_true() {
+            return Progress::Done(Stop::Satisfied, None);
+        }
+        if !self.reachable {
+            return Progress::Done(Stop::Inconclusive, Some("baseline_unavailable"));
+        }
+        // Back off only for repeated identical unknown evidence. Neither
+        // partial coverage nor a temporarily absent owner is a terminal fact.
+        let repeated = self.previous_unknown.as_ref() == Some(v);
+        let remaining = self.end - now;
+        let slow = repeated && remaining > Duration::from_millis(500);
+        let delay = self
+            .pause
+            .min(Duration::from_millis(if slow { 500 } else { 250 }));
+        self.previous_unknown = v.result.is_unknown().then(|| v.clone());
+        self.pause = (delay * 2).min(Duration::from_millis(500));
+        Progress::Poll(delay.min(remaining))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -70,16 +137,6 @@ impl Check {
             outcome,
         }
     }
-
-    fn terminal(&self, expired: bool) -> Option<&'static str> {
-        match &self.outcome {
-            Outcome::Missing { .. } => Some("inconclusive"),
-            Outcome::Evaluated(v) if expired && v.result.is_unknown() => Some("inconclusive"),
-            Outcome::Evaluated(_) if expired => Some("timeout"),
-            Outcome::Evaluated(v) if v.result.is_true() => Some("satisfied"),
-            Outcome::Evaluated(_) => None,
-        }
-    }
 }
 
 impl BrowserSession {
@@ -106,7 +163,7 @@ impl BrowserSession {
         Ok(super::WaitResult {
             state_id: held.handle.state_id,
             observation_id: held.handle.observation_id,
-            status: status.to_owned(),
+            status: status.name().to_owned(),
             condition: Some("expect".into()),
             evidence: None,
             expectation: Some(check),
@@ -124,11 +181,18 @@ impl BrowserSession {
         timeout: Option<u64>,
     ) -> (ActionCapture<'_>, Check) {
         let started = Instant::now();
-        let deadline = timeout.map(|ms| started + Duration::from_millis(ms.clamp(1, 10_000)));
-        let mut pause = Duration::from_millis(25);
+        let mut wait = timeout.map(|ms| Wait {
+            end: started + Duration::from_millis(ms.clamp(1, 10_000)),
+            reachable: self
+                .ledger
+                .current()
+                .is_some_and(|r| expr.can_satisfy(&r.projection)),
+            pause: Duration::from_millis(25),
+            previous_unknown: None,
+        });
         let mut captures = 0;
         let mut baseline = None;
-        let (mut check, error, status) = loop {
+        let (mut check, error, stop) = loop {
             captures += 1;
             match self.capture_page() {
                 Ok(previous) if captures == 1 => baseline = previous,
@@ -138,7 +202,7 @@ impl BrowserSession {
                     break (
                         Check::evaluate(expr, before, None, Some("capture_failed")),
                         Some(error.to_string()),
-                        "inconclusive",
+                        wait.as_ref().map(|_| (Stop::Inconclusive, None)),
                     );
                 }
             }
@@ -157,21 +221,21 @@ impl BrowserSession {
                 _ => Some("observation_gap"),
             };
             let check = Check::evaluate(expr, baseline.as_ref(), current, gap);
-            let Some(end) = deadline else {
-                break (check, None, "sampled");
+            let Some(machine) = &mut wait else {
+                break (check, None, None);
             };
-            if let Some(status) = check.terminal(Instant::now() >= end) {
-                break (check, None, status);
+            match machine.advance(&check, Instant::now()) {
+                Progress::Done(status, reason) => break (check, None, Some((status, reason))),
+                Progress::Poll(delay) => std::thread::sleep(delay),
             }
-            std::thread::sleep(pause.min(end.saturating_duration_since(Instant::now())));
-            if Instant::now() >= end {
-                let status = check.terminal(true).expect("deadline terminates wait");
-                break (check, None, status);
+            if Instant::now() >= machine.end {
+                let status = Wait::expired(&check);
+                break (check, None, Some((status, Some("deadline"))));
             }
-            pause = (pause * 2).min(Duration::from_millis(250));
         };
-        check.wait = deadline.map(|_| WaitEvidence {
+        check.wait = stop.map(|(status, reason)| WaitEvidence {
             status,
+            reason,
             captures,
             elapsed_ms: started.elapsed().as_millis(),
         });

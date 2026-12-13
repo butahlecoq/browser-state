@@ -318,6 +318,30 @@ mod tests {
     }
 
     #[test]
+    fn wait_reachability_respects_polarity_and_immutable_baselines() {
+        use crate::expectation::Expectation;
+        use serde_json::json;
+        let p = projection();
+        let possible = |expr| Expectation::parse(&expr).unwrap().can_satisfy(&p);
+        let missing = json!({"op":"enabled","entity":9999});
+        let live = json!({"op":"exists","role":"button"});
+        let and = json!({"op":"and","args":[missing,live]});
+        let or = json!({"op":"or","args":[missing,live]});
+        assert!(!possible(and.clone()));
+        assert!(possible(or.clone()));
+        assert!(possible(json!({"op":"not","arg":and})));
+        assert!(!possible(json!({"op":"not","arg":or})));
+        assert!(!possible(json!({"op":"not","arg":missing})));
+        let id = p.entities[0].id.get();
+        assert!(!possible(
+            json!({"op":"changed","entity":id,"field":"absent"})
+        ));
+        assert!(possible(
+            json!({"op":"equals","entity":id,"field":"absent","value":"later"})
+        ));
+    }
+
+    #[test]
     fn expectation_thresholds_keep_unknowns_and_kleene_logic() {
         use crate::expectation::Expectation;
         use serde_json::json;

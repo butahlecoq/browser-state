@@ -425,14 +425,11 @@ impl ToolServer {
     fn state_read(&mut self, arguments: &Value) -> Result<Value, String> {
         if let Some(value) = arguments.get("expect") {
             if arguments.get("entity_id").is_some() || arguments.get("entity_ids").is_some() {
-                return Err("expect replaces entity_id and entity_ids".into());
+                return Err("use state_id + expect alone; put entity inside each property check, or omit expect to read entity_ids".into());
             }
             let check = self
                 .session
-                .check(
-                    required_u64(arguments, "state_id")?,
-                    &Expectation::parse(value)?,
-                )
+                .check(required_u64(arguments, "state_id")?, &parse_expect(value)?)
                 .map_err(|e| session_error(&e))?;
             return to_value(&check);
         }
@@ -503,7 +500,7 @@ impl ToolServer {
             }
             self.session.wait_checked(
                 required_u64(arguments, "state_id")?,
-                &Expectation::parse(value)?,
+                &parse_expect(value)?,
                 wait_budget(arguments, "timeout_ms")?.unwrap_or(5000),
             )
         } else {
@@ -564,10 +561,7 @@ impl ToolServer {
         if wait_ms.is_some() && arguments.get("expect").is_none() {
             return Err("wait_ms requires expect".into());
         }
-        let expect = arguments
-            .get("expect")
-            .map(Expectation::parse)
-            .transpose()?;
+        let expect = arguments.get("expect").map(parse_expect).transpose()?;
         let state_id = required_u64(arguments, "state_id")?;
         let action_id = required_u32(arguments, "action_id")?;
         let base_observation_id = optional_u64(arguments, "base_observation_id")?;
@@ -808,7 +802,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_read",
-                "description": "Read stored facts via entity_id or entity_ids (1..32), optionally pinned by state_id, or check a condition via state_id + expect. No browser access; changed/unchanged require state_act's before/after pair.",
+                "description": "Read stored facts via entity_id or entity_ids (1..32), optionally pinned by state_id, OR use state_id + expect alone. No browser access; changed/unchanged need a pair from state_act or state_wait.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -836,7 +830,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "properties": {
                         "operation": operation_schema(),
                         "expect":expect_schema(),
-                        "wait_ms":{"type":"integer","minimum":1,"maximum":10000,"description":"With expect, refresh until True or deadline after the one dispatch. Check expectation.wait.status. Omit for a single sample."},
+                        "wait_ms":{"type":"integer","minimum":1,"maximum":10000,"description":"Only for delayed conditions in the same document. Omit for one sample. Partial coverage cannot prove absence. Check expectation.wait.status."},
                         "state_id": { "type": "integer", "minimum": 0 },
                         "action_id": { "type": "integer", "minimum": 0 },
                         "value": value_schema(),
@@ -1018,9 +1012,17 @@ fn wait_budget(args: &Value, key: &str) -> Result<Option<u64>, String> {
         .transpose()
 }
 
+fn parse_expect(value: &Value) -> Result<Expectation, String> {
+    Expectation::parse(value).map_err(|error|{
+        if value["op"]=="contains" && value.get("text").is_some(){
+            format!("{error}; for projected text use {{\"op\":\"exists\",\"text\":\"...\"}}; contains requires entity, field and value")
+        }else{error}
+    })
+}
+
 fn expect_schema() -> Value {
     json!({"type":"object","required":["op"],
-        "description":"True/False/Unknown for the specified facts only. A control value does not verify generated output. {op:exists,role?,name?,text?} or {op:count,filter:{role?,name?,text?},at_least:N}; supply a filter. {op:visible|enabled,entity:id}; {op:equals|contains,entity:id,field,value}; changed|unchanged take entity and field. Use original entity IDs on actions and waits. Compose and/or with args array, not with arg. Max 16 nodes, depth 6.",
+        "description":"True/False/Unknown for projected facts only. A control value does not verify generated output. Text search: {op:exists,text:...}; exists also accepts role/name. Count: {op:count,filter:{role?,name?,text?},at_least:N}. Property: {op:equals|contains,entity:id,field,value}, not text. visible|enabled need entity; changed|unchanged need entity and field. Use original entity IDs. Compose and/or with args, not with arg. Max 16 nodes, depth 6.",
         "properties":{
             "op":{"type":"string","enum":["exists","count","visible","enabled","equals","contains","changed","unchanged","and","or","not"]},
             "role":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},
