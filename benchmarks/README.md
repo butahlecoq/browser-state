@@ -61,6 +61,19 @@ These are public practice sites, not a representative sample of all
 production applications. Cross-origin frames, downloads, uploads, native
 dialogs and concurrent tabs still need separate coverage.
 
+## State-only capture experiments
+
+`live_feedback.py run --capture-gate scoped` or `--capture-gate mirror`
+runs only the state arm. The runner sets `BROWSER_STATE_CAPTURE` after
+clearing inherited browser settings, records the gate in the manifest and
+rejects recovery across modes. `complete_valid_pairing` stays false.
+Omit the option for the standard paired run.
+
+An enabled experiment can still take the full path for every action.
+Check the `state_act` result's `next.issues` for `Scoped input only`;
+`Partial` by itself can also mean missing frames or duplicate AX nodes.
+See the [M4 measurements](../docs/reports/mirror-2026-12-13.md).
+
 ## Combined paired series: live-feedback-combined-v1
 
 `live-feedback-combined-v1.json` merges the six read-only tasks and the five
