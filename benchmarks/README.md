@@ -61,6 +61,28 @@ These are public practice sites, not a representative sample of all
 production applications. Cross-origin frames, downloads, uploads, native
 dialogs and concurrent tabs still need separate coverage.
 
+### Chinese-language QA slice
+
+[`qa-zh-v1`](tasks/qa-zh-v1.json) exercises the real Tsinghua University
+TUNA mirror service. Run it independently of the frozen release series:
+
+```sh
+python3 benchmarks/runners/live_feedback.py run \
+  --suite benchmarks/tasks/qa-zh-v1.json --out "$NEW_DIRECTORY"
+```
+
+Use the same dedicated browser and reset policy as above. ZH1 replaces a
+filter in a dense directory and reads a Chinese accessible description.
+ZH2 changes a route and checks two generated previews. ZH3 disambiguates
+repeated Chinese labels in two panels and checks independent edits.
+The tasks use English instructions and Chinese UI text; they test grounding
+on this site, not Chinese-language reasoning in general. No downloads or
+commands are needed. Final evidence is scored, not the intermediate path.
+
+Weekly/manual admission runs as a separate matrix job. The three tasks
+share one origin and must not be added to v2 totals, treated as independent
+sites or used to draw conclusions about all Chinese websites.
+
 ### Trusted paired CI
 
 [Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`

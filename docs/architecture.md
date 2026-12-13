@@ -527,6 +527,15 @@ transitions, not unobserved controls. Missing summary means no evidence
 delivered. This is neither a patch nor causal attribution; it cannot change
 dispatch, effect or verification. Batch intermediate states are unknown.
 
+`control_changes.focused_action` is a fact about the final capture, not
+a transition. It can appear with an empty `items` list. Exactly one
+distinct addressable node must have an explicit positive AX focus flag.
+The document root is not an action, and multiple actions for one control
+count once. Absent or ambiguous evidence yields no focus hint. The ID
+belongs to `next.state_id`; it does not certify selection, a successful
+key effect or continued focus after capture. The same freshness and
+dispatch guards apply as for the transition list.
+
 `Input::Text` inserts at the current selection and is documented as such.
 `Input::Fill` focuses the validated node, selects the current value, and then
 inserts the replacement, so Fill replaces instead of appending. `Input::Key`
