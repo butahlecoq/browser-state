@@ -100,6 +100,37 @@ value evidence, are not inferred from markup. A failed capture has no
 destination observation. Rejected and skipped items have no evidence.
 No evidence path performs a browser read, wait or retry.
 
+### Local assertions
+
+`state_core::expectation` evaluates bounded expressions over projected
+entities using the same Kleene logic and query filters as stored queries.
+`session/checks` binds the observations and guards stale, dirty, gapped,
+unacknowledged or cross-epoch evidence. The result is independent of the
+engine's postcondition. A false caller assertion never replays input.
+
+For example, `state_read` with a current `state_id` and this `expect`
+checks two conditions in one stored read:
+
+```json
+{"op":"and","args":[{"op":"enabled","entity":7},
+                    {"op":"count","filter":{"role":"button"},"at_least":2}]}
+```
+
+`state_act` can instead include
+`"expect":{"op":"changed","entity":7,"field":"value"}` using the
+pre-action **entity**, not an action ID. Entity facts describe the
+projection, including its normalization and text bounds, not arbitrary
+DOM properties or visual hit testing. The `value` field requires a live
+control property. Query counts are lower bounds until coverage and
+resolution are complete. A leaf witness gives its final entity or the
+first matching entity, counts for queries, or a gap reason. Reading
+stored state does not create a baseline for `changed` or `unchanged`.
+
+`specs/paired/Predicates.lean` proves that definite truth survives all
+Boolean completions consistent with the leaf evidence, and that lower
+bounds suffice for positive count thresholds. It does not prove that a
+particular page or adapter supplies correct facts.
+
 An explicit network-idle wait pumps events from the blocking CDP socket
 between predicate checks. Draining only events buffered by earlier commands
 would miss request completions during the wait. Socket polling is bounded

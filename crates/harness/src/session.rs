@@ -5,7 +5,9 @@
 //! exposes a selector, a raw CDP method, or an unvalidated node.
 
 mod changes;
+mod checks;
 pub use changes::{ContentView, ControlChanges, SelectionChanges};
+pub use checks::Check;
 mod evidence;
 pub use evidence::ActionEvidence;
 use evidence::Attempt;
@@ -23,6 +25,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use state_core::api::full_view_records;
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity};
+use state_core::expectation::Expectation;
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
@@ -425,6 +428,9 @@ pub struct DeltaView {
 /// The result of one validated action.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ActResult {
+    /// Optional caller assertion; independent of dispatch and effect.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expectation: Option<Check>,
     /// Action that was attempted.
     pub action_id: u32,
     /// State the action was validated against.
@@ -1662,6 +1668,15 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
+        self.act_checked(request, base_observation_id, None)
+    }
+
+    pub(crate) fn act_checked(
+        &mut self,
+        request: &ActRequest,
+        base_observation_id: Option<u64>,
+        expect: Option<&Expectation>,
+    ) -> Result<ActResult, SessionError> {
         let mut transaction = ActionTransaction::pin(self, request.state_id)?;
         let outcome = transaction
             .execute(request.clone())
@@ -1695,9 +1710,11 @@ impl BrowserSession {
         let delta =
             base_observation_id.map(|base| delta_view(base, capture.before(), capture.after()));
         let changes = capture.changes([&outcome]);
+        let expectation = expect.map(|expr| capture.check(expr, outcome.dispatch));
         let item = outcome.finish(&capture);
 
         Ok(ActResult {
+            expectation,
             action_id: request.action_id,
             state_id: request.state_id,
             dispatch: item.dispatch,

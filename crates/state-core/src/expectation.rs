@@ -1,0 +1,325 @@
+//! Bounded assertions over projected entities. No browser access or dispatch.
+use crate::coverage::Coverage;
+use crate::logic::Tri;
+use crate::projection::{Entity, EntityId, FactValue, Projection};
+use crate::query::{Predicate, evaluate};
+use serde::{Deserialize, Serialize};
+
+/// Checked expression, limited before evaluation or action dispatch.
+#[derive(Debug)]
+pub struct Expectation(Expr);
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Expr {
+    And {
+        args: Vec<Self>,
+    },
+    Or {
+        args: Vec<Self>,
+    },
+    Not {
+        arg: Box<Self>,
+    },
+    Exists(Filter),
+    Count {
+        at_least: usize,
+        filter: Filter,
+    },
+    Enabled {
+        entity: u32,
+    },
+    Visible {
+        entity: u32,
+    },
+    Equals {
+        entity: u32,
+        field: String,
+        value: Scalar,
+    },
+    Contains {
+        entity: u32,
+        field: String,
+        value: String,
+    },
+    Changed {
+        entity: u32,
+        field: String,
+    },
+    Unchanged {
+        entity: u32,
+        field: String,
+    },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Filter {
+    #[serde(default, deserialize_with = "filter_string")]
+    role: Option<String>,
+    #[serde(default, deserialize_with = "filter_string")]
+    name: Option<String>,
+    #[serde(default, deserialize_with = "filter_string")]
+    text: Option<String>,
+}
+
+fn filter_string<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(d).map(Some)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Scalar {
+    Text(String),
+    Bool(bool),
+    Number(i64),
+}
+
+/// Result and depth-first leaf witnesses. Counts are observed lower bounds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Verdict {
+    /// Kleene truth of the whole expression.
+    pub result: Tri,
+    leaves: Vec<Witness>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+struct Witness {
+    result: Tri,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    entity: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    matched: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unresolved: Option<usize>,
+}
+
+impl Expectation {
+    /// Reject excessive or malformed expressions, including vacuous tests.
+    pub fn parse(input: &serde_json::Value) -> Result<Self, String> {
+        let encoded = serde_json::to_string(input).map_err(|e| e.to_string())?;
+        if encoded.len() > 4096 {
+            return Err("expect exceeds 4096 bytes".into());
+        }
+        let expr: Expr =
+            serde_json::from_str(&encoded).map_err(|e| format!("invalid expect: {e}"))?;
+        if !expr.valid(1, &mut 16) {
+            return Err(
+                "expect needs 1..16 nodes, depth <= 6, nonempty filters, fields and operands"
+                    .into(),
+            );
+        }
+        Ok(Self(expr))
+    }
+
+    /// Check a fresh observation, optionally binding entity IDs in an earlier
+    /// observation. The caller must enforce connection and capture continuity.
+    #[must_use]
+    pub fn check(
+        &self,
+        before: Option<&Projection>,
+        after: &Projection,
+        coverage: Coverage,
+    ) -> Verdict {
+        if matches!(coverage, Coverage::Unsupported | Coverage::Unobserved) {
+            return Verdict {
+                result: Tri::Unknown,
+                leaves: Vec::new(),
+            };
+        }
+        let mut leaves = Vec::new();
+        let result = self.0.eval(
+            &Context {
+                before,
+                after,
+                coverage,
+            },
+            &mut leaves,
+        );
+        Verdict { result, leaves }
+    }
+}
+
+struct Context<'a> {
+    before: Option<&'a Projection>,
+    after: &'a Projection,
+    coverage: Coverage,
+}
+
+impl Expr {
+    fn valid(&self, depth: usize, remaining: &mut usize) -> bool {
+        if depth > 6 || *remaining == 0 {
+            return false;
+        }
+        *remaining -= 1;
+        match self {
+            Self::And { args } | Self::Or { args } => {
+                !args.is_empty() && args.iter().all(|arg| arg.valid(depth + 1, remaining))
+            }
+            Self::Not { arg } => arg.valid(depth + 1, remaining),
+            Self::Count { at_least: 0, .. } => false,
+            Self::Exists(f) | Self::Count { filter: f, .. } => {
+                let values = [&f.role, &f.name, &f.text];
+                values.iter().any(|v| v.is_some())
+                    && values.into_iter().flatten().all(|s| !s.trim().is_empty())
+            }
+            Self::Contains { field, value, .. } => !field.trim().is_empty() && !value.is_empty(),
+            Self::Equals { field, .. }
+            | Self::Changed { field, .. }
+            | Self::Unchanged { field, .. } => !field.trim().is_empty(),
+            Self::Visible { .. } | Self::Enabled { .. } => true,
+        }
+    }
+
+    fn eval(&self, ctx: &Context<'_>, leaves: &mut Vec<Witness>) -> Tri {
+        let mut witness = Witness {
+            result: Tri::Unknown,
+            reason: None,
+            entity: None,
+            matched: None,
+            unresolved: None,
+        };
+        let result = match self {
+            Self::And { args } => {
+                return args
+                    .iter()
+                    .fold(Tri::True, |v, arg| v.and(arg.eval(ctx, leaves)));
+            }
+            Self::Or { args } => {
+                return args
+                    .iter()
+                    .fold(Tri::False, |v, arg| v.or(arg.eval(ctx, leaves)));
+            }
+            Self::Not { arg } => return arg.eval(ctx, leaves).not(),
+            Self::Exists(filter) => filter.threshold(ctx, 1, &mut witness),
+            Self::Count { at_least, filter } => filter.threshold(ctx, *at_least, &mut witness),
+            Self::Visible { entity }
+            | Self::Enabled { entity }
+            | Self::Equals { entity, .. }
+            | Self::Contains { entity, .. }
+            | Self::Changed { entity, .. }
+            | Self::Unchanged { entity, .. } => {
+                self.property(ctx, EntityId::new(*entity), &mut witness)
+            }
+        };
+        match result {
+            Ok(value) => witness.result = Tri::from(value),
+            Err(reason) => witness.reason = Some(reason),
+        }
+        let truth = witness.result;
+        leaves.push(witness);
+        truth
+    }
+
+    fn property(
+        &self,
+        ctx: &Context<'_>,
+        id: EntityId,
+        witness: &mut Witness,
+    ) -> Result<bool, &'static str> {
+        let original = ctx
+            .before
+            .unwrap_or(ctx.after)
+            .entity(id)
+            .ok_or("unknown_entity")?;
+        let entity = if ctx.before.is_some() {
+            ctx.after
+                .entities
+                .iter()
+                .find(|e| e.node_ref == original.node_ref && e.role == original.role)
+                .ok_or("target_unavailable")?
+        } else {
+            original
+        };
+        witness.entity = Some(entity.id.get());
+        match self {
+            Self::Visible { .. } => match scalar(entity, "visibility")? {
+                FactValue::Text(v) if matches!(v.as_str(), "visible" | "hidden") => {
+                    Ok(v == "visible")
+                }
+                _ => Err("visibility_unknown"),
+            },
+            Self::Enabled { .. } => match scalar(entity, "disabled")? {
+                FactValue::Bool(v) => Ok(!v),
+                _ => Err("disabled_unknown"),
+            },
+            Self::Equals { field, value, .. } => match (scalar(entity, field)?, value) {
+                (FactValue::Text(a), Scalar::Text(b)) => Ok(a == b),
+                (FactValue::Bool(a), Scalar::Bool(b)) => Ok(a == b),
+                (FactValue::Number(a), Scalar::Number(b)) => Ok(a == b),
+                _ => Err("type_mismatch"),
+            },
+            Self::Contains { field, value, .. } => match scalar(entity, field)? {
+                FactValue::Text(s) => Ok(s.contains(value)),
+                _ => Err("type_mismatch"),
+            },
+            Self::Changed { field, .. } | Self::Unchanged { field, .. } => {
+                ctx.before.ok_or("no_baseline")?;
+                let a = scalar(original, field)?;
+                let b = scalar(entity, field)?;
+                if std::mem::discriminant(a) != std::mem::discriminant(b) {
+                    return Err("type_mismatch");
+                }
+                Ok((a == b) == matches!(self, Self::Unchanged { .. }))
+            }
+            _ => unreachable!("only property tests reach this method"),
+        }
+    }
+}
+
+fn scalar<'a>(entity: &'a Entity, field: &str) -> Result<&'a FactValue, &'static str> {
+    if field == "value" && entity.current_value().is_none() {
+        return Err("value_unavailable");
+    }
+    match entity.facts.get(field).map(|f| &f.value) {
+        Some(v @ (FactValue::Text(_) | FactValue::Bool(_) | FactValue::Number(_))) => Ok(v),
+        _ => Err("fact_unavailable"),
+    }
+}
+
+impl Filter {
+    fn threshold(
+        &self,
+        ctx: &Context<'_>,
+        minimum: usize,
+        witness: &mut Witness,
+    ) -> Result<bool, &'static str> {
+        let predicates = [
+            self.role.clone().map(|value| Predicate::Role { value }),
+            self.name
+                .clone()
+                .map(|value| Predicate::NameContains { value }),
+            self.text
+                .clone()
+                .map(|value| Predicate::TextContains { value }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let predicate = Predicate::And { predicates };
+        let (mut matched, mut unresolved) = (0, 0);
+        for entity in &ctx.after.entities {
+            match evaluate(ctx.after, entity, &predicate) {
+                Tri::True => {
+                    matched += 1;
+                    witness.entity.get_or_insert(entity.id.get());
+                }
+                Tri::Unknown => unresolved += 1,
+                Tri::False => {}
+            }
+        }
+        witness.matched = Some(matched);
+        witness.unresolved = Some(unresolved);
+        if matched >= minimum {
+            Ok(true)
+        } else if !ctx.coverage.is_complete() {
+            Err("partial_scope")
+        } else if unresolved > 0 {
+            Err("unresolved_candidates")
+        } else {
+            Ok(false)
+        }
+    }
+}

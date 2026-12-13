@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 
 use adapter_api::EvalWorld;
+use state_core::expectation::Expectation;
 use state_core::projection::{FactSet, ProjectionActionKind};
 use state_engine::action::ActionOperation;
 
@@ -388,6 +389,25 @@ impl ToolServer {
     }
 
     fn state_read(&mut self, arguments: &Value) -> Result<Value, String> {
+        if let Some(value) = arguments.get("expect") {
+            if arguments.get("entity_id").is_some() || arguments.get("entity_ids").is_some() {
+                return Err("expect replaces entity_id and entity_ids".into());
+            }
+            let check = self
+                .session
+                .check(
+                    required_u64(arguments, "state_id")?,
+                    &Expectation::parse(value)?,
+                )
+                .map_err(|e| session_error(&e))?;
+            return to_value(&check);
+        }
+        if arguments.get("state_id").is_some() {
+            let id = required_u64(arguments, "state_id")?;
+            if self.session.current_state_id() != Some(id) {
+                return Err(session_error(&SessionError::UnknownState(id)));
+            }
+        }
         let entity_id = optional_u32(arguments, "entity_id")?;
         let entity_ids = optional_u32_array(arguments, "entity_ids")?;
         match (entity_id, entity_ids) {
@@ -498,6 +518,10 @@ impl ToolServer {
     }
 
     fn state_act(&mut self, arguments: &Value) -> Result<Value, String> {
+        let expect = arguments
+            .get("expect")
+            .map(Expectation::parse)
+            .transpose()?;
         let state_id = required_u64(arguments, "state_id")?;
         let action_id = required_u32(arguments, "action_id")?;
         let base_observation_id = optional_u64(arguments, "base_observation_id")?;
@@ -513,7 +537,7 @@ impl ToolServer {
         let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
         let result = self
             .session
-            .act_with_delta(&request, base_observation_id)
+            .act_checked(&request, base_observation_id, expect.as_ref())
             .map_err(|error| session_error(&error))?;
         let next = match result.next.as_ref() {
             Some(observed) => Some(self.render(observed, compact, cap)?),
@@ -723,10 +747,12 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_read",
-                "description": "Read one entity's facts and actions from the current state, or several in one call with entity_ids (1..32). This does not touch the browser.",
+                "description": "Read stored facts via entity_id or entity_ids (1..32), optionally pinned by state_id, or check a condition via state_id + expect. No browser access; changed/unchanged require state_act's before/after pair.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
+                        "state_id":{"type":"integer","minimum":0},
+                        "expect":expect_schema(),
                         "entity_id": { "type": "integer", "minimum": 0 },
                         "entity_ids": {
                             "type": "array",
@@ -748,6 +774,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "type": "object",
                     "properties": {
                         "operation": operation_schema(),
+                        "expect":expect_schema(),
                         "state_id": { "type": "integer", "minimum": 0 },
                         "action_id": { "type": "integer", "minimum": 0 },
                         "value": value_schema(),
@@ -915,6 +942,20 @@ fn plan_items(arguments: &Value) -> Result<Vec<(Option<u32>, String, String)>, S
 }
 
 const MAX_BATCH_ITEMS: usize = 32;
+
+fn expect_schema() -> Value {
+    json!({"type":"object","required":["op"],
+        "description":"True/False/Unknown for the specified facts only. A control value does not verify generated output. {op:exists,role?,name?,text?} or {op:count,filter:{role?,name?,text?},at_least:N}; supply a filter. {op:visible|enabled,entity:id}; {op:equals|contains,entity:id,field,value}; changed|unchanged take entity and field. Use prior entity IDs on actions. Compose and/or with args array, not with arg. Max 16 nodes, depth 6.",
+        "properties":{
+            "op":{"type":"string","enum":["exists","count","visible","enabled","equals","contains","changed","unchanged","and","or","not"]},
+            "role":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},
+            "filter":{"type":"object"},"at_least":{"type":"integer","minimum":1},
+            "entity":{"type":"integer","minimum":0},"field":{"type":"string"},
+            "value":{"type":["string","boolean","integer"]},
+            "args":{"type":"array","items":{"type":"object"},"minItems":1,"maxItems":15},
+            "arg":{"type":"object"}
+        },"additionalProperties":false})
+}
 
 const OPERATIONS: [(&str, ActionOperation); 6] = [
     ("default", ActionOperation::Default),

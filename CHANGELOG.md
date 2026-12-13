@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_read` and `state_act` accept bounded `expect` conditions with
+  three-valued results, entity facts, count thresholds and logical composition.
+
 - `state_act` and `state_act_batch` accept `click`, `fill` and `select`
   as optional assertions of the projected default. Conflicting assertions
   reject the request before dispatch. Omission is still preferred.

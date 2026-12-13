@@ -50,6 +50,7 @@ jobs:
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/lean-${version#v}-linux/bin" >> "$GITHUB_PATH"
       - run: python3 specs/paired/check.py
+      - run: lean -DwarningAsError=true specs/paired/Predicates.lean
       - run: python3 -m unittest discover -s specs/paired
 
   tla:
