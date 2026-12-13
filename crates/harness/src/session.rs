@@ -6,7 +6,7 @@
 
 mod changes;
 mod checks;
-pub use changes::{ContentView, ControlChanges, SelectionChanges};
+pub use changes::{ChangeSummary, ContentView, ControlChanges, SelectionChanges};
 pub use checks::Check;
 mod evidence;
 pub use evidence::ActionEvidence;
@@ -26,7 +26,7 @@ use serde_json::{Map, Value};
 use state_core::api::full_view_records;
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity};
 use state_core::expectation::Expectation;
-use state_core::ids::{ConnectionEpoch, DocumentEpoch, ObservationId, TargetId};
+use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, ObservationId, TargetId};
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
@@ -407,6 +407,9 @@ pub struct PlanView {
 /// A delta from a caller-held observation, or an explicit checkpoint request.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct DeltaView {
+    /// Bounded observations, independent of whether the patch is usable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changes: Option<ChangeSummary>,
     /// Observation the caller said it held.
     pub base_observation_id: u64,
     /// Observation produced by the read.
@@ -1914,7 +1917,7 @@ fn matching_entities<'a>(
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 struct EpochKey {
     connection: ConnectionEpoch,
-    documents: Vec<DocumentEpoch>,
+    documents: Vec<(TargetId, FrameId, DocumentEpoch)>,
 }
 
 fn epoch_key(state: &CanonicalState) -> EpochKey {
@@ -1923,7 +1926,7 @@ fn epoch_key(state: &CanonicalState) -> EpochKey {
         documents: state
             .documents()
             .iter()
-            .map(state_core::state::DocumentState::document_epoch)
+            .map(|doc| (doc.target(), doc.frame(), doc.document_epoch()))
             .collect(),
     }
 }
@@ -1934,6 +1937,7 @@ fn delta_view(
     after: Option<&ObservationRecord>,
 ) -> DeltaView {
     let mut view = DeltaView {
+        changes: None,
         base_observation_id: base,
         to_observation_id: after.map_or(0, |record| record.handle.observation_id),
         from_state_id: before.map_or(0, |record| record.handle.state_id),
@@ -1951,6 +1955,9 @@ fn delta_view(
     let next = &after.projection;
     let context = &after.context;
     let old_observation = before.context.observation_id;
+    if base == before.handle.observation_id && changes::comparable(before, after) {
+        view.changes = Some(ChangeSummary::compare(before, after));
+    }
     let to_observation = context.observation_id;
     let basis = DeltaBasis {
         base: ObservationId::new(base),

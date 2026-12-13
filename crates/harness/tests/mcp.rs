@@ -1256,6 +1256,14 @@ fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
             .len(),
         0
     );
+    let update = content_json(&call(
+        &mut server,
+        2,
+        "state_observe",
+        &json!({"base_observation_id":snapshot["observation_id"]}),
+    ));
+    assert!(update["delta"]["changes"].is_null());
+    assert_eq!(update["delta"]["checkpoint_required"], true);
 }
 
 #[test]
@@ -2173,6 +2181,65 @@ fn event_gap_requires_checkpoint_even_when_full_refresh_matches() {
     ));
     assert_eq!(result["delta"]["checkpoint_required"], true);
     assert!(result["delta"]["patch"].is_null());
+    assert!(result["delta"]["changes"].is_null());
+}
+
+#[test]
+fn delta_distinguishes_replacements_reparenting_and_partial_absence() {
+    for (partial, extra) in [(false, 0), (true, 0), (false, 16)] {
+        let mut initial = two_field_capture("https://example.test/", "A", "B");
+        let mut changed = two_field_capture("https://example.test/", "C", "B");
+        changed.documents[0].nodes[3].backend_node_id = 9;
+        changed.documents[0].nodes[4].parent = Some(0);
+        for id in 10..10 + extra {
+            initial.documents[0].nodes.push(node(
+                id,
+                Some(0),
+                NodeType::Element,
+                "BUTTON",
+                &[("aria-label", "More")],
+            ));
+        }
+        if partial {
+            changed
+                .scopes
+                .insert(ScopeId::from("page"), Coverage::Partial);
+        }
+        let mut adapter = adapter(initial).with_capture_after_dispatch(changed);
+        queue_validation(&mut adapter);
+        let mut server = server(adapter);
+        let view = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let result = content_json(&call(
+            &mut server,
+            2,
+            "state_act",
+            &json!({
+                "state_id":view["state_id"],"base_observation_id":view["observation_id"],
+                "action_id":action_id(&view,"Destination"),"value":"C"
+            }),
+        ));
+        let summary = &result["delta"]["changes"];
+        let items = summary["items"].as_array().expect("change witnesses");
+        assert!(
+            items
+                .iter()
+                .any(|i| i["kind"] == "updated" && i["field"] == "value"),
+            "{summary}"
+        );
+        assert!(items.iter().any(|i| i["kind"] == "moved"), "{summary}");
+        for kind in ["added", "removed"] {
+            assert_eq!(
+                items.iter().any(|i| i["kind"] == kind),
+                !partial,
+                "{summary}"
+            );
+        }
+        assert_eq!(summary["unresolved_owners"], if partial { 2 } else { 0 });
+        if extra > 0 {
+            assert_eq!(items.len(), 8);
+            assert!(summary["omitted"].as_u64().unwrap() >= 12);
+        }
+    }
 }
 
 #[test]
@@ -2231,6 +2298,7 @@ fn act_delta_rejects_a_stale_base() {
     ));
     assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
     assert!(result["delta"]["patch"].is_null(), "{result}");
+    assert!(result["delta"]["changes"].is_null());
     assert!(
         result["delta"]["reason"]
             .as_str()
@@ -2263,6 +2331,7 @@ fn act_delta_rejects_a_document_epoch_change() {
         }),
     ));
     assert_eq!(result["delta"]["checkpoint_required"], true, "{result}");
+    assert!(result["delta"]["changes"].is_null());
     assert!(
         result["delta"]["reason"]
             .as_str()
