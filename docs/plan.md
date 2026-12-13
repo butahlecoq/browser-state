@@ -43,6 +43,10 @@ checks each recorded pass against the retained final page and keeps
 invalid, missing and failed cells separate. Scheduling is opt-in after
 the first trusted manual run.
 
+[M5 local evidence](reports/agent-experience-2026-12-13.md): both arms
+passed 21/24 on QA v2, with no invalid cells. Dedicated CI execution and
+schedule activation remain tracked in #205.
+
 ## Operating principles
 
 1. **Quality first, then total cost.** A cheaper representation that loses a

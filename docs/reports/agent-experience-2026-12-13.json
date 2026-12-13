@@ -1,0 +1,716 @@
+{
+  "complete_valid_pairing": true,
+  "origins": 8,
+  "tasks": 24,
+  "totals": {
+    "state": {
+      "pass": 21,
+      "fail": 3,
+      "invalid": 0,
+      "unstarted": 0,
+      "false_success": 0,
+      "measured_cost": {
+        "wall_ms": 723079,
+        "recorded_tokens": 499139,
+        "calls": 219,
+        "tool_errors": 5,
+        "eval": 44,
+        "follow_up_reads": 41
+      },
+      "incomplete_usage": 0
+    },
+    "browse": {
+      "pass": 21,
+      "fail": 3,
+      "invalid": 0,
+      "unstarted": 0,
+      "false_success": 0,
+      "measured_cost": {
+        "wall_ms": 814396,
+        "recorded_tokens": 731280,
+        "calls": 240,
+        "tool_errors": 4,
+        "eval": 53,
+        "follow_up_reads": 59
+      },
+      "incomplete_usage": 0
+    }
+  },
+  "cells": [
+    {
+      "task": "QA1",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 33210,
+        "recorded_tokens": 23030,
+        "calls": 8,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA1",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 34544,
+        "recorded_tokens": 29805,
+        "calls": 10,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA17",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 45646,
+        "recorded_tokens": 29445,
+        "calls": 12,
+        "tool_errors": 0,
+        "eval": 3,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA17",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 27185,
+        "recorded_tokens": 30532,
+        "calls": 6,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA13",
+      "arm": "state",
+      "status": "fail",
+      "cost": {
+        "wall_ms": 40118,
+        "recorded_tokens": 21346,
+        "calls": 11,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA13",
+      "arm": "browse",
+      "status": "fail",
+      "cost": {
+        "wall_ms": 43754,
+        "recorded_tokens": 32271,
+        "calls": 14,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 4
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA2",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 23557,
+        "recorded_tokens": 19307,
+        "calls": 6,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 0
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA2",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 32314,
+        "recorded_tokens": 28561,
+        "calls": 8,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA15",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 19496,
+        "recorded_tokens": 13700,
+        "calls": 7,
+        "tool_errors": 1,
+        "eval": 3,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA15",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 21322,
+        "recorded_tokens": 28906,
+        "calls": 6,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA3",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 20706,
+        "recorded_tokens": 13307,
+        "calls": 8,
+        "tool_errors": 1,
+        "eval": 3,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA3",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 30029,
+        "recorded_tokens": 29421,
+        "calls": 9,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA18",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 44826,
+        "recorded_tokens": 43400,
+        "calls": 15,
+        "tool_errors": 1,
+        "eval": 0,
+        "follow_up_reads": 4
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA18",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 45853,
+        "recorded_tokens": 35435,
+        "calls": 17,
+        "tool_errors": 1,
+        "eval": 7,
+        "follow_up_reads": 5
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA22",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 40825,
+        "recorded_tokens": 23798,
+        "calls": 13,
+        "tool_errors": 1,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA22",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 40622,
+        "recorded_tokens": 31996,
+        "calls": 9,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA4",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 22371,
+        "recorded_tokens": 12193,
+        "calls": 7,
+        "tool_errors": 1,
+        "eval": 1,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA4",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 34111,
+        "recorded_tokens": 30056,
+        "calls": 11,
+        "tool_errors": 0,
+        "eval": 3,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA11",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 16347,
+        "recorded_tokens": 12090,
+        "calls": 5,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA11",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 30443,
+        "recorded_tokens": 29894,
+        "calls": 8,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA5",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 28274,
+        "recorded_tokens": 15131,
+        "calls": 9,
+        "tool_errors": 0,
+        "eval": 3,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA5",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 35839,
+        "recorded_tokens": 30089,
+        "calls": 11,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA19",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 38387,
+        "recorded_tokens": 24022,
+        "calls": 14,
+        "tool_errors": 0,
+        "eval": 6,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA19",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 26038,
+        "recorded_tokens": 28681,
+        "calls": 6,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA10",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 22067,
+        "recorded_tokens": 21255,
+        "calls": 6,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 0
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA10",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 38890,
+        "recorded_tokens": 28527,
+        "calls": 10,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA6",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 19933,
+        "recorded_tokens": 15467,
+        "calls": 5,
+        "tool_errors": 0,
+        "eval": 0,
+        "follow_up_reads": 0
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA6",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 33584,
+        "recorded_tokens": 29280,
+        "calls": 9,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA14",
+      "arm": "state",
+      "status": "fail",
+      "cost": {
+        "wall_ms": 33822,
+        "recorded_tokens": 18542,
+        "calls": 11,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA14",
+      "arm": "browse",
+      "status": "fail",
+      "cost": {
+        "wall_ms": 30973,
+        "recorded_tokens": 30952,
+        "calls": 14,
+        "tool_errors": 0,
+        "eval": 4,
+        "follow_up_reads": 4
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA7",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 22115,
+        "recorded_tokens": 12030,
+        "calls": 5,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 0
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA7",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 28252,
+        "recorded_tokens": 30596,
+        "calls": 9,
+        "tool_errors": 0,
+        "eval": 3,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA20",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 20167,
+        "recorded_tokens": 22433,
+        "calls": 7,
+        "tool_errors": 0,
+        "eval": 0,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA20",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 33168,
+        "recorded_tokens": 32041,
+        "calls": 11,
+        "tool_errors": 1,
+        "eval": 1,
+        "follow_up_reads": 4
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA23",
+      "arm": "state",
+      "status": "fail",
+      "cost": {
+        "wall_ms": 39162,
+        "recorded_tokens": 26601,
+        "calls": 15,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 4
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA23",
+      "arm": "browse",
+      "status": "fail",
+      "cost": {
+        "wall_ms": 29308,
+        "recorded_tokens": 31942,
+        "calls": 8,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA8",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 20720,
+        "recorded_tokens": 13956,
+        "calls": 5,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 0
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA8",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 22777,
+        "recorded_tokens": 27880,
+        "calls": 6,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA12",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 51589,
+        "recorded_tokens": 29863,
+        "calls": 15,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA12",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 55866,
+        "recorded_tokens": 32155,
+        "calls": 19,
+        "tool_errors": 0,
+        "eval": 1,
+        "follow_up_reads": 7
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA16",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 26976,
+        "recorded_tokens": 15949,
+        "calls": 7,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA16",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 32000,
+        "recorded_tokens": 29098,
+        "calls": 8,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA21",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 48783,
+        "recorded_tokens": 32221,
+        "calls": 15,
+        "tool_errors": 0,
+        "eval": 4,
+        "follow_up_reads": 3
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA21",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 40301,
+        "recorded_tokens": 32190,
+        "calls": 13,
+        "tool_errors": 1,
+        "eval": 4,
+        "follow_up_reads": 4
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA9",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 16787,
+        "recorded_tokens": 15611,
+        "calls": 3,
+        "tool_errors": 0,
+        "eval": 0,
+        "follow_up_reads": 0
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA9",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 26799,
+        "recorded_tokens": 30062,
+        "calls": 7,
+        "tool_errors": 0,
+        "eval": 3,
+        "follow_up_reads": 1
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA24",
+      "arm": "state",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 27195,
+        "recorded_tokens": 24442,
+        "calls": 10,
+        "tool_errors": 0,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    },
+    {
+      "task": "QA24",
+      "arm": "browse",
+      "status": "pass",
+      "cost": {
+        "wall_ms": 40424,
+        "recorded_tokens": 30910,
+        "calls": 11,
+        "tool_errors": 1,
+        "eval": 2,
+        "follow_up_reads": 2
+      },
+      "usage_complete": true
+    }
+  ],
+  "suite_sha256": "d2e9f00c37fc26c9af480826e8a1fa427ed7d53704d175ae553b22b6b7bfd328",
+  "binary_sha256": "5988827f25907a0cc47e68c972c866a1ea8983d7081c5327842747b7b6c6e92d",
+  "commit": "e5838a73ffe129116b78752b504303759168abb1"
+}
