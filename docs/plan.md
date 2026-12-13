@@ -9,8 +9,9 @@ requirements.
 1. [#140](https://github.com/butahlecoq/browser-state/issues/140) — [guarded
    exact and semantic replay](native-replay.ru.md) with keyed target material,
    explicit control-to-control value provenance and effect checks. Broader
-   intent hooks remain open. Keep secret and file bindings external
-   ([#148](https://github.com/butahlecoq/browser-state/issues/148)).
+   intent hooks remain open. [#148](https://github.com/butahlecoq/browser-state/issues/148):
+   external bindings or an opt-in encrypted input file bound to the trace;
+   keys and upload contents remain external.
    [Live QA-ZH playback](reports/semantic-replay-2026-12-14.md): 2/3 original
    answers and 3/3 pages matched, but all three traces stopped at preflight.
    The signed [workflow mode](native-replay.ru.md) now reports omitted

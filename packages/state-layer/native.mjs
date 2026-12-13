@@ -7,10 +7,11 @@ import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { binaryId, fingerprint, prepare, recorder } from "./src/native-trace.mjs";
 import { semanticPlayer } from "./src/native-semantic.mjs";
+import { openBindings, sealBindings } from "./src/native-bindings.mjs";
 
 const [mode, file, path = "target/debug/state-harness"] = process.argv.slice(2);
 const binary = resolve(path);
-const { STATE_TRACE_KEY: hex, STATE_TRACE_INPUTS: inputs = "[]", ...env } = process.env;
+const { STATE_TRACE_KEY: hex, STATE_TRACE_INPUTS: inputs, STATE_TRACE_VAULT: vault, ...env } = process.env;
 
 function launch() {
   const child = spawn(binary, ["--trace-material"], { stdio: ["pipe", "pipe", "inherit"], env });
@@ -22,7 +23,13 @@ function launch() {
 
 async function record(key, id) {
   const fd = openSync(file, "wx", 0o600);
-  const trace = recorder(key, id, (line) => writeFileSync(fd, line));
+  const vaultFd = vault ? openSync(vault, "wx", 0o600) : undefined;
+  const bindings = vault ? new Set() : undefined;
+  const digest = vault ? createHash("sha256") : undefined;
+  const trace = recorder(key, id, line => {
+    writeFileSync(fd, line);
+    digest?.update(line);
+  }, bindings);
   const { child, lines, done } = launch();
   const pending = new Map();
   const catalogs = new Set();
@@ -70,11 +77,19 @@ async function record(key, id) {
   trace.end(clean && !gap && !pending.size);
   closeSync(fd);
   if (!clean || gap || pending.size) throw new Error("recording interrupted");
+  if (vaultFd !== undefined) {
+    try { writeFileSync(vaultFd, sealBindings(key, digest.digest(), bindings)); }
+    finally { closeSync(vaultFd); }
+  }
 }
 
 async function replay(key, id) {
   const omitted = mode === "workflow" ? [] : null;
-  const calls = prepare(readFileSync(file, "utf8"), key, id, JSON.parse(inputs), omitted);
+  const bytes = readFileSync(file);
+  const strings = vault
+    ? openBindings(key, createHash("sha256").update(bytes).digest(), readFileSync(vault))
+    : JSON.parse(inputs ?? "[]");
+  const calls = prepare(bytes.toString("utf8"), key, id, strings, omitted);
   const player = mode !== "replay" ? semanticPlayer(key, calls) : null;
   if (!player && calls.some(call => "value_from" in call.args)) {
     throw new Error("dynamic input requires semantic replay");
@@ -140,6 +155,9 @@ try {
     throw new Error("usage: native.mjs record|record-workflow|replay|semantic|workflow trace.jsonl [state-harness]");
   }
   if (!/^[a-f0-9]{64}$/i.test(hex ?? "")) throw new Error("need 32-byte STATE_TRACE_KEY (hex)");
+  if (vault !== undefined && (!vault || inputs !== undefined)) {
+    throw new Error("choose STATE_TRACE_VAULT or STATE_TRACE_INPUTS");
+  }
   if ("BROWSER_STATE_CDP_URL" in env || "BROWSER_STATE_PROFILE" in env) {
     throw new Error("native exact requires a fresh managed browser");
   }

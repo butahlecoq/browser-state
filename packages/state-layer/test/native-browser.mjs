@@ -25,7 +25,7 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
   const env = {
     ...process.env, STATE_TRACE_KEY: randomBytes(32).toString("hex"),
     BROWSER_STATE_UPLOAD_DIR: dir,
-    STATE_TRACE_INPUTS: JSON.stringify([url, "hover", "drag", "upload", file, "B"]),
+    STATE_TRACE_VAULT: join(dir, "inputs.bin"),
   };
   function run(mode) {
     const child = spawn(process.execPath, ["packages/state-layer/native.mjs", mode, trace],
@@ -74,6 +74,7 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
   child.stdin.end();
   assert.equal((await exit)[0], 0);
   assert.doesNotMatch(readFileSync(trace, "utf8"), /iVBOR|sample\.txt/);
+  assert.ok(!readFileSync(env.STATE_TRACE_VAULT).includes(file));
   for (const changed of [false, true]) {
     if (changed) writeFileSync(join(dir, file), "changed");
     const replay = run("workflow");
@@ -88,6 +89,13 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
     }
     assert.equal((await replay.exit)[0], changed ? 1 : 0);
   }
+  writeFileSync(join(dir, file), "first");
+  const bytes = readFileSync(env.STATE_TRACE_VAULT);
+  bytes[12] ^= 1;
+  writeFileSync(env.STATE_TRACE_VAULT, bytes);
+  const tampered = run("workflow");
+  assert.equal((await tampered.lines.next()).done, true);
+  assert.equal((await tampered.exit)[0], 1);
 });
 
 for (const semantic of [false, true]) {

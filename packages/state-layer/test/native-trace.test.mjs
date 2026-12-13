@@ -3,9 +3,27 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { prepare, recorder } from "../src/native-trace.mjs";
 import { semanticPlayer } from "../src/native-semantic.mjs";
+import { openBindings, sealBindings } from "../src/native-bindings.mjs";
 
 const key = randomBytes(32);
 const url = "https://example.test/?token=private";
+
+test("vault fails closed for key, trace or ciphertext mismatch and excludes eval", () => {
+  const bindings = new Set();
+  let text = "";
+  const trace = recorder(key, "build", line => { text += line; }, bindings);
+  trace.call({ name: "state_navigate", arguments: { url } }, response({}), 1);
+  trace.call({ name: "state_eval", arguments: { expression: "document.cookie='private'" } },
+    response({ value: "private" }), 1);
+  trace.end(true);
+  const digest = randomBytes(32);
+  const bytes = sealBindings(key, digest, bindings);
+  assert.deepEqual(openBindings(key, digest, bytes), [url]);
+  assert.ok(!text.includes("private") && !bytes.includes("private"));
+  assert.throws(() => openBindings(randomBytes(32), digest, bytes), /invalid input vault/);
+  assert.throws(() => openBindings(key, randomBytes(32), bytes), /invalid input vault/);
+  assert.throws(() => openBindings(key, digest, bytes.subarray(0, -1)), /invalid input vault/);
+});
 
 test("workflow omits only signed ledger exploration, not predicates, errors on writes or gaps", () => {
   function sample(name, args, clean = true) {

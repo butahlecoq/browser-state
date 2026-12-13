@@ -60,7 +60,7 @@ function admissible(tool, response) {
   return true;
 }
 
-export function recorder(key, binary, write) {
+export function recorder(key, binary, write, bindings) {
   const session = randomUUID();
   const intent = semanticRecorder(key, session);
   const start = performance.now();
@@ -84,8 +84,10 @@ export function recorder(key, binary, write) {
       const tool = params.name;
       const ok = admissible(tool, response);
       safe &&= ok;
-      const args = ok ? mapStrings(params.arguments ?? {}, (s) =>
-        `«secret:${digest(key, ["input", session, s])}»`) : { redacted: true };
+      const args = ok ? mapStrings(params.arguments ?? {}, (s) => {
+        bindings?.add(s);
+        return `«secret:${digest(key, ["input", session, s])}»`;
+      }) : { redacted: true };
       if (ok && tool === "state_interact" && params.arguments.operation === "upload") {
         args.sha256 = JSON.parse(response.result.content[0].text).sha256;
       }
