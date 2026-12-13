@@ -296,7 +296,7 @@ impl CdpClient {
         let operation = format!("response to {method}");
         loop {
             let text = self.read_text(&operation, None)?;
-            let value: Value = serde_json::from_str(&text).map_err(|error| {
+            let mut value: Value = serde_json::from_str(&text).map_err(|error| {
                 CdpError::InvalidResponse(format!(
                     "non-JSON WebSocket message while waiting for {method}: {error}"
                 ))
@@ -323,7 +323,8 @@ impl CdpClient {
                     message: protocol_error_message(error),
                 });
             }
-            return Ok(value.get("result").cloned().unwrap_or(Value::Null));
+            // The validated envelope is disposable; DOM and AX results can be tens of MiB.
+            return Ok(value.get_mut("result").map_or(Value::Null, Value::take));
         }
     }
 
