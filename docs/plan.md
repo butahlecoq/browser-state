@@ -1,8 +1,31 @@
-# Plan v0.1
+# Browser-state plan
 
 Source: [`spec-v0.1.ru.md`](spec-v0.1.ru.md). This plan turns the specification
 into stages, GitHub milestones, and testable issues. It does not add product
 requirements.
+
+## Road to v0.2.0
+
+[Release contract #200](https://github.com/butahlecoq/browser-state/issues/200).
+Land the product stages in order. Measurement infrastructure can precede
+the feature it evaluates. Stage 6/7 references below retain their history;
+#103 now belongs to M4.
+
+| GitHub milestone | Work | Evidence to advance |
+|---|---|---|
+| [M1 Trustworthy state](https://github.com/butahlecoq/browser-state/milestone/8) | [#198](https://github.com/butahlecoq/browser-state/issues/198) current values; [#204](https://github.com/butahlecoq/browser-state/issues/204) versioned QA and offline CI | Chromium distinguishes live, default, missing, masked and replaced fields. No false verification. |
+| [M2 Action evidence](https://github.com/butahlecoq/browser-state/milestone/9) | [#201](https://github.com/butahlecoq/browser-state/issues/201) bounded post-action changes | Independent dispatch/effect; unrelated changes and delayed effects cannot manufacture success. |
+| [M3 Capture cost](https://github.com/butahlecoq/browser-state/milestone/10) | [#202](https://github.com/butahlecoq/browser-state/issues/202) remove redundant CDP work | Comparable before/after stage timings on small and large documents; identical semantics including errors. |
+| [M4 Event-driven updates](https://github.com/butahlecoq/browser-state/milestone/11) | [#103](https://github.com/butahlecoq/browser-state/issues/103) incremental capture | Compare with full observation; prove fallback on gaps and epoch changes before default adoption. |
+| [M5 Agent experience](https://github.com/butahlecoq/browser-state/milestone/12) | [#203](https://github.com/butahlecoq/browser-state/issues/203) action contracts; [#205](https://github.com/butahlecoq/browser-state/issues/205) paired release CI | Completion first, zero false success. Compare rejected calls, follow-up reads, eval, wall and tokens against browse. |
+
+Keep the [12-task baseline](reports/qa-cursors-2026-12-13.md) frozen, including
+the QA8 discrepancy. Compare like versions only. Target ≥24 tasks on ≥6
+origins with independent end-state evidence. PRs run offline contract tests
+and local Chromium scenarios. Run live pairs manually, then periodically
+on dedicated trusted infrastructure. Report invalid sources separately;
+incomplete pairs cannot establish release readiness. Step diagnostics are
+informational. Never put task-specific hints into product code.
 
 ## Operating principles
 
@@ -321,7 +344,6 @@ contracts, not site rules.
 - [x] [#192 S6.109 Check MCP retry safety](https://github.com/butahlecoq/browser-state/issues/192) — `area/api`, `type/test`; `verify-mcp-retry` exhausts 4,608 bounded first-call/retry schedules against Rust and records every adapter attempt.
 - [x] [#193 S6.110 Remove redundant fact delivery names](https://github.com/butahlecoq/browser-state/issues/193) — `area/core`, `type/feature`; use `deliver_entity` and `DeliveredEntity` directly in eval and core.
 - [x] [#196 S6.111 Preserve cursor identity across tab resets](https://github.com/butahlecoq/browser-state/issues/196) — `area/core`, `type/feature`; bounded lifetime checks and Chromium A→B→A, close and rebind.
-- [ ] [#198 S6.112 Verify current control state instead of initial markup](https://github.com/butahlecoq/browser-state/issues/198) — `area/actions`, `type/feature`; false verification reproduced during [post-cursor QA analysis](reports/qa-cursors-2026-12-13.md) for #94 and #103.
 - [x] [#128 S6.92 QA plan arm: measure the harness plan runner](https://github.com/butahlecoq/browser-state/issues/128) — **withdrawn 2026-12-12** by #154. The operator's task shape is a natural-language goal plus steps, not a privileged machine plan; a deterministic plan arm measures a contract production does not have. The plan code, runner, data, and reports are removed. The general engine fixes found through it stay: select options travel on the action, `<input type=submit>` is a button named from `value`, labels without `for` resolve from the adjacent or previous-column label, and delayed effects are observed through `state_wait`. Natural-language QA is measured by the agent arm.
 - [ ] [#130 S6.93 Map browser capability gaps](https://github.com/butahlecoq/browser-state/issues/130) — `area/docs`, `area/api`, `type/spike`; capability matrix and P0/P1 state contracts for tabs/windows, upload, dialogs, session snapshots, hover/drag/modifiers, OOPIF, shadow DOM, and the remaining browser surface. No parity claim; each feature is chosen by a failing QA case and a coverage/unknown contract.
 - [ ] [#132 S6.94 Design a browse-compatible MCP facade](https://github.com/butahlecoq/browser-state/issues/132) — `area/api`, `area/docs`, `type/spike`; three compatibility levels (interface, behavior, drop-in), browse → state mapping, a `browse_compat` facade with snapshot-scoped refs, explicit `unsupported` operations, and P0 capability prerequisites. No claim of full replacement before tabs/windows/upload/dialogs are covered.
