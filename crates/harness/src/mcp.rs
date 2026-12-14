@@ -397,7 +397,30 @@ impl ToolServer {
                 cap,
             )
             .map_err(|error| session_error(&error))?;
-        Ok(self.attach_plan(to_value(&view)?))
+        let needle = name.map(|n| n.trim().to_lowercase());
+        self.attach_links(
+            to_value(&view)?,
+            view.candidates.iter().flat_map(|c| &c.actions).filter(|a| {
+                needle
+                    .as_ref()
+                    .is_none_or(|n| a.name.to_lowercase().contains(n))
+                    && role.as_ref().is_none_or(|r| a.role.eq_ignore_ascii_case(r))
+                    && action
+                        .as_ref()
+                        .is_none_or(|k| a.kind.eq_ignore_ascii_case(k))
+            }),
+        )
+    }
+
+    fn attach_links<'a>(
+        &self,
+        mut value: Value,
+        actions: impl Iterator<Item = &'a crate::session::ActionView>,
+    ) -> Result<Value, String> {
+        if let Some(links) = self.session.link_destinations(actions) {
+            value["link_evidence"] = to_value(&links)?;
+        }
+        Ok(self.attach_plan(value))
     }
 
     fn state_entities(&mut self, arguments: &Value) -> Result<Value, String> {
@@ -468,7 +491,7 @@ impl ToolServer {
                     .session
                     .read(entity_id)
                     .map_err(|error| session_error(&error))?;
-                Ok(self.attach_plan(to_value(&view)?))
+                self.attach_links(to_value(&view)?, view.actions.iter())
             }
             (None, Some(entity_ids)) if !entity_ids.is_empty() && entity_ids.len() <= 32 => {
                 let mut views = Vec::with_capacity(entity_ids.len());
@@ -477,9 +500,12 @@ impl ToolServer {
                         .session
                         .read(entity_id)
                         .map_err(|error| session_error(&error))?;
-                    views.push(to_value(&view)?);
+                    views.push(view);
                 }
-                Ok(self.attach_plan(json!({ "entities": views })))
+                self.attach_links(
+                    json!({ "entities": views }),
+                    views.iter().flat_map(|v| &v.actions),
+                )
             }
             _ => Err("state_read needs exactly one of entity_id or entity_ids (1..32)".to_owned()),
         }
@@ -790,7 +816,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_find",
-                "description": "Find ranked target candidates by role, name, region, or action kind in stored state. For repeated controls, name can match a nearby heading. Check the returned action name and heading before acting.",
+                "description": "Find stored candidates by role, name, region or action kind. Check action name and nearby heading. link_evidence can include destination paragraphs for same-page links.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -859,7 +885,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_read",
-                "description": "Read stored facts via entity_id or entity_ids (1..32), optionally pinned by state_id, OR use state_id + expect alone. No browser access; changed/unchanged need a pair from state_act or state_wait.",
+                "description": "Read stored facts and same-page link_evidence via entity_id or entity_ids (1..32), optionally pinned by state_id, OR use state_id + expect alone. No browser access; changed/unchanged need a pair from state_act or state_wait.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

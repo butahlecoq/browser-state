@@ -6,6 +6,9 @@ use crate::search::SearchQuery;
 use crate::state::{DocumentState, DomNode};
 use serde::Serialize;
 
+mod links;
+pub use links::{LinkDestinations, link_destinations};
+
 const PREVIEW: usize = 160;
 const LIMIT: usize = 4;
 

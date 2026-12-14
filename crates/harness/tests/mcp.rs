@@ -2390,6 +2390,35 @@ fn batch_rejects_a_repeated_action_id_before_dispatch() {
 }
 
 #[test]
+fn incomplete_dom_cannot_certify_a_unique_fragment() {
+    for coverage in [Coverage::CompleteInScope, Coverage::Partial] {
+        let mut page = capture("https://example.test/");
+        page.scopes.insert(ScopeId::from("page"), coverage);
+        page.documents[0].nodes.extend([
+            node(
+                5,
+                Some(0),
+                NodeType::Element,
+                "A",
+                &[("href", "#topic"), ("aria-label", "Topic")],
+            ),
+            node(6, Some(0), NodeType::Element, "SECTION", &[("id", "topic")]),
+            node(7, Some(5), NodeType::Element, "P", &[]),
+            node(8, Some(6), NodeType::Text, "Description", &[]),
+        ]);
+        let mut server = server(adapter(page));
+        let _ = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let found = content_json(&call(&mut server, 2, "state_find", &json!({"role":"link"})));
+        assert_eq!(found["matched"], 1, "{found}");
+        assert_eq!(
+            found.get("link_evidence").is_some(),
+            coverage.is_complete(),
+            "{found}"
+        );
+    }
+}
+
+#[test]
 fn rendered_search_does_not_cross_a_capture_gap() {
     for gap in [false, true] {
         let mut adapter = adapter(text_capture());

@@ -161,7 +161,7 @@ impl CdpAdapter {
             || request.scopes != [state_core::coverage::ScopeId::from("page")]
             || !request.include_accessibility
             || request.max_ax_depth.is_some()
-            || !self.oopif_frames.is_empty()
+            || !self.oopif_frames.parents.is_empty()
             || self.disconnected_pending
             || self.main_frames.get(&target) != Some(&id.frame())
             || !self

@@ -260,6 +260,27 @@ order, up to `min(cap, 4)` blocks, counting additional matching blocks in
 queries over 160 normalized scalars. An immediately preceding sampled
 heading of at most 100 scalars is context, not a relationship assertion.
 
+`state_find` and non-predicate `state_read` can add `link_evidence` for
+delivered link actions. This is a read of one pinned observation, not
+navigation. Find also checks the action's own name, kind and role against
+the requested filters. Each item keys a paragraph to the source `action_id`,
+not the enclosing entity, label or rank. State and observation IDs and
+aggregate coverage accompany the items. Require fresh complete DOM and
+layout evidence in the stored scope, no navigation error, dirty scope,
+checkpoint gap or pending capture. Aggregate coverage can still be partial.
+
+Only literal local fragments in the first document qualify. Skip base href,
+downloads, percent escapes, text directives and ambiguous or absent IDs.
+Count all IDs before excluding hidden or editable subtrees. Use the first
+rendered paragraph of a section/article, a term's single following
+definition, or the body after the first summary of a disclosure. Stop at
+an excluded first paragraph or nested section boundary rather than
+borrowing a later description. Apply the same layout text rules as search.
+At most four excerpts per response in delivery order, each at most 160
+Unicode scalars, with `truncated` and a shared `omitted` count of additional
+eligible actions. Missing evidence is unknown. A DOM relation does not
+establish what a handler will do or which matching link the user meant.
+
 `crates/harness/tests/mcp/retry.rs` checks the single/batch composition at
 the MCP interface, counting calls at the adapter even when a response is lost.
 The [verification skill](../.agents/skills/verify-mcp-retry/SKILL.md) records
@@ -345,6 +366,14 @@ rejected by `state_id`. `BROWSER_STATE_TARGET_URL` is the explicit lease on an
 existing tab and is a swap, not a coexist. Refs and observations are per tab and
 document. The full contract is
 [`browse-state-interop.ru.md`](browse-state-interop.ru.md).
+
+CDP enumerates out-of-process iframe targets browser-wide. A page-scoped
+capture excludes a frame from the unsupported count only if its `parentId`
+chain in the same inventory ends at another enumerated page. Missing parents,
+unknown targets and cycles remain possible gaps. Child target identity is
+not `parentFrameId`: siblings can share that field. Frames belonging to the
+selected page remain unsupported. The experimental scoped capture path
+still declines reuse when any out-of-process frame is present.
 
 ## State, observation, and context
 

@@ -65,7 +65,7 @@ pub struct CdpAdapter {
     frame_id_by_key: HashMap<(TargetId, String), FrameId>,
     frames: BTreeMap<FrameId, FrameState>,
     main_frames: BTreeMap<TargetId, FrameId>,
-    oopif_frames: BTreeMap<String, String>,
+    oopif_frames: OopifInventory,
     session_targets: HashMap<String, TargetId>,
     captured_frames: BTreeSet<(TargetId, FrameId)>,
     pending_loaders: BTreeMap<TargetId, String>,
@@ -75,6 +75,58 @@ pub struct CdpAdapter {
     next_target: u64,
     next_frame: u64,
     disconnected_pending: bool,
+}
+
+/// Target.getTargets is browser-wide, even when capture is tab-local.
+/// parentId identifies a parent target; parentFrameId is not the child.
+#[derive(Default)]
+struct OopifInventory {
+    parents: BTreeMap<String, Option<String>>,
+    pages: BTreeSet<String>,
+}
+
+impl OopifInventory {
+    fn from_infos(infos: &[Value]) -> Self {
+        let mut inventory = Self::default();
+        for info in infos {
+            let Some(id) = info["targetId"].as_str() else {
+                continue;
+            };
+            match info["type"].as_str() {
+                Some("page") => {
+                    inventory.pages.insert(id.to_owned());
+                }
+                Some("iframe") => {
+                    inventory
+                        .parents
+                        .insert(id.to_owned(), info["parentId"].as_str().map(str::to_owned));
+                }
+                _ => {}
+            }
+        }
+        inventory
+    }
+
+    fn relevant(&self, selected: &BTreeSet<&str>) -> usize {
+        self.parents
+            .keys()
+            .filter(|id| {
+                let mut current = id.as_str();
+                // Only a chain ending at another enumerated page can be excluded.
+                // Missing parents and cycles remain possible capture gaps.
+                for _ in 0..self.parents.len() {
+                    let Some(Some(parent)) = self.parents.get(current) else {
+                        break;
+                    };
+                    if self.pages.contains(parent) {
+                        return selected.contains(parent.as_str());
+                    }
+                    current = parent;
+                }
+                true
+            })
+            .count()
+    }
 }
 
 struct TargetState {
@@ -245,7 +297,7 @@ impl CdpAdapter {
             frame_id_by_key: HashMap::new(),
             frames: BTreeMap::new(),
             main_frames: BTreeMap::new(),
-            oopif_frames: BTreeMap::new(),
+            oopif_frames: OopifInventory::default(),
             session_targets: HashMap::new(),
             captured_frames: BTreeSet::new(),
             pending_loaders: BTreeMap::new(),
@@ -338,7 +390,7 @@ impl CdpAdapter {
         for state in self.target_by_id.values_mut() {
             state.present = false;
         }
-        self.oopif_frames.clear();
+        self.oopif_frames = OopifInventory::from_infos(infos);
 
         for info in infos {
             let Some(cdp_id) = info.get("targetId").and_then(Value::as_str) else {
@@ -383,13 +435,6 @@ impl CdpAdapter {
             state.url = url;
             state.title = title;
             state.present = true;
-
-            if kind == TargetKind::Iframe {
-                if let Some(parent) = info.get("parentFrameId").and_then(Value::as_str) {
-                    self.oopif_frames
-                        .insert(parent.to_owned(), cdp_id.to_owned());
-                }
-            }
         }
 
         let mut disappeared = Vec::new();
@@ -1106,14 +1151,14 @@ impl CdpAdapter {
             if snapshot_frames.contains(&entry.cdp_id) {
                 continue;
             }
-            let reason = self.oopif_frames.get(&entry.cdp_id).map_or_else(
+            let reason = self.oopif_frames.parents.get_key_value(&entry.cdp_id).map_or_else(
                 || {
                     format!(
                         "frame {} in target {target} produced no DOMSnapshot document; it may be detached or unsupported",
                         entry.cdp_id
                     )
                 },
-                |oopif| {
+                |(oopif, _)| {
                     format!(
                         "frame {} belongs to out-of-process target {oopif}, which is not attached: {OOPIF_REASON}",
                         entry.cdp_id
@@ -1956,7 +2001,7 @@ impl BrowserAdapter for CdpAdapter {
             };
             let support = if state.detached {
                 Support::Unsupported("frame is detached".to_owned())
-            } else if self.oopif_frames.contains_key(&entry.cdp_id) {
+            } else if self.oopif_frames.parents.contains_key(&entry.cdp_id) {
                 Support::Unsupported(OOPIF_REASON.to_owned())
             } else if self.captured_frames.contains(&(target, frame)) || state.parent.is_none() {
                 Support::Supported
@@ -1983,6 +2028,12 @@ impl BrowserAdapter for CdpAdapter {
         self.refresh_targets()?;
 
         let targets = capture_page_targets(&self.target_by_id, request);
+        let oopifs = self.oopif_frames.relevant(
+            &targets
+                .iter()
+                .map(|id| self.target_by_id[id].cdp_id.as_str())
+                .collect(),
+        );
 
         let mut captured = CaptureAccumulator::default();
         let partial = self.try_scoped(&targets, request, &mut captured);
@@ -1994,7 +2045,7 @@ impl BrowserAdapter for CdpAdapter {
             }
         }
 
-        if !self.oopif_frames.is_empty()
+        if oopifs > 0
             && !captured
                 .issues
                 .iter()
@@ -2003,8 +2054,7 @@ impl BrowserAdapter for CdpAdapter {
             captured.issue(
                 CaptureIssueKind::UnsupportedFrame,
                 format!(
-                    "{} out-of-process iframe target(s) are enumerated but not attached: {OOPIF_REASON}",
-                    self.oopif_frames.len()
+                    "{oopifs} out-of-process iframe target(s) are enumerated but not attached: {OOPIF_REASON}"
                 ),
             );
         }
@@ -2814,6 +2864,24 @@ fn read_cookie_seed(path: &Path) -> Result<Vec<Value>, String> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn isolate_only_proven_foreign_iframe_targets() {
+        let inventory = OopifInventory::from_infos(&[
+            json!({"type":"iframe","targetId":"nested","parentId":"first"}),
+            json!({"type":"iframe","targetId":"first","parentId":"a","parentFrameId":"a"}),
+            json!({"type":"iframe","targetId":"second","parentId":"a","parentFrameId":"a"}),
+            json!({"type":"page","targetId":"a"}),
+            json!({"type":"page","targetId":"b"}),
+            json!({"type":"iframe","targetId":"unknown","parentFrameId":"a"}),
+            json!({"type":"iframe","targetId":"orphan","parentId":"gone"}),
+            json!({"type":"iframe","targetId":"cycle","parentId":"cycle"}),
+        ]);
+        assert_eq!(inventory.relevant(&BTreeSet::from(["b"])), 3);
+        assert_eq!(inventory.relevant(&BTreeSet::from(["a"])), 6);
+        assert_eq!(inventory.relevant(&BTreeSet::from(["a", "b"])), 6);
+        assert!(!inventory.parents.contains_key("a"));
+    }
 
     #[test]
     fn duplicate_ax_only_preserves_independent_full_dom_and_layout() {

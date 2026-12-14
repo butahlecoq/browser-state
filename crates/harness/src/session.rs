@@ -268,6 +268,15 @@ fn is_zero(value: &usize) -> bool {
 const TEXT_HINT: &str =
     "See rendered_text for stored layout excerpts. They are not action or entity matches.";
 
+#[derive(Serialize)]
+pub(crate) struct LinkEvidence {
+    state_id: u64,
+    observation_id: u64,
+    coverage: state_core::coverage::Coverage,
+    #[serde(flatten)]
+    destinations: state_core::content::LinkDestinations,
+}
+
 /// Layout evidence in the stored main document. Never an actionable match.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct RenderedText {
@@ -1502,6 +1511,37 @@ impl BrowserSession {
             entities,
             ledger,
             hint,
+        })
+    }
+
+    pub(crate) fn link_destinations<'a>(
+        &self,
+        actions: impl Iterator<Item = &'a ActionView>,
+    ) -> Option<LinkEvidence> {
+        use state_core::coverage::DataKind;
+        let record = self.ledger.current()?;
+        let scope = record.state.scopes().get(&record.context.scope)?;
+        if self.ledger.capture_pending()
+            || record.checkpoint_required
+            || !changes::observed(record)
+            || record.handle.navigation_error.is_some()
+            || ![DataKind::Dom, DataKind::Layout].iter().all(|kind| {
+                scope
+                    .kind(*kind)
+                    .is_some_and(|s| s.coverage.is_complete() && s.freshness.is_observed())
+            })
+        {
+            return None;
+        }
+        let doc = record.state.documents().first()?;
+        let links = actions
+            .filter(|a| a.role == "link")
+            .filter_map(|a| record.projection.action(ActionId::new(a.id)));
+        Some(LinkEvidence {
+            state_id: record.handle.state_id,
+            observation_id: record.handle.observation_id,
+            coverage: record.context.coverage,
+            destinations: state_core::content::link_destinations(doc, links)?,
         })
     }
 
