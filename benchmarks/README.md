@@ -110,6 +110,25 @@ and retained unsubmitted drafts, while `node benchmarks/runners/qa_material.mjs
 benchmarks/tasks/qa-i18n-v1.json` inspects identical fill material without
 acting. Neither is an agent completion score.
 
+### Cross-domain QA
+
+Run [`qa-domains-v1`](tasks/qa-domains-v1.json) separately with the
+same dedicated paired browser:
+
+```sh
+python3 benchmarks/runners/live_feedback.py run \
+  --suite benchmarks/tasks/qa-domains-v1.json --out "$NEW_DIRECTORY"
+```
+
+Jorudan (Japanese rail), Mobills (Brazilian compound interest),
+10000recipe (Korean cooking), Librería Desnivel (Spanish map retail)
+and Aparat (Persian RTL video) have different tasks and independent
+origins. `cite_retained_page` allows result navigation within the same
+origin but requires the cited URL including query to match a complete
+retained result. All five require fresh initial controls after execution.
+Language, site and mechanics vary together; failures cannot be attributed
+to language alone. Report separately from the documentation controls.
+
 ### Trusted paired CI
 
 [Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`
