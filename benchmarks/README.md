@@ -104,6 +104,12 @@ family against English; report cross-family transfer separately. Eleven
 cases share two documentation sites, not eleven independent domains.
 Keep results separate from QA-ZH and QA v2.
 
+Two independent operator controls (Linux, built `state-harness`, Chromium):
+`python3 benchmarks/runners/qa_unicode.py` checks exact mixed-script input
+and retained unsubmitted drafts, while `node benchmarks/runners/qa_material.mjs
+benchmarks/tasks/qa-i18n-v1.json` inspects identical fill material without
+acting. Neither is an agent completion score.
+
 ### Trusted paired CI
 
 [Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`

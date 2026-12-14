@@ -22,6 +22,16 @@ def multilingual():
 
 
 class QaSuiteTests(unittest.TestCase):
+    def test_dropping_a_nonjoiner_is_not_an_exact_round_trip(self):
+        task = next(t for t in multilingual() if t["locale"] == "fa")
+        original = task["expected"]
+        altered = {**original, "lower": original["lower"].replace("\u200c", "")}
+        page = {"values": original, "location": task["source"], "ready": "complete"}
+        initial = {**page, "values": task["admit"]["expected"]}
+        answer = {**original, "url": task["source"]}
+        self.assertEqual(feedback.judge(task, {**answer, **altered}, [page], initial)["status"], "fail")
+        self.assertEqual(feedback.judge(task, answer, [{**page, "values": altered}], initial)["status"], "fail")
+
     def test_language_matrix_rejects_wrong_locale_and_unfinished_pages(self):
         tasks = multilingual()
         common = {"en", "ja", "ko", "es", "pt-br"}

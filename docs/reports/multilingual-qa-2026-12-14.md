@@ -56,3 +56,20 @@ choose different live IDs; replay cannot safely infer which was intended
 from the shared identity alone. Do not select by first match or use
 locale-specific rules. No QA actions, model calls or playback occurred
 in this diagnostic.
+
+## Independent Unicode input control
+
+```sh
+python3 benchmarks/runners/qa_unicode.py
+```
+
+In separate fresh managed Chromium profiles, used `state_navigate`,
+`state_find(action="fill")` and an explicit ordered `state_act_batch`
+on every draft field, without submitting. Same string everywhere:
+precomposed and decomposed é, Japanese, Hangul, Persian with U+200C and
+a supplementary-plane emoji. All **17/17** fills across **11/11** pages
+were acknowledged and verified with the exact string. Separate CDP
+extraction at stdin EOF matched the expected control values on all 11
+original URLs. This is a primitive test without an agent. Using the same
+string in both fields intentionally does not test distinguishing them,
+theme changes, model answers or replay.
