@@ -34,6 +34,7 @@ INSTALL = """(([label, field, text, rendered]) => {
   visit(document);
   if (found.length !== 1) return {matches:found.length};
   const n = found[0];
+  globalThis.crashTarget = n;
   let hits = 0, other = 0;
   const event = fill ? 'input' : 'click';
   window.addEventListener(event, e => {

@@ -28,6 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#93](https://github.com/butahlecoq/browser-state/issues/93) — [five vs
+25 hit-test points on live pages](reports/hit-grid-2026-12-14.md).
+
 [#283](https://github.com/butahlecoq/browser-state/issues/283) — [active
 interaction crash test](reports/active-crash-2026-12-14.md) on five services.
 
