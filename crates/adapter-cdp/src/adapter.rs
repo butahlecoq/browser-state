@@ -139,13 +139,33 @@ struct TargetState {
     accessibility_enabled: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FramePresence {
+    Attached,
+    PendingDetach,
+    ReportedDetach,
+}
+
 struct FrameState {
     target: TargetId,
     parent: Option<FrameId>,
     loader_id: Option<String>,
     url: String,
     epoch: DocumentEpoch,
-    detached: bool,
+    presence: FramePresence,
+}
+
+impl FrameState {
+    fn detached(&self) -> bool {
+        self.presence != FramePresence::Attached
+    }
+
+    fn detach(&mut self) {
+        if !self.detached() {
+            self.presence = FramePresence::PendingDetach;
+            self.epoch = DocumentEpoch::new(self.epoch.get() + 1);
+        }
+    }
 }
 
 struct FrameEntry {
@@ -612,16 +632,15 @@ impl CdpAdapter {
                 loader_id: None,
                 url: String::new(),
                 epoch: DocumentEpoch::new(1),
-                detached: false,
+                presence: FramePresence::Attached,
             },
         );
         frame
     }
 
-    /// Applies a frame tree, bumping a document epoch only when the loader
-    /// changed (a cross-document navigation) or a previously detached frame
-    /// returned.
-    fn sync_frame_tree(&mut self, target: TargetId, entries: &[FrameEntry]) -> Vec<FrameId> {
+    /// Apply loader changes and detach absent frames. Detachment already
+    /// invalidates the epoch, even if a later tree reuses the frame ID.
+    fn sync_frame_tree(&mut self, target: TargetId, entries: &[FrameEntry]) {
         let mut seen = BTreeSet::new();
         for entry in entries {
             let parent = entry
@@ -638,33 +657,18 @@ impl CdpAdapter {
                 state.loader_id = Some(entry.loader_id.clone());
                 state.url.clone_from(&entry.url);
                 state.parent = parent;
-                state.detached = false;
+                state.presence = FramePresence::Attached;
             }
             if parent.is_none() {
                 self.main_frames.insert(target, frame);
             }
         }
 
-        let target_frames = self
-            .frames
-            .iter()
-            .filter(|(_, state)| state.target == target)
-            .map(|(frame, _)| *frame)
-            .collect::<Vec<_>>();
-        let mut detached = Vec::new();
-        for frame in target_frames {
-            if seen.contains(&frame) {
-                continue;
-            }
-            if let Some(state) = self.frames.get_mut(&frame) {
-                if !state.detached {
-                    state.detached = true;
-                    state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
-                    detached.push(frame);
-                }
+        for (frame, state) in &mut self.frames {
+            if state.target == target && !seen.contains(frame) {
+                state.detach();
             }
         }
-        detached
     }
 
     fn detach_target(&mut self, target: TargetId) {
@@ -673,10 +677,7 @@ impl CdpAdapter {
             .values_mut()
             .filter(|state| state.target == target)
         {
-            if !state.detached {
-                state.detached = true;
-                state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
-            }
+            state.detach();
         }
         let at = self.now();
         self.push_event(AdapterEvent {
@@ -843,11 +844,11 @@ impl CdpAdapter {
         if epoch_changed {
             state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
         }
-        let was_detached = state.detached;
+        let was_detached = state.detached();
         state.loader_id = Some(loader_id);
         state.url = url;
         state.parent = parent;
-        state.detached = false;
+        state.presence = FramePresence::Attached;
 
         if parent.is_none() {
             self.main_frames.insert(target, frame_id);
@@ -884,10 +885,7 @@ impl CdpAdapter {
         };
         let frame = self.intern_frame(target, cdp_id);
         if let Some(state) = self.frames.get_mut(&frame) {
-            if !state.detached {
-                state.detached = true;
-                state.epoch = DocumentEpoch::new(state.epoch.get() + 1);
-            }
+            state.detach();
         }
         let document_epoch = self.frames.get(&frame).map(|state| state.epoch);
         let at = self.now();
@@ -1070,14 +1068,14 @@ impl CdpAdapter {
                 return None;
             }
         };
-        let _detached = self.sync_frame_tree(target, &entries);
-        let detached = self
-            .frames
-            .iter()
-            .filter(|(_, state)| state.target == target && state.detached)
-            .map(|(frame, _)| *frame)
-            .collect::<Vec<_>>();
-        for frame in detached {
+        self.sync_frame_tree(target, &entries);
+        // Retain the tombstone for ref validation, not as a permanent gap
+        // on every later document in this tab. Listing frames cannot consume it.
+        for (frame, state) in &mut self.frames {
+            if state.target != target || state.presence != FramePresence::PendingDetach {
+                continue;
+            }
+            state.presence = FramePresence::ReportedDetach;
             captured.issue(
                 CaptureIssueKind::FrameDetached,
                 format!("frame {frame} in target {target} is detached and was not captured"),
@@ -1113,22 +1111,16 @@ impl CdpAdapter {
         let mut snapshot_frames = BTreeSet::new();
         for document in parsed {
             let cdp_frame_id = document.cdp_frame_id.clone();
-            let frame = if let Some(frame) = self
-                .frame_id_by_key
-                .get(&(target, cdp_frame_id.clone()))
-                .copied()
-            {
-                frame
-            } else {
-                let frame = self.intern_frame(target, &cdp_frame_id);
+            let frame = self.intern_frame(target, &cdp_frame_id);
+            // A historical frame ID is not a route in this inventory.
+            if !frame_epochs.contains_key(&frame) {
                 captured.issue(
                     CaptureIssueKind::UnsupportedFrame,
                     format!(
-                        "document frame {cdp_frame_id} in target {target} was not in the frame tree; its route is new and unverified"
+                        "document frame {cdp_frame_id} in target {target} was not in the frame tree; its route is unverified"
                     ),
                 );
-                frame
-            };
+            }
             let epoch = frame_epochs.get(&frame).copied().unwrap_or_else(|| {
                 self.frames
                     .get(&frame)
@@ -1985,7 +1977,7 @@ impl BrowserAdapter for CdpAdapter {
             operation: "Page.getFrameTree".to_owned(),
             reason,
         })?;
-        let _detached = self.sync_frame_tree(target, &entries);
+        self.sync_frame_tree(target, &entries);
 
         let mut infos = Vec::new();
         for entry in &entries {
@@ -1999,7 +1991,7 @@ impl BrowserAdapter for CdpAdapter {
             let Some(state) = self.frames.get(&frame) else {
                 continue;
             };
-            let support = if state.detached {
+            let support = if state.detached() {
                 Support::Unsupported("frame is detached".to_owned())
             } else if self.oopif_frames.parents.contains_key(&entry.cdp_id) {
                 Support::Unsupported(OOPIF_REASON.to_owned())
@@ -2161,7 +2153,7 @@ impl BrowserAdapter for CdpAdapter {
         }
 
         let route_matches = self.frames.get(&node_ref.frame()).is_some_and(|frame| {
-            frame.target == target && !frame.detached && frame.epoch == node_ref.document_epoch()
+            frame.target == target && !frame.detached() && frame.epoch == node_ref.document_epoch()
         });
         if !route_matches {
             return Ok(TargetValidation {
@@ -2223,7 +2215,7 @@ impl BrowserAdapter for CdpAdapter {
             exists: true,
             route_matches: self.frames.get(&node_ref.frame()).is_some_and(|frame| {
                 frame.target == target
-                    && !frame.detached
+                    && !frame.detached()
                     && frame.epoch == node_ref.document_epoch()
             }),
             attached: true,
