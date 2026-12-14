@@ -3,7 +3,8 @@ use super::{Value, json, required_u64};
 use crate::session::DeltaView;
 use serde_json::Map;
 
-const REUSABLE: [&str; 7] = [
+const REUSABLE: [&str; 8] = [
+    "select_arguments",
     "actions",
     "entities",
     "regions",

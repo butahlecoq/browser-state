@@ -33,6 +33,8 @@ def addresses(view):
             yield match[1], match[2], ()
     for control in view.get("controls", []):
         yield control.get("action_id"), control.get("operation"), control.get("choices", [])
+    for domain in view.get("select_arguments", {}).get("items", []):
+        yield domain.get("action_id"), domain.get("operation"), domain["choices"]
     for group in view.get("control_groups", {}).get("groups", []):
         for target in group["targets"]:
             yield target["action_id"], target["operation"], ()
@@ -219,6 +221,8 @@ def analyze(session):
                     continue
                 if any(value in p.refs[k] for p, k in matches):
                     totals["choice"] += 1
+                    if any(p.name in PAGES and value in p.refs[k] for p, k in matches):
+                        totals["page_choice"] += 1
                 elif any(p.name in LOOKUPS and owner_option(p.result, key, value)
                          for p, _ in matches):
                     totals["owner_option"] += 1

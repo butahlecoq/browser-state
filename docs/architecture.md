@@ -1155,7 +1155,29 @@ include `option_count` and `choices` (label/value, plus `marked_disabled`
 on positive evidence). Include whole observed lists only, sharing 32
 options and 1024 UTF-8 bytes of labels and values per view; a count
 without choices signals omitted detail. Missing evidence is not an empty
-domain. Choices do not assert current selection or application completeness.
+domain. A projected count can itself be capped at 128.
+
+Full and compact pages also offer `select_arguments.items` independently
+of the action-line cap. Each carries its own select operation, action ID,
+entity read address, name, optional heading and choices in the enclosing
+state. Give priority to lists whose ordered labels, values or disabled
+markers changed on the same node since the preceding comparable complete
+DOM observation. A selection change alone or a recreated node does not
+qualify. This is a ranking hint, not causal evidence. Within each tier
+compact root controls consume the shared budget first, without duplication;
+supplemental names and headings count against the byte limit.
+`state_find` uses a fresh budget restricted to delivered actions matching
+the requested name, role and kind themselves. `omitted` counts skipped
+domains (including multiple selects, missing options and over-budget lists).
+Never attach choices from the owning entity to a child action.
+
+Require fresh complete DOM evidence with no pending capture, checkpoint
+gap, navigation error or dirty scope. Only whole projected domains fit:
+the projection's 128-option ceiling exceeds the 32-choice delivery budget.
+`repeated_value` marks collisions within one list; `current` requires
+live option identity and matching captured value, not initial markup.
+Absent markers do not certify enabledness or selection. No list proves
+application completeness, stability after another write, or dispatch.
 
 Both renderings can include `control_groups` for entities with multiple
 projected actions. Each `owner_entity` is a read address. Its `targets`

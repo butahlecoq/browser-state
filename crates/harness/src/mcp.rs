@@ -816,7 +816,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_find",
-                "description": "Find stored candidates by role, name, region or action kind. Check action name and nearby heading. link_evidence can include destination paragraphs for same-page links.",
+                "description": "Find stored candidates by role, name, region or action kind. Check action name and nearby heading. For select_arguments use the matching action_id and exact choice value. Narrow by name for omitted lists. link_evidence can include destination paragraphs for same-page links.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

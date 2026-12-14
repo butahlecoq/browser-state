@@ -140,9 +140,15 @@ pub struct DataPreview {
     pub text: String,
 }
 
-/// A choice as observed, without inferring live selection or actionability.
+/// A choice as observed, without inferring actionability.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ChoicePreview {
+    /// Positive live identity and value match, never a markup default.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub current: bool,
+    /// The same value occurs on multiple options in this control.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub repeated_value: bool,
     /// Observed option label.
     pub label: String,
     /// Exact projected argument, never clipped.
@@ -367,6 +373,9 @@ impl OmissionLedger {
 /// A compact observation of the current state.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ObserveView {
+    /// Additional select targets not already represented by controls.
+    #[serde(skip_serializing_if = "crate::session::SelectArguments::is_empty")]
+    pub select_arguments: crate::session::SelectArguments,
     /// Mandatory state, observation, coverage, freshness, and truncation.
     pub envelope: Envelope,
     /// Opaque state id for `state_act`.
@@ -455,6 +464,7 @@ pub(crate) fn full(observed: &ObservedState, projection: &Projection, cap: usize
     let entities_omitted = projection.entities.len().saturating_sub(cap);
     let actions_omitted = projection.actions.len().saturating_sub(cap);
     SnapshotView {
+        select_arguments: crate::session::SelectArguments::default(),
         control_groups: ControlGroups::from_actions(&projection.actions),
         state_id: observed.state_id,
         observation_id: observed.observation_id,
@@ -547,6 +557,7 @@ pub fn observe(
             .to_owned()
     };
     Ok(ObserveView {
+        select_arguments: crate::session::SelectArguments::default(),
         control_groups: ControlGroups::from_actions(&projection.actions),
         state_id: envelope.state_id.get(),
         observation_id: envelope.observation_id.get(),
@@ -679,8 +690,6 @@ pub fn expand(
 fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlPreview> {
     const LIMIT: usize = 20;
     let mut previews = Vec::new();
-    let mut remaining_options = 32;
-    let mut remaining_bytes = 1024;
     for entity in &projection.entities {
         let delivered = deliver_entity(projection, entity, policy);
         let stateful = delivered.contains("value")
@@ -731,30 +740,11 @@ fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlP
         let options = reference
             .filter(|a| a.kind == ProjectionActionKind::Select && delivered.contains("options"))
             .map_or(&[][..], |a| a.options.as_slice());
-        let mut choices = Vec::new();
-        if !options.is_empty() && options.len() <= remaining_options {
-            let bytes = options
-                .iter()
-                .map(|o| o.label.len() + o.value.len())
-                .sum::<usize>();
-            if bytes <= remaining_bytes {
-                remaining_options -= options.len();
-                remaining_bytes -= bytes;
-                choices = options
-                    .iter()
-                    .map(|o| ChoicePreview {
-                        label: o.label.clone(),
-                        value: o.value.clone(),
-                        marked_disabled: o.disabled,
-                    })
-                    .collect();
-            }
-        }
         previews.push(ControlPreview {
             action_id: reference.map(|a| a.id.get()),
             operation: reference.map(|a| a.kind.as_str()),
             option_count: (!options.is_empty()).then_some(options.len()),
-            choices,
+            choices: Vec::new(),
             entity: entity.id.get(),
             region: entity.region.get(),
             role: entity.role.clone(),
