@@ -38,7 +38,7 @@ SAMPLE = """(() => {
 def cohort(samples):
     if not samples[0]["initial"] or any(s["initial"] for s in samples[1:]):
         return {"reset": True}
-    counts = Counter()
+    counts = Counter(lost_hit=0)
     for row in zip(*(s["rows"] for s in samples), strict=True):
         first = row[0]
         if first is None:
@@ -48,7 +48,18 @@ def cohort(samples):
         counts["changed"] += int(any(r != first for r in row[1:]))
         counts["initial_centers"] += int(bool(first & 1))
         counts["initial_misses"] += int(first == 1)
-        counts["lost_hit"] += int(bool(first & 2) and any(r is None or not r & 2 for r in row[1:]))
+        if first & 2:
+            for later in row[1:]:
+                if later is None:
+                    counts["lost_detached"] += 1
+                elif not (later & 1):
+                    counts["lost_no_center"] += 1
+                elif not (later & 2):
+                    counts["lost_center_miss"] += 1
+                else:
+                    continue
+                counts["lost_hit"] += 1
+                break
         if row[1] == first:
             counts["equal_pair"] += 1
             counts["later_changed"] += int(any(r != first for r in row[2:]))
@@ -72,6 +83,7 @@ def inspect(proc, url, via):
         result["samples"].append(dict(
             ms=round((end-begin)*1000), elapsed=round((time.monotonic()-start)*1000),
             title=page["title"][:80],
+            same_host=urlsplit(page["url"]).hostname == urlsplit(url).hostname,
             at_root=urlsplit(page["url"])._replace(fragment="") == urlsplit(url)._replace(fragment=""),
             coverage=page["envelope"]["coverage"], dirty=bool(page["dirty_scopes"]),
             frames=live["frames"], ready=live["ready"],
@@ -124,8 +136,11 @@ if __name__ == "__main__":
     mode.add_argument("--history", action="store_true")
     mode.add_argument("--archive", type=Path)
     mode.add_argument("--complex", action="store_true", help="probe the separate complex-v1 inventory")
+    parser.add_argument("--only", nargs="+", help="select site IDs for an independent diagnostic")
     args = parser.parse_args()
     if args.archive:
+        if args.only:
+            parser.error("--only selects live sites, not archives")
         for path in sorted(args.archive.glob("*/summary.json")):
             print(path.parent.name, json.dumps(historical(path.parent)))
     else:
@@ -136,6 +151,11 @@ if __name__ == "__main__":
             routes = [("direct", url, None)] + [
                 (route, url, "https://the-internet.herokuapp.com/" + route)
                 for route in ("iframe", "nested_frames")]
+        if args.only:
+            missing = set(args.only) - {name for name, _, _ in routes}
+            if missing:
+                parser.error(f"unknown site IDs: {sorted(missing)}")
+            routes = [r for r in routes if r[0] in args.only]
         for name, url, via in routes:
             try:
                 with subprocess.Popen([args.binary], stdin=-1, stdout=-1, text=True, env=env) as proc:

@@ -29,6 +29,23 @@ the executor did not implement; that path is now implemented and tested.
 The live real-site benchmarks below stay separate because they need the network,
 a model session and a competitor; they are not a per-commit gate.
 
+## Complex public sites: passive runtime panel
+
+[complex-v1](runtime/complex-v1.json) lists 24 production services, potential
+failure modes and candidate human journeys. These are diagnostic roots,
+not scored QA tasks. The probe never executes the proposed journeys.
+Keep this inventory separate from the original 11-root panel.
+
+```sh
+cargo build --locked -p state-harness
+python3 benchmarks/runners/runtime_map.py --complex
+python3 benchmarks/runners/runtime_map.py --complex --only SHOP3 MEDIA2 MEDIA3
+```
+
+Each root gets a fresh managed session and six observations. Keep JSONL
+private (includes page titles). Review redirects, challenges and empty
+documents before drawing conclusions. See [measurements and limitations](../docs/reports/complex-sites-2026-12-14.md).
+
 ## QA release suite
 
 `qa-combined-v2.json` contains 24 tasks on eight hosts. QA1–12 preserve
