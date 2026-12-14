@@ -375,6 +375,13 @@ not `parentFrameId`: siblings can share that field. Frames belonging to the
 selected page remain unsupported. The experimental scoped capture path
 still declines reuse when any out-of-process frame is present.
 
+Frame detachment invalidates the document epoch immediately. Keep the
+detached route for stale-ref rejection. If still absent, report the detach
+once on the next full frame inventory for that target; enumeration alone
+does not consume it. A later successful inventory need not mark unrelated
+documents partial for historical frames. A snapshot document outside
+the current tree remains an unsupported route even if its ID was interned.
+
 ## State, observation, and context
 
 The word "state" is overloaded. The project keeps four layers distinct:

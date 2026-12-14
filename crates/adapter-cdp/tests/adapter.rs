@@ -14,7 +14,7 @@ use adapter_api::{
 };
 use adapter_cdp::CdpAdapter;
 use state_core::builder::{CaptureEnvelope, StateBuilder};
-use state_core::capture::{DocumentCapture, PageCapture};
+use state_core::capture::{CaptureIssueKind, DocumentCapture, PageCapture};
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, NodeRef, TargetId};
 use state_core::projection::{SemanticProjector, TopologyBackend};
 
@@ -690,6 +690,36 @@ fn assert_navigation_replaces_document(
     old_ref: NodeRef,
 ) {
     let after = navigate_and_capture(adapter, target, SECOND, "second");
+    let detached = |page: &PageCapture| {
+        page.issues
+            .iter()
+            .any(|i| i.kind == CaptureIssueKind::FrameDetached)
+    };
+    assert!(
+        detached(&after),
+        "the first inventory must account for the lost child"
+    );
+    let refreshed = adapter
+        .capture(&CaptureRequest::initial())
+        .expect("refresh second");
+    main_document(&refreshed, "second");
+    assert!(
+        !detached(&refreshed),
+        "historical detach is not an ongoing gap"
+    );
+    let child = main_document(before, "child");
+    let stale_child = adapter
+        .validate(
+            NodeRef::new(
+                target,
+                child.frame,
+                child.document_epoch,
+                child.nodes[0].backend_node_id,
+            ),
+            None,
+        )
+        .expect("stale child validation");
+    assert!(!stale_child.route_matches);
     let next_document = main_document(&after, "second");
     let old_epoch: DocumentEpoch = main_document(before, "fixture").document_epoch;
     assert_ne!(

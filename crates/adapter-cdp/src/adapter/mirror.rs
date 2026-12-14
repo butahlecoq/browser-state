@@ -167,7 +167,7 @@ impl CdpAdapter {
             || !self
                 .frames
                 .get(&id.frame())
-                .is_some_and(|frame| !frame.detached && frame.epoch == id.document_epoch())
+                .is_some_and(|frame| !frame.detached() && frame.epoch == id.document_epoch())
         {
             return false;
         }
