@@ -2199,7 +2199,7 @@ fn card_label(
     heading.or_else(|| first_leaf_text(document, topology, index))
 }
 
-fn is_heading(node: &DomNode) -> bool {
+pub(crate) fn is_heading(node: &DomNode) -> bool {
     node.node_type == NodeType::Element
         && (matches!(
             node.node_name.to_ascii_lowercase().as_str(),

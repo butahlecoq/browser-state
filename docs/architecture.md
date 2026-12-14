@@ -243,6 +243,23 @@ sampled text gives `changed`; missing old text or a new owner gives
 Unicode scalars around the first difference; `prefix_omitted` and
 `suffix_omitted` mark clipped ends. No field means no delivered evidence.
 
+On a direct text query with zero action (`state_expand`) or entity
+(`state_entities`) matches, `rendered_text` can supply separate positive
+evidence from the first stored document. No capture, browser command, ID
+allocation or cursor change is needed. It requires observed clean coverage
+(possibly partial), no pending capture and no checkpoint gap. The enclosing
+state ID and excerpt observation ID identify the sample. No result is not
+proof of absence. Primary counts, omission ledger and addresses exclude
+excerpts. No fallback on region, ID or continuation reads.
+
+This reuses the rendered block exclusions above. Search also groups inline
+text in paragraphs and headings. Substring comparison lowercases both sides;
+it does not translate or stem. Return the first match per block in stored
+order, up to `min(cap, 4)` blocks, counting additional matching blocks in
+`omitted_blocks`. At most 160 original Unicode scalars per excerpt; skip
+queries over 160 normalized scalars. An immediately preceding sampled
+heading of at most 100 scalars is context, not a relationship assertion.
+
 `crates/harness/tests/mcp/retry.rs` checks the single/batch composition at
 the MCP interface, counting calls at the adapter even when a response is lost.
 The [verification skill](../.agents/skills/verify-mcp-retry/SKILL.md) records

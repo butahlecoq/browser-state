@@ -414,6 +414,9 @@ pub struct ObserveView {
 /// The result of expanding one region or searching the surface.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ExpandView {
+    /// Separate positive text evidence when no action matched.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rendered_text: Option<crate::session::RenderedText>,
     /// Mandatory state, observation, coverage, freshness, and truncation.
     pub envelope: Envelope,
     /// Opaque state id the expansion came from.
@@ -656,6 +659,7 @@ pub fn expand(
     };
     let envelope = bounded.envelope;
     Ok(ExpandView {
+        rendered_text: None,
         state_id: envelope.state_id.get(),
         observation_id: envelope.observation_id.get(),
         envelope,

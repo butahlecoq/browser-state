@@ -28,6 +28,10 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#271](https://github.com/butahlecoq/browser-state/issues/271) — audit
+prior action exposure across frozen runs (#94); provide bounded stored
+layout excerpts on empty text queries. [Window proof](../specs/paired/Excerpt.lean).
+
 [#268](https://github.com/butahlecoq/browser-state/issues/268) — expose
 individual field addresses inside composite entities in both renderings.
 [Live goals](reports/grouped-controls-2026-12-14.md): fewer lookups,

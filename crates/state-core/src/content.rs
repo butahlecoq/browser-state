@@ -1,6 +1,8 @@
-//! Sparse rendered-text witnesses between two already captured documents.
+//! Sparse rendered-text witnesses from already captured documents.
 //! A new owner is never treated as an edit of a lookalike it replaced.
 use crate::capture::NodeType;
+use crate::projection::is_heading;
+use crate::search::SearchQuery;
 use crate::state::{DocumentState, DomNode};
 use serde::Serialize;
 
@@ -96,7 +98,13 @@ struct Context {
 
 // Preorder parents are always earlier in the capture. Assign each text
 // leaf exactly once; projecting every ancestor would repeat whole pages.
-fn blocks(doc: &DocumentState) -> Vec<Option<(Kind, String)>> {
+#[derive(Clone, Copy)]
+enum Grouping {
+    Changes,
+    Search,
+}
+
+fn blocks(doc: &DocumentState, grouping: Grouping) -> Vec<Option<(Kind, String)>> {
     let mut contexts = vec![Context::default(); doc.nodes().len()];
     let mut blocks = vec![None; doc.nodes().len()];
     for (i, node) in doc.nodes().iter().enumerate() {
@@ -111,7 +119,13 @@ fn blocks(doc: &DocumentState) -> Vec<Option<(Kind, String)>> {
         if context.excluded || excluded(node) {
             contexts[i].excluded = true;
         } else if node.node_type == NodeType::Element {
-            contexts[i].block = kind(node).map(|k| (i, k)).or(context.block);
+            contexts[i].block = kind(node).map(|k| (i, k)).or(context.block).or_else(|| {
+                // Keep inline descendants in a paragraph or heading together.
+                // Otherwise a link between two text nodes can vanish mid-sentence.
+                (matches!(grouping, Grouping::Search)
+                    && (node.node_name.eq_ignore_ascii_case("p") || is_heading(node)))
+                .then_some((i, Kind::Text))
+            });
         } else if node.node_type == NodeType::Text
             && let Some(parent) = parent
             && let Some(text) = node.node_value.as_deref()
@@ -138,6 +152,78 @@ fn blocks(doc: &DocumentState) -> Vec<Option<(Kind, String)>> {
         }
     }
     blocks
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+struct TextExcerpt {
+    kind: Kind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    preceding_heading: Option<String>,
+    text: String,
+    prefix_omitted: bool,
+    suffix_omitted: bool,
+}
+
+/// First matching excerpt per eligible block, not an action or an entity.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct TextMatches {
+    items: Vec<TextExcerpt>,
+    omitted_blocks: usize,
+}
+
+/// Positive witnesses only. No matches never establishes absence on the page.
+#[must_use]
+pub fn search(doc: &DocumentState, query: &SearchQuery, cap: usize) -> Option<TextMatches> {
+    let needle = query.needle();
+    let width = needle.chars().count();
+    if width > PREVIEW || cap == 0 {
+        return None;
+    }
+    let mut items = Vec::new();
+    let mut omitted_blocks = 0;
+    let mut previous = None;
+    for (node, block) in doc.nodes().iter().zip(blocks(doc, Grouping::Search)) {
+        let Some((kind, body)) = block else { continue };
+        let preceding_heading = previous.take();
+        if is_heading(node) && body.chars().count() <= 100 {
+            previous = Some(body.clone());
+        }
+        let folded = body.to_lowercase();
+        let Some(offset) = folded.find(needle) else {
+            continue;
+        };
+        if items.len() >= cap.min(LIMIT) {
+            omitted_blocks += 1;
+            continue;
+        }
+        // Lowercasing may expand a scalar. Map back before clipping the original.
+        let mut remaining = folded[..offset].chars().count();
+        let at = body
+            .chars()
+            .take_while(|c| {
+                let Some(rest) = remaining.checked_sub(c.to_lowercase().len()) else {
+                    return false;
+                };
+                remaining = rest;
+                true
+            })
+            .count();
+        let start = at
+            .saturating_sub((PREVIEW - width) / 2)
+            .min(body.chars().count().saturating_sub(PREVIEW));
+        let mut chars = body.chars().skip(start);
+        items.push(TextExcerpt {
+            kind,
+            preceding_heading,
+            text: chars.by_ref().take(PREVIEW).collect(),
+            prefix_omitted: start > 0,
+            suffix_omitted: chars.next().is_some(),
+        });
+    }
+    (!items.is_empty()).then_some(TextMatches {
+        items,
+        omitted_blocks,
+    })
 }
 
 fn preview(kind: Kind, old: Option<&str>, text: &str) -> ContentItem {
@@ -185,8 +271,8 @@ impl ContentChanges {
         {
             return;
         }
-        let old = blocks(before);
-        for (node, block) in after.nodes().iter().zip(blocks(after)) {
+        let old = blocks(before, Grouping::Changes);
+        for (node, block) in after.nodes().iter().zip(blocks(after, Grouping::Changes)) {
             let Some((kind, text)) = block else { continue };
             if text.trim().is_empty() {
                 continue;
