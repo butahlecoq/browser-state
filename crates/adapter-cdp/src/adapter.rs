@@ -2193,6 +2193,41 @@ impl BrowserAdapter for CdpAdapter {
         Ok(())
     }
 
+    fn prepare_pointer(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {
+        self.scroll_into_view(node_ref)?;
+        // A newly activated tab can expose the new offset before processing
+        // scroll events. A timer alone is not a rendering opportunity.
+        let session = self.ensure_session(node_ref.target())?;
+        let context = self.create_isolated_world(&session)?;
+        let result = self.call(
+            Some(&session),
+            "Runtime.evaluate",
+            json!({
+                "contextId": context,
+                "expression": r"new Promise(resolve => {
+                    if (document.hidden) return resolve(false);
+                    const timer = setTimeout(() => {
+                        cancelAnimationFrame(frame);
+                        resolve(false);
+                    }, 500);
+                    const frame = requestAnimationFrame(() => {
+                        clearTimeout(timer);
+                        resolve(!document.hidden);
+                    });
+                })",
+                "awaitPromise": true,
+                "returnByValue": true,
+                "timeout": 1000
+            }),
+        )?;
+        if result.pointer("/result/value").and_then(Value::as_bool) != Some(true) {
+            return Err(AdapterError::Timeout {
+                operation: "waiting for a visible frame after pointer scroll; check tab and window visibility".to_owned(),
+            });
+        }
+        Ok(())
+    }
+
     fn live_click_point(&mut self, node_ref: NodeRef) -> Result<LiveClickPoint, AdapterError> {
         self.capabilities.require(Capability::HitTest)?;
         let session = self.ensure_session(node_ref.target())?;

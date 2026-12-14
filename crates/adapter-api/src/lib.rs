@@ -556,6 +556,12 @@ pub trait BrowserAdapter {
     /// may change the document, so callers must validate again afterwards.
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;
 
+    /// Scroll before a pointer sample. Asynchronous renderers must also give
+    /// pending scroll handlers a rendering opportunity before returning.
+    fn prepare_pointer(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {
+        self.scroll_into_view(node_ref)
+    }
+
     /// Samples a click target's live page point without scrolling or input.
     ///
     /// The point is read from the current layout, not from the capture. A

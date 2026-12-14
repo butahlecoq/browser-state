@@ -837,7 +837,11 @@ legacy captured-point fallback with hit validation. Known missing/hidden geometr
 never falls back to stale coordinates. For live adapters the executor validates
 route, attachment, disabled and material context before scroll; then it allows
 at most three preparation attempts, 50ms apart. Each attempt scrolls, resamples,
-and validates again. Two consecutive points within 0.5 CSS px on each axis plus
+and validates again. Between pointer scroll and sampling, CDP requires a
+visible animation frame in an isolated world. A 500 ms fallback timer
+rejects rather than authorizing input. This gives pending scroll handlers
+a rendering opportunity, not a guarantee of application quiescence.
+Two consecutive points within 0.5 CSS px on each axis plus
 a current successful hit test permit dispatch. Only point readiness/stability
 and occlusion are retried; material, route and adapter errors abort immediately.
 Exhaustion names the geometry/cover/motion reason and the attempt limit.

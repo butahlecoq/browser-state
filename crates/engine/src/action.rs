@@ -1299,7 +1299,7 @@ fn prepare_click(
         reason: "click preparation did not produce a live point".to_owned(),
     };
     for attempt in 0..CLICK_PREPARATION_ATTEMPTS {
-        adapter.scroll_into_view(descriptor.node_ref)?;
+        adapter.prepare_pointer(descriptor.node_ref)?;
         let sample = sample_point(adapter)?;
         let point = match &sample {
             LiveClickPoint::Ready { x, y } if x.is_finite() && y.is_finite() => Some((*x, *y)),
