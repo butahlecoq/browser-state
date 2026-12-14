@@ -2390,6 +2390,33 @@ fn batch_rejects_a_repeated_action_id_before_dispatch() {
 }
 
 #[test]
+fn rendered_search_does_not_cross_a_capture_gap() {
+    for gap in [false, true] {
+        let mut adapter = adapter(text_capture());
+        if gap {
+            adapter.push_event_on_capture(AdapterEvent {
+                at: Timestamp::from_millis(0),
+                target: TargetId::new(1),
+                frame: None,
+                document_epoch: None,
+                kind: AdapterEventKind::QueueOverflow,
+            });
+        }
+        let mut server = server(adapter);
+        let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let response = content_json(&call(
+            &mut server,
+            2,
+            "state_expand",
+            &json!({"query":"body text"}),
+        ));
+        assert_eq!(response["state_id"], page["state_id"]);
+        assert_eq!(response["matched"], 0);
+        assert_eq!(response.get("rendered_text").is_none(), gap, "{response}");
+    }
+}
+
+#[test]
 fn event_gap_requires_checkpoint_even_when_full_refresh_matches() {
     let mut adapter = adapter(capture("https://example.test/"));
     adapter.push_event_on_capture(AdapterEvent {
