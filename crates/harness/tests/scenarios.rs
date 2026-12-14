@@ -665,6 +665,58 @@ fn nested_fill_evidence_belongs_to_the_action_not_its_container() {
 }
 
 #[test]
+fn grouped_fields_keep_distinct_addresses_and_require_the_original_pin() {
+    use std::fmt::Write as _;
+    let Some(mut server) = browser() else { return };
+    let mut html = String::from(
+        "data:text/html,<ul><li><input aria-label='Term' value='first'>\
+        <input aria-label='Term' value='second'><button>Pick</button>\
+        <select aria-label='Unit'><option value='x'>X</option><option value='y'>Y</option></select>",
+    );
+    write!(html, "<input aria-label='{}'>", "z".repeat(1025)).unwrap();
+    for i in 0..20 {
+        write!(html, "<input aria-label='Field{i}'>").unwrap();
+    }
+    let full = navigate(&mut server, &html);
+    let view = tool(
+        &mut server,
+        "state_observe",
+        json!({"refresh":false,"cap":1}),
+    );
+    assert_eq!(view["control_groups"], full["control_groups"]);
+    assert_eq!(view["shown"], 1);
+    let groups = &view["control_groups"];
+    assert_eq!(groups["omitted_targets"], 4);
+    let group = &groups["groups"][0];
+    let targets = group["targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 20);
+    assert_eq!(targets[0]["name"], targets[1]["name"]);
+    assert_ne!(targets[0]["action_id"], targets[1]["action_id"]);
+    for target in targets {
+        let address = full["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"] == target["action_id"])
+            .unwrap();
+        assert_eq!(address["entity"], group["owner_entity"]);
+        assert_eq!(address["name"], target["name"]);
+        assert_eq!(address["kind"], target["operation"]);
+        assert!(target.get("value").is_none());
+    }
+    assert_eq!(targets[2]["name"], "Unit");
+    let args = json!({"state_id":view["state_id"],"action_id":targets[2]["action_id"],
+                      "operation":targets[2]["operation"],"value":"y"});
+    let selected = tool(&mut server, "state_act", args.clone());
+    assert_eq!(selected["effect"], "satisfied");
+    assert_eq!(selected["observed_value"], "y");
+    let stale = call(&mut server, "state_act", &args);
+    assert_eq!(stale["isError"], true);
+    let error: Value = serde_json::from_str(stale["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(error["request_executed"], false);
+}
+
+#[test]
 fn compact_controls_bind_actions_and_preserve_unclipped_choice_values() {
     let Some(mut server) = browser() else { return };
     let page = navigate(

@@ -28,6 +28,11 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#268](https://github.com/butahlecoq/browser-state/issues/268) — expose
+individual field addresses inside composite entities in both renderings.
+[Lean model](../specs/paired/ControlGroups.lean): bounded selection,
+address provenance under a pinned resolver, and conditional lookup costs.
+
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — post-#265
 comparison: four QA inventories and, separately, six reference lookups,
 five short interactions and [five regional goals](../benchmarks/tasks/goals-domains-v1.json)

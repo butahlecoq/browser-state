@@ -17,7 +17,7 @@ use state_core::bounded::{
     self, ActionDelivery, BoundedError, BoundedObservation, RegionDelivery, Selection,
 };
 use state_core::delivery::{FactPolicy, deliver_entity};
-use state_core::projection::{EntityId, Projection, ProjectionActionKind};
+use state_core::projection::{EntityId, ProjectedAction, Projection, ProjectionActionKind};
 
 use crate::session::{
     DeltaView, EntitySummary, EntityView, MAX_ENTITY_ACTIONS, ObservedState, RegionView,
@@ -41,6 +41,91 @@ const MAX_LEDGER_ENTRIES: usize = 24;
 
 /// A region summary in a compact observation.
 pub type RegionSummary = RegionDelivery;
+
+/// References only: an owning entity's facts need not describe its children.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct GroupTarget {
+    /// State-local address for dispatch.
+    pub action_id: u32,
+    /// Operation offered on this target.
+    pub operation: ProjectionActionKind,
+    /// Role of the target, not its owner.
+    pub role: String,
+    /// Observed action name. Equal names need not denote the same target.
+    pub name: String,
+    /// Disambiguating structural context, when observed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
+}
+
+/// Controls sharing one projected owner. No independence or order is implied.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ControlGroup {
+    /// Read address, not a dispatch address.
+    pub owner_entity: u32,
+    /// Same-state action references.
+    pub targets: Vec<GroupTarget>,
+}
+
+/// A separate preview budget, independent of the page-order action cursor.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize)]
+pub struct ControlGroups {
+    /// Projected groups in action order.
+    pub groups: Vec<ControlGroup>,
+    /// Matching targets without a name or beyond the item/text budget.
+    pub omitted_targets: usize,
+}
+
+impl ControlGroups {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.groups.is_empty() && self.omitted_targets == 0
+    }
+
+    fn from_actions(actions: &[ProjectedAction]) -> Self {
+        let mut result = Self::default();
+        let mut slots = 20;
+        let mut bytes = 1024;
+        // A shared owner does not make every button a field's suggestion.
+        // Only include input-like targets, in projection order.
+        for owner in actions.chunk_by(|a, b| a.entity == b.entity) {
+            if owner.len() < 2 {
+                continue;
+            }
+            let mut targets = Vec::new();
+            for a in owner.iter().filter(|a| is_field(a)) {
+                let size = a.name.len() + a.role.len() + a.heading.as_ref().map_or(0, String::len);
+                if slots == 0 || size > bytes || a.name.trim().is_empty() {
+                    result.omitted_targets += 1;
+                    continue;
+                }
+                slots -= 1;
+                bytes -= size;
+                targets.push(GroupTarget {
+                    action_id: a.id.get(),
+                    operation: a.kind,
+                    role: a.role.clone(),
+                    name: a.name.clone(),
+                    heading: a.heading.clone(),
+                });
+            }
+            if !targets.is_empty() {
+                result.groups.push(ControlGroup {
+                    owner_entity: owner[0].entity.get(),
+                    targets,
+                });
+            }
+        }
+        result
+    }
+}
+
+fn is_field(action: &ProjectedAction) -> bool {
+    matches!(
+        action.kind,
+        ProjectionActionKind::Fill | ProjectionActionKind::Select
+    ) || (action.kind == ProjectionActionKind::Click
+        && matches!(action.role.as_str(), "radio" | "checkbox" | "switch"))
+}
 
 /// One readable, non-action fact preview.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
@@ -302,6 +387,9 @@ pub struct ObserveView {
     pub data: Vec<DataPreview>,
     /// A bounded preview of form controls and their current state.
     pub controls: Vec<ControlPreview>,
+    /// Individually addressable targets inside composite entities.
+    #[serde(skip_serializing_if = "ControlGroups::is_empty")]
+    pub control_groups: ControlGroups,
     /// Page-order action lines. Newlines separate entries.
     pub surface: String,
     /// Explicit capture gaps.
@@ -364,6 +452,7 @@ pub(crate) fn full(observed: &ObservedState, projection: &Projection, cap: usize
     let entities_omitted = projection.entities.len().saturating_sub(cap);
     let actions_omitted = projection.actions.len().saturating_sub(cap);
     SnapshotView {
+        control_groups: ControlGroups::from_actions(&projection.actions),
         state_id: observed.state_id,
         observation_id: observed.observation_id,
         url: observed.url.clone(),
@@ -455,6 +544,7 @@ pub fn observe(
             .to_owned()
     };
     Ok(ObserveView {
+        control_groups: ControlGroups::from_actions(&projection.actions),
         state_id: envelope.state_id.get(),
         observation_id: envelope.observation_id.get(),
         envelope,

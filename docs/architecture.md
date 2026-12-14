@@ -1101,6 +1101,18 @@ on positive evidence). Include whole observed lists only, sharing 32
 options and 1024 UTF-8 bytes of labels and values per view; a count
 without choices signals omitted detail. Missing evidence is not an empty
 domain. Choices do not assert current selection or application completeness.
+
+Both renderings can include `control_groups` for entities with multiple
+projected actions. Each `owner_entity` is a read address. Its `targets`
+carry individual action IDs, operations, roles, names and optional headings
+from the pinned projection, never the owner's value or status. Eligible
+targets are fills, selects and clicks on radios, checkboxes and switches.
+In projection order, skip unnamed or over-budget targets and count them in
+`omitted_targets`. The group preview has its own global budget of 20 targets
+and 1024 UTF-8 bytes of name, role and heading, independent of action lines.
+Absence is not evidence that no other fields exist. Sharing an owner does
+not imply independence, enablement, or a recommended sequence. Relative
+delivery uses the same acknowledged, exact-section reuse rule as `controls`.
 The full `state_snapshot` remains the compatibility and addressing contract.
 `state_read` reads the
 stored projection and never touches the browser; facts hidden by the selected
