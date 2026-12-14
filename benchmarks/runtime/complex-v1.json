@@ -1,0 +1,125 @@
+{
+  "version": "complex-v1",
+  "sites": [
+    {
+      "id": "GEO1", "service": "OpenStreetMap", "url": "https://www.openstreetmap.org/",
+      "risk": "Map state versus search results and URL fragments",
+      "journey": "Find a station in Utrecht, open its details, zoom out and check which object remains selected."
+    },
+    {
+      "id": "GEO2", "service": "Windy", "url": "https://www.windy.com/",
+      "risk": "Animated weather layers, time slider and canvas hit testing",
+      "journey": "Compare the wind and rain forecasts for Porto tomorrow afternoon and return to the wind layer."
+    },
+    {
+      "id": "GEO3", "service": "USGS Earthquakes", "url": "https://earthquake.usgs.gov/earthquakes/map/",
+      "risk": "Live-feed reorder and synchronization of map, list and detail",
+      "journey": "Select an event from the past day, change list sorting and verify that the details still refer to that event."
+    },
+    {
+      "id": "TRIP1", "service": "SBB", "url": "https://www.sbb.ch/de",
+      "risk": "Station autocomplete, date picker and departure versus arrival",
+      "journey": "Plan a Basel to Luzern trip arriving by noon tomorrow, then reverse the route without booking."
+    },
+    {
+      "id": "TRIP2", "service": "Transport for London", "url": "https://tfl.gov.uk/plan-a-journey/",
+      "risk": "Ambiguous stops and options hidden in disclosures",
+      "journey": "Compare a trip from Victoria to Greenwich with and without step-free access."
+    },
+    {
+      "id": "TRIP3", "service": "China Railway 12306", "url": "https://www.12306.cn/index/",
+      "risk": "IME suggestions, station codes and weekday boundaries",
+      "journey": "Prepare a Shanghai to Hangzhou high-speed train search for tomorrow and check the chosen stations without buying a ticket."
+    },
+    {
+      "id": "SHOP1", "service": "IKEA France", "url": "https://www.ikea.com/fr/fr/",
+      "risk": "Consent overlays, filter drawers and product variants",
+      "journey": "Find a white desk under 120 cm wide and verify the dimensions on the product page."
+    },
+    {
+      "id": "SHOP2", "service": "Mercado Libre Argentina", "url": "https://www.mercadolibre.com.ar/",
+      "risk": "Sponsored duplicates, localized prices and filter resets",
+      "journey": "Search for a new electric kettle, sort by price and check the capacity on one product page."
+    },
+    {
+      "id": "SHOP3", "service": "Rakuten Ichiba", "url": "https://www.rakuten.co.jp/",
+      "risk": "Repeated seller cards, shipping qualifiers and new tabs",
+      "journey": "Compare two listings for the same insulated bottle and distinguish the item price from shipping."
+    },
+    {
+      "id": "DATA1", "service": "Eurostat Data Browser", "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_pjan/default/table?lang=en",
+      "risk": "Virtualized multidimensional table and sticky headers",
+      "journey": "Compare the population of two countries for the same year, sex and age group, then swap the table axes."
+    },
+    {
+      "id": "DATA2", "service": "Our World in Data", "url": "https://ourworldindata.org/grapher/life-expectancy",
+      "risk": "Chart-to-table synchronization and time-dependent selection",
+      "journey": "Compare Japan and Brazil in 2000, switch from chart to table and confirm the year and countries."
+    },
+    {
+      "id": "DATA3", "service": "Банк России", "url": "https://www.cbr.ru/currency_base/daily/",
+      "risk": "Effective date versus requested date and per-row currency units",
+      "journey": "Look up yen and euro rates for a weekend and check the effective date and units of both quotes."
+    },
+    {
+      "id": "EDIT1", "service": "Excalidraw", "url": "https://excalidraw.com/",
+      "risk": "Canvas selection, keyboard focus and undo history",
+      "journey": "Draw two rectangles locally, move one and undo only the move. Do not share the drawing."
+    },
+    {
+      "id": "EDIT2", "service": "Desmos", "url": "https://www.desmos.com/calculator",
+      "risk": "Math input, generated controls and plotted output",
+      "journey": "Graph y=a*x, add a slider for a and compare the graph at two slopes."
+    },
+    {
+      "id": "EDIT3", "service": "diagrams.net", "url": "https://app.diagrams.net/",
+      "risk": "Startup modal, drag targets, connectors and selection changes",
+      "journey": "Start a local blank diagram, connect two shapes and verify the connector follows a moved shape. Do not save."
+    },
+    {
+      "id": "MEDIA1", "service": "ARTE", "url": "https://www.arte.tv/fr/",
+      "risk": "Lazy carousels, localized titles and playback availability",
+      "journey": "Find a documentary, check its duration and available languages, then return to the original collection."
+    },
+    {
+      "id": "MEDIA2", "service": "الجزيرة", "url": "https://www.aljazeera.net/",
+      "risk": "RTL navigation, breaking-news reorder and persistent banners",
+      "journey": "Open an article from the economy section and distinguish its publication time from its update time."
+    },
+    {
+      "id": "MEDIA3", "service": "Naver News", "url": "https://news.naver.com/",
+      "risk": "Live ranking changes and repeated publisher widgets",
+      "journey": "Open a technology story, identify its publisher and return to the same section."
+    },
+    {
+      "id": "FORM1", "service": "Wise", "url": "https://wise.com/gb/currency-converter/",
+      "risk": "Debounced conversion, localized decimals and direction changes",
+      "journey": "Convert 125.50 GBP to EUR, swap the currencies and check which amount stayed fixed."
+    },
+    {
+      "id": "FORM2", "service": "Japan Post", "url": "https://www.post.japanpost.jp/zipcode/",
+      "risk": "Dependent address fields and multiple scripts for one place",
+      "journey": "Look up the postal code for a district in Kyoto and verify it using the reverse lookup."
+    },
+    {
+      "id": "FORM3", "service": "Correios Brasil", "url": "https://buscacepinter.correios.com.br/app/endereco/index.php",
+      "risk": "Input masks, result tables and possible human verification",
+      "journey": "Find the postal codes for Avenida Paulista in São Paulo and compare street number ranges. Stop at verification."
+    },
+    {
+      "id": "LIST1", "service": "GitHub Issues", "url": "https://github.com/rust-lang/rust/issues",
+      "risk": "Query chips, changing issue order and back navigation",
+      "journey": "Filter for closed documentation issues, open one, then go back and check the active filters."
+    },
+    {
+      "id": "LIST2", "service": "PubMed", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=sleep+duration",
+      "risk": "Faceted results, date ranges and pagination persistence",
+      "journey": "Limit the search to reviews from 2023, advance a page and check a result's publication date."
+    },
+    {
+      "id": "LIST3", "service": "Internet Archive", "url": "https://archive.org/details/texts",
+      "risk": "Web components, shadow boundaries and incremental grids",
+      "journey": "Filter the collection to French texts, change the layout and open an item to check the language."
+    }
+  ]
+}

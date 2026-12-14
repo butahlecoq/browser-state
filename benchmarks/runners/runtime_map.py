@@ -18,6 +18,9 @@ SAMPLE = """(() => {
   const nodes = globalThis.qaCohort ??= Array.from(document.querySelectorAll(
     'a[href],button,input,textarea,select,[role=button]')).slice(0,512).map(n => ({n}));
   return {initial, frames: frames.length, ready: document.readyState,
+    lang: document.documentElement.lang, dir: getComputedStyle(document.documentElement).direction,
+    canvases: document.querySelectorAll('canvas').length,
+    shadow: Array.from(document.querySelectorAll('*')).filter(n => n.shadowRoot).length,
     rows: nodes.map(item => {
       const {n} = item;
       if (!n.isConnected) return null;
@@ -72,6 +75,8 @@ def inspect(proc, url, via):
             at_root=urlsplit(page["url"])._replace(fragment="") == urlsplit(url)._replace(fragment=""),
             coverage=page["envelope"]["coverage"], dirty=bool(page["dirty_scopes"]),
             frames=live["frames"], ready=live["ready"],
+            lang=live["lang"], direction=live["dir"], canvases=live["canvases"],
+            shadow_hosts=live["shadow"],
             issues=Counter(s.split(":")[0] for s in page["issues"]),
             choices=sum(len(c.get("choices", [])) for c in page.get("controls", [])),
             actions=page["total_actions"]))
@@ -106,18 +111,26 @@ def panel():
                 yield task["id"], task["root"]
 
 
+def complex_panel():
+    path = Path(__file__).resolve().parents[1] / "runtime/complex-v1.json"
+    for site in json.loads(path.read_text())["sites"]:
+        yield site["id"], site["url"]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=Path("target/debug/state-harness"))
-    parser.add_argument("--history", action="store_true")
-    parser.add_argument("--archive", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--history", action="store_true")
+    mode.add_argument("--archive", type=Path)
+    mode.add_argument("--complex", action="store_true", help="probe the separate complex-v1 inventory")
     args = parser.parse_args()
     if args.archive:
         for path in sorted(args.archive.glob("*/summary.json")):
             print(path.parent.name, json.dumps(historical(path.parent)))
     else:
         env = {k: v for k, v in os.environ.items() if not k.startswith("BROWSER_STATE_")}
-        routes = [(name, url, None) for name, url in panel()]
+        routes = [(name, url, None) for name, url in (complex_panel() if args.complex else panel())]
         if args.history:
             url = dict(panel())["QA15"]
             routes = [("direct", url, None)] + [
