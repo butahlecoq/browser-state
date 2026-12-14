@@ -28,6 +28,10 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#281](https://github.com/butahlecoq/browser-state/issues/281) — [24 new
+production services](../benchmarks/runtime/complex-v1.json) and [passive
+runtime measurements](reports/complex-sites-2026-12-14.md).
+
 [#279](https://github.com/butahlecoq/browser-state/issues/279) — [runtime
 failure map](reports/runtime-map-2026-12-14.md); isolate historical frame
 detachments from current coverage under #93.
