@@ -111,3 +111,38 @@ offset and span. It does not verify Unicode mapping, page completeness
 or the Rust implementation. Chromium covers expanding lowercase, partial
 windows, inline text, exclusions and unchanged observation IDs. A mock
 queue overflow suppresses text on the same otherwise readable fixture.
+
+## Fresh reference block
+
+Clean `914a4b3`, harness SHA-256
+`18ab6bfd2ed31af1dbf50cdf4328973f420a343cfd33d655bf95914331b8c423`,
+`opencode-go/deepseek-v4.1-flash`. Run `live_feedback.py run
+--independent-pairs --suite benchmarks/tasks/live-feedback-combined-v3.json
+--tasks LF1 LF2 LF3 LF4 LF5 LF6 --out NEW_DIR`. All sources admitted, one
+alternating pair each, no recovery. State passed 6/6 with retained evidence.
+Browse passed 5/6: LF1 returned signatures in place of qualified function
+names. Retain the strict failure; it is not evidence of failed navigation.
+
+| Metric | State `6fab842` | State `914a4b3` | Browse, fresh block |
+|---|---:|---:|---:|
+| Steps | 37 | 35 | 31 |
+| Calls | 35 | 32 | 25 |
+| Eval | 6 | 6 | 9 |
+| Tool errors | 1 | 1 | 0 |
+| Recorded tokens | 123717 | 126771 | 173637 |
+| Wall seconds | 164.036 | 179.362 | 135.642 |
+
+State stored lookups stayed at 15, lookup-only steps rose 11 → 12.
+Only one response contained `rendered_text`: LF2, `state_entities` for
+“Too Many Requests” on the status index. A later combined region/query
+request failed the existing exclusive-filter contract. LF2 took eight
+calls versus five previously. LF5 switched strategy: two navigations,
+three finds for method links, one multi-entity read and six evals, no
+eligible empty search. Its calls fell 15 → 12, wall rose 55.401 → 62.056 s.
+The operator result did not carry over to agent adoption.
+
+No causal gain: different trajectories, other intervening engine changes,
+variable live latency and concurrent local verification. The next question
+is whether the **destination** of a uniquely resolved same-document link
+can supply the missing description at read time. A link label alone cannot
+prove that relation. Measure reach before adding context globally.
