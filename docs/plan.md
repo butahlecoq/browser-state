@@ -31,7 +31,8 @@ requirements.
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — post-#265
 comparison: four QA inventories and, separately, six reference lookups,
 five short interactions and [five regional goals](../benchmarks/tasks/goals-domains-v1.json)
-without QA steps. Preserve incomplete pairs and original arm order.
+without QA steps. [58 pairs, one unavailable](reports/full-comparison-2026-12-14.md);
+preserve incomplete pairs and original arm order.
 
 [#265](https://github.com/butahlecoq/browser-state/issues/265) — link
 [compact control previews](reports/actionable-controls-2026-12-14.md)
