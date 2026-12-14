@@ -1,8 +1,47 @@
 //! One budget for whole option domains, addressed by action, never by owner.
-use super::{BrowserSession, ProjectedAction, ProjectionActionKind};
+use super::{
+    ActionId, BrowserSession, ObservationRecord, ProjectedAction, ProjectionActionKind, changes,
+};
 use crate::surface::{ChoicePreview, ControlPreview};
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+// A ranking hint only. Selection changes alone do not change the domain.
+pub(super) fn changed_domains(
+    previous: Option<&ObservationRecord>,
+    current: Option<&ObservationRecord>,
+) -> BTreeSet<ActionId> {
+    let (Some(old), Some(new)) = (previous, current) else {
+        return BTreeSet::new();
+    };
+    if !BrowserSession::complete_dom(old)
+        || !BrowserSession::complete_dom(new)
+        || !changes::comparable(old, new)
+    {
+        return BTreeSet::new();
+    }
+    let is_select = |a: &&ProjectedAction| a.kind == ProjectionActionKind::Select;
+    let old_by_node: BTreeMap<_, _> = old
+        .projection
+        .actions
+        .iter()
+        .filter(is_select)
+        .map(|a| (a.node_ref, &a.options))
+        .collect();
+    new.projection
+        .actions
+        .iter()
+        .filter(is_select)
+        .filter_map(|a| {
+            let before = old_by_node.get(&a.node_ref)?;
+            let changed = before.len() != a.options.len()
+                || before.iter().zip(&a.options).any(|(x, y)| {
+                    x.value != y.value || x.label != y.label || x.disabled != y.disabled
+                });
+            changed.then_some(a.id)
+        })
+        .collect()
+}
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 struct Domain {
@@ -67,15 +106,23 @@ impl BrowserSession {
             options: 32,
             bytes: 1024,
         };
-        // Keep the existing compact control budget first; supplements must
-        // not displace a domain the caller already received in controls.
         let roots: BTreeSet<_> = controls.iter().filter_map(|c| c.action_id).collect();
-        let selects = record.projection.actions.iter().filter(|a| {
-            a.kind == ProjectionActionKind::Select
-                && filter.is_none_or(|ids| ids.contains(&a.id.get()))
+        let mut selects: Vec<_> = record
+            .projection
+            .actions
+            .iter()
+            .filter(|a| {
+                a.kind == ProjectionActionKind::Select
+                    && filter.is_none_or(|ids| ids.contains(&a.id.get()))
+            })
+            .collect();
+        selects.sort_by_key(|a| {
+            (
+                !self.changed_domains.contains(&a.id),
+                !roots.contains(&a.id.get()),
+            )
         });
-        let primary = selects.clone().filter(|a| roots.contains(&a.id.get()));
-        for action in primary.chain(selects.filter(|a| !roots.contains(&a.id.get()))) {
+        for action in selects {
             let id = action.id.get();
             let Some(node) = record.state.node(action.node_ref) else {
                 continue;

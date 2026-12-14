@@ -723,6 +723,30 @@ fn grouped_fields_keep_distinct_addresses_and_require_the_original_pin() {
 }
 
 #[test]
+fn changed_domain_precedes_unchanged_lists_but_not_on_a_recreated_select() {
+    let Some(mut server) = browser() else { return };
+    let html = format!(
+        "data:text/html,<select aria-label='Large'>{}</select>\
+        <select id=s aria-label='Small'><option value='a'>A</option></select>\
+        <button onclick=\"s.add(new Option('B','b'))\">Grow</button>\
+        <button onclick=\"s.replaceWith(s.cloneNode(true));s.add(new Option('C','c'))\">Recreate</button>",
+        "<option value='n'>N</option>".repeat(32)
+    );
+    let page = navigate(&mut server, &html);
+    assert_eq!(page["select_arguments"]["items"][0]["name"], "Large");
+    let grown = act(&mut server, &page, "Grow", "click", None);
+    let next = &grown["next"];
+    assert_eq!(next["select_arguments"]["items"][0]["name"], "Small");
+    let compact = tool(&mut server, "state_observe", json!({"refresh":false}));
+    assert_eq!(compact["controls"][1]["choices"][1]["value"], "b");
+    let replaced = act(&mut server, next, "Recreate", "click", None);
+    assert_eq!(
+        replaced["next"]["select_arguments"]["items"][0]["name"],
+        "Large"
+    );
+}
+
+#[test]
 fn select_arguments_follow_targets_and_share_one_budget() {
     let Some(mut server) = browser() else { return };
     let options = "<option value='n'>N</option>".repeat(30);

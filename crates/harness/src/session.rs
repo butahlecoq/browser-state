@@ -770,6 +770,7 @@ pub struct BrowserSession {
     executor: Executor,
     lease: TabLease,
     ledger: ObservationLedger,
+    changed_domains: BTreeSet<ActionId>,
     fact_set: FactSet,
     settled_epochs: BTreeSet<EpochKey>,
     plan: Vec<PlanItem>,
@@ -786,6 +787,7 @@ impl BrowserSession {
             executor: Executor::new(),
             lease: TabLease::new(),
             ledger: ObservationLedger::new(),
+            changed_domains: BTreeSet::new(),
             fact_set: FactSet::Full,
             settled_epochs: BTreeSet::new(),
             plan: Vec::new(),
@@ -921,6 +923,7 @@ impl BrowserSession {
         self.lease.bind(target);
         self.capture.set_target(target);
         self.ledger.reset();
+        self.changed_domains.clear();
         self.settled_epochs.clear();
     }
 
@@ -974,7 +977,9 @@ impl BrowserSession {
         self.ledger.start_capture();
         self.page_target()?;
         let observed = self.capture.observe_best_effort(&mut *self.adapter)?;
-        Ok(self.ledger.commit(observed))
+        let previous = self.ledger.commit(observed);
+        self.changed_domains = selects::changed_domains(previous.as_ref(), self.ledger.current());
+        Ok(previous)
     }
 
     fn capture_after_action(&mut self) -> ActionCapture<'_> {
@@ -1527,20 +1532,21 @@ impl BrowserSession {
     }
 
     fn observed_dom(&self) -> Option<&ObservationRecord> {
-        use state_core::coverage::DataKind;
         let record = self.ledger.current()?;
-        let scope = record.state.scopes().get(&record.context.scope)?;
-        if self.ledger.capture_pending()
-            || record.checkpoint_required
-            || !changes::observed(record)
-            || record.handle.navigation_error.is_some()
-            || !scope
-                .kind(DataKind::Dom)
+        (!self.ledger.capture_pending() && Self::complete_dom(record)).then_some(record)
+    }
+
+    fn complete_dom(record: &ObservationRecord) -> bool {
+        use state_core::coverage::DataKind;
+        !record.checkpoint_required
+            && changes::observed(record)
+            && record.handle.navigation_error.is_none()
+            && record
+                .state
+                .scopes()
+                .get(&record.context.scope)
+                .and_then(|scope| scope.kind(DataKind::Dom))
                 .is_some_and(|s| s.coverage.is_complete() && s.freshness.is_observed())
-        {
-            return None;
-        }
-        Some(record)
     }
 
     pub(crate) fn link_destinations<'a>(
