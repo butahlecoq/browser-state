@@ -2390,6 +2390,45 @@ fn batch_rejects_a_repeated_action_id_before_dispatch() {
 }
 
 #[test]
+fn incomplete_dom_does_not_offer_select_arguments() {
+    for coverage in [Coverage::CompleteInScope, Coverage::Partial] {
+        let mut page = capture("https://example.test/");
+        page.scopes.insert(ScopeId::from("page"), coverage);
+        page.documents[0].nodes.extend([
+            node(
+                5,
+                Some(0),
+                NodeType::Element,
+                "SELECT",
+                &[("aria-label", "Unit")],
+            ),
+            node(
+                6,
+                Some(4),
+                NodeType::Element,
+                "OPTION",
+                &[("value", "01"), ("label", "One")],
+            ),
+        ]);
+        let mut server = server(adapter(page));
+        let full = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let find = content_json(&call(
+            &mut server,
+            2,
+            "state_find",
+            &json!({"action":"select"}),
+        ));
+        for view in [&full, &find] {
+            assert_eq!(
+                view.get("select_arguments").is_some(),
+                coverage.is_complete(),
+                "{view}"
+            );
+        }
+    }
+}
+
+#[test]
 fn incomplete_dom_cannot_certify_a_unique_fragment() {
     for coverage in [Coverage::CompleteInScope, Coverage::Partial] {
         let mut page = capture("https://example.test/");

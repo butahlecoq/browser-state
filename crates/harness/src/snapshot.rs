@@ -89,6 +89,7 @@ mod tests {
 
     fn view() -> SnapshotView {
         SnapshotView {
+            select_arguments: crate::session::SelectArguments::default(),
             control_groups: crate::surface::ControlGroups::default(),
             state_id: 7,
             observation_id: 8,

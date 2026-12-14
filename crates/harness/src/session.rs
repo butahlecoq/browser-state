@@ -9,8 +9,10 @@ mod checks;
 mod interaction;
 mod material;
 mod recovery;
+mod selects;
 pub use changes::{ChangeSummary, ContentView, ControlChanges, SelectionChanges};
 pub use checks::Check;
+pub use selects::SelectArguments;
 mod evidence;
 pub use evidence::ActionEvidence;
 use evidence::Attempt;
@@ -161,6 +163,9 @@ pub struct EntitySummary {
 /// The state visible to a tool caller.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct SnapshotView {
+    /// Exact argument previews from the same observation.
+    #[serde(skip_serializing_if = "SelectArguments::is_empty")]
+    pub select_arguments: SelectArguments,
     /// Individually addressable targets inside composite entities.
     #[serde(skip_serializing_if = "crate::surface::ControlGroups::is_empty")]
     pub control_groups: crate::surface::ControlGroups,
@@ -333,6 +338,9 @@ pub struct FindCandidate {
 /// Ranked target candidates for one semantic step.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct FindView {
+    /// Choice evidence limited to matching delivered actions.
+    #[serde(skip_serializing_if = "SelectArguments::is_empty")]
+    pub select_arguments: SelectArguments,
     /// Opaque state id.
     pub state_id: u64,
     /// Number of candidates before the cap.
@@ -1224,7 +1232,9 @@ impl BrowserSession {
     ) -> Result<SnapshotView, SessionError> {
         self.check_observed(observed)?;
         let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
-        Ok(surface::full(observed, projection, cap))
+        let mut view = surface::full(observed, projection, cap);
+        view.select_arguments = self.select_arguments(&mut [], None);
+        Ok(view)
     }
 
     fn check_observed(&self, observed: &ObservedState) -> Result<(), SessionError> {
@@ -1382,10 +1392,12 @@ impl BrowserSession {
         let Some((projection, context, binding, registry)) = self.ledger.parts_mut() else {
             return Err(SessionError::NoState);
         };
-        surface::observe(
+        let mut view = surface::observe(
             observed, projection, context, binding, policy, cap, registry,
         )
-        .map_err(|error| SessionError::Delivery(error.message()))
+        .map_err(|error| SessionError::Delivery(error.message()))?;
+        view.select_arguments = self.select_arguments(&mut view.controls, None);
+        Ok(view)
     }
 
     fn fact_policy(&self) -> FactPolicy {
@@ -1514,10 +1526,7 @@ impl BrowserSession {
         })
     }
 
-    pub(crate) fn link_destinations<'a>(
-        &self,
-        actions: impl Iterator<Item = &'a ActionView>,
-    ) -> Option<LinkEvidence> {
+    fn observed_dom(&self) -> Option<&ObservationRecord> {
         use state_core::coverage::DataKind;
         let record = self.ledger.current()?;
         let scope = record.state.scopes().get(&record.context.scope)?;
@@ -1525,12 +1534,27 @@ impl BrowserSession {
             || record.checkpoint_required
             || !changes::observed(record)
             || record.handle.navigation_error.is_some()
-            || ![DataKind::Dom, DataKind::Layout].iter().all(|kind| {
-                scope
-                    .kind(*kind)
-                    .is_some_and(|s| s.coverage.is_complete() && s.freshness.is_observed())
-            })
+            || !scope
+                .kind(DataKind::Dom)
+                .is_some_and(|s| s.coverage.is_complete() && s.freshness.is_observed())
         {
+            return None;
+        }
+        Some(record)
+    }
+
+    pub(crate) fn link_destinations<'a>(
+        &self,
+        actions: impl Iterator<Item = &'a ActionView>,
+    ) -> Option<LinkEvidence> {
+        use state_core::coverage::DataKind;
+        let record = self.observed_dom()?;
+        let layout = record
+            .state
+            .scopes()
+            .get(&record.context.scope)?
+            .kind(DataKind::Layout)?;
+        if !layout.coverage.is_complete() || !layout.freshness.is_observed() {
             return None;
         }
         let doc = record.state.documents().first()?;
@@ -1679,7 +1703,21 @@ impl BrowserSession {
         } else {
             "Use state_act with one candidate's action id.".to_owned()
         };
+        let ids = candidates
+            .iter()
+            .flat_map(|c| &c.actions)
+            .filter(|a| {
+                a.kind == "select"
+                    && action.as_deref().is_none_or(|k| k == "select")
+                    && role.is_none_or(|r| a.role.eq_ignore_ascii_case(r))
+                    && needle
+                        .as_ref()
+                        .is_none_or(|n| a.name.to_lowercase().contains(n))
+            })
+            .map(|a| a.id)
+            .collect();
         Ok(FindView {
+            select_arguments: self.select_arguments(&mut [], Some(&ids)),
             state_id: projection.state_id.get(),
             matched,
             shown,

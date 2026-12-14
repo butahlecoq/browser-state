@@ -15,6 +15,17 @@ def step(key, start, *tools):
 
 
 class DecisionTests(unittest.TestCase):
+    def test_select_argument_joins_only_the_exact_action_and_pin(self):
+        page = {"state_id": 8, "select_arguments": {"items": [
+            {"action_id": i, "operation": "select", "entity": 9,
+             "choices": [{"label": "Same", "value": v}]} for i, v in enumerate(["01", "1"])]}}
+        args = {"operation": "select", "value": "01", "action_id": 0, "state_id": 8}
+        events = [*step("a", 0, ("navigate", {}, page)), *step("b", 2, ("act", args, {})),
+                  *step("c", 4, ("act", dict(args, action_id=1), {})),
+                  *step("d", 6, ("act", dict(args, state_id=9), {}))]
+        counts = analyze(list(calls(events)))
+        self.assertEqual((counts["selects"], counts["choice"], counts["page_choice"]), (3, 1, 1))
+
     def test_link_evidence_must_join_a_delivered_action_in_the_same_state(self):
         response = {"entities": [{"state_id": 8, "actions": [{"id": 0, "kind": "click"}]}],
                     "link_evidence": {"state_id": 8, "items": [{"action_id": 0}]}}

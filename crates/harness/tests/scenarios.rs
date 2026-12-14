@@ -723,6 +723,67 @@ fn grouped_fields_keep_distinct_addresses_and_require_the_original_pin() {
 }
 
 #[test]
+fn select_arguments_follow_targets_and_share_one_budget() {
+    let Some(mut server) = browser() else { return };
+    let options = "<option value='n'>N</option>".repeat(30);
+    let html = format!(
+        "data:text/html;charset=utf-8,<select aria-label='Large'>{options}</select>\
+        <ul><li><select aria-label='Unit'><option selected value='01'>East</option><option value='02'>West</option></select>\
+        <select aria-label='Other'><option value='x'>East</option><option disabled value='x'>西</option></select></li></ul>\
+        <select multiple aria-label='Many'><option value='y'>Y</option></select>\
+        <script>document.querySelectorAll('select')[1].value='02'</script>"
+    );
+    let full = navigate(&mut server, &html);
+    let unit = action_id(&full, "Unit", "select");
+    let other = action_id(&full, "Other", "select");
+    let domains = &full["select_arguments"];
+    assert_eq!(domains["omitted"], 2);
+    let unit_domain = domains["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["action_id"] == unit)
+        .unwrap();
+    let choices = &unit_domain["choices"];
+    assert_eq!(choices[0], json!({"label":"East","value":"01"}));
+    assert_eq!(choices[1]["current"], true);
+    let compact = tool(
+        &mut server,
+        "state_observe",
+        json!({"refresh":false,"cap":1}),
+    );
+    assert_eq!(
+        compact["controls"][0]["choices"].as_array().unwrap().len(),
+        30
+    );
+    assert_eq!(
+        compact["select_arguments"]["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(&compact["select_arguments"]["items"][0], unit_domain);
+    let found = tool(
+        &mut server,
+        "state_find",
+        json!({"action":"select","name":"Other"}),
+    );
+    assert_eq!(found["state_id"], full["state_id"]);
+    let items = found["select_arguments"]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["action_id"], other);
+    assert_eq!(
+        items[0]["choices"][1],
+        json!({"value":"x","label":"西","marked_disabled":true,"repeated_value":true})
+    );
+    assert_eq!(
+        tool(&mut server, "state_observe", json!({"refresh":false}))["observation_id"],
+        full["observation_id"]
+    );
+}
+
+#[test]
 fn compact_controls_bind_actions_and_preserve_unclipped_choice_values() {
     let Some(mut server) = browser() else { return };
     let page = navigate(
