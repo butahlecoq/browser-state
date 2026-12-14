@@ -28,8 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
-[#265](https://github.com/butahlecoq/browser-state/issues/265) — link compact
-control previews to unique root actions and bounded option arguments.
+[#265](https://github.com/butahlecoq/browser-state/issues/265) — link
+[compact control previews](reports/actionable-controls-2026-12-14.md)
+to unique root actions and bounded option arguments.
 Measure extra reads and completion on the independent regional tasks.
 
 [#263](https://github.com/butahlecoq/browser-state/issues/263)
