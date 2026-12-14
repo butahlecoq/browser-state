@@ -52,6 +52,12 @@ def one(seq):
     return item
 
 
+class ToolError(RuntimeError):
+    def __init__(self, tool, text):
+        super().__init__(f"{tool} failed")
+        self.text = text
+
+
 def client(proc):
     def rpc(method, params, ident):
         packet = dict(jsonrpc="2.0", method=method, params=params)
@@ -64,10 +70,10 @@ def client(proc):
                 if reply.get("id") == ident:
                     return reply["result"]
 
-    def call(name, **kwargs):
+    def call(name, /, **kwargs):
         response = rpc("tools/call", dict(name="state_" + name, arguments=kwargs), 2)
         if response.get("isError"):
-            raise RuntimeError(f"{name} failed")
+            raise ToolError(name, response["content"][0]["text"])
         return json.loads(response["content"][0]["text"])
 
     def evaluate(page, expression):
