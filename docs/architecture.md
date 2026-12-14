@@ -827,7 +827,12 @@ than replacing it with descendant text. Attachment, epoch, role, route and all
 other known material checks are unchanged.
 
 `BrowserAdapter::live_click_point` is a read-only geometry sample and returns
-`LiveClickPoint::{Unsupported, Ready, NotReady}`. Only Unsupported permits the
+`LiveClickPoint::{Unsupported, Ready, NotReady, HiddenDocument}`. A hidden
+document stops preparation at that sample, before any further scroll or
+retry. The first sample can therefore reject without moving the page.
+The session's current tab need not be visible. Switching activates a tab
+without changing window state; live PNGs use the selected target and
+require the current pin, without activating the tab. Only Unsupported permits the
 legacy captured-point fallback with hit validation. Known missing/hidden geometry
 never falls back to stale coordinates. For live adapters the executor validates
 route, attachment, disabled and material context before scroll; then it allows

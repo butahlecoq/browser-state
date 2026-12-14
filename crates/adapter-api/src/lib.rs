@@ -298,6 +298,8 @@ pub struct TargetValidation {
 /// Live click geometry, kept distinct from unsupported observation.
 #[derive(Clone, PartialEq, Debug)]
 pub enum LiveClickPoint {
+    /// The document is hidden. Scrolling cannot establish visibility.
+    HiddenDocument,
     /// The adapter cannot sample live geometry; captured fallback is permitted.
     Unsupported,
     /// A finite, viewport-clipped point in document CSS coordinates.

@@ -1271,7 +1271,19 @@ fn prepare_click(
     node: &DomNode,
     current: &MaterialContext,
 ) -> Result<(f64, f64), ActionError> {
-    if adapter.live_click_point(descriptor.node_ref)? == LiveClickPoint::Unsupported {
+    let sample_point = |adapter: &mut dyn BrowserAdapter| match adapter
+        .live_click_point(descriptor.node_ref)?
+    {
+        LiveClickPoint::HiddenDocument => Err(ActionError::NeedsObservation {
+            scope: "visibility".to_owned(),
+            reason: format!(
+                "document hidden (background tab or hidden window); switch to tab {} or make its window visible, then refresh and recheck the target",
+                descriptor.node_ref.target().get()
+            ),
+        }),
+        sample => Ok(sample),
+    };
+    if sample_point(adapter)? == LiveClickPoint::Unsupported {
         let point = click_point(descriptor, node)?.expect("click descriptor has a point");
         let validation = validate_target(adapter, descriptor, current, Some(point))?;
         check_hit(state, descriptor, &validation)?;
@@ -1288,7 +1300,7 @@ fn prepare_click(
     };
     for attempt in 0..CLICK_PREPARATION_ATTEMPTS {
         adapter.scroll_into_view(descriptor.node_ref)?;
-        let sample = adapter.live_click_point(descriptor.node_ref)?;
+        let sample = sample_point(adapter)?;
         let point = match &sample {
             LiveClickPoint::Ready { x, y } if x.is_finite() && y.is_finite() => Some((*x, *y)),
             _ => None,
@@ -1810,6 +1822,31 @@ mod tests {
 
     fn live_point() -> LiveClickPoint {
         LiveClickPoint::Ready { x: 60.0, y: 40.0 }
+    }
+
+    #[test]
+    fn hidden_document_stops_preparation_at_the_first_hidden_sample() {
+        let (state, node) = demo_state();
+        for before in 0..=1 {
+            let mut samples = vec![live_point(); before];
+            samples.push(LiveClickPoint::HiddenDocument);
+            let mut adapter = live_adapter(samples, vec![live_validation(None)]);
+            let err = Executor::new()
+                .execute(
+                    &mut adapter,
+                    &state,
+                    &catalog(),
+                    &descriptor(node),
+                    "hidden",
+                )
+                .unwrap_err();
+            assert!(
+                matches!(err, ActionError::NeedsObservation { scope, .. } if scope == "visibility")
+            );
+            assert_eq!(adapter.scrolls().len(), before);
+            assert_eq!(adapter.click_point_calls(), before + 1);
+            assert_eq!(adapter.dispatches(), []);
+        }
     }
 
     #[test]

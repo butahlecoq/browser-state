@@ -1643,7 +1643,7 @@ const CLICK_POINT_FUNCTION: &str = r#"function() {
   if (window !== window.top) return {reason: "nested-frame click coordinates are not supported"};
   // Background pages can expose stable coordinates before queued scroll
   // handlers get a rendering opportunity. Do not send input on that basis.
-  if (document.hidden) return {reason: "background page; switch to the tab before clicking"};
+  if (document.hidden) return {hiddenDocument: true};
   const style = getComputedStyle(this);
   if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse")
     return {reason: "target is hidden"};
@@ -2239,6 +2239,9 @@ impl BrowserAdapter for CdpAdapter {
                 reason: "live geometry could not be read".to_owned(),
             });
         };
+        if point.get("hiddenDocument") == Some(&Value::Bool(true)) {
+            return Ok(LiveClickPoint::HiddenDocument);
+        }
         if let Some(reason) = point.get("reason").and_then(Value::as_str) {
             return Ok(LiveClickPoint::NotReady {
                 reason: reason.to_owned(),
