@@ -1224,6 +1224,43 @@ fn keyboard_focus_is_observed_even_outside_the_action_cap() {
 }
 
 #[test]
+fn empty_search_shows_only_bounded_stored_layout_evidence() {
+    let Some(mut server) = browser() else { return };
+    let long = "İ界".repeat(120);
+    let page = navigate(
+        &mut server,
+        &format!(
+            "data:text/html;charset=utf-8,<h2>Section <b>One</b></h2>\
+        <p>{long}<code>Résumé</code> text{long}</p><p>Résumé again</p>\
+        <div hidden>Résumé secret</div><div aria-hidden=true>Résumé secret</div>\
+        <textarea>privateword</textarea><button>Apply</button>"
+        ),
+    );
+    for name in ["state_expand", "state_entities"] {
+        let result = tool(&mut server, name, json!({"query":"résumé","cap":1}));
+        assert_eq!(result["state_id"], page["state_id"]);
+        assert_eq!(result["matched"], 0, "{result}");
+        assert_eq!(result["shown"], 0);
+        let text = &result["rendered_text"];
+        assert_eq!(text["observation_id"], page["observation_id"]);
+        assert_eq!(text["omitted_blocks"], 1);
+        let item = &text["items"][0];
+        assert_eq!(item["preceding_heading"], "Section One");
+        let body = item["text"].as_str().unwrap();
+        assert!(body.contains("Résumé text"));
+        assert_eq!(body.chars().count(), 160);
+        assert_eq!(item["prefix_omitted"], true);
+        assert_eq!(item["suffix_omitted"], true);
+        for query in ["Apply", "secret", "privateword", "absent"] {
+            let other = tool(&mut server, name, json!({"query":query}));
+            assert!(other.get("rendered_text").is_none());
+        }
+    }
+    let stored = tool(&mut server, "state_observe", json!({"refresh":false}));
+    assert_eq!(stored["observation_id"], page["observation_id"]);
+}
+
+#[test]
 fn rendered_changes_show_results_and_rows_without_credit_or_hidden_text() {
     let Some(mut server) = browser() else { return };
     let prefix = "界".repeat(220);

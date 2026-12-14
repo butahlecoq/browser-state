@@ -265,9 +265,24 @@ fn is_zero(value: &usize) -> bool {
     *value == 0
 }
 
+const TEXT_HINT: &str =
+    "See rendered_text for stored layout excerpts. They are not action or entity matches.";
+
+/// Layout evidence in the stored main document. Never an actionable match.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct RenderedText {
+    observation_id: u64,
+    coverage: state_core::coverage::Coverage,
+    #[serde(flatten)]
+    matches: state_core::content::TextMatches,
+}
+
 /// A bounded list of entities from the stored state.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct EntityListView {
+    /// Separate positive text evidence when no entity matched.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rendered_text: Option<RenderedText>,
     /// Opaque state id.
     pub state_id: u64,
     /// Region filter, when the request used one.
@@ -1318,6 +1333,12 @@ impl BrowserSession {
         )
         .map_err(|error| SessionError::Delivery(error.message()))?;
         if let Some(query) = query {
+            if view.matched == 0 && region.is_none() && cursor.is_none() {
+                view.rendered_text = self.rendered_text(query, cap);
+                if view.rendered_text.is_some() {
+                    TEXT_HINT.clone_into(&mut view.hint);
+                }
+            }
             let found = self.find(None, Some(query), None, None, 3)?;
             if found.matched > 0 {
                 view.entities = found
@@ -1458,7 +1479,12 @@ impl BrowserSession {
             &omitted_ids,
             &entities,
         );
-        let hint = if matched > cap {
+        let rendered_text = query
+            .filter(|_| matched == 0)
+            .and_then(|q| self.rendered_text(q, cap));
+        let hint = if rendered_text.is_some() {
+            TEXT_HINT.to_owned()
+        } else if matched > cap {
             format!(
                 "{} more entities match; narrow the query, choose a smaller region, or raise cap.",
                 matched - cap
@@ -1467,6 +1493,7 @@ impl BrowserSession {
             "Use state_read entity_id=<id> for one entity's full facts.".to_owned()
         };
         Ok(EntityListView {
+            rendered_text,
             state_id: projection.state_id.get(),
             region,
             query: query.map(ToOwned::to_owned),
@@ -1475,6 +1502,20 @@ impl BrowserSession {
             entities,
             ledger,
             hint,
+        })
+    }
+
+    fn rendered_text(&self, query: &str, cap: usize) -> Option<RenderedText> {
+        let record = self.ledger.current()?;
+        if self.ledger.capture_pending() || record.checkpoint_required || !changes::observed(record)
+        {
+            return None;
+        }
+        let doc = record.state.documents().first()?;
+        Some(RenderedText {
+            observation_id: record.handle.observation_id,
+            coverage: record.context.coverage,
+            matches: state_core::content::search(doc, &SearchQuery::new(query)?, cap)?,
         })
     }
 

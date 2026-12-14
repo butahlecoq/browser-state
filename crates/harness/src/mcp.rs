@@ -773,7 +773,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_expand",
-                "description": "Expand one region, search the stored state by a case-insensitive substring, or continue from a cursor. This does not touch the browser. Pass exactly one of region, query, or cursor.",
+                "description": "Search stored actions by substring, expand a region, or resume a cursor. A query with zero matches can still return rendered_text excerpts. No browser access. Pass exactly one of region, query, or cursor.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -808,7 +808,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_entities",
-                "description": "List stored entities by region, search them by text, or read explicit entity ids. This includes text-only table/list rows that have no action and does not touch the browser. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
+                "description": "Search stored entities including text-only rows. A query with zero matches can still return rendered_text excerpts. No browser access. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
