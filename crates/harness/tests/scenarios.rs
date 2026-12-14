@@ -665,6 +665,53 @@ fn nested_fill_evidence_belongs_to_the_action_not_its_container() {
 }
 
 #[test]
+fn compact_controls_bind_actions_and_preserve_unclipped_choice_values() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        &format!(
+            "data:text/html;charset=utf-8,<form><button>Start</button><input aria-label='Note' readonly>\
+         <input aria-label='Locked' disabled><select aria-label='Long'><option value='{}'>Large</option></select>\
+         <select aria-label='Region'><option disabled value='0'>Other</option>\
+         <option value='1'>East</option><option value='17'>西</option></select></form>",
+            "x".repeat(1025)
+        ),
+    );
+    let view = tool(
+        &mut server,
+        "state_observe",
+        json!({"refresh":false,"cap":1}),
+    );
+    assert_eq!(view["shown"], 1);
+    assert_eq!(view["state_id"], page["state_id"]);
+    let controls = view["controls"].as_array().unwrap();
+    let control = |name: &str| {
+        controls
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap_or_else(|| panic!("{name}: {controls:?}"))
+    };
+    assert_eq!(control("Note")["operation"], "click");
+    assert!(control("Locked").get("action_id").is_none());
+    assert_eq!(control("Long")["option_count"], 1);
+    assert!(control("Long").get("choices").is_none());
+    let region = control("Region");
+    assert_eq!(region["operation"], "select");
+    assert_eq!(region["action_id"], action_id(&page, "Region", "select"));
+    assert_eq!(region["choices"][0]["marked_disabled"], true);
+    assert_eq!(region["choices"][2], json!({"label":"西","value":"17"}));
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id":view["state_id"],"action_id":region["action_id"],
+            "value":region["choices"][2]["value"],"operation":region["operation"]
+        }),
+    );
+    assert_eq!(result["effect"], "satisfied");
+}
+
+#[test]
 fn compact_fill_reports_the_actual_value_without_a_follow_up_read() {
     let mut server = ToolServer::launch().expect("launch");
     for (field, actual, effect) in [

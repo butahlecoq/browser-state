@@ -17,7 +17,7 @@ use state_core::bounded::{
     self, ActionDelivery, BoundedError, BoundedObservation, RegionDelivery, Selection,
 };
 use state_core::delivery::{FactPolicy, deliver_entity};
-use state_core::projection::{EntityId, Projection};
+use state_core::projection::{EntityId, Projection, ProjectionActionKind};
 
 use crate::session::{
     DeltaView, EntitySummary, EntityView, MAX_ENTITY_ACTIONS, ObservedState, RegionView,
@@ -55,9 +55,33 @@ pub struct DataPreview {
     pub text: String,
 }
 
+/// A choice as observed, without inferring live selection or actionability.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ChoicePreview {
+    /// Observed option label.
+    pub label: String,
+    /// Exact projected argument, never clipped.
+    pub value: String,
+    /// Positive disabled evidence only.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub marked_disabled: bool,
+}
+
 /// One form-control state preview.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct ControlPreview {
+    /// Cross-reference to a unique action on the control itself, not a descendant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action_id: Option<u32>,
+    /// Projected operation for this reference.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub operation: Option<&'static str>,
+    /// Observed option count when a nonempty domain was captured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub option_count: Option<usize>,
+    /// All observed label/value pairs or none when over the preview budget.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<ChoicePreview>,
     /// Owning entity.
     pub entity: u32,
     /// Owning region.
@@ -561,6 +585,8 @@ pub fn expand(
 fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlPreview> {
     const LIMIT: usize = 20;
     let mut previews = Vec::new();
+    let mut remaining_options = 32;
+    let mut remaining_bytes = 1024;
     for entity in &projection.entities {
         let delivered = deliver_entity(projection, entity, policy);
         let stateful = delivered.contains("value")
@@ -575,10 +601,11 @@ fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlP
         if !stateful && !role_stateful {
             continue;
         }
-        let action = projection
+        let mut roots = projection
             .actions
             .iter()
-            .find(|action| action.entity == entity.id);
+            .filter(|a| a.entity == entity.id && a.node_ref == entity.node_ref);
+        let action = roots.next().filter(|_| roots.next().is_none());
         let name = action
             .map(|action| action.name.clone())
             .or_else(|| delivered.label.clone())
@@ -599,7 +626,41 @@ fn control_previews(projection: &Projection, policy: FactPolicy) -> Vec<ControlP
         let visibility = delivered
             .display("visibility")
             .filter(|value| value != "unknown");
+        let reference = action.filter(|a| {
+            matches!(
+                a.kind,
+                ProjectionActionKind::Click
+                    | ProjectionActionKind::Fill
+                    | ProjectionActionKind::Select
+            )
+        });
+        let options = reference
+            .filter(|a| a.kind == ProjectionActionKind::Select && delivered.contains("options"))
+            .map_or(&[][..], |a| a.options.as_slice());
+        let mut choices = Vec::new();
+        if !options.is_empty() && options.len() <= remaining_options {
+            let bytes = options
+                .iter()
+                .map(|o| o.label.len() + o.value.len())
+                .sum::<usize>();
+            if bytes <= remaining_bytes {
+                remaining_options -= options.len();
+                remaining_bytes -= bytes;
+                choices = options
+                    .iter()
+                    .map(|o| ChoicePreview {
+                        label: o.label.clone(),
+                        value: o.value.clone(),
+                        marked_disabled: o.disabled,
+                    })
+                    .collect();
+            }
+        }
         previews.push(ControlPreview {
+            action_id: reference.map(|a| a.id.get()),
+            operation: reference.map(|a| a.kind.as_str()),
+            option_count: (!options.is_empty()).then_some(options.len()),
+            choices,
             entity: entity.id.get(),
             region: entity.region.get(),
             role: entity.role.clone(),
