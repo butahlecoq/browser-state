@@ -28,6 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#283](https://github.com/butahlecoq/browser-state/issues/283) — [active
+interaction crash test](reports/active-crash-2026-12-14.md) on five services.
+
 [#281](https://github.com/butahlecoq/browser-state/issues/281) — [24 new
 production services](../benchmarks/runtime/complex-v1.json) and [passive
 runtime measurements](reports/complex-sites-2026-12-14.md).
