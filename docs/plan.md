@@ -28,6 +28,10 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#265](https://github.com/butahlecoq/browser-state/issues/265) — link compact
+control previews to unique root actions and bounded option arguments.
+Measure extra reads and completion on the independent regional tasks.
+
 [#263](https://github.com/butahlecoq/browser-state/issues/263)
 [Snapshot decode costs](reports/snapshot-decode-2026-12-14.md):
 borrow input columns and attach layout directly to captured nodes.

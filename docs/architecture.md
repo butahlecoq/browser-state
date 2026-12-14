@@ -1089,6 +1089,18 @@ render the same handle, so a compact act never materializes the full snapshot
 and the MCP layer chooses a rendering form rather than a different method. A
 newer capture invalidates the old handle; rendering it is an error, not a mix
 of the old ids with the new page.
+
+Compact `controls` previews (at most 20) can cross-reference `action_id`
+and `operation` for a unique projected click, fill or select on the entity
+root. `entity` is a read address, never an action reference. The reference
+does not imply enabledness or replace material validation. `cap`, `shown`,
+the action ledger and cursor describe the page-order `surface` lines, not
+these separate control previews. An observed nonempty select domain can
+include `option_count` and `choices` (label/value, plus `marked_disabled`
+on positive evidence). Include whole observed lists only, sharing 32
+options and 1024 UTF-8 bytes of labels and values per view; a count
+without choices signals omitted detail. Missing evidence is not an empty
+domain. Choices do not assert current selection or application completeness.
 The full `state_snapshot` remains the compatibility and addressing contract.
 `state_read` reads the
 stored projection and never touches the browser; facts hidden by the selected
