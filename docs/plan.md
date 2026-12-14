@@ -28,6 +28,10 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#279](https://github.com/butahlecoq/browser-state/issues/279) — [runtime
+failure map](reports/runtime-map-2026-12-14.md); isolate historical frame
+detachments from current coverage under #93.
+
 [#277](https://github.com/butahlecoq/browser-state/issues/277) — [temporal
 QA audit and live counterexamples](reports/temporal-qa-2026-12-14.md),
 [contract review](reports/temporal-qa-contracts.md) and

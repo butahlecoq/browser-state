@@ -52,7 +52,7 @@ def one(seq):
     return item
 
 
-def probe(proc, args):
+def client(proc):
     def rpc(method, params, ident):
         packet = dict(jsonrpc="2.0", method=method, params=params)
         if ident is not None:
@@ -72,17 +72,23 @@ def probe(proc, args):
 
     def evaluate(page, expression):
         reply = call("eval", state_id=page["state_id"], expression=expression)
-        if reply["dispatch"] != "acknowledged" or reply.get("exception"):
+        if reply["dispatch"] != "acknowledged" or reply.get("exception") or reply.get("truncated"):
             raise RuntimeError("unconfirmed instrumentation")
         return json.loads(reply["value"])
+
+    rpc("initialize", dict(protocolVersion="2025-03-26", capabilities={},
+                           clientInfo=dict(name="temporal-probe", version="1")), 1)
+    rpc("notifications/initialized", {}, None)
+    return call, evaluate
+
+
+def probe(proc, args):
+    call, evaluate = client(proc)
 
     def field(page, label):
         return one(c for c in page["controls"]
                    if c.get("operation") == "select" and c["name"] == label)
 
-    rpc("initialize", dict(protocolVersion="2025-03-26", capabilities={},
-                           clientInfo=dict(name="temporal-probe", version="1")), 1)
-    rpc("notifications/initialized", {}, None)
     page = call("navigate", url=args.url, compact=True)
     source = field(page, args.field)
     target = field(page, args.watch)
