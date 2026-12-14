@@ -1224,6 +1224,99 @@ fn keyboard_focus_is_observed_even_outside_the_action_cap() {
 }
 
 #[test]
+fn fragment_links_bind_destination_evidence_to_the_delivered_action() {
+    let Some(mut server) = browser() else { return };
+    let html = format!(
+        "data:text/html;charset=utf-8,<ul><li><a href='%23first'>Read</a>\
+         <a href='%23second'>Other</a></li><li><a href='%23term'>Read</a></li></ul>\
+         <section id=first><p>First <code>inline</code> text</p></section>\
+         <details open><summary><span id=second>Title</span></summary>\
+         <p>{}</p></details><dl><dt id=term>Term</dt><dd><p>Definition</p></dd></dl>",
+        "界".repeat(180)
+    );
+    let page = navigate(&mut server, &html);
+    let found = tool(
+        &mut server,
+        "state_find",
+        json!({"name":"Read","role":"link"}),
+    );
+    let links = &found["link_evidence"];
+    assert_eq!(links["state_id"], page["state_id"]);
+    assert_eq!(links["observation_id"], page["observation_id"]);
+    let items = links["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    // Ranking can differ from document order. Join by ID, never by label.
+    let actions = &page["actions"];
+    let find_item = |index: usize| {
+        items
+            .iter()
+            .find(|item| item["action_id"] == actions[index]["id"])
+            .unwrap()
+    };
+    assert_eq!(find_item(0)["paragraph"], "First inline text");
+    assert_eq!(find_item(2)["paragraph"], "Definition");
+    let ids = [&actions[0]["entity"], &actions[2]["entity"]];
+    let read = tool(
+        &mut server,
+        "state_read",
+        json!({"state_id":page["state_id"],"entity_ids":ids}),
+    );
+    let evidence = &read["link_evidence"]["items"];
+    assert_eq!(&evidence[0], find_item(0));
+    assert_eq!(evidence[1]["action_id"], actions[1]["id"]);
+    assert_eq!(evidence[1]["relation"], "disclosure");
+    assert_eq!(evidence[1]["paragraph"], "界".repeat(160));
+    assert_eq!(evidence[1]["truncated"], true);
+    assert_eq!(&evidence[2], find_item(2));
+    let stored = tool(&mut server, "state_observe", json!({"refresh":false}));
+    assert_eq!(stored["observation_id"], page["observation_id"]);
+}
+
+#[test]
+fn fragment_evidence_rejects_ambiguous_external_and_excluded_text() {
+    let Some(mut server) = browser() else { return };
+    let html = "data:text/html,<a href='%23a'>A</a><a href='%23b'>B</a>\
+      <a href='%23c'>C</a><a href='%23d'>D</a><a href='%23e'>E</a>\
+      <a href='%23f'>F</a><a href='other%23g'>G</a>\
+      <section id=a><p>One</p></section><div hidden id=a>Two</div>\
+      <section id=b><p hidden>Hidden</p></section>\
+      <section id=c><p contenteditable>Private</p></section>\
+      <section id=d><section><p>Nested</p></section></section>\
+      <dl><dt id=e>E</dt><dd><p>One</p></dd><dd><p>Two</p></dd></dl>\
+      <details><summary id=f>Closed</summary><p>Hidden</p></details>\
+      <section id=g><p>Local</p></section>";
+    navigate(&mut server, html);
+    let found = tool(&mut server, "state_find", json!({"role":"link"}));
+    assert_eq!(found["matched"], 7);
+    assert!(found.get("link_evidence").is_none(), "{found}");
+    let mut budget = String::new();
+    for id in 0..6 {
+        use std::fmt::Write as _;
+        write!(
+            budget,
+            "<a href='%23s{id}'>Link{id}</a><section id=s{id}><p>Paragraph{id}</p></section>"
+        )
+        .unwrap();
+    }
+    let page = navigate(&mut server, &format!("data:text/html,{budget}"));
+    let found = tool(&mut server, "state_find", json!({"role":"link"}));
+    assert_eq!(found["link_evidence"]["omitted"], 2);
+    assert_eq!(found["link_evidence"]["items"].as_array().unwrap().len(), 4);
+    navigate(
+        &mut server,
+        &format!("data:text/html,<base href='https://example.test/'>{budget}"),
+    );
+    let found = tool(&mut server, "state_find", json!({"role":"link"}));
+    assert!(found.get("link_evidence").is_none());
+    let stale = call(
+        &mut server,
+        "state_read",
+        &json!({"state_id":page["state_id"],"entity_id":0}),
+    );
+    assert_eq!(stale["isError"], true);
+}
+
+#[test]
 fn empty_search_shows_only_bounded_stored_layout_evidence() {
     let Some(mut server) = browser() else { return };
     let long = "İ界".repeat(120);

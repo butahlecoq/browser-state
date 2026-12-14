@@ -55,6 +55,7 @@ jobs:
       - run: lean -DwarningAsError=true specs/paired/Delivery.lean
       - run: lean -DwarningAsError=true specs/paired/ControlGroups.lean
       - run: lean -DwarningAsError=true specs/paired/Excerpt.lean
+      - run: lean -DwarningAsError=true specs/paired/LinkDestination.lean
       - run: lean -DwarningAsError=true specs/paired/Independence.lean
       - run: python3 -m unittest discover -s specs/paired
 
