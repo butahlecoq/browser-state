@@ -28,6 +28,11 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#277](https://github.com/butahlecoq/browser-state/issues/277) — [temporal
+QA audit and live counterexamples](reports/temporal-qa-2026-12-14.md),
+[contract review](reports/temporal-qa-contracts.md) and
+[Lean witness model](../specs/paired/TemporalQA.lean).
+
 [#275](https://github.com/butahlecoq/browser-state/issues/275) — measure
 action-bound select arguments across both page views and targeted finds.
 [Lean budget and binding model](../specs/paired/SelectArguments.lean).
