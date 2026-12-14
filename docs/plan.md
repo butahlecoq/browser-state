@@ -30,7 +30,8 @@ requirements.
 
 [#268](https://github.com/butahlecoq/browser-state/issues/268) — expose
 individual field addresses inside composite entities in both renderings.
-[Lean model](../specs/paired/ControlGroups.lean): bounded selection,
+[Live goals](reports/grouped-controls-2026-12-14.md): fewer lookups,
+more evals, no wall-time gain. [Lean model](../specs/paired/ControlGroups.lean): bounded selection,
 address provenance under a pinned resolver, and conditional lookup costs.
 
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — post-#265
