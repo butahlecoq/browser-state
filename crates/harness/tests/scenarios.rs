@@ -105,6 +105,10 @@ const field=document.querySelector('input');
 setTimeout(()=>field.value='ready',250);
 setTimeout(()=>field.value='idle',2500)">Start</button>"#;
 
+const CROSS_SITE: &str = r"<iframe></iframe><script>
+document.querySelector('iframe').src = 'http://localhost:' + location.port + '/a';
+</script>";
+
 /// Serves the fixture routes and returns the origin. The thread ends when the
 /// test process exits; each test uses its own listener.
 fn fixture_origin() -> String {
@@ -130,6 +134,8 @@ fn fixture_origin() -> String {
                     ("303 See Other", "Location: /secure\r\n", String::new())
                 } else if matches!(path, "/a" | "/b") {
                     ("200 OK", "", button_page(&path[1..]))
+                } else if path == "/cross-site" {
+                    ("200 OK", "", CROSS_SITE.to_owned())
                 } else if path == "/values" {
                     ("200 OK", "", VALUES.to_owned())
                 } else if path == "/replace" {
@@ -1221,6 +1227,42 @@ fn keyboard_focus_is_observed_even_outside_the_action_cap() {
         }),
     );
     assert!(live["value"].as_str().unwrap().contains("下一页"));
+}
+
+#[test]
+fn foreign_iframe_does_not_remove_local_link_evidence() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    navigate(&mut server, &format!("{origin}/cross-site"));
+    let first = tool(&mut server, "state_tabs", json!({"action":"list"}))["current"].clone();
+    let unsupported = |v: &Value| {
+        v["issues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|issue| issue.as_str().unwrap().contains("UnsupportedFrame"))
+    };
+    let own = tool(&mut server, "state_snapshot", json!({}));
+    assert!(unsupported(&own), "{own}");
+    tool(
+        &mut server,
+        "state_tabs",
+        json!({"action":"open","url":"about:blank"}),
+    );
+    let local = navigate(
+        &mut server,
+        "data:text/html,<a href='%23topic'>Topic</a><section id=topic><p>Local</p></section>",
+    );
+    assert!(!unsupported(&local), "{local}");
+    let found = tool(&mut server, "state_find", json!({"name":"Topic"}));
+    assert_eq!(found["link_evidence"]["items"][0]["paragraph"], "Local");
+    tool(
+        &mut server,
+        "state_tabs",
+        json!({"action":"switch","tab":first}),
+    );
+    let again = tool(&mut server, "state_snapshot", json!({}));
+    assert!(unsupported(&again), "{again}");
 }
 
 #[test]

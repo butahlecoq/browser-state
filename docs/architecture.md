@@ -367,6 +367,14 @@ existing tab and is a swap, not a coexist. Refs and observations are per tab and
 document. The full contract is
 [`browse-state-interop.ru.md`](browse-state-interop.ru.md).
 
+CDP enumerates out-of-process iframe targets browser-wide. A page-scoped
+capture excludes a frame from the unsupported count only if its `parentId`
+chain in the same inventory ends at another enumerated page. Missing parents,
+unknown targets and cycles remain possible gaps. Child target identity is
+not `parentFrameId`: siblings can share that field. Frames belonging to the
+selected page remain unsupported. The experimental scoped capture path
+still declines reuse when any out-of-process frame is present.
+
 ## State, observation, and context
 
 The word "state" is overloaded. The project keeps four layers distinct:
