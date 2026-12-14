@@ -30,6 +30,7 @@ requirements.
 
 [#273](https://github.com/butahlecoq/browser-state/issues/273) — measure
 same-document link → paragraph evidence in stored find/read responses.
+[Paired results and tab isolation](reports/link-evidence-2026-12-14.md).
 [Lean resolution model](../specs/paired/LinkDestination.lean).
 
 [#271](https://github.com/butahlecoq/browser-state/issues/271) — audit
