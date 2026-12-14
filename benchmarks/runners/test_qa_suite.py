@@ -14,7 +14,11 @@ def suite(version):
 
 def live_tasks():
     zh = json.loads((feedback.SUITE.parent / "qa-zh-v1.json").read_text())
-    return suite(2)["tasks"] + zh["tasks"] + multilingual()
+    return suite(2)["tasks"] + zh["tasks"] + multilingual() + domains()
+
+
+def domains():
+    return json.loads((feedback.SUITE.parent / "qa-domains-v1.json").read_text())["tasks"]
 
 
 def multilingual():
@@ -22,6 +26,21 @@ def multilingual():
 
 
 class QaSuiteTests(unittest.TestCase):
+    def test_domain_transfer_requires_distinct_hosts_and_one_cited_result(self):
+        tasks = domains()
+        self.assertEqual(len(tasks), 5)
+        for key in ("id", "locale", "goal"):
+            self.assertEqual(len({t[key] for t in tasks}), len(tasks))
+        self.assertEqual(len({urlsplit(t["root"]).hostname for t in tasks}), len(tasks))
+        for task in tasks:
+            initial = {"location": task["source"], "ready": "complete", "values": task["admit"]["expected"]}
+            url = task["source"] + ("?filter=1" if task.get("cite_retained_page") else "")
+            page = {**initial, "location": url, "values": task["expected"]}
+            answer = {**task["expected"], "url": url}
+            self.assertEqual(feedback.judge(task, answer, [page], initial)["status"], "pass")
+            for other in (initial, {**page, "location": url + "?other"}, {**page, "ready": "loading"}):
+                self.assertEqual(feedback.judge(task, answer, [other], initial)["status"], "fail")
+
     def test_dropping_a_nonjoiner_is_not_an_exact_round_trip(self):
         task = next(t for t in multilingual() if t["locale"] == "fa")
         original = task["expected"]

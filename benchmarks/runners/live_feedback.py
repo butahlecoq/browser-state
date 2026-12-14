@@ -156,7 +156,7 @@ def normalize_answer(task, answer):
 def judge(task, answer, pages, source_after, agent_ok=True):
     action = bool(task.get("actions"))
     pinned = task.get("stay_on_page", False)
-    if pinned:
+    if pinned or task.get("cite_retained_page"):
         if not probe_ready(admit_task(task), source_after):
             return {"status": "invalid", "reason": "initial locale or controls changed"}
     elif action:
@@ -182,6 +182,8 @@ def judge(task, answer, pages, source_after, agent_ok=True):
         return {"status": "invalid", "reason": "final evidence collection failed"}
     if pinned:
         grounded = any(probe_ready(task, page) for page in pages)
+    elif task.get("cite_retained_page"):
+        grounded = any(probe_ready({**task, "source": cited}, page) for page in pages)
     else:
         grounded = any(
             (same_origin(page.get("location", ""), task["source"]) and
@@ -456,7 +458,8 @@ def run(args, tasks, manifest):
                         except Exception as error:
                             errors.append(str(error))
                     answer = parse_answer(result["texts"], task["expected"])
-                    source_after = probe(args.endpoint, admit_task(task) if task.get("stay_on_page") else task)
+                    check_initial = task.get("stay_on_page") or task.get("cite_retained_page")
+                    source_after = probe(args.endpoint, probe_task if check_initial else task)
                     # Preserve already-collected evidence even if a subsequent
                     # availability probe fails. Never reconstruct final state.
                     row.update(extracted_answer=answer, final_evidence=pages,
