@@ -17,6 +17,44 @@ class FeedbackTests(unittest.TestCase):
     def setUp(self):
         self.tasks = json.loads(feedback.SUITE.read_text())["tasks"]
 
+    def test_goal_only_tasks_preserve_regional_oracles_without_qa_instructions(self):
+        def inventory(name):
+            return json.loads((feedback.SUITE.parent / f"{name}.json").read_text())["tasks"]
+
+        for goal, qa in zip(inventory("goals-domains-v1"), inventory("qa-domains-v1"), strict=True):
+            self.assertEqual(goal["id"], "GOAL-" + qa["id"])
+            self.assertNotIn("qa_steps", goal)
+            for key in ("root", "source", "expected", "fields", "admit", "stay_on_page", "cite_retained_page"):
+                self.assertEqual(goal.get(key), qa.get(key))
+            prompt = pass1.prompt(feedback.agent_task(goal))
+            self.assertIn(goal["goal"], prompt)
+            self.assertNotIn("QA scenario", prompt)
+            self.assertNotIn("submit this form", prompt)
+            self.assertNotIn("selector", prompt)
+
+    def test_independent_pairs_keep_order_and_incomplete_denominator(self):
+        tasks = self.tasks[:2]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "target/debug").mkdir(parents=True)
+            (root / "target/debug/state-harness").write_bytes(b"test")
+            args = SimpleNamespace(out=root, recover_from=None, endpoint="test")
+            manifest = {"independent_pairs": True, "unavailable": [tasks[0]["id"]]}
+            with patch.object(pass1, "REPO", root), patch.object(pass1, "cdp", return_value=[{}]), \
+                    patch.object(feedback.subprocess, "run", return_value=SimpleNamespace(stdout="", returncode=0)), \
+                    patch.object(feedback.urllib.request, "urlopen", return_value=io.StringIO('{"webSocketDebuggerUrl":"ws://test"}')), \
+                    patch.object(pass1, "start_viewport_guard", return_value=lambda: None), \
+                    patch.object(pass1, "pages", return_value=[]), patch.object(feedback, "probe", return_value={}), \
+                    patch.object(pass1, "execute") as execute:
+                self.assertEqual(feedback.run(args, tasks, manifest), 2)
+                execute.assert_not_called()
+            rows = json.loads((root / "summary.json").read_text())
+            self.assertEqual([r["arm"] for r in rows], ["browse", "state"])
+            self.assertTrue(all(r["judgment"]["status"] == "invalid" for r in rows))
+            metrics = json.loads((root / "metrics.json").read_text())
+            self.assertEqual(metrics["requested_cells"], 4)
+            self.assertFalse(metrics["complete_valid_pairing"])
+
     def test_root_probe_waits_past_unknown_body_and_partial_header(self):
         task = self.tasks[3]
         pages = [

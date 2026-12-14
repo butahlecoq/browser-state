@@ -203,6 +203,9 @@ def agent_task(task):
         suffix = ("\nThis is a QA scenario with a known step list. Use only the demo values "
                   "given in the task. Never enter real personal data, card details, or make "
                   "a real payment.")
+    elif task.get("goal_only"):
+        goal = task["goal"]
+        suffix = "\nNever enter personal data, create records, place an order or make a payment."
     elif task.get("actions"):
         goal = task["goal"]
         suffix = ("\nYou may fill fields, select options, check boxes and submit this form. "
@@ -268,6 +271,8 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9223")
     parser.add_argument("--tasks", nargs="+")
+    parser.add_argument("--independent-pairs", action="store_true",
+                        help="report unavailable pairs and continue the inventory; still exit 2 if incomplete")
     parser.add_argument("--capture-gate", choices=("scoped", "mirror"),
                         help="state-only experiment, not a paired comparison")
     parser.add_argument("--model", default="opencode-go/deepseek-v4.1-flash")
@@ -275,6 +280,8 @@ def main():
     parser.add_argument("--recover-from", type=Path,
                         help="explicit infrastructure recovery: retain every valid pass/fail; retry invalid cells only")
     args = parser.parse_args()
+    if args.independent_pairs and (args.mode != "run" or args.capture_gate or args.recover_from):
+        parser.error("--independent-pairs requires a fresh paired run")
     args.out.mkdir(parents=True, exist_ok=False)
     suite = json.loads(args.suite.read_text())
     tasks = suite["tasks"]
@@ -297,6 +304,8 @@ def main():
                 "pass1_sha256": hashlib.sha256(Path(pass1.__file__).read_bytes()).hexdigest()}
     if args.capture_gate:
         manifest["capture_gate"] = args.capture_gate
+    if args.independent_pairs:
+        manifest["independent_pairs"] = True
     pass1.save(args.out / "manifest.json", manifest)
     if args.recover_from:
         previous, _ = recovery_rows(args.recover_from, manifest)
@@ -307,7 +316,9 @@ def main():
             "policy": "retain all valid pass/fail outcomes; retry only explicitly invalid cells; originals and invalid usage remain separate"}
         pass1.save(args.out / "manifest.json", manifest)
     admitted = admit_sources(args, tasks)
-    if not all(item["admitted"] for item in admitted.values()):
+    if args.independent_pairs:
+        manifest["unavailable"] = [key for key, item in admitted.items() if not item["admitted"]]
+    elif not all(item["admitted"] for item in admitted.values()):
         return 2  # Do not silently drop bad tasks from a requested matrix.
     if args.mode == "preflight":
         return 0
@@ -407,6 +418,8 @@ def run(args, tasks, manifest):
     rows = []
     try:
         for index, task in enumerate(tasks):
+            if task["id"] in manifest.get("unavailable", []):
+                continue
             order = ("state", "browse") if index % 2 == 0 else ("browse", "state")
             for arm in (("state",) if gate else order):
                 previous = previous_rows.get((task["id"], arm))
@@ -481,10 +494,14 @@ def run(args, tasks, manifest):
                 pass1.save(args.out / "summary.json", rows)
                 write_metrics(args.out, rows, requested, paired=not gate)
                 print("END", task["id"], arm, row["judgment"], flush=True)
-                if row["judgment"]["status"] == "invalid":
+                if row["judgment"]["status"] == "invalid" and not manifest.get("independent_pairs"):
                     return 2
     finally:
         stop()
+    if manifest.get("independent_pairs"):
+        pass1.save(args.out / "summary.json", rows)
+        if not write_metrics(args.out, rows, requested)["complete_valid_pairing"]:
+            return 2
     return 0
 
 

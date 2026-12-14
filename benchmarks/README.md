@@ -129,6 +129,29 @@ retained result. All five require fresh initial controls after execution.
 Language, site and mechanics vary together; failures cannot be attributed
 to language alone. Report separately from the documentation controls.
 
+### Independent comparison
+
+For the [post-#265 comparison](../docs/reports/full-comparison-2026-12-14.md)
+use the dedicated paired setup above and a fresh output directory:
+
+```sh
+cargo build --locked -p state-harness
+for suite in goals-domains-v1 live-feedback-combined-v3 qa-domains-v1 \
+             qa-zh-v1 qa-combined-v2 qa-i18n-v1; do
+  python3 benchmarks/runners/live_feedback.py run --independent-pairs \
+    --suite "benchmarks/tasks/$suite.json" --out "$NEW_DIRECTORY/$suite" ||
+    { test "$?" = 2 && test -f "$NEW_DIRECTORY/$suite/metrics.json" || exit 1; }
+done
+```
+
+`goals-domains-v1` shares the five regional final oracles without giving
+the agent a QA procedure. Report reference lookups (LF) and short actions
+(HF) separately within `live-feedback-combined-v3`. `--independent-pairs`
+is diagnostic only: unavailable pairs stay in the requested denominator,
+later arm order is unchanged, and an incomplete inventory still exits 2.
+Check `manifest.json`, `admission.json`, `summary.json` and `metrics.json`.
+Do not use this flag for release admission or recovery.
+
 ### Trusted paired CI
 
 [Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`
