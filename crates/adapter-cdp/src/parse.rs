@@ -31,10 +31,7 @@ pub(crate) fn parse_snapshot(
     let strings = value
         .get("strings")
         .and_then(Value::as_array)
-        .ok_or_else(|| "snapshot has no strings table".to_owned())?
-        .iter()
-        .map(|entry| entry.as_str().unwrap_or_default().to_owned())
-        .collect::<Vec<_>>();
+        .ok_or_else(|| "snapshot has no strings table".to_owned())?;
     let documents = value
         .get("documents")
         .and_then(Value::as_array)
@@ -42,14 +39,14 @@ pub(crate) fn parse_snapshot(
 
     let mut parsed = Vec::with_capacity(documents.len());
     for document in documents {
-        parsed.push(parse_document(document, &strings, computed_styles)?);
+        parsed.push(parse_document(document, strings, computed_styles)?);
     }
     Ok(parsed)
 }
 
 fn parse_document(
     document: &Value,
-    strings: &[String],
+    strings: &[Value],
     computed_styles: &[String],
 ) -> Result<ParsedDocument, String> {
     let cdp_frame_id = string_at(strings, integer(document, "frameId"))
@@ -60,12 +57,12 @@ fn parse_document(
     let nodes = document
         .get("nodes")
         .ok_or_else(|| "document snapshot has no node table".to_owned())?;
-    let parent_index = integers(nodes, "parentIndex");
-    let node_type = integers(nodes, "nodeType");
-    let node_name = integers(nodes, "nodeName");
-    let node_value = integers(nodes, "nodeValue");
-    let backend_node_id = integers(nodes, "backendNodeId");
-    let attributes = integer_matrices(nodes, "attributes");
+    let parent_index = column(nodes, "parentIndex");
+    let node_type = column(nodes, "nodeType");
+    let node_name = column(nodes, "nodeName");
+    let node_value = column(nodes, "nodeValue");
+    let backend_node_id = column(nodes, "backendNodeId");
+    let attributes = column(nodes, "attributes");
     let clickable = nodes
         .get("isClickable")
         .and_then(|value| value.get("index"))
@@ -86,13 +83,11 @@ fn parse_document(
         return Err("document snapshot has no nodes".to_owned());
     }
 
-    let (layout, computed) = parse_layout(document.get("layout"), strings, computed_styles, count);
-
     let mut parsed_nodes = Vec::with_capacity(count);
     for index in 0..count {
         let backend = backend_node_id
             .get(index)
-            .copied()
+            .map(table_index)
             .ok_or_else(|| format!("node {index} has no backendNodeId"))?;
         let backend_node_id = u64::try_from(backend)
             .map_err(|_| format!("node {index} has a negative backendNodeId"))?;
@@ -100,24 +95,27 @@ fn parse_document(
             backend_node_id,
             parent: parent_index
                 .get(index)
-                .copied()
+                .map(table_index)
                 .and_then(|raw| u32::try_from(raw).ok()),
-            node_type: node_kind(node_type.get(index).copied().unwrap_or(0)),
-            node_name: string_at(strings, node_name.get(index).copied())
+            node_type: node_kind(node_type.get(index).map_or(0, table_index)),
+            node_name: string_at(strings, node_name.get(index).map(table_index))
                 .unwrap_or_else(|| "#unknown".to_owned()),
-            node_value: string_at(strings, node_value.get(index).copied()),
+            node_value: string_at(strings, node_value.get(index).map(table_index)),
             current_value: None,
             selected_option: None,
-            attributes: parse_attributes(attributes.get(index).map(Vec::as_slice), strings),
+            attributes: parse_attributes(attributes.get(index), strings),
             ax_node_id: None,
-            layout: layout.get(&index).copied(),
-            computed_style: computed.get(&index).cloned().unwrap_or_default(),
+            layout: None,
+            computed_style: BTreeMap::new(),
             click_listener: clickable
                 .as_ref()
                 .map(|indices| indices.contains(&(index as u64))),
         });
     }
 
+    if let Some(layout) = document.get("layout") {
+        capture_layout(layout, strings, computed_styles, &mut parsed_nodes);
+    }
     capture_values(nodes, strings, &mut parsed_nodes);
     capture_selections(nodes, &mut parsed_nodes);
     Ok(ParsedDocument {
@@ -128,7 +126,7 @@ fn parse_document(
     })
 }
 
-fn capture_values(table: &Value, strings: &[String], nodes: &mut [DomNodeCapture]) {
+fn capture_values(table: &Value, strings: &[Value], nodes: &mut [DomNodeCapture]) {
     for (column, tag) in [("inputValue", "INPUT"), ("textValue", "TEXTAREA")] {
         let (Some(indices), Some(values)) = (
             table[column]["index"].as_array(),
@@ -350,52 +348,36 @@ pub(crate) fn missing_ax_parents(ax: &[AxNodeCapture]) -> usize {
         .count()
 }
 
-fn parse_layout(
-    layout: Option<&Value>,
-    strings: &[String],
+fn capture_layout(
+    layout: &Value,
+    strings: &[Value],
     computed_styles: &[String],
-    node_count: usize,
-) -> (
-    BTreeMap<usize, Rect>,
-    BTreeMap<usize, BTreeMap<String, String>>,
+    nodes: &mut [DomNodeCapture],
 ) {
-    let mut bounds_by_node = BTreeMap::new();
-    let mut styles_by_node = BTreeMap::new();
-    let Some(layout) = layout else {
-        return (bounds_by_node, styles_by_node);
-    };
-
-    let node_index = integers(layout, "nodeIndex");
-    let bounds = layout.get("bounds").and_then(Value::as_array);
-    let styles = layout.get("styles").and_then(Value::as_array);
+    let node_index = column(layout, "nodeIndex");
+    let bounds = column(layout, "bounds");
+    let styles = column(layout, "styles");
 
     for (position, raw_node) in node_index.iter().enumerate() {
-        let Ok(index) = usize::try_from(*raw_node) else {
+        let Ok(index) = usize::try_from(table_index(raw_node)) else {
             continue;
         };
-        if index >= node_count {
+        let Some(node) = nodes.get_mut(index) else {
             continue;
+        };
+        // A node may have several layout rows. Last valid row wins per column.
+        if let Some(rect) = bounds.get(position).and_then(rect_from_value) {
+            node.layout = Some(rect);
         }
-        if let Some(rect) = bounds
-            .and_then(|entries| entries.get(position))
-            .and_then(rect_from_value)
-        {
-            bounds_by_node.insert(index, rect);
-        }
-        if let Some(inner) = styles
-            .and_then(|entries| entries.get(position))
-            .and_then(Value::as_array)
-        {
-            let mut values = BTreeMap::new();
+        if let Some(inner) = styles.get(position).and_then(Value::as_array) {
+            node.computed_style.clear();
             for (name, raw_index) in computed_styles.iter().zip(inner) {
                 if let Some(value) = string_at(strings, raw_index.as_i64()) {
-                    values.insert(name.clone(), value);
+                    node.computed_style.insert(name.clone(), value);
                 }
             }
-            styles_by_node.insert(index, values);
         }
     }
-    (bounds_by_node, styles_by_node)
 }
 
 fn rect_from_value(value: &Value) -> Option<Rect> {
@@ -411,23 +393,23 @@ fn rect_from_value(value: &Value) -> Option<Rect> {
     })
 }
 
-fn parse_attributes(indices: Option<&[i64]>, strings: &[String]) -> BTreeMap<String, String> {
+fn parse_attributes(indices: Option<&Value>, strings: &[Value]) -> BTreeMap<String, String> {
     let mut attributes = BTreeMap::new();
-    let Some(indices) = indices else {
+    let Some(indices) = indices.and_then(Value::as_array) else {
         return attributes;
     };
-    let mut iter = indices.iter();
+    let mut iter = indices.iter().map(table_index);
     while let (Some(name), Some(value)) = (iter.next(), iter.next()) {
-        let Some(name) = string_at(strings, Some(*name)) else {
+        let Some(name) = string_at(strings, Some(name)) else {
             continue;
         };
         // DOMSnapshot encodes an empty attribute value, which is how every
         // boolean attribute is serialized (`readonly`, `disabled`, `hidden`),
         // as index -1 instead of a string index.
-        let value = if *value < 0 {
+        let value = if value < 0 {
             Some(String::new())
         } else {
-            string_at(strings, Some(*value))
+            string_at(strings, Some(value))
         };
         if let Some(value) = value {
             attributes.insert(name, value);
@@ -446,44 +428,24 @@ fn node_kind(raw: i64) -> NodeType {
     }
 }
 
-fn string_at(strings: &[String], index: Option<i64>) -> Option<String> {
+fn string_at(strings: &[Value], index: Option<i64>) -> Option<String> {
     let index = usize::try_from(index?).ok()?;
-    strings.get(index).cloned()
+    Some(strings.get(index)?.as_str().unwrap_or_default().to_owned())
 }
 
 fn integer(object: &Value, key: &str) -> Option<i64> {
     object.get(key).and_then(Value::as_i64)
 }
 
-fn integers(object: &Value, key: &str) -> Vec<i64> {
-    object
+fn column<'a>(table: &'a Value, key: &str) -> &'a [Value] {
+    table
         .get(key)
         .and_then(Value::as_array)
-        .map_or_else(Vec::new, |entries| {
-            entries
-                .iter()
-                .map(|entry| entry.as_i64().unwrap_or(-1))
-                .collect()
-        })
+        .map_or(&[], Vec::as_slice)
 }
 
-fn integer_matrices(object: &Value, key: &str) -> Vec<Vec<i64>> {
-    object
-        .get(key)
-        .and_then(Value::as_array)
-        .map_or_else(Vec::new, |entries| {
-            entries
-                .iter()
-                .map(|entry| {
-                    entry.as_array().map_or_else(Vec::new, |inner| {
-                        inner
-                            .iter()
-                            .map(|value| value.as_i64().unwrap_or(-1))
-                            .collect()
-                    })
-                })
-                .collect()
-        })
+fn table_index(value: &Value) -> i64 {
+    value.as_i64().unwrap_or(-1)
 }
 
 fn ax_value(value: Option<&Value>) -> Option<String> {
@@ -552,6 +514,58 @@ fn trim_ax_depth(nodes: Vec<AxNodeCapture>, max_depth: u32) -> Vec<AxNodeCapture
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    #[ignore = "operator benchmark: set DOM_SNAPSHOT to a local captureSnapshot result"]
+    fn time_snapshot_decode() {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        use std::time::Instant;
+
+        let bytes = std::fs::read(std::env::var_os("DOM_SNAPSHOT").expect("DOM_SNAPSHOT"))
+            .expect("read snapshot");
+        let snapshot: Value = serde_json::from_slice(&bytes).expect("snapshot JSON");
+        let styles = ["display".to_owned(), "visibility".to_owned()];
+        let parse = || parse_snapshot(std::hint::black_box(&snapshot), &styles).expect("parse");
+        let mut digest = DefaultHasher::new();
+        format!("{:?}", parse()).hash(&mut digest);
+        let mut samples = [0; 31];
+        for sample in &mut samples {
+            let start = Instant::now();
+            drop(std::hint::black_box(parse()));
+            *sample = start.elapsed().as_micros();
+        }
+        samples.sort_unstable();
+        println!(
+            "output={:016x} median_us={} p95_us={}",
+            digest.finish(),
+            samples[15],
+            samples[29]
+        );
+    }
+
+    #[test]
+    fn repeated_layout_rows_update_only_present_columns() {
+        let snapshot = json!({
+            "strings": ["frame", "block", "hidden"],
+            "documents": [{
+                "frameId": 0,
+                "nodes": {"backendNodeId": [10, 11, 12]},
+                "layout": {
+                    "nodeIndex": [-1, 2, 8, 2, 2, 1],
+                    "bounds": [[], [1,2,3,4], [], [], [5,6,7,8]],
+                    "styles": [[], [1], [], [2], null, []]
+                }
+            }]
+        });
+        let result = parse_snapshot(&snapshot, &["visibility".to_owned()]).unwrap();
+        let nodes = &result[0].nodes;
+        assert_eq!(nodes[2].layout.unwrap().width, 7.0);
+        assert_eq!(nodes[2].computed_style["visibility"], "hidden");
+        for node in &nodes[..2] {
+            assert!(node.layout.is_none());
+            assert!(node.computed_style.is_empty());
+        }
+    }
 
     #[test]
     fn parses_flat_snapshot_tables() {

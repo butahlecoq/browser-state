@@ -28,6 +28,11 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#263](https://github.com/butahlecoq/browser-state/issues/263)
+[Snapshot decode costs](reports/snapshot-decode-2026-12-14.md):
+borrow input columns and attach layout directly to captured nodes.
+Separate decoder savings from agent wall time.
+
 [#261](https://github.com/butahlecoq/browser-state/issues/261)
 [Multilingual grounding](../benchmarks/tasks/qa-i18n-v1.json):
 one independent family on Python documentation and a second on Django,
