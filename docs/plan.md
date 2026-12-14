@@ -28,6 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#94](https://github.com/butahlecoq/browser-state/issues/94) — [stock Browse
+pointer comparison and recovery](reports/stock-pointer-2026-12-15.md).
+
 [#93](https://github.com/butahlecoq/browser-state/issues/93) — [five vs
 25 hit-test points on live pages](reports/hit-grid-2026-12-14.md).
 
