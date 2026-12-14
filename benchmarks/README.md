@@ -83,6 +83,27 @@ Weekly/manual admission runs as a separate matrix job. The three tasks
 share one origin and must not be added to v2 totals, treated as independent
 sites or used to draw conclusions about all Chinese websites.
 
+### Multilingual QA slice
+
+[`qa-i18n-v1`](tasks/qa-i18n-v1.json) keeps instructions in English and
+varies UI language and Unicode input. English, Japanese, Korean, Spanish
+and Brazilian Portuguese each have a Python and a Django task. Persian
+is Python-only; it includes a zero-width non-joiner in a search draft.
+
+```sh
+python3 benchmarks/runners/live_feedback.py run \
+  --suite benchmarks/tasks/qa-i18n-v1.json --out "$NEW_DIRECTORY"
+```
+
+Python has two identically labelled search drafts and synchronized theme
+selectors. Django has one draft and a theme toggle. Do not submit searches.
+`stay_on_page` requires both the cited URL and a complete retained page
+at the original locale and version, plus a fresh initial-state probe after
+the agent. The score covers final state only. Compare locales within each
+family against English; report cross-family transfer separately. Eleven
+cases share two documentation sites, not eleven independent domains.
+Keep results separate from QA-ZH and QA v2.
+
 ### Trusted paired CI
 
 [Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`

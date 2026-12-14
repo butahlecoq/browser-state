@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [qa-combined-v2, qa-zh-v1]
+        suite: [qa-combined-v2, qa-zh-v1, qa-i18n-v1]
     env:
       SUITE: ${{ matrix.suite }}
     runs-on: ubuntu-latest
