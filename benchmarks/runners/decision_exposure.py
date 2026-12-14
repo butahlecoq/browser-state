@@ -157,6 +157,17 @@ def analyze(session):
         prior = [p for p in session if p.step != call.step and p.end < call.start]
         if call.name in LOOKUPS:
             totals["lookups"] += 1
+            links = (call.result or {}).get("link_evidence")
+            if links:
+                # Count host receipts, never infer that the model used the paragraph.
+                pin = number(links.get("state_id"))
+                for item in links["items"]:
+                    if (pin, number(item.get("action_id")), "click") not in call.refs:
+                        raise ValueError("link evidence without a delivered same-state action")
+                totals["link_responses"] += 1
+                totals["link_items"] += len(links["items"])
+                totals["link_bytes"] += len(json.dumps(
+                    links, ensure_ascii=False, separators=(",", ":")).encode())
             if call.result and number(call.result.get("matched")) == 0:
                 totals["zero_matches"] += 1
                 totals["prior_excerpt"] += int(earlier_excerpt(call, prior))

@@ -15,6 +15,16 @@ def step(key, start, *tools):
 
 
 class DecisionTests(unittest.TestCase):
+    def test_link_evidence_must_join_a_delivered_action_in_the_same_state(self):
+        response = {"entities": [{"state_id": 8, "actions": [{"id": 0, "kind": "click"}]}],
+                    "link_evidence": {"state_id": 8, "items": [{"action_id": 0}]}}
+        def audit():
+            return analyze(list(calls(step("a", 0, ("read", {}, response)))))
+        self.assertEqual(audit()["link_items"], 1)
+        response["link_evidence"]["state_id"] = 7
+        with self.assertRaises(ValueError):
+            audit()
+
     def test_only_earlier_steps_with_matching_pin_and_explicit_targets_count(self):
         page = {"state_id": 7, "entities": [{"actions": [1]}],
                 "surface": '#0 e8 r1 fill textbox "Input"'}
