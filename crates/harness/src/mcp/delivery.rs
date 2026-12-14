@@ -3,8 +3,14 @@ use super::{Value, json, required_u64};
 use crate::session::DeltaView;
 use serde_json::Map;
 
-const REUSABLE: [&str; 6] = [
-    "actions", "entities", "regions", "controls", "data", "surface",
+const REUSABLE: [&str; 7] = [
+    "actions",
+    "entities",
+    "regions",
+    "controls",
+    "control_groups",
+    "data",
+    "surface",
 ];
 
 #[derive(Default)]

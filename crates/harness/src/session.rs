@@ -161,6 +161,9 @@ pub struct EntitySummary {
 /// The state visible to a tool caller.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct SnapshotView {
+    /// Individually addressable targets inside composite entities.
+    #[serde(skip_serializing_if = "crate::surface::ControlGroups::is_empty")]
+    pub control_groups: crate::surface::ControlGroups,
     /// Opaque state id. Actions from another state are rejected.
     pub state_id: u64,
     /// Delivery version, distinct from `state_id`.
