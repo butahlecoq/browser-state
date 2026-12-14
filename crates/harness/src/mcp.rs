@@ -685,7 +685,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_tabs",
-                "description": "List, open, switch, or close page tabs. Switch brings the selected tab to the foreground. Opening or switching returns the new state_id and observation_id. Closing the current tab leaves the session unbound, and the next observation opens a fresh tab. Refs from another tab are never valid.",
+                "description": "List, open (url: about:blank for an empty tab), switch, or close page tabs. Switch activates the tab but does not restore a minimized window. Current means session selection, not visibility. Open and switch return fresh state_id and observation_id. Closing the current tab unbinds the session; switch to a remaining tab or observe to open a fresh one. Refs never cross tabs.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

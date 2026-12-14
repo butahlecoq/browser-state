@@ -80,7 +80,7 @@ fn routing_a_background_read_does_not_authorize_a_hidden_click() {
     server.enable_browse_compat();
     navigate(
         &mut server,
-        r#"<title>untouched</title>
+        r#"<title>untouched</title><div style="height:3000px"></div>
         <button onclick="document.title='clicked'">Apply</button>"#,
     );
     let first = open_other_tab(&mut server);
@@ -96,6 +96,67 @@ fn routing_a_background_read_does_not_authorize_a_hidden_click() {
     );
     let after = content(&call(&mut server, "state_snapshot", &json!({})));
     assert_eq!(after["title"], "untouched");
+    let position = content(&call(
+        &mut server,
+        "state_eval",
+        &json!({"state_id":after["state_id"],"expression":"[document.hidden,scrollY]"}),
+    ));
+    assert_eq!(position["value"], "[true,0]");
+    assert!(
+        !result["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("exhausted")
+    );
+    content(&call(
+        &mut server,
+        "state_tabs",
+        &json!({"action":"switch","tab":first}),
+    ));
+    let active = content(&call(&mut server, "state_snapshot", &json!({})));
+    content(&click(&mut server, &active, "Apply"));
+    let clicked = content(&call(&mut server, "state_snapshot", &json!({})));
+    assert_eq!(clicked["title"], "clicked");
+}
+
+#[test]
+fn screenshot_follows_the_lease_without_activating_a_background_tab() {
+    use sha2::{Digest, Sha256};
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    server.enable_browse_compat();
+    let capture = |server: &mut ToolServer, view: &Value| {
+        let response = call(
+            server,
+            "state_screenshot",
+            &json!({"state_id":view["state_id"]}),
+        );
+        let image = &response["content"][0];
+        assert_eq!(image["mimeType"], "image/png");
+        Sha256::digest(image["data"].as_str().unwrap())
+    };
+    let red = navigate(&mut server, "<body bgcolor=red>");
+    let original = capture(&mut server, &red);
+    let first = open_other_tab(&mut server);
+    let blue = navigate(&mut server, "<body bgcolor=blue>");
+    assert_ne!(capture(&mut server, &blue), original);
+    let stale = call(
+        &mut server,
+        "state_screenshot",
+        &json!({"state_id":red["state_id"]}),
+    );
+    assert_eq!(stale["isError"], true);
+    assert!(stale["content"][0].get("data").is_none());
+    content(&call(&mut server, "browse_snapshot", &json!({"tab":first})));
+    let routed = content(&call(&mut server, "state_snapshot", &json!({})));
+    assert_eq!(capture(&mut server, &routed), original);
+    let visibility = content(&call(
+        &mut server,
+        "state_eval",
+        &json!({"state_id":routed["state_id"],"expression":"document.hidden"}),
+    ));
+    assert_eq!(visibility["value"], "true");
 }
 
 #[test]

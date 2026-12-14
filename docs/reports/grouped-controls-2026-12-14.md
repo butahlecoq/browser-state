@@ -40,3 +40,40 @@ saving holds for a consumer that already knows the exact target and skips
 a lookup on a match. It does not prove that the model recognizes that
 target, or verify the Rust implementation. Chromium separately exercises
 duplicate labels, omissions, old-pin rejection and live select dispatch.
+
+## What the extra eval calls did (#94)
+
+Manual audit of all 26 state expressions across the two blocks. Counts
+classify the requested JavaScript, not the agent's motivation or the effect
+of a click. Positions below are one-based tool invocations in the new block.
+
+| Goal | Eval before → after | New block |
+|---|---:|---|
+| RAIL | 0 → 3 | 15–16 inspect selected options, radios and text inputs; 19 checks the combined form after the batch. |
+| FINANCE | 0 → 1 | 15 tries a conditional click to dismiss an overlay and returns `clicked`. Earlier actions hit a stale pin and an obstruction. |
+| RECIPES | 4 → 6 | 11–12 inspect the same function in isolated then main world; 15 and 18 inspect sort/filter markup; 19–20 sample titles with different queries. |
+| MAPS | 0 → 0 | No JavaScript calls. |
+| VIDEO | 4 → 8 | 9–12 inspect, toggle and check a custom switch (one click); 14–15 inspect tab attributes, 17 checks selection; 23–24 inspect final page and inputs. |
+
+Only 1 → 2 expressions contained an explicit click. The other 7 → 16
+were inspection attempts, not necessarily successful reads. Six of the
+ten additional evals occurred on RECIPES and VIDEO, where stored lookups
+fell by just two combined. MAPS and FINANCE together saved four lookups
+but added only one eval. No evidence of one-for-one substitution.
+
+RAIL illustrates the difference between addresses and facts. The select
+lookup returned action IDs but the shared owner's facts contained only
+visibility and unknown disabled status. The batch later confirmed `18`
+and `35` and reported a radio transition. The final eval checked those
+again **alongside** stations, date and URL. It was not a duplicate of the
+batch evidence. A useful next experiment is same-state field evidence
+keyed by exact target, including current selection and checked state when
+known, with explicit gaps. Do not copy owner facts into child controls.
+
+Across each block the host recorded 12 completed screenshot calls with
+empty text output. Decoding the image data URIs in tool event
+`state.metadata.content` yielded seven PNG and five JPEG images per block,
+all 1440 × 900. This is client-side evidence, not the native wire format
+or proof of vision input at the provider. Summed host tool durations
+(`end - start`, not exclusive wall time) were 7.541 → 7.841 s for screenshots
+and 16.593 → 20.630 s for eval. Neither measures model decision time.

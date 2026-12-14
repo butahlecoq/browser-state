@@ -298,6 +298,8 @@ pub struct TargetValidation {
 /// Live click geometry, kept distinct from unsupported observation.
 #[derive(Clone, PartialEq, Debug)]
 pub enum LiveClickPoint {
+    /// The document is hidden. Scrolling cannot establish visibility.
+    HiddenDocument,
     /// The adapter cannot sample live geometry; captured fallback is permitted.
     Unsupported,
     /// A finite, viewport-clipped point in document CSS coordinates.
@@ -553,6 +555,12 @@ pub trait BrowserAdapter {
     /// Scrolls one node into view as explicit preparation. Page scroll handlers
     /// may change the document, so callers must validate again afterwards.
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;
+
+    /// Scroll before a pointer sample. Asynchronous renderers must also give
+    /// pending scroll handlers a rendering opportunity before returning.
+    fn prepare_pointer(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {
+        self.scroll_into_view(node_ref)
+    }
 
     /// Samples a click target's live page point without scrolling or input.
     ///
