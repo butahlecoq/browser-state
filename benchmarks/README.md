@@ -83,6 +83,52 @@ Weekly/manual admission runs as a separate matrix job. The three tasks
 share one origin and must not be added to v2 totals, treated as independent
 sites or used to draw conclusions about all Chinese websites.
 
+### Multilingual QA slice
+
+[`qa-i18n-v1`](tasks/qa-i18n-v1.json) keeps instructions in English and
+varies UI language and Unicode input. English, Japanese, Korean, Spanish
+and Brazilian Portuguese each have a Python and a Django task. Persian
+is Python-only; it includes a zero-width non-joiner in a search draft.
+
+```sh
+python3 benchmarks/runners/live_feedback.py run \
+  --suite benchmarks/tasks/qa-i18n-v1.json --out "$NEW_DIRECTORY"
+```
+
+Python has two identically labelled search drafts and synchronized theme
+selectors. Django has one draft and a theme toggle. Do not submit searches.
+`stay_on_page` requires both the cited URL and a complete retained page
+at the original locale and version, plus a fresh initial-state probe after
+the agent. The score covers final state only. Compare locales within each
+family against English; report cross-family transfer separately. Eleven
+cases share two documentation sites, not eleven independent domains.
+Keep results separate from QA-ZH and QA v2.
+
+Two independent operator controls (Linux, built `state-harness`, Chromium):
+`python3 benchmarks/runners/qa_unicode.py` checks exact mixed-script input
+and retained unsubmitted drafts, while `node benchmarks/runners/qa_material.mjs
+benchmarks/tasks/qa-i18n-v1.json` inspects identical fill material without
+acting. Neither is an agent completion score.
+
+### Cross-domain QA
+
+Run [`qa-domains-v1`](tasks/qa-domains-v1.json) separately with the
+same dedicated paired browser:
+
+```sh
+python3 benchmarks/runners/live_feedback.py run \
+  --suite benchmarks/tasks/qa-domains-v1.json --out "$NEW_DIRECTORY"
+```
+
+Jorudan (Japanese rail), Mobills (Brazilian compound interest),
+10000recipe (Korean cooking), Librería Desnivel (Spanish map retail)
+and Aparat (Persian RTL video) have different tasks and independent
+origins. `cite_retained_page` allows result navigation within the same
+origin but requires the cited URL including query to match a complete
+retained result. All five require fresh initial controls after execution.
+Language, site and mechanics vary together; failures cannot be attributed
+to language alone. Report separately from the documentation controls.
+
 ### Trusted paired CI
 
 [Trusted paired QA](../.github/workflows/qa-paired.yml) runs only on `main`

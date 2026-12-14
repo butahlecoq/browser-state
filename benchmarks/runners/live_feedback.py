@@ -155,7 +155,11 @@ def normalize_answer(task, answer):
 
 def judge(task, answer, pages, source_after, agent_ok=True):
     action = bool(task.get("actions"))
-    if action:
+    pinned = task.get("stay_on_page", False)
+    if pinned or task.get("cite_retained_page"):
+        if not probe_ready(admit_task(task), source_after):
+            return {"status": "invalid", "reason": "initial locale or controls changed"}
+    elif action:
         # An action task legitimately ends on another page of the same origin.
         if not (same_origin(source_after.get("location", ""), task["source"]) and
                 source_after.get("ready") == "complete"):
@@ -171,15 +175,20 @@ def judge(task, answer, pages, source_after, agent_ok=True):
     if {key: normalize_answer(task, answer)[key] for key in task["expected"]} != task["expected"]:
         return {"status": "fail", "reason": "exact structured answer mismatch"}
     cited = answer["url"]
-    if not isinstance(cited, str) or not (same_origin(cited, task["source"]) if action
+    if not isinstance(cited, str) or not (same_origin(cited, task["source"]) if action and not pinned
                                           else same_page(cited, task["source"])):
         return {"status": "fail", "reason": "wrong cited page/version"}
     if pages is None:
         return {"status": "invalid", "reason": "final evidence collection failed"}
-    grounded = any(
-        (same_origin(page.get("location", ""), task["source"]) and
-         page.get("values") == task["expected"]) if action else valid_source(task, page)
-        for page in pages)
+    if pinned:
+        grounded = any(probe_ready(task, page) for page in pages)
+    elif task.get("cite_retained_page"):
+        grounded = any(probe_ready({**task, "source": cited}, page) for page in pages)
+    else:
+        grounded = any(
+            (same_origin(page.get("location", ""), task["source"]) and
+             page.get("values") == task["expected"]) if action else valid_source(task, page)
+            for page in pages)
     if not grounded:
         return {"status": "fail", "reason": "answer not grounded in retained final page"}
     return {"status": "pass", "reason": "exact answer and retained source evidence agree"}
@@ -449,7 +458,8 @@ def run(args, tasks, manifest):
                         except Exception as error:
                             errors.append(str(error))
                     answer = parse_answer(result["texts"], task["expected"])
-                    source_after = probe(args.endpoint, task)
+                    check_initial = task.get("stay_on_page") or task.get("cite_retained_page")
+                    source_after = probe(args.endpoint, probe_task if check_initial else task)
                     # Preserve already-collected evidence even if a subsequent
                     # availability probe fails. Never reconstruct final state.
                     row.update(extracted_answer=answer, final_evidence=pages,

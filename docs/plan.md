@@ -28,6 +28,17 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#261](https://github.com/butahlecoq/browser-state/issues/261)
+[Multilingual grounding](../benchmarks/tasks/qa-i18n-v1.json):
+one independent family on Python documentation and a second on Django,
+with shared English, Japanese, Korean, Spanish and Brazilian Portuguese
+locales plus Persian on Python. [Compare within families and separately
+across interfaces](reports/multilingual-qa-2026-12-14.md). Require exact
+locale pages and retained draft values.
+Separately, [qa-domains-v1](../benchmarks/tasks/qa-domains-v1.json)
+changes site, language and task together: transit, finance, recipes,
+map retail and RTL video. Never pool the two series.
+
 [Milestone 13](https://github.com/butahlecoq/browser-state/milestone/13).
 Advance one issue at a time after the preceding contract is merged and
 measured. Record a trace-based hypothesis, baseline, negative case,

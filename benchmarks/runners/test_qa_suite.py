@@ -14,10 +14,61 @@ def suite(version):
 
 def live_tasks():
     zh = json.loads((feedback.SUITE.parent / "qa-zh-v1.json").read_text())
-    return suite(2)["tasks"] + zh["tasks"]
+    return suite(2)["tasks"] + zh["tasks"] + multilingual() + domains()
+
+
+def domains():
+    return json.loads((feedback.SUITE.parent / "qa-domains-v1.json").read_text())["tasks"]
+
+
+def multilingual():
+    return json.loads((feedback.SUITE.parent / "qa-i18n-v1.json").read_text())["tasks"]
 
 
 class QaSuiteTests(unittest.TestCase):
+    def test_domain_transfer_requires_distinct_hosts_and_one_cited_result(self):
+        tasks = domains()
+        self.assertEqual(len(tasks), 5)
+        for key in ("id", "locale", "goal"):
+            self.assertEqual(len({t[key] for t in tasks}), len(tasks))
+        self.assertEqual(len({urlsplit(t["root"]).hostname for t in tasks}), len(tasks))
+        for task in tasks:
+            initial = {"location": task["source"], "ready": "complete", "values": task["admit"]["expected"]}
+            url = task["source"] + ("?filter=1" if task.get("cite_retained_page") else "")
+            page = {**initial, "location": url, "values": task["expected"]}
+            answer = {**task["expected"], "url": url}
+            self.assertEqual(feedback.judge(task, answer, [page], initial)["status"], "pass")
+            for other in (initial, {**page, "location": url + "?other"}, {**page, "ready": "loading"}):
+                self.assertEqual(feedback.judge(task, answer, [other], initial)["status"], "fail")
+
+    def test_dropping_a_nonjoiner_is_not_an_exact_round_trip(self):
+        task = next(t for t in multilingual() if t["locale"] == "fa")
+        original = task["expected"]
+        altered = {**original, "lower": original["lower"].replace("\u200c", "")}
+        page = {"values": original, "location": task["source"], "ready": "complete"}
+        initial = {**page, "values": task["admit"]["expected"]}
+        answer = {**original, "url": task["source"]}
+        self.assertEqual(feedback.judge(task, {**answer, **altered}, [page], initial)["status"], "fail")
+        self.assertEqual(feedback.judge(task, answer, [{**page, "values": altered}], initial)["status"], "fail")
+
+    def test_language_matrix_rejects_wrong_locale_and_unfinished_pages(self):
+        tasks = multilingual()
+        common = {"en", "ja", "ko", "es", "pt-br"}
+        self.assertEqual(len(tasks), 11)
+        for family, locales in [("PY", common | {"fa"}), ("DJ", common)]:
+            rows = [t for t in tasks if t["family"] == family]
+            self.assertEqual({t["locale"] for t in rows}, locales)
+            self.assertEqual(len({t["goal"] for t in rows}), 1)
+            for task in rows:
+                page = {"values": task["expected"], "location": task["source"], "ready": "complete"}
+                initial = {**page, "values": task["admit"]["expected"]}
+                answer = {**task["expected"], "url": task["source"]}
+                other = next(t["source"] for t in rows if t != task)
+                for bad in [initial, {**page, "location": other}, {**page, "ready": "loading"}]:
+                    self.assertEqual(feedback.judge(task, answer, [bad], initial)["status"], "fail")
+                self.assertEqual(feedback.judge(task, {**answer, "url": other}, [page], initial)["status"], "fail")
+                self.assertEqual(feedback.judge(task, answer, [page], {**initial, "location": other})["status"], "invalid")
+
     def test_version_and_coverage(self):
         baseline, candidate = suite(1), suite(2)
         self.assertEqual(candidate["id"], "qa-combined-v2")
@@ -66,7 +117,8 @@ class QaSuiteTests(unittest.TestCase):
                 page = {"values": task["expected"], "location": task["source"], "ready": "complete"}
 
                 def verdict(reply, pages):
-                    return feedback.judge(task, reply, pages, page)["status"]
+                    source = {**page, "values": feedback.admit_task(task)["expected"]}
+                    return feedback.judge(task, reply, pages, source)["status"]
 
                 self.assertEqual(verdict(answer, [page]), "pass")
                 self.assertEqual(verdict(answer, []), "fail")

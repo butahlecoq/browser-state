@@ -1,0 +1,328 @@
+{
+  "id": "qa-domains-v1",
+  "sources": [
+    "https://www.jorudan.co.jp/",
+    "https://www.mobills.com.br/",
+    "https://www.10000recipe.com/",
+    "https://www.libreriadesnivel.com/",
+    "https://www.aparat.com/"
+  ],
+  "tasks": [
+    {
+      "id": "RAIL",
+      "locale": "ja",
+      "root": "https://www.jorudan.co.jp/norikae/",
+      "actions": true,
+      "qa": true,
+      "stay_on_page": true,
+      "goal": "Prepare a return journey in the Japanese journey planner without running the search. Report the final station names, hour and minute as strings and the selected Japanese time mode.",
+      "qa_steps": [
+        "Set departure to 東京 and destination to 京都.",
+        "Use the station swap control and check both endpoints.",
+        "Choose arrival time rather than departure time.",
+        "Set the time to 18:35, leaving the date alone.",
+        "Review the reversed route and selected time mode. Do not submit."
+      ],
+      "admit": {
+        "source": "https://www.jorudan.co.jp/norikae/",
+        "fields": {
+          "swap": {
+            "selector": "#chFromTo",
+            "property": "innerText",
+            "pattern": "^(.+)$"
+          },
+          "arrival": {
+            "selector": "label[for=Cway1]",
+            "property": "innerText",
+            "pattern": "^(.+)$"
+          }
+        },
+        "expected": {
+          "swap": "駅を入れ替える",
+          "arrival": "到着"
+        }
+      },
+      "source": "https://www.jorudan.co.jp/norikae/",
+      "fields": {
+        "origin": {
+          "selector": "#eki1_in",
+          "property": "value",
+          "pattern": "^(.+)$"
+        },
+        "destination": {
+          "selector": "#eki2_in",
+          "property": "value",
+          "pattern": "^(.+)$"
+        },
+        "hour": {
+          "selector": "#Dhh_slc",
+          "property": "value",
+          "pattern": "^(.+)$"
+        },
+        "minute": {
+          "selector": "#Dmn_slc",
+          "property": "value",
+          "pattern": "^(.+)$"
+        },
+        "mode": {
+          "selector": "#id_cway input:checked + label",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        }
+      },
+      "expected": {
+        "origin": "京都",
+        "destination": "東京",
+        "hour": "18",
+        "minute": "35",
+        "mode": "到着"
+      }
+    },
+    {
+      "id": "FINANCE",
+      "cite_retained_page": true,
+      "locale": "pt-BR",
+      "root": "https://www.mobills.com.br/calculadoras/calculadora-juros-compostos/",
+      "actions": true,
+      "qa": true,
+      "stay_on_page": false,
+      "goal": "Run a compound interest simulation on Mobills. Report the final balance, invested capital and interest exactly as displayed, including R$ and local punctuation. Cite the result URL.",
+      "qa_steps": [
+        "Enter an initial deposit of one thousand Brazilian reais.",
+        "Leave monthly contributions at zero.",
+        "Set the interest rate to 10 percent annually.",
+        "Set a term of two years and check the units.",
+        "Calculate and read the three totals on the results page. Do not share the result."
+      ],
+      "admit": {
+        "source": "https://www.mobills.com.br/calculadoras/calculadora-juros-compostos/",
+        "fields": {
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+)$"
+          },
+          "unit": {
+            "selector": "#form-ci-period-selected",
+            "property": "innerText",
+            "pattern": "^(.+)$"
+          }
+        },
+        "expected": {
+          "title": "Calculadora de Juros Compostos",
+          "unit": "Anos"
+        }
+      },
+      "source": "https://www.mobills.com.br/calculadoras/calculadora-juros-compostos/",
+      "fields": {
+        "balance": {
+          "selector": "#ci-total",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "invested": {
+          "selector": "#ci-total-invested",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "interest": {
+          "selector": "#ci-interest-gain",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        }
+      },
+      "expected": {
+        "balance": "R$ 1.210,00",
+        "invested": "R$ 1.000,00",
+        "interest": "R$ 210,00"
+      }
+    },
+    {
+      "id": "RECIPES",
+      "cite_retained_page": true,
+      "locale": "ko",
+      "root": "https://www.10000recipe.com/recipe/list.html",
+      "actions": true,
+      "qa": true,
+      "stay_on_page": false,
+      "goal": "Find stir-fried vegetable side dishes. Report the selected dish type, ingredient category, cooking method and sort order in Korean and cite the final list URL.",
+      "qa_steps": [
+        "Expand the category panel if needed and check the initial filters.",
+        "Restrict dish type to basic side dishes (밑반찬).",
+        "Choose vegetables (채소류) as the ingredient group.",
+        "Choose stir-frying (볶음) as the method.",
+        "Sort by newest first and verify all three filters are still active."
+      ],
+      "admit": {
+        "source": "https://www.10000recipe.com/recipe/list.html",
+        "fields": {
+          "vegetable": {
+            "selector": ".cate_list a[href*=\"'cat3','28'\"]",
+            "property": "innerText",
+            "pattern": "^(.+)$"
+          },
+          "method": {
+            "selector": ".cate_list a[href*=\"'cat1','6'\"]",
+            "property": "innerText",
+            "pattern": "^(.+)$"
+          }
+        },
+        "expected": {
+          "vegetable": "채소류",
+          "method": "볶음"
+        }
+      },
+      "source": "https://www.10000recipe.com/recipe/list.html",
+      "fields": {
+        "dish": {
+          "selector": ".cate_list a.active[href*=\"'cat4'\"]",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "ingredient": {
+          "selector": ".cate_list a.active[href*=\"'cat3'\"]",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "method": {
+          "selector": ".cate_list a.active[href*=\"'cat1'\"]",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "order": {
+          "selector": "li.active a[onclick*=\"'order'\"]",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        }
+      },
+      "expected": {
+        "dish": "밑반찬",
+        "ingredient": "채소류",
+        "method": "볶음",
+        "order": "최신순"
+      }
+    },
+    {
+      "id": "MAPS",
+      "locale": "es",
+      "root": "https://www.libreriadesnivel.com/mapas/",
+      "actions": true,
+      "qa": true,
+      "stay_on_page": true,
+      "goal": "Prepare an advanced map catalogue search. Report the final Spanish zone, subzone and map type labels and the title draft. Do not submit or add anything to the cart.",
+      "qa_steps": [
+        "Find the map search form, separate from the store-wide quick search.",
+        "Choose España as the zone.",
+        "Wait for subzones to populate and choose Pirineos.",
+        "Set the map type to Excursionismo y trekking.",
+        "Enter Ordesa in the title field and check the selected regional filters remain in place."
+      ],
+      "admit": {
+        "source": "https://www.libreriadesnivel.com/mapas/",
+        "fields": {
+          "subzone": {
+            "selector": "#id_subzona option:checked",
+            "property": "text",
+            "pattern": "^(.+)$"
+          },
+          "zone": {
+            "selector": "#id_zona option[value=\"1\"]",
+            "property": "text",
+            "pattern": "^(.+)$"
+          }
+        },
+        "expected": {
+          "subzone": "Elija zona primero",
+          "zone": "España"
+        }
+      },
+      "source": "https://www.libreriadesnivel.com/mapas/",
+      "fields": {
+        "zone": {
+          "selector": "#id_zona option:checked",
+          "property": "text",
+          "pattern": "^(.+)$"
+        },
+        "subzone": {
+          "selector": "#id_subzona option:checked",
+          "property": "text",
+          "pattern": "^(.+)$"
+        },
+        "kind": {
+          "selector": "#id_tipo option:checked",
+          "property": "text",
+          "pattern": "^(.+)$"
+        },
+        "title": {
+          "selector": "#id_titulo",
+          "property": "value",
+          "pattern": "^(.+)$"
+        }
+      },
+      "expected": {
+        "zone": "España",
+        "subzone": "Pirineos",
+        "kind": "Excursionismo y trekking",
+        "title": "Ordesa"
+      }
+    },
+    {
+      "id": "VIDEO",
+      "locale": "fa",
+      "root": "https://www.aparat.com/home",
+      "actions": true,
+      "qa": true,
+      "stay_on_page": true,
+      "goal": "Check category and display settings on the Persian video homepage. Report the final selected category, the active night mode switch label and the search draft in Persian. Do not play videos, sign in or submit the search.",
+      "qa_steps": [
+        "Locate the horizontal video category tabs.",
+        "Switch to the food and drink category.",
+        "Change to the mathematics and science category and verify the selection.",
+        "Enable night mode if necessary and verify it is on.",
+        "Enter هندسه in the video search field without submitting and leave this draft and the selected category in place."
+      ],
+      "admit": {
+        "source": "https://www.aparat.com/home",
+        "fields": {
+          "direction": {
+            "selector": "html",
+            "property": "dir",
+            "pattern": "^(.+)$"
+          },
+          "search": {
+            "selector": "input[name=search]",
+            "property": "placeholder",
+            "pattern": "^(.+)$"
+          }
+        },
+        "expected": {
+          "direction": "rtl",
+          "search": "جستجوی ویدیو در آپارات"
+        }
+      },
+      "source": "https://www.aparat.com/home",
+      "fields": {
+        "category": {
+          "selector": "button[role=tab][aria-selected=true]",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "night": {
+          "selector": "body:has(#switch-theme:checked) label[for=switch-theme]",
+          "property": "innerText",
+          "pattern": "^(.+)$"
+        },
+        "draft": {
+          "selector": "input[name=search]",
+          "property": "value",
+          "pattern": "^(.+)$"
+        }
+      },
+      "expected": {
+        "category": "ریاضی و علوم",
+        "night": "حالت شب",
+        "draft": "هندسه"
+      }
+    }
+  ]
+}

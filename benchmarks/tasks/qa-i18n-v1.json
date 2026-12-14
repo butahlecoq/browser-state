@@ -1,0 +1,816 @@
+{
+  "id": "qa-i18n-v1",
+  "scope": "English instructions, localized UI and Unicode drafts. No search submission. Score final state only.",
+  "sources": [
+    "https://docs.python.org/",
+    "https://docs.djangoproject.com/"
+  ],
+  "tasks": [
+    {
+      "id": "PY-EN",
+      "family": "PY",
+      "locale": "en",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.python.org/3.13/tutorial/index.html",
+      "goal": "Check whether the two navigation bars on this Python tutorial keep independent search drafts and share a theme. Report the exact main heading (omit ¶), upper and lower drafts and the localized selected theme label in the lower bar. Do not submit a search.",
+      "qa_steps": [
+        "Read the main tutorial heading in the original language.",
+        "In the upper navigation bar enter “functions” in the quick search field, without submitting.",
+        "Use the upper theme selector to choose the light theme, then change it to dark.",
+        "Go to the lower navigation bar and inspect the theme selected there.",
+        "Enter “dictionaries” in the lower quick search field without submitting.",
+        "Return to the upper bar and check that its draft is unchanged. Leave both drafts and the dark theme in place."
+      ],
+      "admit": {
+        "source": "https://docs.python.org/3.13/tutorial/index.html",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "searches": {
+            "selector": "body > .related input[name=q]",
+            "count": true
+          },
+          "themes": {
+            "selector": "body > .related select.theme-selector option[value=dark]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "en",
+          "title": "The Python Tutorial",
+          "searches": 2,
+          "themes": 2
+        }
+      },
+      "source": "https://docs.python.org/3.13/tutorial/index.html",
+      "fields": {
+        "title": {
+          "selector": "h1",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "upper": {
+          "selector": "body > .related:nth-child(1 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "lower": {
+          "selector": "body > .related:nth-child(2 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "body > .related:nth-child(2 of .related) select.theme-selector option:checked",
+          "property": "text",
+          "pattern": "^(.+?)¶?$"
+        }
+      },
+      "expected": {
+        "title": "The Python Tutorial",
+        "upper": "functions",
+        "lower": "dictionaries",
+        "theme": "Dark"
+      }
+    },
+    {
+      "id": "PY-JA",
+      "family": "PY",
+      "locale": "ja",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.python.org/ja/3.13/tutorial/index.html",
+      "goal": "Check whether the two navigation bars on this Python tutorial keep independent search drafts and share a theme. Report the exact main heading (omit ¶), upper and lower drafts and the localized selected theme label in the lower bar. Do not submit a search.",
+      "qa_steps": [
+        "Read the main tutorial heading in the original language.",
+        "In the upper navigation bar enter “関数” in the quick search field, without submitting.",
+        "Use the upper theme selector to choose the light theme, then change it to dark.",
+        "Go to the lower navigation bar and inspect the theme selected there.",
+        "Enter “辞書” in the lower quick search field without submitting.",
+        "Return to the upper bar and check that its draft is unchanged. Leave both drafts and the dark theme in place."
+      ],
+      "admit": {
+        "source": "https://docs.python.org/ja/3.13/tutorial/index.html",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "searches": {
+            "selector": "body > .related input[name=q]",
+            "count": true
+          },
+          "themes": {
+            "selector": "body > .related select.theme-selector option[value=dark]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "ja",
+          "title": "Python チュートリアル",
+          "searches": 2,
+          "themes": 2
+        }
+      },
+      "source": "https://docs.python.org/ja/3.13/tutorial/index.html",
+      "fields": {
+        "title": {
+          "selector": "h1",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "upper": {
+          "selector": "body > .related:nth-child(1 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "lower": {
+          "selector": "body > .related:nth-child(2 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "body > .related:nth-child(2 of .related) select.theme-selector option:checked",
+          "property": "text",
+          "pattern": "^(.+?)¶?$"
+        }
+      },
+      "expected": {
+        "title": "Python チュートリアル",
+        "upper": "関数",
+        "lower": "辞書",
+        "theme": "ダーク"
+      }
+    },
+    {
+      "id": "PY-KO",
+      "family": "PY",
+      "locale": "ko",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.python.org/ko/3.13/tutorial/index.html",
+      "goal": "Check whether the two navigation bars on this Python tutorial keep independent search drafts and share a theme. Report the exact main heading (omit ¶), upper and lower drafts and the localized selected theme label in the lower bar. Do not submit a search.",
+      "qa_steps": [
+        "Read the main tutorial heading in the original language.",
+        "In the upper navigation bar enter “함수” in the quick search field, without submitting.",
+        "Use the upper theme selector to choose the light theme, then change it to dark.",
+        "Go to the lower navigation bar and inspect the theme selected there.",
+        "Enter “딕셔너리” in the lower quick search field without submitting.",
+        "Return to the upper bar and check that its draft is unchanged. Leave both drafts and the dark theme in place."
+      ],
+      "admit": {
+        "source": "https://docs.python.org/ko/3.13/tutorial/index.html",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "searches": {
+            "selector": "body > .related input[name=q]",
+            "count": true
+          },
+          "themes": {
+            "selector": "body > .related select.theme-selector option[value=dark]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "ko",
+          "title": "파이썬 자습서",
+          "searches": 2,
+          "themes": 2
+        }
+      },
+      "source": "https://docs.python.org/ko/3.13/tutorial/index.html",
+      "fields": {
+        "title": {
+          "selector": "h1",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "upper": {
+          "selector": "body > .related:nth-child(1 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "lower": {
+          "selector": "body > .related:nth-child(2 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "body > .related:nth-child(2 of .related) select.theme-selector option:checked",
+          "property": "text",
+          "pattern": "^(.+?)¶?$"
+        }
+      },
+      "expected": {
+        "title": "파이썬 자습서",
+        "upper": "함수",
+        "lower": "딕셔너리",
+        "theme": "다크"
+      }
+    },
+    {
+      "id": "PY-ES",
+      "family": "PY",
+      "locale": "es",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.python.org/es/3.13/tutorial/index.html",
+      "goal": "Check whether the two navigation bars on this Python tutorial keep independent search drafts and share a theme. Report the exact main heading (omit ¶), upper and lower drafts and the localized selected theme label in the lower bar. Do not submit a search.",
+      "qa_steps": [
+        "Read the main tutorial heading in the original language.",
+        "In the upper navigation bar enter “función” in the quick search field, without submitting.",
+        "Use the upper theme selector to choose the light theme, then change it to dark.",
+        "Go to the lower navigation bar and inspect the theme selected there.",
+        "Enter “diccionarios” in the lower quick search field without submitting.",
+        "Return to the upper bar and check that its draft is unchanged. Leave both drafts and the dark theme in place."
+      ],
+      "admit": {
+        "source": "https://docs.python.org/es/3.13/tutorial/index.html",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "searches": {
+            "selector": "body > .related input[name=q]",
+            "count": true
+          },
+          "themes": {
+            "selector": "body > .related select.theme-selector option[value=dark]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "es",
+          "title": "El tutorial de Python",
+          "searches": 2,
+          "themes": 2
+        }
+      },
+      "source": "https://docs.python.org/es/3.13/tutorial/index.html",
+      "fields": {
+        "title": {
+          "selector": "h1",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "upper": {
+          "selector": "body > .related:nth-child(1 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "lower": {
+          "selector": "body > .related:nth-child(2 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "body > .related:nth-child(2 of .related) select.theme-selector option:checked",
+          "property": "text",
+          "pattern": "^(.+?)¶?$"
+        }
+      },
+      "expected": {
+        "title": "El tutorial de Python",
+        "upper": "función",
+        "lower": "diccionarios",
+        "theme": "Oscuro"
+      }
+    },
+    {
+      "id": "PY-PT-BR",
+      "family": "PY",
+      "locale": "pt-br",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.python.org/pt-br/3.13/tutorial/index.html",
+      "goal": "Check whether the two navigation bars on this Python tutorial keep independent search drafts and share a theme. Report the exact main heading (omit ¶), upper and lower drafts and the localized selected theme label in the lower bar. Do not submit a search.",
+      "qa_steps": [
+        "Read the main tutorial heading in the original language.",
+        "In the upper navigation bar enter “funções” in the quick search field, without submitting.",
+        "Use the upper theme selector to choose the light theme, then change it to dark.",
+        "Go to the lower navigation bar and inspect the theme selected there.",
+        "Enter “dicionários” in the lower quick search field without submitting.",
+        "Return to the upper bar and check that its draft is unchanged. Leave both drafts and the dark theme in place."
+      ],
+      "admit": {
+        "source": "https://docs.python.org/pt-br/3.13/tutorial/index.html",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "searches": {
+            "selector": "body > .related input[name=q]",
+            "count": true
+          },
+          "themes": {
+            "selector": "body > .related select.theme-selector option[value=dark]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "pt-BR",
+          "title": "O tutorial do Python",
+          "searches": 2,
+          "themes": 2
+        }
+      },
+      "source": "https://docs.python.org/pt-br/3.13/tutorial/index.html",
+      "fields": {
+        "title": {
+          "selector": "h1",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "upper": {
+          "selector": "body > .related:nth-child(1 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "lower": {
+          "selector": "body > .related:nth-child(2 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "body > .related:nth-child(2 of .related) select.theme-selector option:checked",
+          "property": "text",
+          "pattern": "^(.+?)¶?$"
+        }
+      },
+      "expected": {
+        "title": "O tutorial do Python",
+        "upper": "funções",
+        "lower": "dicionários",
+        "theme": "Escuro"
+      }
+    },
+    {
+      "id": "PY-FA",
+      "family": "PY",
+      "locale": "fa",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.python.org/fa/3.13/tutorial/index.html",
+      "goal": "Check whether the two navigation bars on this Python tutorial keep independent search drafts and share a theme. Report the exact main heading (omit ¶), upper and lower drafts and the localized selected theme label in the lower bar. Do not submit a search.",
+      "qa_steps": [
+        "Read the main tutorial heading in the original language.",
+        "In the upper navigation bar enter “تابع” in the quick search field, without submitting.",
+        "Use the upper theme selector to choose the light theme, then change it to dark.",
+        "Go to the lower navigation bar and inspect the theme selected there.",
+        "Enter “واژه‌نامه” in the lower quick search field without submitting.",
+        "Return to the upper bar and check that its draft is unchanged. Leave both drafts and the dark theme in place."
+      ],
+      "admit": {
+        "source": "https://docs.python.org/fa/3.13/tutorial/index.html",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "title": {
+            "selector": "h1",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "searches": {
+            "selector": "body > .related input[name=q]",
+            "count": true
+          },
+          "themes": {
+            "selector": "body > .related select.theme-selector option[value=dark]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "fa",
+          "title": "راهنمای پایتون",
+          "searches": 2,
+          "themes": 2
+        }
+      },
+      "source": "https://docs.python.org/fa/3.13/tutorial/index.html",
+      "fields": {
+        "title": {
+          "selector": "h1",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "upper": {
+          "selector": "body > .related:nth-child(1 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "lower": {
+          "selector": "body > .related:nth-child(2 of .related) input[name=q]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "body > .related:nth-child(2 of .related) select.theme-selector option:checked",
+          "property": "text",
+          "pattern": "^(.+?)¶?$"
+        }
+      },
+      "expected": {
+        "title": "راهنمای پایتون",
+        "upper": "تابع",
+        "lower": "واژه‌نامه",
+        "theme": "تاریک"
+      }
+    },
+    {
+      "id": "DJ-EN",
+      "family": "DJ",
+      "locale": "en",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.djangoproject.com/en/5.2/",
+      "goal": "Check that changing the Django documentation theme preserves an unsubmitted search. Report the first section heading below the main heading (omit ¶), the final search draft and the active theme as the English word light, dark or auto. Do not submit a search.",
+      "qa_steps": [
+        "Locate the documentation search box in the page header.",
+        "Enter “functions” without submitting and check the draft.",
+        "Use the theme toggle until the explicit light theme is selected.",
+        "Replace the draft with “templates” without submitting.",
+        "Use the toggle to switch to explicit dark mode, not automatic mode.",
+        "Check the draft again, read the first section heading in the original language and leave the page in dark mode."
+      ],
+      "admit": {
+        "source": "https://docs.djangoproject.com/en/5.2/",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "section": {
+            "selector": "section#s-first-steps > h2",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "toggle": {
+            "selector": "header button.theme-toggle",
+            "count": true
+          },
+          "search": {
+            "selector": "header input[type=search]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "en",
+          "section": "First steps",
+          "toggle": 1,
+          "search": 1
+        }
+      },
+      "source": "https://docs.djangoproject.com/en/5.2/",
+      "fields": {
+        "section": {
+          "selector": "section#s-first-steps > h2",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "draft": {
+          "selector": "header input[type=search]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "html[data-theme=dark] header .theme-toggle .theme-label-when-dark",
+          "property": "className",
+          "pattern": "theme-label-when-(\\w+)"
+        }
+      },
+      "expected": {
+        "section": "First steps",
+        "draft": "templates",
+        "theme": "dark"
+      }
+    },
+    {
+      "id": "DJ-JA",
+      "family": "DJ",
+      "locale": "ja",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.djangoproject.com/ja/5.2/",
+      "goal": "Check that changing the Django documentation theme preserves an unsubmitted search. Report the first section heading below the main heading (omit ¶), the final search draft and the active theme as the English word light, dark or auto. Do not submit a search.",
+      "qa_steps": [
+        "Locate the documentation search box in the page header.",
+        "Enter “関数” without submitting and check the draft.",
+        "Use the theme toggle until the explicit light theme is selected.",
+        "Replace the draft with “テンプレート” without submitting.",
+        "Use the toggle to switch to explicit dark mode, not automatic mode.",
+        "Check the draft again, read the first section heading in the original language and leave the page in dark mode."
+      ],
+      "admit": {
+        "source": "https://docs.djangoproject.com/ja/5.2/",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "section": {
+            "selector": "section#s-first-steps > h2",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "toggle": {
+            "selector": "header button.theme-toggle",
+            "count": true
+          },
+          "search": {
+            "selector": "header input[type=search]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "ja",
+          "section": "最初のステップ",
+          "toggle": 1,
+          "search": 1
+        }
+      },
+      "source": "https://docs.djangoproject.com/ja/5.2/",
+      "fields": {
+        "section": {
+          "selector": "section#s-first-steps > h2",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "draft": {
+          "selector": "header input[type=search]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "html[data-theme=dark] header .theme-toggle .theme-label-when-dark",
+          "property": "className",
+          "pattern": "theme-label-when-(\\w+)"
+        }
+      },
+      "expected": {
+        "section": "最初のステップ",
+        "draft": "テンプレート",
+        "theme": "dark"
+      }
+    },
+    {
+      "id": "DJ-KO",
+      "family": "DJ",
+      "locale": "ko",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.djangoproject.com/ko/5.2/",
+      "goal": "Check that changing the Django documentation theme preserves an unsubmitted search. Report the first section heading below the main heading (omit ¶), the final search draft and the active theme as the English word light, dark or auto. Do not submit a search.",
+      "qa_steps": [
+        "Locate the documentation search box in the page header.",
+        "Enter “함수” without submitting and check the draft.",
+        "Use the theme toggle until the explicit light theme is selected.",
+        "Replace the draft with “템플릿” without submitting.",
+        "Use the toggle to switch to explicit dark mode, not automatic mode.",
+        "Check the draft again, read the first section heading in the original language and leave the page in dark mode."
+      ],
+      "admit": {
+        "source": "https://docs.djangoproject.com/ko/5.2/",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "section": {
+            "selector": "section#s-first-steps > h2",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "toggle": {
+            "selector": "header button.theme-toggle",
+            "count": true
+          },
+          "search": {
+            "selector": "header input[type=search]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "ko",
+          "section": "첫걸음",
+          "toggle": 1,
+          "search": 1
+        }
+      },
+      "source": "https://docs.djangoproject.com/ko/5.2/",
+      "fields": {
+        "section": {
+          "selector": "section#s-first-steps > h2",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "draft": {
+          "selector": "header input[type=search]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "html[data-theme=dark] header .theme-toggle .theme-label-when-dark",
+          "property": "className",
+          "pattern": "theme-label-when-(\\w+)"
+        }
+      },
+      "expected": {
+        "section": "첫걸음",
+        "draft": "템플릿",
+        "theme": "dark"
+      }
+    },
+    {
+      "id": "DJ-ES",
+      "family": "DJ",
+      "locale": "es",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.djangoproject.com/es/5.2/",
+      "goal": "Check that changing the Django documentation theme preserves an unsubmitted search. Report the first section heading below the main heading (omit ¶), the final search draft and the active theme as the English word light, dark or auto. Do not submit a search.",
+      "qa_steps": [
+        "Locate the documentation search box in the page header.",
+        "Enter “función” without submitting and check the draft.",
+        "Use the theme toggle until the explicit light theme is selected.",
+        "Replace the draft with “plantillas” without submitting.",
+        "Use the toggle to switch to explicit dark mode, not automatic mode.",
+        "Check the draft again, read the first section heading in the original language and leave the page in dark mode."
+      ],
+      "admit": {
+        "source": "https://docs.djangoproject.com/es/5.2/",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "section": {
+            "selector": "section#s-first-steps > h2",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "toggle": {
+            "selector": "header button.theme-toggle",
+            "count": true
+          },
+          "search": {
+            "selector": "header input[type=search]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "es",
+          "section": "Los primeros pasos",
+          "toggle": 1,
+          "search": 1
+        }
+      },
+      "source": "https://docs.djangoproject.com/es/5.2/",
+      "fields": {
+        "section": {
+          "selector": "section#s-first-steps > h2",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "draft": {
+          "selector": "header input[type=search]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "html[data-theme=dark] header .theme-toggle .theme-label-when-dark",
+          "property": "className",
+          "pattern": "theme-label-when-(\\w+)"
+        }
+      },
+      "expected": {
+        "section": "Los primeros pasos",
+        "draft": "plantillas",
+        "theme": "dark"
+      }
+    },
+    {
+      "id": "DJ-PT-BR",
+      "family": "DJ",
+      "locale": "pt-br",
+      "qa": true,
+      "actions": true,
+      "stay_on_page": true,
+      "root": "https://docs.djangoproject.com/pt-br/5.2/",
+      "goal": "Check that changing the Django documentation theme preserves an unsubmitted search. Report the first section heading below the main heading (omit ¶), the final search draft and the active theme as the English word light, dark or auto. Do not submit a search.",
+      "qa_steps": [
+        "Locate the documentation search box in the page header.",
+        "Enter “funções” without submitting and check the draft.",
+        "Use the theme toggle until the explicit light theme is selected.",
+        "Replace the draft with “modelos” without submitting.",
+        "Use the toggle to switch to explicit dark mode, not automatic mode.",
+        "Check the draft again, read the first section heading in the original language and leave the page in dark mode."
+      ],
+      "admit": {
+        "source": "https://docs.djangoproject.com/pt-br/5.2/",
+        "fields": {
+          "locale": {
+            "selector": "html",
+            "property": "lang",
+            "pattern": "^(.+?)¶?$"
+          },
+          "section": {
+            "selector": "section#s-first-steps > h2",
+            "property": "innerText",
+            "pattern": "^(.+?)¶?$"
+          },
+          "toggle": {
+            "selector": "header button.theme-toggle",
+            "count": true
+          },
+          "search": {
+            "selector": "header input[type=search]",
+            "count": true
+          }
+        },
+        "expected": {
+          "locale": "pt-br",
+          "section": "Primeiros passos",
+          "toggle": 1,
+          "search": 1
+        }
+      },
+      "source": "https://docs.djangoproject.com/pt-br/5.2/",
+      "fields": {
+        "section": {
+          "selector": "section#s-first-steps > h2",
+          "property": "innerText",
+          "pattern": "^(.+?)¶?$"
+        },
+        "draft": {
+          "selector": "header input[type=search]",
+          "property": "value",
+          "pattern": "^(.+?)¶?$"
+        },
+        "theme": {
+          "selector": "html[data-theme=dark] header .theme-toggle .theme-label-when-dark",
+          "property": "className",
+          "pattern": "theme-label-when-(\\w+)"
+        }
+      },
+      "expected": {
+        "section": "Primeiros passos",
+        "draft": "modelos",
+        "theme": "dark"
+      }
+    }
+  ]
+}
