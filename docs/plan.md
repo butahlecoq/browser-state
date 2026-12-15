@@ -28,6 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#94](https://github.com/butahlecoq/browser-state/issues/94) — [non-ARIA
+region continuity and delegated cell addresses](reports/region-continuity-2026-12-15.md).
+
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — [old option
 refs and recipient drift](reports/portal-drift-2026-12-15.md).
 [#295](https://github.com/butahlecoq/browser-state/issues/295) — opt-in
