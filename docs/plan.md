@@ -32,6 +32,8 @@ requirements.
 refs and recipient drift](reports/portal-drift-2026-12-15.md).
 [#295](https://github.com/butahlecoq/browser-state/issues/295) — opt-in
 option scope by declared control, including live material checks.
+[Declared scope vs independent rehearsal](reports/portal-rehearsal-2026-12-15.md)
+compares the two experimental policies before product integration.
 
 [#293](https://github.com/butahlecoq/browser-state/issues/293) — exclude
 comment data from projected text. [Vue 3 detached listbox probes
