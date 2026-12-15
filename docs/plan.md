@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: context cost](reports/context-cost-2026-12-15.md) — reconcile paired
+host events and compare page renderings at the same pin.
+
 [#314](https://github.com/butahlecoq/browser-state/issues/314) P4.3 —
 [safe stopping for ordered one-use permissions](reports/safe-stop-2026-12-15.ru.md).
 Lean and TLA+ protocol models only.
