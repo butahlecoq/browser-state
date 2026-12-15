@@ -1624,6 +1624,43 @@ fn read_accepts_several_entities_in_one_call() {
 }
 
 #[test]
+fn find_searches_past_the_action_cap_without_changing_row_order_or_omissions() {
+    let mut page = table_capture("https://example.test/");
+    for i in 0..27 {
+        let label = if i == 26 {
+            "Дальше".to_owned()
+        } else {
+            format!("Item {i}")
+        };
+        page.documents[0].nodes.push(node(
+            18 + i,
+            Some(15),
+            NodeType::Element,
+            "BUTTON",
+            &[("aria-label", &label)],
+        ));
+    }
+    let mut server = server(adapter(page));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let find = |server: &mut ToolServer, name| {
+        content_json(&call(
+            server,
+            2,
+            "state_find",
+            &json!({"action":"click","name":name}),
+        ))
+    };
+    let found = find(&mut server, " ДАЛЬШЕ ");
+    assert_eq!(found["matched"], 1, "{found}");
+    let row = &found["candidates"][0];
+    assert_eq!(row["actions"][0]["name"], "Item 0");
+    assert_eq!(row["actions"][23]["name"], "Item 23");
+    assert_eq!(row["actions_omitted"], 3);
+    assert_eq!(find(&mut server, "Sep 8")["candidates"][0], *row);
+    assert_eq!(find(&mut server, "Sep 7")["matched"], 0);
+}
+
+#[test]
 fn find_ranks_a_control_by_role_and_name() {
     let mut server = server(adapter(capture("https://example.test/")));
     content_json(&call(&mut server, 1, "state_snapshot", &json!({})));

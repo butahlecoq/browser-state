@@ -625,12 +625,12 @@ fn audit_ax_links(documents: &[DocumentState], ax: &AxForest, issues: &mut Vec<C
 }
 
 fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
-    let mut keys = BTreeSet::new();
+    let mut index_by_key = std::collections::HashMap::with_capacity(captures.len());
     let mut by_id = BTreeMap::new();
     for (index, capture) in captures.iter().enumerate() {
         let index = u32::try_from(index).expect("AX forest fits the u32 index space");
-        let key = (capture.target, capture.frame, capture.ax_id.clone());
-        if !keys.insert(key) {
+        let key = (capture.target, capture.frame, capture.ax_id.as_str());
+        if index_by_key.insert(key, index).is_some() {
             return Err(BuildError::DuplicateAxId {
                 ax_id: capture.ax_id.clone(),
             });
@@ -655,23 +655,12 @@ fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
         })
         .collect();
 
-    let index_by_key: BTreeMap<(Option<TargetId>, Option<FrameId>, String), u32> = captures
-        .iter()
-        .enumerate()
-        .map(|(index, capture)| {
-            (
-                (capture.target, capture.frame, capture.ax_id.clone()),
-                u32::try_from(index).expect("AX forest fits the u32 index space"),
-            )
-        })
-        .collect();
-
     let mut issues = Vec::new();
     for (index, capture) in captures.iter().enumerate() {
         let Some(parent_id) = &capture.parent_id else {
             continue;
         };
-        let parent_key = (capture.target, capture.frame, parent_id.clone());
+        let parent_key = (capture.target, capture.frame, parent_id.as_str());
         let Some(parent) = index_by_key.get(&parent_key).copied() else {
             issues.push(AxIssue {
                 ax_id: capture.ax_id.clone(),
@@ -694,11 +683,15 @@ fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
 
     // A cycle is never a valid forest. Break it at the repeated node and keep
     // the issue visible instead of hanging a projector that walks parents.
+    // Each node has at most one parent. A previous walk has already
+    // checked its entire suffix and cut any cycle. Only a revisit in
+    // this walk is a cycle; keep the original first-repeat order.
+    let mut visited = vec![usize::MAX; nodes.len()];
     for index in 0..nodes.len() {
-        let mut seen = BTreeSet::new();
         let mut current = Some(u32::try_from(index).expect("AX forest fits u32"));
         while let Some(node_index) = current {
-            if !seen.insert(node_index) {
+            let mark = &mut visited[node_index as usize];
+            if *mark == index {
                 let ax_id = nodes[node_index as usize].ax_id.clone();
                 nodes[node_index as usize].parent = None;
                 nodes[node_index as usize].children.clear();
@@ -708,6 +701,10 @@ fn build_ax(captures: &[AxNodeCapture]) -> Result<AxForest, BuildError> {
                 });
                 break;
             }
+            if *mark != usize::MAX {
+                break;
+            }
+            *mark = index;
             current = nodes[node_index as usize].parent;
         }
     }
@@ -817,6 +814,38 @@ mod tests {
             generation,
             capture: capture(epoch),
         }
+    }
+
+    #[test]
+    fn ax_walk_distinguishes_shared_suffixes_cycles_and_reused_frame_ids() {
+        let base = &capture(1).ax_nodes[0];
+        let make = |id: &str, parent: &str, frame| AxNodeCapture {
+            ax_id: id.into(),
+            parent_id: Some(parent.into()),
+            target: Some(TargetId::new(1)),
+            frame: Some(FrameId::new(frame)),
+            ..base.clone()
+        };
+        let mut input = vec![
+            make("leaf", "b", 1),
+            make("a", "b", 1),
+            make("b", "a", 1),
+            make("other", "a", 1),
+            make("b", "a", 2),
+        ];
+        let forest = build_ax(&input).unwrap();
+        assert_eq!(forest.issues().len(), 2);
+        assert_eq!(forest.issues()[0].parent_id, "a");
+        assert_eq!(forest.issues()[1].ax_id, "b");
+        assert_eq!(forest.issues()[1].parent_id, "cycle");
+        assert_eq!(forest.nodes()[2].parent, None);
+        assert_eq!(forest.nodes()[3].parent, Some(1));
+        assert_eq!(forest.nodes()[4].parent, None);
+        input.push(make("b", "a", 2));
+        assert!(matches!(
+            build_ax(&input),
+            Err(BuildError::DuplicateAxId { .. })
+        ));
     }
 
     #[test]

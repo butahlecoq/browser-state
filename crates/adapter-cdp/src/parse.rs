@@ -304,32 +304,27 @@ pub(crate) fn dedup_ax(nodes: Vec<AxNodeCapture>) -> (Vec<AxNodeCapture>, usize)
 ///
 /// AX ids and backend ids are scoped to a target, so the mapping is applied per
 /// target rather than globally.
-pub(crate) fn link_ax(
-    documents: &mut [DocumentCapture],
-    ax_by_target: &BTreeMap<TargetId, Vec<AxNodeCapture>>,
-) {
-    for (target, ax) in ax_by_target {
-        let mut by_backend: HashMap<u64, (&str, bool)> = HashMap::new();
-        for node in ax {
-            let Some(backend) = node.backend_node_id else {
-                continue;
-            };
-            let entry = by_backend
-                .entry(backend)
-                .or_insert((node.ax_id.as_str(), node.ignored));
-            if entry.1 && !node.ignored {
-                *entry = (node.ax_id.as_str(), false);
-            }
+pub(crate) fn link_ax(documents: &mut [DocumentCapture], target: TargetId, ax: &[AxNodeCapture]) {
+    let mut by_backend: HashMap<u64, (&str, bool)> = HashMap::new();
+    for node in ax {
+        let Some(backend) = node.backend_node_id else {
+            continue;
+        };
+        let entry = by_backend
+            .entry(backend)
+            .or_insert((node.ax_id.as_str(), node.ignored));
+        if entry.1 && !node.ignored {
+            *entry = (node.ax_id.as_str(), false);
         }
+    }
 
-        for document in documents
-            .iter_mut()
-            .filter(|document| document.target == *target)
-        {
-            for node in &mut document.nodes {
-                if let Some((ax_id, _)) = by_backend.get(&node.backend_node_id) {
-                    node.ax_node_id = Some((*ax_id).to_owned());
-                }
+    for document in documents
+        .iter_mut()
+        .filter(|document| document.target == target)
+    {
+        for node in &mut document.nodes {
+            if let Some((ax_id, _)) = by_backend.get(&node.backend_node_id) {
+                node.ax_node_id = Some((*ax_id).to_owned());
             }
         }
     }

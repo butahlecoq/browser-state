@@ -4,6 +4,7 @@
 //! the same thing as an observation delivered to an agent.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::capture::{CaptureIssue, NodeType, Rect};
 use crate::coverage::{ScopeId, ScopeStatus};
@@ -312,8 +313,9 @@ impl AxForest {
 pub struct CanonicalState {
     id: StateId,
     connection_epoch: ConnectionEpoch,
-    documents: Vec<DocumentState>,
-    ax: AxForest,
+    // The outcome and observation refer to the same immutable capture.
+    documents: Arc<[DocumentState]>,
+    ax: Arc<AxForest>,
     scopes: BTreeMap<ScopeId, ScopeStatus>,
     issues: Vec<CaptureIssue>,
 }
@@ -330,8 +332,8 @@ impl CanonicalState {
         Self {
             id,
             connection_epoch,
-            documents,
-            ax,
+            documents: documents.into(),
+            ax: Arc::new(ax),
             scopes,
             issues,
         }
@@ -391,6 +393,6 @@ impl CanonicalState {
                     && document.frame == node_ref.frame()
                     && document.document_epoch == node_ref.document_epoch()
             })
-            .and_then(|document| document.nodes.iter().find(|node| node.node_ref == node_ref))
+            .and_then(|document| document.node(document.index_of(node_ref)?))
     }
 }

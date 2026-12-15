@@ -193,8 +193,7 @@ impl CdpAdapter {
             title,
             nodes: vec![leaf.dom],
         });
-        out.ax_nodes.push(leaf.ax.clone());
-        out.ax_by_target.insert(target, vec![leaf.ax]);
+        out.append_ax(target, vec![leaf.ax]);
         out.issue(CaptureIssueKind::UnsupportedData,
             "Scoped input only: other DOM, AX, layout, ancestors, shadow trees and listener facts not observed; use state_snapshot for full capture".to_owned());
         true

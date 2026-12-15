@@ -26,6 +26,16 @@ and keeps observation and state ids monotonic. A successful capture replaces
 one `ObservationRecord` and returns the previous record for delta and effect
 checks. A failed post-action capture has no destination record: a requested
 delta requires a checkpoint, even when the previous record is still held.
+
+The capture envelope owns its input through builder acceptance. The returned
+observation and its build outcome share the immutable DOM and AX forests for
+that version only. The CDP accumulator keeps target-local ranges into a
+single ordered AX vector. Parent resolution and link audits stay scoped;
+neither an equal backend ID on a different target nor an old document index
+can identify a new node. Ledger search scores an entity once, then its
+actions, using their IDs and checking ownership. The delivery cap is applied
+after matching. No cached match or observation crosses a capture boundary.
+
 `ToolDeclaration` pairs each advertised definition with its handler. Both
 catalogs use the same top-level object, property-name and enum checks;
 handlers decode values and enforce tool-specific constraints. In compat mode,
