@@ -1241,10 +1241,9 @@ impl CdpAdapter {
         let snapshot = match self.call(
             Some(session),
             "DOMSnapshot.captureSnapshot",
-            json!({
-                "computedStyles": &request.computed_styles,
-                "includeDOMRects": request.include_layout,
-            }),
+            // layout.bounds is unconditional. includeDOMRects additionally
+            // computes offset/client/scroll rects, none used by capture_layout.
+            json!({"computedStyles": &request.computed_styles}),
         ) {
             Ok(value) => value,
             Err(error) => {

@@ -123,6 +123,33 @@ fn cdp_adapter_capture_validate_and_navigate() {
 }
 
 #[test]
+fn snapshot_keeps_transformed_bounds_and_distinguishes_unrendered_nodes() {
+    if !Path::new(CHROMIUM).exists() {
+        return;
+    }
+    let mut adapter = launch_adapter();
+    let target = wait_for_page(&mut adapter);
+    let fixture = r#"data:text/html,<!doctype html><title>bounds</title>
+<div id="box" style="position:absolute;left:40px;top:50px;width:80px;height:20px;transform:translate(5px,7px);overflow:auto"><div style="width:300px;height:200px"></div></div>
+<div id="hidden" style="display:none;width:80px;height:20px"></div>"#;
+    let capture = navigate_and_capture(&mut adapter, target, fixture, "bounds");
+    let doc = main_document(&capture, "bounds");
+    let layout = |id: &str| {
+        doc.nodes
+            .iter()
+            .find(|node| node.attributes.get("id").is_some_and(|v| v == id))
+            .expect("fixture node")
+            .layout
+    };
+    let rect = layout("box").expect("rendered bounds");
+    assert_eq!(
+        (rect.x, rect.y, rect.width, rect.height),
+        (45., 57., 80., 20.)
+    );
+    assert_eq!(layout("hidden"), None);
+}
+
+#[test]
 fn capture_rejects_a_missing_requested_target_instead_of_falling_back() {
     if !Path::new(CHROMIUM).exists() {
         eprintln!(

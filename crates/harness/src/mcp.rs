@@ -979,7 +979,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_wait",
-                "description": "Wait for a projected condition using state_id + expect, or wait for text, url or settle. Predicate waits refresh under timeout_ms without dispatch. Only satisfied confirms the predicate. Settle checks 120 ms DOM stability at most once per document, not application completeness.",
+                "description": "Text (including disappearance) and URL check only the top document, never iframe contents. For projected entities use state_id + expect; existence does not prove visibility or frame readiness. Predicate waits refresh under timeout_ms without dispatch. Only satisfied confirms the predicate. Settle checks 120 ms DOM stability at most once per document, not application completeness.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

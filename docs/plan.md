@@ -30,6 +30,8 @@ requirements.
 
 [#67](https://github.com/butahlecoq/browser-state/issues/67) — [capture
 ownership, AX traversal and stored search](reports/state-hot-path-2026-12-15.md).
+[#67 and #93](reports/snapshot-bounds-and-frame-waits-2026-12-15.md) —
+full refresh costs, iframe actions and text wait scope.
 
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — [non-ARIA
 region continuity and delegated cell addresses](reports/region-continuity-2026-12-15.md).

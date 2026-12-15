@@ -731,7 +731,10 @@ options and the control is not mutated. Custom comboboxes remain
 click-observe-click; they are not given a fabricated native domain.
 
 `state_wait` exposes explicit text appear/disappear and URL substring/regex
-conditions with a bounded timeout. A timeout is not success. An optional settle
+conditions with a bounded timeout in the top document. A text match in the
+shell says nothing about a child frame, and absence excludes only top-level
+body text. `expect` checks projected entities, not rendered visibility.
+A timeout is not success. An optional settle
 first requires the adapter's pending network request count to stay at zero for
 120 ms, then two captures 120 ms apart with the same document epoch and the same
 full-view records. It runs at most once per document and returns `scope_stable`
