@@ -18,10 +18,6 @@ gap history, and semantic replay checks for both bindings and history.
 endpoint obligations on a pinned pair: distinguish contradicted properties
 from missing evidence, without accumulating successes across samples.
 
-[#94: independent stand handoff](handoff-stand-ab.ru.md) — pinned Native
-versus stock Browse, blind pairs and separate diagnostics. Follow up with
-the [integration and accounting audit](handoff-stand-audit.ru.md).
-
 [#94: minimum distinguishing evidence](reports/distinguishing-evidence-2026-12-15.md)
 — offline comparison with greedy and lossless delivery; no MCP change.
 

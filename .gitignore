@@ -6,6 +6,7 @@
 *.log
 
 __pycache__/
+handoff-*.md
 
 # TLC trace artifacts from a failed model check.
 specs/tla/*TTrace*
