@@ -1399,6 +1399,20 @@ fn snapshot_reports_dirty_scopes_instead_of_hiding_them() {
             .len(),
         0
     );
+    let scoped = call(
+        &mut server,
+        10,
+        "state_find",
+        &json!({"state_id":snapshot["state_id"],"controlled_by":0}),
+    );
+    assert_eq!(scoped["result"]["isError"], true);
+    assert!(
+        scoped["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("fresh complete DOM"),
+        "{scoped}"
+    );
     let update = content_json(&call(
         &mut server,
         2,

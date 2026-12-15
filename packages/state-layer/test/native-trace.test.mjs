@@ -138,6 +138,36 @@ test("semantic replay requires complete material and known dispatch", () => {
   assert.throws(() => semanticPlayer(key, [call, { ...call, intent: null }]), /unsupported/);
 });
 
+test("scoped replay rebinds both actions and stops on ambiguous or missing material", () => {
+  const field = { id: 1, name: "Origin", role: "combobox" };
+  const option = { id: 2, name: "North", role: "option" };
+  function page(state, actions) {
+    const result = response({});
+    result.result._meta = { url, state, actions };
+    return result;
+  }
+  const original = page(42, [field, option]);
+  let text = "";
+  const trace = recorder(key, "build", line => { text += line; });
+  trace.call({ name: "state_navigate", arguments: { url } }, original, 1);
+  const scope = { state_id: 42, controlled_by: 1 };
+  trace.call({ name: "state_find", arguments: scope }, original, 1);
+  const clicked = response({ dispatch: "acknowledged" });
+  clicked.result._meta = original.result._meta;
+  trace.call({ name: "state_act", arguments: { ...scope, action_id: 2 } }, clicked, 1);
+  trace.end(true);
+  const calls = prepare(text, key, "build", [url]);
+  const [nav, find, act] = calls;
+  const player = semanticPlayer(key, calls);
+  player.accept(nav, page(73, [{ ...option, id: 1 }, { ...field, id: 2 }]));
+  assert.deepEqual(player.args(find), { state_id: 73, controlled_by: 2 });
+  assert.deepEqual(player.args(act), { state_id: 73, controlled_by: 2, action_id: 1 });
+  player.accept(nav, page(74, [option]));
+  assert.throws(() => player.args(act), /target_not_found/);
+  player.accept(nav, page(75, [field, option, { ...option, id: 3 }]));
+  assert.throws(() => player.args(act), /target_ambiguous/);
+});
+
 test("private material reuse requires the exact tab, state and observation", () => {
   const nav = { tool: "state_navigate", args: {}, intent: {} };
   const page = response({});

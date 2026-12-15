@@ -69,7 +69,7 @@ function checkScope(view, tool, args) {
 }
 
 function references(args, bind) {
-  for (const field of ["action_id", "value_from", "destination_id"]) {
+  for (const field of ["action_id", "value_from", "destination_id", "controlled_by"]) {
     if (field in args) args[field] = bind("id", args[field]);
   }
   if ("entity_id" in args) args.entity_id = bind("entity", args.entity_id);

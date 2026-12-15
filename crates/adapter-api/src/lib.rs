@@ -561,6 +561,16 @@ pub trait BrowserAdapter {
         hit_point: Option<(f64, f64)>,
     ) -> Result<TargetValidation, AdapterError>;
 
+    /// Recheck a declared controller, list and option together. Missing
+    /// support must not downgrade a scoped action to an ordinary click.
+    fn validate_option_scope(
+        &mut self,
+        _scope: &state_core::option_scope::OptionScope,
+        _option: NodeRef,
+    ) -> Result<bool, AdapterError> {
+        Ok(false)
+    }
+
     /// Scrolls one node into view as explicit preparation. Page scroll handlers
     /// may change the document, so callers must validate again afterwards.
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;

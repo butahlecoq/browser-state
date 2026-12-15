@@ -8,6 +8,7 @@
 
 mod frame_input;
 mod mirror;
+mod option_scope;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::Path;
@@ -2306,6 +2307,14 @@ impl BrowserAdapter for CdpAdapter {
             hit,
             checked_at,
         })
+    }
+
+    fn validate_option_scope(
+        &mut self,
+        scope: &state_core::option_scope::OptionScope,
+        option: NodeRef,
+    ) -> Result<bool, AdapterError> {
+        self.check_option_relation(scope, option)
     }
 
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {
