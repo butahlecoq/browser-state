@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: structural evidence](reports/structural-evidence-2026-12-16.md) —
+compare heading scope, explicit descriptions and independent form receipts.
+
 [#94: preserving associations](reports/association-2026-12-16.md) — minimal
 merge state for a fixed query and the cost of deferring the question.
 
