@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: decision audit](reports/decision-audit-2026-12-16.md) — identify
+lost item/action relationships and check where model work moves.
+
 [#94: robustness across goal and page variations](reports/model-robustness-2026-12-16.md)
 — compare invariant outcomes, changed targets, abstention and recovery
 in matched English and Simplified Chinese trials.
