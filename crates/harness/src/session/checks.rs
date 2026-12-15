@@ -5,7 +5,7 @@ use super::{
 };
 use serde::Serialize;
 use state_core::coverage::Coverage;
-use state_core::expectation::{Expectation, Verdict};
+use state_core::expectation::{DependencyHistory, Expectation, Verdict};
 use state_core::logic::Tri;
 use std::time::{Duration, Instant};
 
@@ -18,6 +18,8 @@ pub struct Check {
     coverage: Option<Coverage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     wait: Option<WaitEvidence>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    history: Option<DependencyHistory>,
     #[serde(flatten)]
     outcome: Outcome,
 }
@@ -108,6 +110,13 @@ enum Outcome {
 }
 
 impl Check {
+    fn record(&self, history: &mut DependencyHistory) {
+        history.sample(match &self.outcome {
+            Outcome::Evaluated(v) => Some(v),
+            Outcome::Missing { .. } => None,
+        });
+    }
+
     fn evaluate(
         expr: &Expectation,
         before: Option<&ObservationRecord>,
@@ -131,6 +140,7 @@ impl Check {
         };
         Self {
             wait: None,
+            history: None,
             from_observation_id: before.map(|r| r.handle.observation_id),
             observation_id: after.map(|r| r.handle.observation_id),
             coverage: after.map(|r| r.context.coverage),
@@ -181,6 +191,14 @@ impl BrowserSession {
         timeout: Option<u64>,
     ) -> (ActionCapture<'_>, Check) {
         let started = Instant::now();
+        let mut history = expr.dependencies();
+        // A wait starts at the pin. For an action the pre-input values are
+        // binding evidence only: the transfer has not happened there yet.
+        if dispatch.is_none()
+            && let Some(h) = &mut history
+        {
+            Check::evaluate(expr, None, self.ledger.current(), None).record(h);
+        }
         let mut wait = timeout.map(|ms| Wait {
             end: started + Duration::from_millis(ms.clamp(1, 10_000)),
             reachable: self
@@ -199,8 +217,12 @@ impl BrowserSession {
                 Ok(_) => {}
                 Err(error) => {
                     let before = baseline.as_ref().or_else(|| self.ledger.current());
+                    let failed = Check::evaluate(expr, before, None, Some("capture_failed"));
+                    if let Some(h) = &mut history {
+                        failed.record(h);
+                    }
                     break (
-                        Check::evaluate(expr, before, None, Some("capture_failed")),
+                        failed,
                         Some(error.to_string()),
                         wait.as_ref().map(|_| (Stop::Inconclusive, None)),
                     );
@@ -221,6 +243,9 @@ impl BrowserSession {
                 _ => Some("observation_gap"),
             };
             let check = Check::evaluate(expr, baseline.as_ref(), current, gap);
+            if let Some(h) = &mut history {
+                check.record(h);
+            }
             let Some(machine) = &mut wait else {
                 break (check, None, None);
             };
@@ -233,6 +258,7 @@ impl BrowserSession {
                 break (check, None, Some((status, Some("deadline"))));
             }
         };
+        check.history = history;
         check.wait = stop.map(|(status, reason)| WaitEvidence {
             status,
             reason,

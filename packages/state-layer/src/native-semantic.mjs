@@ -18,6 +18,13 @@ function transferredValue(key, session, args, body) {
     .update(JSON.stringify(["transfer", session, body.observed_value])).digest("hex");
 }
 
+function historyDigest(key, session, body) {
+  const history = body.expectation?.history;
+  if (history === undefined) return undefined;
+  return createHmac("sha256", key)
+    .update(JSON.stringify(["dependencies", session, history])).digest("hex");
+}
+
 function inventory(key, session, meta, prior) {
   if (!meta || meta.blocked) return null;
   if (meta.reuse) {
@@ -92,6 +99,7 @@ function references(args, bind) {
   if (args.entity_ids) args.entity_ids = args.entity_ids.map(id => bind("entity", id));
   function predicate(expr) {
     if ("entity" in expr) expr.entity = bind("entity", expr.entity);
+    if (expr.op === "same_value") expr.other = bind("entity", expr.other);
     for (const child of expr.args ?? []) predicate(child);
     if (expr.arg) predicate(expr.arg);
   }
@@ -178,6 +186,7 @@ export function semanticRecorder(key, session) {
       }
       return {
         targets, batch, url: previous.url, epoch: previous.epoch, observation: previous.observation,
+        history: historyDigest(key, session, body),
         transferred: transferredValue(key, session, args, body),
         effect: body.effect, status: body.status,
         title: body.evidence?.title_changed ? previous.title : undefined,
@@ -221,6 +230,8 @@ export function semanticPlayer(key, calls) {
       requireMatch(response.result?.isError === false, "tool_error");
       const body = payload(response);
       const batch = check(body, call.tool, bound);
+      requireMatch(historyDigest(key, call.session, body) === call.intent.history,
+        "dependency_history_mismatch");
       if (batch) {
         requireMatch(JSON.stringify(batch) === JSON.stringify(call.intent.batch), "batch_transition_mismatch");
         if (batch.some(Boolean)) unverified.push(call.seq);

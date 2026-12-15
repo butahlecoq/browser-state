@@ -6,6 +6,10 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#312](https://github.com/butahlecoq/browser-state/issues/312) P4.2 —
+`same_value` on two pinned controls with per-call sampled conflict and
+gap history, and semantic replay checks for both bindings and history.
+
 [#308](https://github.com/butahlecoq/browser-state/issues/308) P4.1 —
 endpoint obligations on a pinned pair: distinguish contradicted properties
 from missing evidence, without accumulating successes across samples.
