@@ -955,44 +955,66 @@ fn action_ledger(
     .finish()
 }
 
-#[allow(clippy::too_many_arguments)] // ledger inputs plus the entity page window
 pub(crate) fn entity_ledger(
     context: &ReadContext,
     matched: usize,
-    shown: usize,
-    query: Option<&str>,
-    cap: usize,
-    fetch_base: &str,
-    omitted_ids: &[EntityId],
+    query_relevant: bool,
+    fetch: &str,
+    first_omitted: Option<EntityId>,
+    oversized: Option<u32>,
     entities: &[EntityView],
 ) -> OmissionLedger {
+    let shown = entities.len();
     let omitted = matched.saturating_sub(shown);
-    let query_relevant = query.is_some();
-    let fetch = format!("{fetch_base} cap={}", matched.max(cap).max(1));
+    let remaining = omitted - usize::from(oversized.is_some());
     let mut entries = Vec::new();
     let mut truncated = Vec::new();
 
-    for id in omitted_ids {
+    if let Some(id) = oversized {
         entries.push(OmissionEntry::new(
             "entity",
             format!("entity:{id}"),
-            format!("entity cap {cap} reached"),
-            Some(fetch.clone()),
+            "single entity exceeds page budget",
+            Some(format!("state_read entity_id={id}")),
             1,
             query_relevant,
         ));
     }
+    if remaining > 0 {
+        let key = first_omitted
+            .filter(|_| remaining == 1 && oversized.is_none())
+            .map_or_else(String::new, |id| format!("entity:{id}"));
+        entries.push(OmissionEntry::new(
+            "entity",
+            key,
+            "entity count or byte budget reached",
+            Some(fetch.to_owned()),
+            remaining,
+            query_relevant,
+        ));
+    }
+    // The per-entity records already name every omitted fact. Don't repeat
+    // the same reason twice more per row in entries and matched_omitted.
+    let mut fact_counts = BTreeMap::new();
     for entity in entities {
         let fetch = format!("state_read entity_id={}", entity.id);
         for omission in &entity.omitted_facts {
-            entries.push(OmissionEntry::new(
-                "fact",
-                format!("entity:{}:fact:{}", entity.id, omission.name),
-                omission.reason.clone(),
-                Some(fetch.clone()),
-                1,
-                query_relevant,
-            ));
+            let entry = fact_counts.entry(&omission.reason).or_insert_with(|| {
+                OmissionEntry::new(
+                    "fact",
+                    format!("entity:{}:fact:{}", entity.id, omission.name),
+                    omission.reason.clone(),
+                    Some(fetch.clone()),
+                    0,
+                    query_relevant,
+                )
+            });
+            entry.count += 1;
+            if entry.count == 2 {
+                entry.key.clear();
+                entry.fetch =
+                    Some("state_read entity_id=<id> from entities[].omitted_facts".into());
+            }
         }
         for truncation in &entity.truncated_facts {
             truncated.push(OmissionEntry::new(
@@ -1019,13 +1041,14 @@ pub(crate) fn entity_ledger(
         }
     }
 
+    entries.extend(fact_counts.into_values());
     OmissionLedger {
         unit: LedgerUnit::Entities,
         scope: LedgerScope::Page,
         captured: matched,
         delivered: shown,
         omitted,
-        remaining: omitted,
+        remaining,
         entries,
         truncated,
         matched_omitted: Vec::new(),

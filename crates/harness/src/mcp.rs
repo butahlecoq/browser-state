@@ -445,15 +445,23 @@ impl ToolServer {
         let query = optional_string(arguments, "query")?;
         let entity_ids = optional_u32_array(arguments, "entity_ids")?;
         let include_fields = optional_bool(arguments, "include_fields")?.unwrap_or(false);
+        let offset = optional_u32(arguments, "offset")?.unwrap_or_default() as usize;
+        if offset > 0 {
+            required_u64(arguments, "state_id")?;
+        }
         let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?;
+        let plan = self.attach_plan(json!({}));
+        // Merging two nonempty JSON objects replaces two braces with one comma.
+        let budget = crate::session::ENTITY_PAGE_BYTES.saturating_sub(plan.to_string().len() - 1);
         let view = self
             .session
-            .entities(
+            .entity_page(
                 region,
                 query.as_deref(),
                 entity_ids.as_deref(),
                 include_fields,
-                cap,
+                offset..offset.saturating_add(cap),
+                budget,
             )
             .map_err(|error| session_error(&error))?;
         Ok(self.attach_plan(to_value(&view)?))
@@ -871,7 +879,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_entities",
-                "description": "Search stored entities including text-only rows. A query with zero matches can still return rendered_text excerpts. No browser access. Set include_fields=true for header-keyed table cells. Pass exactly one of region, query, or entity_ids.",
+                "description": "Search stored entities including text-only rows. Pass one of region, query, entity_ids. Set include_fields for header-keyed cells. Pages fit 16 KiB; repeat the same selection with state_id and offset=next_offset. Use state_read for oversized_entity_id. Zero matches may include rendered_text excerpts. No browser access.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -882,6 +890,8 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                             "items": { "type": "integer", "minimum": 0 }
                         },
                         "include_fields": { "type": "boolean" },
+                        "state_id": { "type": "integer", "minimum": 0 },
+                        "offset": { "type": "integer", "minimum": 0 },
                         "cap": { "type": "integer", "minimum": 1, "maximum": 300 }
                     },
                     "additionalProperties": false

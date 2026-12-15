@@ -235,6 +235,7 @@ pub struct ObservedState {
 /// page-level container cannot return the whole action inventory in one
 /// response. Omitted actions stay reachable through `state_expand`.
 pub const MAX_ENTITY_ACTIONS: usize = 24;
+pub(crate) const ENTITY_PAGE_BYTES: usize = 16 * 1024;
 
 /// One entity with its facts and actions.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
@@ -297,6 +298,15 @@ pub struct RenderedText {
 /// A bounded list of entities from the stored state.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct EntityListView {
+    /// Position in the ordered selection, not an entity ID.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub offset: usize,
+    /// Continue with this offset and the same selection and state pin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<usize>,
+    /// A single item too large for this page; read directly by ID.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub oversized_entity_id: Option<u32>,
     /// Separate positive text evidence when no entity matched.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rendered_text: Option<RenderedText>,
@@ -1464,6 +1474,22 @@ impl BrowserSession {
         include_fields: bool,
         cap: usize,
     ) -> Result<EntityListView, SessionError> {
+        self.entity_page(
+            region,
+            query,
+            ids,
+            include_fields,
+            0..cap,
+            ENTITY_PAGE_BYTES,
+        )
+    }
+
+    fn select_entities(
+        &self,
+        region: Option<u32>,
+        query: Option<&str>,
+        ids: Option<&[u32]>,
+    ) -> Result<Vec<&state_core::projection::Entity>, SessionError> {
         let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
         let modes = usize::from(region.is_some())
             + usize::from(query.is_some())
@@ -1473,11 +1499,6 @@ impl BrowserSession {
                 "entities needs exactly one of region, query, or entity_ids".to_owned(),
             ));
         }
-        let region_names = projection
-            .regions
-            .iter()
-            .map(|entry| (entry.id.get(), entry.name.clone().unwrap_or_default()))
-            .collect::<std::collections::BTreeMap<_, _>>();
         let selected: Vec<&state_core::projection::Entity> = if let Some(ids) = ids {
             ids.iter()
                 .map(|id| {
@@ -1502,21 +1523,38 @@ impl BrowserSession {
                 .filter(|entity| entity.region.get() == region_id)
                 .collect()
         } else {
+            let region_names = projection
+                .regions
+                .iter()
+                .map(|entry| (entry.id.get(), entry.name.clone().unwrap_or_default()))
+                .collect();
             let needle = SearchQuery::new(query.unwrap_or_default())
                 .ok_or_else(|| SessionError::Expand("query must not be empty".to_owned()))?;
             matching_entities(projection, &region_names, &needle)
         };
+        Ok(selected)
+    }
+
+    pub(crate) fn entity_page(
+        &self,
+        region: Option<u32>,
+        query: Option<&str>,
+        ids: Option<&[u32]>,
+        include_fields: bool,
+        window: std::ops::Range<usize>,
+        budget: usize,
+    ) -> Result<EntityListView, SessionError> {
+        let projection = self.ledger.projection().ok_or(SessionError::NoState)?;
+        let selected = self.select_entities(region, query, ids)?;
+        let offset = window.start;
+        let cap = window.len();
         let matched = selected.len();
-        let mut omitted_ids = Vec::new();
-        let mut entities = Vec::new();
-        for (index, entity) in selected.into_iter().enumerate() {
-            if index < cap {
-                entities.push(self.entity_view(projection, entity, include_fields));
-            } else {
-                omitted_ids.push(entity.id);
-            }
+        if offset != 0 && offset >= matched {
+            return Err(SessionError::Expand(
+                "offset outside entity selection".into(),
+            ));
         }
-        let shown = entities.len();
+        let selected = &selected[offset..];
         let context = self.ledger.context().ok_or(SessionError::NoState)?;
         let fetch_base = if let Some(region_id) = region {
             format!("state_entities region={region_id}")
@@ -1525,40 +1563,76 @@ impl BrowserSession {
         } else {
             "state_entities entity_ids".to_owned()
         };
-        let ledger = crate::surface::entity_ledger(
-            context,
-            matched,
-            shown,
-            query,
-            cap,
-            &fetch_base,
-            &omitted_ids,
-            &entities,
-        );
+        let mut entities = Vec::new();
+        let mut bytes = 0;
+        for entity in selected.iter().take(cap) {
+            let view = self.entity_view(projection, entity, include_fields);
+            bytes += serde_json::to_vec(&view)
+                .expect("serializable entity")
+                .len();
+            if bytes > budget && !entities.is_empty() {
+                break;
+            }
+            entities.push(view);
+        }
         let rendered_text = query
             .filter(|_| matched == 0)
             .and_then(|q| self.rendered_text(q, cap));
-        let hint = if rendered_text.is_some() {
-            TEXT_HINT.to_owned()
-        } else if matched > cap {
-            format!(
-                "{} more entities match; narrow the query, choose a smaller region, or raise cap.",
-                matched - cap
-            )
-        } else {
-            "Use state_read entity_id=<id> for one entity's full facts.".to_owned()
-        };
-        Ok(EntityListView {
-            rendered_text,
-            state_id: projection.state_id.get(),
-            region,
-            query: query.map(ToOwned::to_owned),
-            matched,
-            shown,
-            entities,
-            ledger,
-            hint,
-        })
+        let state_id = projection.state_id.get();
+        // The ledger and its query-relevant entries also cost bytes. Fit
+        // whole records only, rebuilding the omission counts after each cut.
+        loop {
+            let shown = entities.len();
+            let oversized_entity_id = selected.first().filter(|_| shown == 0).map(|e| e.id.get());
+            let end = offset + shown + usize::from(oversized_entity_id.is_some());
+            let next_offset = (end < matched).then_some(end);
+            let hint = if rendered_text.is_some() {
+                TEXT_HINT.to_owned()
+            } else if let Some(id) = oversized_entity_id {
+                format!(
+                    "Entity exceeds page budget; use state_read entity_id={id}. Continue with next_offset if present."
+                )
+            } else if let Some(next) = next_offset {
+                format!(
+                    "Repeat the same selection with state_id={state_id} offset={next} for {} more.",
+                    matched - end
+                )
+            } else {
+                "Use state_read entity_id=<id> for one entity's full facts.".to_owned()
+            };
+            let ledger = crate::surface::entity_ledger(
+                context,
+                selected.len(),
+                query.is_some(),
+                &format!("{fetch_base} state_id={state_id} offset={end}"),
+                selected.get(shown).map(|e| e.id),
+                oversized_entity_id,
+                &entities,
+            );
+            let mut view = EntityListView {
+                offset,
+                next_offset,
+                oversized_entity_id,
+                rendered_text: rendered_text.clone(),
+                state_id,
+                region,
+                query: query.map(ToOwned::to_owned),
+                matched,
+                shown,
+                entities,
+                ledger,
+                hint,
+            };
+            if serde_json::to_vec(&view).expect("serializable page").len() <= budget {
+                return Ok(view);
+            }
+            if view.entities.pop().is_none() {
+                return Err(SessionError::Expand(
+                    "entity page metadata exceeds budget; shorten query or plan".into(),
+                ));
+            }
+            entities = view.entities;
+        }
     }
 
     fn observed_dom(&self) -> Option<&ObservationRecord> {

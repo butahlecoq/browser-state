@@ -34,6 +34,8 @@ ownership, AX traversal and stored search](reports/state-hot-path-2026-12-15.md)
 full refresh costs, iframe actions and text wait scope.
 [#93](reports/document-wait-2026-12-15.md) — action-anchored document
 text waits and negative frame cases.
+[#93/#94](reports/entity-pages-2026-12-15.md) — byte-bounded entity
+pages and public delegated control comparison.
 
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — [non-ARIA
 region continuity and delegated cell addresses](reports/region-continuity-2026-12-15.md).

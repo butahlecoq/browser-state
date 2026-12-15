@@ -1264,6 +1264,56 @@ fn previews_do_not_print_facts_hidden_by_policy() {
 }
 
 #[test]
+fn entity_pages_fit_wire_budget_and_resume_only_on_the_original_pin() {
+    let mut server = server(adapter(table_capture("https://example.test/")));
+    let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let state = &page["state_id"];
+    let ids = (0..90).map(|i| 2 - i % 3).collect::<Vec<_>>();
+    let mut seen = Vec::new();
+    loop {
+        let response = call(
+            &mut server,
+            2,
+            "state_entities",
+            &json!({
+                "state_id":state,"entity_ids":ids,"offset":seen.len(),"include_fields":true
+            }),
+        );
+        let view = content_json(&response);
+        assert!(
+            response["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .len()
+                <= 16 * 1024
+        );
+        assert_eq!(view["matched"], ids.len());
+        assert_eq!(view["ledger"]["captured"], ids.len() - seen.len());
+        assert_eq!(view["state_id"], *state);
+        for entity in view["entities"].as_array().unwrap() {
+            seen.push(entity["id"].as_i64().unwrap());
+        }
+        assert_eq!(view["ledger"]["remaining"], ids.len() - seen.len());
+        if view["next_offset"].is_null() {
+            break;
+        }
+        assert_eq!(view["next_offset"], seen.len());
+        assert!(view["shown"].as_u64().unwrap() > 0);
+    }
+    assert_eq!(seen, ids);
+    for bad in [
+        json!({"query":"Sep","offset":1}),
+        json!({"query":"Sep","offset":2,"state_id":state}),
+        json!({"query":"Sep","offset":1,"state_id":0}),
+    ] {
+        assert_eq!(
+            call(&mut server, 3, "state_entities", &bad)["result"]["isError"],
+            true
+        );
+    }
+}
+
+#[test]
 fn entity_query_reports_cap_omissions_in_the_ledger() {
     let mut server = server_with_fact_set(
         adapter(table_capture("https://example.test/")),
