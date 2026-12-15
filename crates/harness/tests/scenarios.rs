@@ -529,6 +529,7 @@ fn document_wait_cannot_certify_absence_across_an_inaccessible_owner() {
 #[test]
 fn document_wait_never_confirms_a_hidden_or_replaced_frame() {
     let Some(mut server) = browser() else { return };
+    let url = format!("{}/documents", fixture_origin());
     for (mutation, absent) in [
         ("document.querySelector('iframe').hidden=true", true),
         (
@@ -536,7 +537,10 @@ fn document_wait_never_confirms_a_hidden_or_replaced_frame() {
             false,
         ),
     ] {
-        let page = navigate(&mut server, &format!("{}/documents", fixture_origin()));
+        navigate(&mut server, &url);
+        // Pin after navigation/detach events from the previous case, before
+        // mutating the frame. The test must actually enter the live wait.
+        let page = tool(&mut server, "state_snapshot", json!({}));
         let id = action_id(&page, "Anchor", "click");
         let result = tool(
             &mut server,

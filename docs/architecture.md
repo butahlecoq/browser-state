@@ -1227,6 +1227,15 @@ return header-keyed `fields` (including group prefixes such as
 `Precipitation (mm) 24-hr Total`) when asked with `include_fields=true`; fields
 stay out of the default delivery so compact observations do not grow. This is a
 read surface: it never captures, scrolls, or clicks.
+The MCP `state_entities` text payload, including plan and omission ledger,
+fits 16 KiB of compact UTF-8 JSON. This is not a provider token limit.
+The count cap remains an upper bound. `matched` covers the selection;
+the page ledger counts the suffix starting at `offset`. Repeat the same
+selection with `state_id` and `offset=next_offset`. The offset is a position,
+not an opaque query cursor. Oversized single items return an explicit
+`oversized_entity_id` for direct reading; the next page advances past it.
+Fact omission reasons are aggregated in the ledger, with exact names still
+on each entity. If metadata alone cannot fit, the tool returns an error.
 `state_plan` keeps an optional in-memory checklist. The current plan is attached
 to every read/observe/act response and a short hint appears while no plan
 exists; plan updates never change state, observation, entity, or action ids.
