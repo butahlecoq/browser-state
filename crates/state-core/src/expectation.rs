@@ -5,6 +5,9 @@ use crate::projection::{Entity, EntityId, FactValue, Projection};
 use crate::query::{Predicate, evaluate};
 use serde::{Deserialize, Serialize};
 
+mod dependencies;
+pub use dependencies::DependencyHistory;
+
 /// Checked expression, limited before evaluation or action dispatch.
 #[derive(Debug)]
 pub struct Expectation(Expr);
@@ -31,6 +34,10 @@ enum Expr {
     },
     Visible {
         entity: u32,
+    },
+    SameValue {
+        entity: u32,
+        other: u32,
     },
     Equals {
         entity: u32,
@@ -264,6 +271,26 @@ struct Context<'a> {
     coverage: Coverage,
 }
 
+impl<'a> Context<'a> {
+    fn resolve(&self, id: EntityId) -> Result<(&'a Entity, &'a Entity), &'static str> {
+        let original = self
+            .before
+            .unwrap_or(self.after)
+            .entity(id)
+            .ok_or("unknown_entity")?;
+        let current = if self.before.is_some() {
+            self.after
+                .entities
+                .iter()
+                .find(|e| e.node_ref == original.node_ref && e.role == original.role)
+                .ok_or("target_unavailable")?
+        } else {
+            original
+        };
+        Ok((original, current))
+    }
+}
+
 impl Expr {
     // Unknown can establish neither polarity. A future query or a property
     // of an existing owner may change, even if the owner is absent now.
@@ -278,6 +305,9 @@ impl Expr {
                 }
             }
             Self::Exists(_) | Self::Count { .. } => true,
+            Self::SameValue { entity, other } => [entity, other]
+                .into_iter()
+                .all(|id| base.entity(EntityId::new(*id)).is_some()),
             Self::Changed { entity, field } | Self::Unchanged { entity, field } => base
                 .entity(EntityId::new(*entity))
                 .is_some_and(|e| scalar(e, field).is_ok()),
@@ -298,6 +328,7 @@ impl Expr {
                 !args.is_empty() && args.iter().all(|arg| arg.valid(depth + 1, remaining))
             }
             Self::Not { arg } => arg.valid(depth + 1, remaining),
+            Self::SameValue { entity, other } => entity != other,
             Self::Count { at_least: 0, .. } => false,
             Self::Exists(f) | Self::Count { filter: f, .. } => {
                 let values = [&f.role, &f.name, &f.text];
@@ -338,6 +369,7 @@ impl Expr {
             }
             Self::Exists(filter) => filter.threshold(ctx, 1, &mut witness),
             Self::Count { at_least, filter } => filter.threshold(ctx, *at_least, &mut witness),
+            Self::SameValue { entity, other } => ctx.same_value(*entity, *other),
             Self::Visible { entity }
             | Self::Enabled { entity }
             | Self::Equals { entity, .. }
@@ -371,20 +403,7 @@ impl Expr {
         id: EntityId,
         witness: &mut Witness,
     ) -> Result<bool, &'static str> {
-        let original = ctx
-            .before
-            .unwrap_or(ctx.after)
-            .entity(id)
-            .ok_or("unknown_entity")?;
-        let entity = if ctx.before.is_some() {
-            ctx.after
-                .entities
-                .iter()
-                .find(|e| e.node_ref == original.node_ref && e.role == original.role)
-                .ok_or("target_unavailable")?
-        } else {
-            original
-        };
+        let (original, entity) = ctx.resolve(id)?;
         witness.entity = Some(entity.id.get());
         if let Self::Changed { field, .. } | Self::Unchanged { field, .. } = self {
             ctx.before.ok_or("no_baseline")?;

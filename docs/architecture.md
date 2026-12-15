@@ -133,6 +133,22 @@ No evidence path performs a browser read, wait or retry.
 
 ### Local assertions
 
+`expect.same_value` compares two distinct original entities using their
+physical node refs, roles and direct live string values, with no text
+fallback. For example, `state_wait` can check a copy against its source:
+
+```json
+{"state_id":4294967297,"expect":{"op":"same_value","entity":7,"other":9}}
+```
+
+`DependencyHistory` tracks two sticky bits per equality leaf, indexed by
+the same depth-first order as `basis`. The session records the stored pin
+for waits and every evaluated refresh for waits and actions. Failed checks
+mark all monitored leaves missing. It never retains field contents, changes
+the wait stop rule, requests another capture, or authorizes a write.
+`history` is independent of the flat point-property `obligations` summary.
+See the [sampled evidence bound](../specs/paired/FieldDependencies.lean).
+
 `state_core::expectation` evaluates bounded expressions over projected
 entities using the same Kleene logic and query filters as stored queries.
 `session/checks` binds the observations and guards stale, dirty, gapped,

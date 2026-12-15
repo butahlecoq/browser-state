@@ -217,6 +217,31 @@ test("scoped replay rebinds both actions and stops on ambiguous or missing mater
   assert.throws(() => player.args(act), /target_ambiguous/);
 });
 
+test("same_value rebinds both entities and rejects changed sampled history", () => {
+  function page(state, ids, conflicts = []) {
+    const r = response({ status: "satisfied", expectation: {
+      result: "True", history: { leaves: [0], conflicts, gaps: [] },
+    } });
+    r.result._meta = { url, state, actions: ids.map((entity, id) => ({
+      id, entity, name: ["Source", "Destination"][id], role: "textbox",
+    })) };
+    return r;
+  }
+  let text = "";
+  const trace = recorder(key, "build", line => { text += line; });
+  trace.call({ name: "state_navigate", arguments: { url } }, page(1, [5, 6]), 1);
+  trace.call({ name: "state_wait", arguments: { state_id: 1,
+    expect: { op: "same_value", entity: 5, other: 6 } } }, page(2, [5, 6]), 1);
+  trace.end(true);
+  const calls = prepare(text, key, "build", [url, "same_value"]);
+  const [nav, wait] = calls;
+  const player = semanticPlayer(key, calls);
+  player.accept(nav, page(3, [8, 7]));
+  assert.deepEqual(player.args(wait).expect, { op: "same_value", entity: 8, other: 7 });
+  assert.throws(() => player.accept(wait, page(4, [8, 7], [0])), /dependency_history_mismatch/);
+  player.accept(wait, page(4, [8, 7]));
+});
+
 test("private material reuse requires the exact tab, state and observation", () => {
   const nav = { tool: "state_navigate", args: {}, intent: {} };
   const page = response({});

@@ -2846,6 +2846,51 @@ fn focus_is_positive_and_unambiguous_among_observed_actions() {
 }
 
 #[test]
+fn same_value_preserves_a_pinned_conflict_when_refresh_fails() {
+    let mut adapter = adapter(two_field_capture("https://example.test/", "A", "B"));
+    adapter.push_capture_success();
+    adapter.push_capture_error(AdapterError::Timeout {
+        operation: "capture".into(),
+    });
+    let mut server = server(adapter);
+    let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let fields = &page["actions"];
+    let pair = json!({"op":"same_value","entity":fields[0]["entity"],"other":fields[2]["entity"]});
+    let args = json!({"state_id":page["state_id"],"expect":{"op":"not","arg":pair}});
+    let result = content_json(&call(&mut server, 2, "state_wait", &args));
+    assert_eq!(result["status"], "inconclusive", "{result}");
+    assert_eq!(result["expectation"]["reason"], "capture_failed");
+    assert_eq!(
+        result["expectation"]["history"],
+        json!({"leaves":[0],"conflicts":[0],"gaps":[0]})
+    );
+}
+
+#[test]
+fn same_value_needs_two_observed_unrestricted_strings() {
+    for (kind, value, expected) in [
+        ("text", Some(""), "True"),
+        ("text", None, "Unknown"),
+        ("text", Some(" "), "False"),
+        ("password", Some(""), "Unknown"),
+    ] {
+        let mut sample = two_field_capture("https://example.test/", "", "");
+        let nodes = &mut sample.documents[0].nodes;
+        nodes[2].current_value = Some(String::new());
+        nodes[4].current_value = value.map(str::to_owned);
+        nodes[4].attributes.insert("type".into(), kind.into());
+        nodes[4].attributes.insert("value".into(), String::new());
+        let mut server = server(adapter(sample));
+        let page = content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+        let fields = &page["actions"];
+        let args = json!({"state_id":page["state_id"],"expect":{
+            "op":"same_value","entity":fields[0]["entity"],"other":fields[2]["entity"]}});
+        let result = content_json(&call(&mut server, 2, "state_read", &args));
+        assert_eq!(result["result"], expected, "{result}");
+    }
+}
+
+#[test]
 fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
     let before = two_field_capture("https://example.test/", "A", "B");
     let after = two_field_capture("https://example.test/", "C", "B");
@@ -2860,6 +2905,11 @@ fn malformed_expectation_precedes_dispatch_and_false_does_not_replace_effect() {
     let mut args = json!({"state_id":view["state_id"],"action_id":id,"value":"C","expect":{"op":"and","args":[]}});
     assert_eq!(
         call(&mut server, 2, "state_act", &args)["result"]["isError"],
+        true
+    );
+    args["expect"] = json!({"op":"same_value","entity":1,"other":1});
+    assert_eq!(
+        call(&mut server, 13, "state_act", &args)["result"]["isError"],
         true
     );
     for key in ["text", "value"] {

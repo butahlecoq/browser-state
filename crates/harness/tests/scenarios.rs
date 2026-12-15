@@ -1140,6 +1140,92 @@ fn batch_does_not_credit_a_recreated_input() {
 }
 
 #[test]
+fn same_value_preserves_independent_conflicts_and_gaps_after_repair() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<title>0</title>
+        <input aria-label="Source" value="a"><input aria-label="Copy" value="a">
+        <input aria-label="Peer" value="a">
+        <button onclick="document.title=Number(document.title)+1;
+          const [s,c,p]=document.querySelectorAll('input');c.value='b';p.remove();
+          setTimeout(()=>{c.value=s.value;document.body.prepend(p)},800)">Change</button>"#,
+    );
+    let fields = page["actions"].as_array().unwrap();
+    let pair = |i: usize| json!({"op":"same_value","entity":fields[0]["entity"],"other":fields[i]["entity"]});
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id":page["state_id"],"action_id":action_id(&page,"Change","click"),"wait_ms":4000,
+            "expect":{"op":"and","args":[{"op":"exists","role":"button"},pair(1),pair(2)]}
+        }),
+    );
+    let check = &result["expectation"];
+    assert_eq!(check["wait"]["status"], "satisfied", "{check}");
+    assert_eq!(check["result"], "True");
+    assert_eq!(
+        check["history"],
+        json!({"leaves":[1,2],"conflicts":[1],"gaps":[2]})
+    );
+    assert_eq!(title(&mut server), "1");
+}
+
+#[test]
+fn same_value_distinguishes_wait_pin_from_post_transfer_and_rejects_clones() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<input aria-label="Source" value="a">
+        <input aria-label="Copy" value="b"><button onclick="const s=document.querySelector('input');s.replaceWith(s.cloneNode())">Clone</button>"#,
+    );
+    let pair = |view: &Value| json!({"op":"same_value","entity":view["actions"][0]["entity"],"other":view["actions"][1]["entity"]});
+    let read = tool(
+        &mut server,
+        "state_read",
+        json!({"state_id":page["state_id"],"expect":pair(&page)}),
+    );
+    assert_eq!(read["result"], "False");
+    assert!(read.get("history").is_none());
+    tool(
+        &mut server,
+        "state_eval",
+        json!({"state_id":page["state_id"],"expression":"document.querySelectorAll('input')[1].value='a'"}),
+    );
+    let waited = tool(
+        &mut server,
+        "state_wait",
+        json!({"state_id":page["state_id"],"expect":pair(&page)}),
+    );
+    assert_eq!(waited["status"], "satisfied", "{waited}");
+    assert_eq!(waited["expectation"]["history"]["conflicts"], json!([0]));
+    let next = &waited["next"];
+    let cloned = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":next["state_id"],
+        "action_id":action_id(next,"Clone","click"),"expect":pair(next)}),
+    );
+    assert_eq!(cloned["expectation"]["result"], "Unknown", "{cloned}");
+    assert_eq!(cloned["expectation"]["history"]["gaps"], json!([0]));
+    let fresh = navigate(
+        &mut server,
+        r#"data:text/html,<input aria-label="Source" value="a"><input aria-label="Copy" value="b">"#,
+    );
+    let copied = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":fresh["state_id"],
+        "action_id":action_id(&fresh,"Copy","fill"),"value_from":action_id(&fresh,"Source","fill"),"expect":pair(&fresh)}),
+    );
+    assert_eq!(copied["expectation"]["result"], "True", "{copied}");
+    assert_eq!(
+        copied["expectation"]["history"],
+        json!({"leaves":[0],"conflicts":[],"gaps":[]})
+    );
+}
+
+#[test]
 fn obligations_separate_reset_from_replacement_in_one_sample() {
     let Some(mut server) = browser() else { return };
     let page = navigate(
