@@ -403,6 +403,10 @@ the current tree remains an unsupported route even if its ID was interned.
 
 ## State, observation, and context
 
+Projection retains comment nodes in the document topology but excludes
+their node values from descendant text and fallback names. Literal text
+punctuation is material. A controls dependency is not a visibility witness.
+
 The word "state" is overloaded. The project keeps four layers distinct:
 
 1. **Browser world** — the live browser and pages as they are, including what

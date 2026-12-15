@@ -28,6 +28,10 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#293](https://github.com/butahlecoq/browser-state/issues/293) — exclude
+comment data from projected text. [Vue 3 detached listbox probes
+under #94](reports/vue-portals-2026-12-15.md).
+
 [#94](https://github.com/butahlecoq/browser-state/issues/94) /
 [#93](https://github.com/butahlecoq/browser-state/issues/93) — [identity
 and iframe comparison](reports/identity-frames-2026-12-15.md).

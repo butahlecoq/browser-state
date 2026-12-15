@@ -1955,7 +1955,7 @@ fn header_text(document: &DocumentState, topology: &dyn Topology, index: NodeInd
         let Some(node) = document.node(candidate) else {
             continue;
         };
-        if let Some(value) = &node.node_value {
+        if let Some(value) = text_value(node) {
             let text = value.trim();
             if !text.is_empty() {
                 return text.to_owned();
@@ -2171,7 +2171,7 @@ fn is_card_member(document: &DocumentState, topology: &dyn Topology, index: Node
                 || tag == "button"
                 || (tag == "a" && node.attributes.contains_key("href"));
         }
-        if let Some(value) = &node.node_value {
+        if let Some(value) = text_value(node) {
             text_len = text_len.saturating_add(normalize(value).chars().count());
         }
     }
@@ -2811,11 +2811,19 @@ fn sibling_label_text(
     None
 }
 
+// Comments retain nodeValue in the snapshot but contribute no descendant
+// text to an element. Never strip punctuation from actual text nodes.
+fn text_value(node: &DomNode) -> Option<&str> {
+    node.node_value
+        .as_deref()
+        .filter(|_| node.node_type != NodeType::Comment)
+}
+
 fn text_content(document: &DocumentState, topology: &dyn Topology, index: NodeIndex) -> String {
     let mut parts = Vec::new();
     for node_index in topology.subtree_range(index) {
         if let Some(node) = document.node(node_index)
-            && let Some(value) = &node.node_value
+            && let Some(value) = text_value(node)
         {
             let value = normalize(value);
             if !value.is_empty() {
@@ -2890,7 +2898,7 @@ fn text_content_limited(
     let mut chars = 0;
     for node_index in topology.subtree_range(index) {
         if let Some(node) = document.node(node_index)
-            && let Some(value) = &node.node_value
+            && let Some(value) = text_value(node)
         {
             let value = normalize(value);
             if value.is_empty() {
@@ -4894,6 +4902,37 @@ mod tests {
             hints,
             vec![Some(format!("{}…", "界".repeat(64))), None, None, None]
         );
+    }
+
+    #[test]
+    fn comment_markers_are_not_part_of_an_option_name() {
+        let marker = |id, value: &str| DomNodeCapture {
+            node_value: Some(value.to_owned()),
+            ..node(id, Some(1), NodeType::Comment, "#comment", &[])
+        };
+        let state = state_from(
+            vec![
+                node(1, None, NodeType::Document, "#document", &[]),
+                node(
+                    2,
+                    Some(0),
+                    NodeType::Element,
+                    "LI",
+                    &[("role", "option"), ("tabindex", "0")],
+                ),
+                marker(3, "["),
+                node(4, Some(1), NodeType::Text, "[North]", &[]),
+                marker(5, "]"),
+            ],
+            vec![],
+        );
+        let flat = SemanticProjector::flat(&state);
+        assert_eq!(
+            flat,
+            SemanticProjector::project(&state, TopologyBackend::Bp)
+        );
+        assert_eq!(flat.actions.first().expect("option").name, "[North]");
+        assert_eq!(state.documents()[0].nodes().len(), 5);
     }
 
     #[test]
