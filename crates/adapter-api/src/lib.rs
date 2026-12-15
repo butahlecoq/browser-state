@@ -571,6 +571,14 @@ pub trait BrowserAdapter {
         Ok(false)
     }
 
+    /// Recheck both objects and listener evidence before child-directed input.
+    fn validate_child(
+        &mut self,
+        _address: &state_core::projection::ChildAddress,
+    ) -> Result<bool, AdapterError> {
+        Ok(false)
+    }
+
     /// Scrolls one node into view as explicit preparation. Page scroll handlers
     /// may change the document, so callers must validate again afterwards.
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError>;

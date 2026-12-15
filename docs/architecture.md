@@ -1236,6 +1236,21 @@ not an opaque query cursor. Oversized single items return an explicit
 `oversized_entity_id` for direct reading; the next page advances past it.
 Fact omission reasons are aggregated in the ledger, with exact names still
 on each entity. If metadata alone cannot fit, the tool returns an error.
+
+`state_find(state_id, child_label)` searches direct, focusable leaf children
+of projected generic click listeners in the stored fresh complete DOM.
+Exact trimmed text or an exact `aria-label` locates candidates; each returns
+the **declared** `child_label` unique among siblings (including hidden ones)
+and the parent's `action_id`. Both text and label are limited to 400 UTF-8
+bytes. These are pointer addresses, not inferred actions. No default
+projection growth. `state_act` accepts only the declared label with that
+parent and pin, excluding `controlled_by` and batch input. The original
+child is the geometry and hit target. CDP checks the original parent,
+direct membership, listener presence, enabled state, label, direct text,
+`aria-current` and focusability at each sample. Handler identity and
+recipient are unknown. A changed node under the same journal key conflicts;
+the parent cannot supply child effect evidence. Semantic replay rejects
+child bindings pending independent material support.
 `state_plan` keeps an optional in-memory checklist. The current plan is attached
 to every read/observe/act response and a short hint appears while no plan
 exists; plan updates never change state, observation, entity, or action ids.

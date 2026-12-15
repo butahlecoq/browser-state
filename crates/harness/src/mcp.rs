@@ -382,6 +382,21 @@ impl ToolServer {
     }
 
     fn state_find(&mut self, arguments: &Value) -> Result<Value, String> {
+        if arguments.get("child_label").is_some() {
+            required_u64(arguments, "state_id")?;
+            if ["role", "name", "region", "action", "controlled_by"]
+                .iter()
+                .any(|k| arguments.get(*k).is_some())
+            {
+                return Err("use child_label alone with state_id and optional cap".into());
+            }
+            let label = required_string(arguments, "child_label")?;
+            let view = self
+                .session
+                .find_children(&label, cap_argument(arguments, 32)?.min(32))
+                .map_err(|e| session_error(&e))?;
+            return Ok(self.attach_plan(view));
+        }
         let role = optional_string(arguments, "role")?;
         let name = optional_string(arguments, "name")?;
         let region = optional_u32(arguments, "region")?;
@@ -688,6 +703,11 @@ impl ToolServer {
                     .get("controlled_by")
                     .map(|_| required_u32(arguments, "controlled_by"))
                     .transpose()?,
+                arguments
+                    .get("child_label")
+                    .map(|_| required_string(arguments, "child_label"))
+                    .transpose()?
+                    .as_deref(),
             )
             .map_err(|error| self.session.action_error(&error, state_id, action_id))?;
         let proof = if applied.is_some() {
@@ -865,6 +885,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "properties": {
                         "state_id":{"type":"integer","minimum":0},
                         "controlled_by":{"type":"integer","minimum":0,"description":"Expanded ARIA combobox action_id. Requires state_id. Search only its declared listbox options, without region. Repeat controlled_by on state_act."},
+                        "child_label":{"type":"string","description":"When one click covers multiple items, search focusable named direct children by exact text or aria-label with state_id alone. Use the returned candidate child_label on state_act."},
                         "role": { "type": "string" },
                         "name": { "type": "string" },
                         "region": { "type": "integer", "minimum": 0 },
@@ -958,6 +979,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                 "inputSchema": {
                     "type": "object",
                     "properties": {
+                        "child_label":{"type":"string","description":"Click the exact child address from state_find inside the given parent action_id."},
                         "operation": operation_schema(),
                         "controlled_by":{"type":"integer","minimum":0,"description":"For an option click, recheck this expanded combobox action_id and its declared listbox before sending. Verify the field afterward."},
                         "expect":expect_schema(),

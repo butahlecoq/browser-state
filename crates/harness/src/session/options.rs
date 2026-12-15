@@ -5,6 +5,40 @@ use super::{
 };
 
 impl BrowserSession {
+    pub(crate) fn find_children(
+        &self,
+        label: &str,
+        cap: usize,
+    ) -> Result<serde_json::Value, SessionError> {
+        let record = self
+            .observed_dom()
+            .ok_or_else(|| SessionError::Expand("child_label needs fresh complete DOM".into()))?;
+        if label.trim().is_empty() || label.len() > 400 {
+            return Err(SessionError::Expand(
+                "child_label must be nonempty and at most 400 bytes".into(),
+            ));
+        }
+        let p = &record.projection;
+        let matches = state_core::projection::child_addresses(&record.state, p, label);
+        let mut candidates = Vec::new();
+        for a in matches.iter().take(cap) {
+            let parent = p
+                .action(a.action)
+                .ok_or(SessionError::UnknownAction(a.action.get()))?;
+            candidates.push(serde_json::json!({
+                "action_id":a.action.get(), "entity":parent.entity.get(),
+                "child_label":a.label, "text":a.text,
+                "parent_name":parent.name.chars().take(100).collect::<String>(),
+                "heading":parent.heading.as_deref().map(|h|h.chars().take(100).collect::<String>()),
+                "aria_current":a.current.as_deref().map(|v|v.chars().take(32).collect::<String>())
+            }));
+        }
+        Ok(serde_json::json!({
+            "state_id":p.state_id.get(),"matched":matches.len(),"shown":candidates.len(),"candidates":candidates,
+            "hint":"Pointer addresses only. Use the candidate's child_label and parent action_id with state_id on state_act. Check the result."
+        }))
+    }
+
     pub(super) fn option_scope(&self, id: u32) -> Result<OptionScope, SessionError> {
         let record = self.observed_dom().ok_or_else(|| {
             SessionError::Expand(
