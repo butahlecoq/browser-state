@@ -63,6 +63,7 @@ pub struct CdpAdapter {
     process: Option<ChromiumProcess>,
     client: CdpClient,
     start: Instant,
+    last_drained: Option<Timestamp>,
     connection_epoch: ConnectionEpoch,
     capabilities: Capabilities,
     target_id_by_cdp: HashMap<String, TargetId>,
@@ -343,6 +344,7 @@ impl CdpAdapter {
             process,
             client,
             start: Instant::now(),
+            last_drained: None,
             connection_epoch: ConnectionEpoch::new(1),
             capabilities,
             target_id_by_cdp: HashMap::new(),
@@ -366,6 +368,22 @@ impl CdpAdapter {
     fn now(&self) -> Timestamp {
         let millis = u64::try_from(self.start.elapsed().as_millis()).unwrap_or(u64::MAX);
         Timestamp::from_millis(millis)
+    }
+
+    fn capture_start(&self) -> Timestamp {
+        // The builder conservatively includes the first millisecond. Only
+        // separate events already handed to the engine. Events queued during
+        // the barrier are still ingested *after* this boundary.
+        if let Some(at) = self.last_drained {
+            let next_tick = Duration::from_millis(at.as_millis().saturating_add(1));
+            while let Some(left) = next_tick.checked_sub(self.start.elapsed()) {
+                if left.is_zero() {
+                    break;
+                }
+                std::thread::sleep(left);
+            }
+        }
+        self.now()
     }
 
     fn call(
@@ -2122,7 +2140,7 @@ impl BrowserAdapter for CdpAdapter {
     }
 
     fn capture(&mut self, request: &CaptureRequest) -> Result<PageCapture, AdapterError> {
-        let captured_from = self.now();
+        let captured_from = self.capture_start();
         self.ingest_transport_events();
         self.refresh_targets()?;
 
@@ -2236,6 +2254,9 @@ impl BrowserAdapter for CdpAdapter {
                 document_epoch: None,
                 kind: AdapterEventKind::Disconnected,
             });
+        }
+        if let Some(last) = self.events.back() {
+            self.last_drained = Some(last.at);
         }
         self.events.drain(..).collect()
     }

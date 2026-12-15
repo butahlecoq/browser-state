@@ -341,6 +341,12 @@ compatibility rejects duplicate values in its snapshot. Dispatch acknowledgment 
 of observed effect.
 
 The [native recorder](native-replay.ru.md) runs outside the MCP process.
+Exact replay compares state IDs. CDP timestamps use monotonic milliseconds:
+when the most recently drained event and capture start share a tick, the
+adapter waits for the next real tick before starting capture. An event
+delivered during capture still invalidates at the inclusive start boundary.
+This avoids timing-dependent extra states from already drained events
+without renumbering states or relaxing exact replay.
 The host may opt into a separate authenticated input vault. The trace
 digest and a domain-separated HKDF bind its encryption key to one complete
 recording. The host resolves bindings before browser launch and strips
@@ -352,6 +358,14 @@ and observation identity. A missing or mismatched base cannot authorize
 an action. The recorder strips that metadata
 and persists keyed material comparisons. Replay rebinds against the new
 inventory; the engine still validates the current action before dispatch.
+Native semantic and workflow replay require exactly one candidate matching
+both keyed identity and the context set frozen at recording, even when only
+one namesake survives. The only optional second digest represents loss of
+a heading identical to the nonempty region name when the region already
+distinguished the action at recording. Legacy intents have no second digest.
+[`ReplayWitness.lean`](../specs/paired/ReplayWitness.lean) proves that
+deleting candidates without changing their material cannot switch a successful
+binding. It does not prove a handler's behavior or an application's outcome.
 `state_act.value_from` explicitly identifies a stored source property. No
 string equality heuristic establishes provenance.
 

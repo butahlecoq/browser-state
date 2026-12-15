@@ -10,6 +10,24 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
 
+function launch(t, env, trace, mode) {
+  const child = spawn(process.execPath, ["packages/state-layer/native.mjs", mode, trace],
+    { env, stdio: ["pipe", "pipe", "inherit"] });
+  t.after(() => child.stdin.end());
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  async function call(name, args, rejected = false) {
+    child.stdin.write(JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args },
+    }) + "\n");
+    const { result } = JSON.parse((await lines.next()).value);
+    assert.ok(!("_meta" in result));
+    assert.equal(result.isError, rejected, result.content[0].text);
+    if (rejected) return;
+    return result.content[0].type === "image" ? result.content[0] : JSON.parse(result.content[0].text);
+  }
+  return { child, lines, call, exit: once(child, "close") };
+}
+
 test("viewport, hover, two-point drag and digest-bound upload through native replay", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "native-interact-"));
   t.after(() => rmSync(dir, { recursive: true }));
@@ -27,26 +45,11 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
     BROWSER_STATE_UPLOAD_DIR: dir,
     STATE_TRACE_VAULT: join(dir, "inputs.bin"),
   };
-  function run(mode) {
-    const child = spawn(process.execPath, ["packages/state-layer/native.mjs", mode, trace],
-      { env, stdio: ["pipe", "pipe", "inherit"] });
-    t.after(() => child.stdin.end());
-    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-    return { child, lines, exit: once(child, "close") };
-  }
-  const { child, lines, exit } = run("record-workflow");
+  const run = mode => launch(t, env, trace, mode);
+  const { child, lines, call, exit } = run("record-workflow");
   child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
   const names = JSON.parse((await lines.next()).value).result.tools.map(t => t.name);
   assert.ok(names.includes("state_interact") && !names.includes("state_eval") && !names.includes("state_tabs"));
-  async function call(name, args, rejected = false) {
-    child.stdin.write(JSON.stringify({
-      jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args },
-    }) + "\n");
-    const { result } = JSON.parse((await lines.next()).value);
-    assert.equal(result.isError, rejected, result.content[0].text);
-    if (rejected) return;
-    return result.content[0].type === "image" ? result.content[0] : JSON.parse(result.content[0].text);
-  }
   const page = await call("state_navigate", { url });
   await call("state_entities", { region: 1, query: "bad selector" }, true);
   await call("state_expand", { query: "From" });
@@ -98,6 +101,51 @@ test("viewport, hover, two-point drag and digest-bound upload through native rep
   assert.equal((await tampered.exit)[0], 1);
 });
 
+test("workflow never clicks the surviving competitor when a named region disappears", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "native-witness-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const trace = join(dir, "calls.jsonl");
+  const clicks = [];
+  let regions = ["North", "South"];
+  const server = createServer((req, res) => {
+    if (req.url.startsWith("/event/")) {
+      clicks.push(req.url.slice(7));
+      return res.end();
+    }
+    res.setHeader("Content-Type", "text/html");
+    res.end(`<title>Start</title><script>
+      function log(region) {
+        const x = new XMLHttpRequest();
+        x.open("GET", "/event/" + region, false);
+        x.send();
+      }
+    </script>` + regions.map(r => `<section aria-label="${r}"><h2>${r}</h2>
+      <button onclick="log('${r}')">Apply</button></section>`).join(""));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const env = { ...process.env, STATE_TRACE_KEY: randomBytes(32).toString("hex"),
+    STATE_TRACE_INPUTS: JSON.stringify([url]) };
+  const run = mode => launch(t, env, trace, mode);
+  const { child, call, exit } = run("record-workflow");
+  const page = await call("state_navigate", { url });
+  await call("state_act", { state_id: page.state_id, action_id: page.actions[0].id });
+  child.stdin.end();
+  assert.equal((await exit)[0], 0);
+  assert.deepEqual(clicks, ["North"]);
+  for (const remaining of ["South", "North"]) {
+    regions = [remaining];
+    const replay = run("workflow");
+    const report = JSON.parse((await replay.lines.next()).value);
+    const correct = remaining === "North";
+    assert.equal(report.status, correct ? "intents_matched" : "target_context_changed");
+    assert.equal((await replay.exit)[0], correct ? 0 : 1);
+    assert.deepEqual(clicks, correct ? ["North", "North"] : ["North"]);
+  }
+});
+
 for (const semantic of [false, true]) {
 test(semantic ? "semantic replay rebinds both controls, copies fresh data and rejects duplicates"
   : "native replay matches a fresh session and stops before a changed button", async (t) => {
@@ -123,24 +171,8 @@ test(semantic ? "semantic replay rebinds both controls, copies fresh data and re
     ...process.env, STATE_TRACE_KEY: randomBytes(32).toString("hex"),
     STATE_TRACE_INPUTS: JSON.stringify([url, "Example"]),
   };
-  function run(mode) {
-    const child = spawn(process.execPath, [
-      "packages/state-layer/native.mjs", mode, join(dir, "calls.jsonl"),
-    ], { env, stdio: ["pipe", "pipe", "inherit"] });
-    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-    return { child, lines, exit: once(child, "close") };
-  }
-  const { child, lines, exit } = run("record");
-  t.after(() => child.stdin.end());
-  async function call(name, args) {
-    child.stdin.write(JSON.stringify({
-      jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args },
-    }) + "\n");
-    const { result } = JSON.parse((await lines.next()).value);
-    assert.ok(!("_meta" in result));
-    assert.equal(result.isError, false);
-    return JSON.parse(result.content[0].text);
-  }
+  const run = mode => launch(t, env, join(dir, "calls.jsonl"), mode);
+  const { child, call, exit } = run("record");
   const page = await call("state_navigate", { url });
   const fill = await call("state_act", {
     state_id: page.state_id, action_id: page.actions.find(a => a.kind === "fill").id,
