@@ -731,7 +731,7 @@ options and the control is not mutated. Custom comboboxes remain
 click-observe-click; they are not given a fabricated native domain.
 
 `state_wait` exposes explicit text appear/disappear and URL substring/regex
-conditions with a bounded timeout in the top document. A text match in the
+conditions with a bounded timeout in the top document by default. A text match in the
 shell says nothing about a child frame, and absence excludes only top-level
 body text. `expect` checks projected entities, not rendered visibility.
 A timeout is not success. An optional settle
@@ -739,6 +739,15 @@ first requires the adapter's pending network request count to stay at zero for
 120 ms, then two captures 120 ms apart with the same document epoch and the same
 full-view records. It runs at most once per document and returns `scope_stable`
 with the observed document; it does not claim application completeness.
+
+`state_wait(state_id, document_of, text)` pins the captured document root
+via a projected action in a fresh complete DOM. The adapter resolves that
+root once in an isolated frame world, checks the rendered body and
+same-origin owner chain, and samples `innerText` without repeating input
+or capturing a full snapshot on each poll. Only a timely sample counts.
+One final observation must preserve the root, route and document epoch.
+Hidden or inaccessible owners cannot certify absence. Semantic replay
+rebinds the action by unique material before deriving the new root.
 
 `state_eval` is an explicit fallback for custom widgets. It runs in a fresh
 isolated JavaScript world by default; `world=main` is an explicit opt-in. The

@@ -39,7 +39,7 @@ class Inline(Shell):
     source = f'srcdoc="{html.escape(CHILD)}"'
 
 
-def run(proc, url):
+def run(proc, url, scoped_wait=False):
     call, evaluate = client(proc)
     call("navigate", url=url, compact=True)
     result = {}
@@ -58,6 +58,12 @@ def run(proc, url):
         state = call("observe", refresh=False)
         return call("wait", state_id=state["state_id"], timeout_ms=700,
                     expect={"op": "exists", "text": text})["status"]
+
+    def document_wait(text, disappears=False):
+        state = call("observe", refresh=False)
+        (anchor,) = find("海蓝", role="link", state_id=state["state_id"])
+        return call("wait", text=text, state_id=state["state_id"], document_of=anchor["id"],
+                    text_disappears=disappears, timeout_ms=500)["status"]
 
     def find(name, **kwargs):
         found = call("find", name=name, **kwargs)
@@ -86,6 +92,10 @@ def run(proc, url):
     result["after_projected"] = projected("海蓝")
     result["disappeared"] = call("wait", text="海蓝", text_disappears=True, timeout_ms=500)["status"]
     result["link_after"] = rendered("a")
+    if scoped_wait:
+        result["local_link"] = document_wait("海蓝")
+        result["local_disappeared"] = document_wait("海蓝", True)
+        result["local_before"] = document_wait("编辑记录")
     click("选择颜色")
     try:
         click("蓝色", scoped=True)
@@ -95,6 +105,8 @@ def run(proc, url):
     result["editor_wait"] = wait("编辑记录")
     result["editor_projected"] = projected("编辑记录")
     result["editor_rendered"] = rendered("#editor")
+    if scoped_wait:
+        result["local_editor"] = document_wait("编辑记录")
     result["witness"] = evaluate(call("observe", refresh=True), """(() => {
       const doc = document.querySelector('iframe').contentDocument;
       return [doc.querySelector('input').value === 'Blue', !doc.querySelector('#editor').hidden];
@@ -105,6 +117,7 @@ def run(proc, url):
 if __name__ == "__main__":
     for handler in (Shell, Inline):
         with fixture(handler) as root:
-            for binary in sys.argv[1:]:
+            for binary in (arg for arg in sys.argv[1:] if arg != "--scoped"):
                 with subprocess.Popen([binary], stdin=-1, stdout=-1, text=True) as proc:
-                    print(handler.__name__, json.dumps(run(proc, root + "/"), ensure_ascii=False))
+                    print(handler.__name__, json.dumps(run(proc, root + "/", "--scoped" in sys.argv),
+                                                       ensure_ascii=False))

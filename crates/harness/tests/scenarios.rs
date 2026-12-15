@@ -110,6 +110,21 @@ onmessage=e=>{if(e.source===frames[0]) document.title=e.data};
 document.querySelector('iframe').src = 'http://localhost:' + location.port + '/child';
 </script>";
 
+fn frame_fixture(path: &str) -> Option<&'static str> {
+    match path {
+        "/cross-site" => Some(CROSS_SITE),
+        "/documents" => Some(
+            r#"<p>Shell only</p>
+            <iframe srcdoc="<button onclick='this.innerText=99'>Anchor</button><p>Child only</p>"></iframe>
+            <iframe srcdoc="<p>Sibling only</p>"></iframe>"#,
+        ),
+        "/child" => Some(
+            r#"<input aria-label="Note" oninput="if(event.isTrusted)parent.postMessage(this.value,'*')"><button onclick="if(event.isTrusted)parent.postMessage('clicked','*')">a</button>"#,
+        ),
+        _ => None,
+    }
+}
+
 /// Serves the fixture routes and returns the origin. The thread ends when the
 /// test process exits; each test uses its own listener.
 fn fixture_origin() -> String {
@@ -132,10 +147,8 @@ fn fixture_origin() -> String {
                     ("303 See Other", "Location: /secure\r\n", String::new())
                 } else if matches!(path, "/a" | "/b") {
                     ("200 OK", "", button_page(&path[1..]))
-                } else if path == "/cross-site" {
-                    ("200 OK", "", CROSS_SITE.to_owned())
-                } else if path == "/child" {
-                    ("200 OK","",r#"<input aria-label="Note" oninput="if(event.isTrusted)parent.postMessage(this.value,'*')"><button onclick="if(event.isTrusted)parent.postMessage('clicked','*')">a</button>"#.into())
+                } else if let Some(frame) = frame_fixture(path) {
+                    ("200 OK", "", frame.to_owned())
                 } else if path == "/values" {
                     ("200 OK", "", VALUES.to_owned())
                 } else if path == "/replace" {
@@ -435,6 +448,114 @@ fn explicit_eval_isolates_worlds_and_reports_results() {
     );
     assert_eq!(timeout["timed_out"], true, "{timeout}");
     assert_eq!(timeout["dispatch"], "unknown", "{timeout}");
+}
+
+#[test]
+fn document_wait_ignores_shell_and_siblings_and_never_redispatches() {
+    let Some(mut server) = browser() else { return };
+    let mut page = navigate(&mut server, &format!("{}/documents", fixture_origin()));
+    let first = page["state_id"].clone();
+    let anchor = action_id(&page, "Anchor", "click");
+    for bad in [
+        json!({"document_of":anchor,"text":"Child only"}),
+        json!({"state_id":first,"document_of":anchor,"text":"x","settle":true}),
+        json!({"state_id":first,"document_of":anchor,"text":"x","expect":{"op":"exists","text":"x"}}),
+        json!({"state_id":first,"document_of":9999,"text":"x"}),
+    ] {
+        assert_eq!(call(&mut server, "state_wait", &bad)["isError"], true);
+    }
+    for (text, absent, status) in [
+        ("Child only", false, "satisfied"),
+        ("Shell only", false, "timeout"),
+        ("Sibling only", false, "timeout"),
+        ("Child only", true, "timeout"),
+        ("Sibling only", true, "satisfied"),
+    ] {
+        let id = action_id(&page, "Anchor", "click");
+        let wait = tool(
+            &mut server,
+            "state_wait",
+            json!({
+                "state_id":page["state_id"],"document_of":id,"text":text,
+                "text_disappears":absent,"timeout_ms":if status=="timeout"{150}else{2000}
+            }),
+        );
+        assert_eq!(wait["status"], status, "{wait}");
+        page = wait["next"].clone();
+    }
+    let current_anchor = action_id(&page, "Anchor", "click");
+    let stale = call(
+        &mut server,
+        "state_wait",
+        &json!({
+            "state_id":first,"document_of":anchor,"text":"Child only"
+        }),
+    );
+    assert_eq!(stale["isError"], true);
+    tool(
+        &mut server,
+        "state_eval",
+        json!({
+            "state_id":page["state_id"],
+            "expression":"setTimeout(()=>document.querySelector('iframe').contentDocument.body.innerText='Ready',150)"
+        }),
+    );
+    let delayed = tool(
+        &mut server,
+        "state_wait",
+        json!({
+            "state_id":page["state_id"],"document_of":current_anchor,"text":"Ready","timeout_ms":3000
+        }),
+    );
+    assert_eq!(delayed["status"], "satisfied", "{delayed}");
+}
+
+#[test]
+fn document_wait_cannot_certify_absence_across_an_inaccessible_owner() {
+    let Some(mut server) = browser() else { return };
+    navigate(&mut server, &format!("{}/cross-site", fixture_origin()));
+    let page = tool(&mut server, "state_snapshot", json!({}));
+    let wait = tool(
+        &mut server,
+        "state_wait",
+        json!({
+            "state_id":page["state_id"],"document_of":action_id(&page,"Note","fill"),
+            "text":"missing","text_disappears":true,"timeout_ms":1500
+        }),
+    );
+    assert_eq!(wait["status"], "inconclusive", "{wait}");
+}
+
+#[test]
+fn document_wait_never_confirms_a_hidden_or_replaced_frame() {
+    let Some(mut server) = browser() else { return };
+    for (mutation, absent) in [
+        ("document.querySelector('iframe').hidden=true", true),
+        (
+            "document.querySelector('iframe').srcdoc='<button>Anchor</button><p>Replacement</p>'",
+            false,
+        ),
+    ] {
+        let page = navigate(&mut server, &format!("{}/documents", fixture_origin()));
+        let id = action_id(&page, "Anchor", "click");
+        let result = tool(
+            &mut server,
+            "state_eval",
+            json!({
+                "state_id":page["state_id"],"expression":mutation
+            }),
+        );
+        assert_eq!(result["dispatch"], "acknowledged");
+        let wait = tool(
+            &mut server,
+            "state_wait",
+            json!({
+                "state_id":page["state_id"],"document_of":id,"text":"Replacement",
+                "text_disappears":absent,"timeout_ms":1500
+            }),
+        );
+        assert_eq!(wait["status"], "inconclusive", "{wait}");
+    }
 }
 
 #[test]

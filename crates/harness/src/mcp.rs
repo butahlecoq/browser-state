@@ -560,7 +560,21 @@ impl ToolServer {
     fn state_wait(&mut self, arguments: &Value) -> Result<Value, String> {
         let cap = cap_argument(arguments, DEFAULT_CAP)?.min(MAX_OBSERVE_CAP);
         let compact = optional_bool(arguments, "compact")?.unwrap_or(false);
-        let result = if let Some(value) = arguments.get("expect") {
+        let result = if arguments.get("document_of").is_some() {
+            if ["expect", "url", "url_match", "settle"]
+                .iter()
+                .any(|k| arguments.get(k).is_some())
+            {
+                return Err("document_of is only for text waits".into());
+            }
+            self.session.wait_document(
+                required_u64(arguments, "state_id")?,
+                required_u32(arguments, "document_of")?,
+                &required_string(arguments, "text")?,
+                optional_bool(arguments, "text_disappears")?.unwrap_or(false),
+                wait_budget(arguments, "timeout_ms")?.unwrap_or(5000),
+            )
+        } else if let Some(value) = arguments.get("expect") {
             if ["text", "text_disappears", "url", "url_match", "settle"]
                 .iter()
                 .any(|key| arguments.get(key).is_some())
@@ -979,7 +993,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
         StateTool::new(
             json!({
                 "name": "state_wait",
-                "description": "Text (including disappearance) and URL check only the top document, never iframe contents. For projected entities use state_id + expect; existence does not prove visibility or frame readiness. Predicate waits refresh under timeout_ms without dispatch. Only satisfied confirms the predicate. Settle checks 120 ms DOM stability at most once per document, not application completeness.",
+                "description": "Text and URL default to the top document. For rendered text in a same-origin iframe use text + state_id + document_of (a current action ID inside it); optional text_disappears checks absence there. No click. Lost or hidden document: inconclusive. Alternatively state_id + expect checks projected facts, not visibility. Only satisfied confirms a condition. Settle checks 120 ms DOM stability once per document, not application completeness.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -987,6 +1001,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                         "state_id":{"type":"integer","minimum":0},
                         "text": { "type": "string" },
                         "text_disappears": { "type": "boolean" },
+                        "document_of": { "type": "integer", "minimum": 0 },
                         "url": { "type": "string" },
                         "url_match": { "type": "string", "enum": ["contains", "regex"], "default": "contains" },
                         "settle": { "type": "boolean" },

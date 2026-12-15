@@ -6,6 +6,7 @@
 
 mod changes;
 mod checks;
+mod document_wait;
 mod interaction;
 mod material;
 mod options;
@@ -628,7 +629,7 @@ pub struct WaitResult {
     /// Observation delivered with the result.
     pub observation_id: u64,
     /// `satisfied`, `timeout`, `settled`, `already_settled`, `navigation`, or
-    /// `scope_unknown`.
+    /// `scope_unknown` or `inconclusive`.
     pub status: String,
     /// Description of the requested condition.
     pub condition: Option<String>,
