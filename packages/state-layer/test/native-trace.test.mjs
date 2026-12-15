@@ -138,6 +138,50 @@ test("semantic replay requires complete material and known dispatch", () => {
   assert.throws(() => semanticPlayer(key, [call, { ...call, intent: null }]), /unsupported/);
 });
 
+test("native replay retains the recorded distinction when either namesake disappears", () => {
+  const button = (id, name, heading = name) =>
+    ({ id, entity: id, name: "Apply", region: ["landmark", name], heading });
+  const north = button(1, "North");
+  const south = button(2, "South");
+  function page(actions) {
+    const result = response({});
+    result.result._meta = { url, state: 42, actions };
+    return result;
+  }
+  function record(actions) {
+    let text = "";
+    const trace = recorder(key, "build", line => { text += line; });
+    trace.call({ name: "state_navigate", arguments: { url } }, page(actions), 1);
+    const clicked = response({ dispatch: "acknowledged" });
+    clicked.result._meta = page(actions).result._meta;
+    trace.call({ name: "state_act", arguments: { state_id: 42, action_id: 1 } }, clicked, 1);
+    trace.end(true);
+    assert.doesNotMatch(text, /North|South|Apply/);
+    return prepare(text, key, "build", [url]);
+  }
+  function bind(calls, actions) {
+    const player = semanticPlayer(key, calls);
+    player.accept(calls[0], page(actions));
+    const args = player.args(calls[1]);
+    return [args.action_id, player.report().region_drift];
+  }
+  const calls = record([north, south]);
+  const retained = button(9, "North", null);
+  assert.throws(() => bind(calls, [south]), /target_context_changed/);
+  assert.throws(() => bind(calls, [button(1, "South", null)]), /target_context_changed/);
+  assert.deepEqual(bind(calls, [south, north]), [1, []]);
+  assert.deepEqual(bind(calls, [retained]), [9, [3]]);
+  assert.throws(() => bind(calls, [north, retained]), /target_ambiguous/);
+  assert.throws(() => bind(calls, [button(9, "North", "Changed")]), /target_context_changed/);
+  assert.throws(() => bind(record([north]), [south]), /target_context_changed/);
+  const sameRegion = record([north, button(2, "North", "Other")]);
+  assert.throws(() => bind(sameRegion, [retained]), /target_context_changed/);
+  // Old signed intents carry only the joint context digest.
+  delete calls[1].intent.targets["id:1"].withoutHeading;
+  assert.deepEqual(bind(calls, [north]), [1, []]);
+  assert.throws(() => bind(calls, [retained]), /target_context_changed/);
+});
+
 test("scoped replay rebinds both actions and stops on ambiguous or missing material", () => {
   const field = { id: 1, name: "Origin", role: "combobox" };
   const option = { id: 2, name: "North", role: "option" };

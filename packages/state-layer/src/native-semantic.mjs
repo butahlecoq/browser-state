@@ -33,18 +33,34 @@ function inventory(key, session, meta, prior) {
       id, entity, domFill: dom_fill, link: rest.tag === "A" && rest.role === "link" && !!rest.href,
       identity: normalize(name) && hash([normalize(name), normalize(label), rest]),
       context: hash([region, heading]),
+      // Private inventory only. Reuse the joint digest for a missing heading.
+      regionKey: hash([region, null]),
+      redundantHeading: Array.isArray(region) && typeof heading === "string" &&
+        !!heading.trim() && heading === region[1],
     })),
   };
 }
 
-function unique(view, target, tool) {
-  requireMatch(view && target?.identity, "incomplete_material");
-  let matches = view.actions.filter(a => a.identity === target.identity);
-  requireMatch(matches.length, "target_not_found");
-  if (matches.length > 1) {
-    matches = matches.filter(a => a.context === target.context);
-    requireMatch(matches.length === 1, "target_ambiguous");
+// Freeze the admissible contexts at recording. Only omit a repeated heading
+// if the region alone distinguished this action in the complete inventory.
+function witness(view, action) {
+  const { identity, context, regionKey, redundantHeading } = action;
+  const target = { identity, context };
+  if (redundantHeading && !view.actions.some(other => other !== action &&
+    other.identity === identity && other.regionKey === regionKey)) {
+    target.withoutHeading = regionKey;
   }
+  return target;
+}
+
+function unique(view, target, tool) {
+  requireMatch(view && target?.identity && target.context, "incomplete_material");
+  const candidates = view.actions.filter(a => a.identity === target.identity);
+  requireMatch(candidates.length, "target_not_found");
+  const matches = candidates.filter(a => a.context === target.context ||
+    a.context === target.withoutHeading);
+  requireMatch(matches.length, "target_context_changed");
+  requireMatch(matches.length === 1, "target_ambiguous");
   requireMatch(!view.domOnly || (tool === "state_interact" ? matches[0].link : matches[0].domFill),
     "requires_full_inventory");
   return matches[0];
@@ -154,9 +170,9 @@ export function semanticRecorder(key, session) {
         references(structuredClone(args), (field, id) => {
           const actions = before.actions.filter(a => a[field] === id);
           requireMatch(actions.length === 1, "non_unique_reference");
-          const { identity, context } = actions[0];
-          requireMatch(unique(before, actions[0], tool).id === actions[0].id, "wrong_target");
-          targets[`${field}:${id}`] = { identity, context };
+          const target = witness(before, actions[0]);
+          requireMatch(unique(before, target, tool).id === actions[0].id, "wrong_target");
+          targets[`${field}:${id}`] = target;
           return id;
         });
       }

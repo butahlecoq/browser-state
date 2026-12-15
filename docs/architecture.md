@@ -352,6 +352,14 @@ and observation identity. A missing or mismatched base cannot authorize
 an action. The recorder strips that metadata
 and persists keyed material comparisons. Replay rebinds against the new
 inventory; the engine still validates the current action before dispatch.
+Native semantic and workflow replay require exactly one candidate matching
+both keyed identity and the context set frozen at recording, even when only
+one namesake survives. The only optional second digest represents loss of
+a heading identical to the nonempty region name when the region already
+distinguished the action at recording. Legacy intents have no second digest.
+[`ReplayWitness.lean`](../specs/paired/ReplayWitness.lean) proves that
+deleting candidates without changing their material cannot switch a successful
+binding. It does not prove a handler's behavior or an application's outcome.
 `state_act.value_from` explicitly identifies a stored source property. No
 string equality heuristic establishes provenance.
 
