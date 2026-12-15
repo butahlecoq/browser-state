@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: minimum distinguishing evidence](reports/distinguishing-evidence-2026-12-15.md)
+— offline comparison with greedy and lossless delivery; no MCP change.
+
 1. [#140](https://github.com/butahlecoq/browser-state/issues/140) — [guarded
    exact and semantic replay](native-replay.ru.md) with keyed target material,
    [fixed context witnesses](../specs/paired/ReplayWitness.lean) across
