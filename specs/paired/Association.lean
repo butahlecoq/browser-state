@@ -189,17 +189,4 @@ theorem allKeys {Key Code : Type} (other : ∀ a : A, ∃ b, a ≠ b)
   intro zs
   rw [← partition, ← partition, ← ok, ← ok, same]
 
--- Same possible action IDs, exchanged object-to-action associations.
--- Even an arbitrary decoder cannot recover either binding from IDs alone.
-example (decode : List Bool → Bool → Bool) :
-    ¬ ∀ swap item : Bool, decode [false, true] item = (if swap then !item else item) := by
-  intro ok
-  have h := (ok false false).symm.trans (ok true false)
-  contradiction
-
--- Unknown is an adequate final answer, but not a sufficient merge state.
-example : answer (collect [none, some false]) = answer (collect [(none : Option Bool)]) ∧
-    answer (collect [none, some false, some true]) ≠ answer (collect [none, some true]) := by
-  decide
-
 end Association

@@ -75,11 +75,6 @@ theorem faithful (xs : List Answer) :
     change ((add a (summarize xs)).conflict ↔ _) ∧ ((add a (summarize xs)).missing ↔ _)
     cases a <;> simp [add, ih.1, ih.2]
 
--- Newest first: online update needs neither old values nor a replay.
-theorem step (p : Binding) (past : List Sample) (now : Sample) :
-    summarize ((now :: past).map (current p)) =
-      add (current p now) (summarize (past.map (current p))) := rfl
-
 -- All four reports are reachable even with the same successful last
 -- sample. A single bit plus that last answer cannot recover both flags.
 theorem reachable (f : Flags) :

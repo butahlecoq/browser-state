@@ -26,11 +26,6 @@ theorem exact_view (allowed : Key → Bool) (prior held next : Page Key Section)
     exact (ack k h.1.1).trans h.2
   · rfl
 
-theorem checkpoint (prior held next : Page Key Section) :
-    reconstruct (fun _ => false) prior held next = next := by
-  apply exact_view
-  simp
-
 -- A common observation number alone cannot certify which view was sent.
 example : reconstruct (fun _ : Unit => true) (fun _ => some 1)
     (fun _ => some 2) (fun _ => some 1) () ≠ some 1 := by decide

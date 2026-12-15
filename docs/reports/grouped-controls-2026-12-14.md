@@ -35,10 +35,10 @@ actions, so only field-like actions were retained before agent trials.
 
 [Lean](../../specs/paired/ControlGroups.lean) checks the ordered candidate
 model, assuming an accurate pinned resolver. It bounds item/text cost,
-preserves address provenance and excludes stale references. The lookup
-saving holds for a consumer that already knows the exact target and skips
-a lookup on a match. It does not prove that the model recognizes that
-target, or verify the Rust implementation. Chromium separately exercises
+preserves address provenance and excludes stale references. It does not
+verify the Rust implementation or predict lookup savings. Those depend on
+the consumer recognizing the target and skipping a lookup on a match.
+Chromium separately exercises
 duplicate labels, omissions, old-pin rejection and live select dispatch.
 
 ## What the extra eval calls did (#94)

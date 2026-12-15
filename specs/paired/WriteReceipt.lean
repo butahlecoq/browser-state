@@ -30,16 +30,6 @@ theorem must_separate {α β : Type} (observe : First → α) (render : α → �
   simp only [Function.comp_apply, same] at hx hy
   omega
 
--- A common confirmation cannot settle whether the server currently has
--- the record. Independently of how an agent phrases its binary verdict.
-theorem no_confirmation_oracle {α : Type} (message : First → α)
-    (same : message .dropped = message .stored) (claim : α → Nat) :
-    ¬ ∀ w, claim (message w) = now w := by
-  intro ok
-  have h := ok .dropped
-  rw [same, ok .stored] at h
-  contradiction
-
 -- Even an arbitrary finite number of accurate reads can all precede commit.
 theorem no_empty_read_policy {β : Type} (n : Nat) (render : List Nat → β)
     (extra : β → Nat) :

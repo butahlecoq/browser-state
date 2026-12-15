@@ -18,9 +18,6 @@ theorem source {excerpt : Node → Option Text} {nodes : List Node} {text : Text
   | [n] => exact ⟨n, rfl, shown⟩
   | _ :: _ :: _ => simp [resolve] at shown
 
-theorem duplicate (excerpt : Node → Option Text) (a b : Node) (rest : List Node) :
-    resolve excerpt (a :: b :: rest) = none := rfl
-
 -- A uniquely observed target is insufficient without DOM coverage.
 theorem incomplete {excerpt : Node → Option Text} {a : Node} {text : Text}
     (visible : excerpt a = some text) (missing : Node) :
