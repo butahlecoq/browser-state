@@ -29,7 +29,7 @@ QUESTION = (
 )
 
 
-def catalog(binary):
+def full_catalog(binary):
     requests = [
         {"id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05",
          "clientInfo": {"name": "probe", "version": "1"}, "capabilities": {}}},
@@ -39,7 +39,11 @@ def catalog(binary):
     data = "".join(json.dumps(dict(r, jsonrpc="2.0")) + "\n" for r in requests)
     lines = subprocess.check_output([binary], input=data, text=True, timeout=60)
     tools = next(r["result"]["tools"] for r in map(json.loads, lines.splitlines()) if r.get("id") == 2)
-    by_name = {t["name"]: t for t in tools}
+    return tools
+
+
+def catalog(binary):
+    by_name = {t["name"]: t for t in full_catalog(binary)}
     return [by_name[k] for k in NAMES]
 
 
@@ -70,15 +74,11 @@ def serve():
         print(json.dumps(reply), flush=True)
 
 
-def run(root, original, model, arm, reverse, task):
-    folder = root / f"{arm}-{int(reverse)}-{task}"
-    folder.mkdir()
-    tools = surface(original, arm, reverse)
+def launch(folder, model, tools, prompt, *, ask=False, steps=3, timeout=90, server=None):
     (folder / "tools.json").write_text(json.dumps(tools))
-    ask = task == "prior"
     # Distinct process command per catalog without changing the model-facing prefix.
     sink = folder / "sink.py"
-    sink.write_bytes(Path(__file__).read_bytes())
+    sink.write_bytes((server or Path(__file__)).read_bytes())
     servers = {} if ask else {"browser": {
         "type": "local", "command": [sys.executable, str(sink), "--serve"],
         "cwd": str(folder), "codemode": False}}
@@ -86,24 +86,35 @@ def run(root, original, model, arm, reverse, task):
     agent = folder / ".opencode/agents/bench.md"
     agent.parent.mkdir(parents=True)
     agent.write_text(
-        "---\ndescription: Browser interface study\nmode: primary\nsteps: 3\npermissions:\n"
+        f"---\ndescription: Browser interface study\nmode: primary\nsteps: {steps}\npermissions:\n"
         '  - action: "*"\n    resource: "*"\n    effect: deny\n'
         '  - action: "browser_*"\n    resource: "*"\n    effect: allow\n---\n'
         "Follow the user request exactly.")
-    prompt = (QUESTION + ", ".join(t["name"] for t in tools) if ask else
-              (REQUESTS | OPEN)[task] + (" Вызови ровно один браузерный инструмент и остановись."
-                                       if task == "ru" else " Use exactly one browser tool now, then stop."))
     cmd = ["opencode", "run", "--standalone", "--archived", "--format", "json",
            "--model", model, "--agent", "bench", prompt]
     with (folder / "events.jsonl").open("w") as out, (folder / "stderr.log").open("w") as err:
         try:
             proc = subprocess.run(cmd, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                                  env=dict(os.environ, PWD=str(folder)), timeout=90)
+                                  env=dict(os.environ, PWD=str(folder)), timeout=timeout)
         except subprocess.TimeoutExpired:
-            return "timeout"
+            return "timeout", []
     events = [json.loads(s) for s in (folder / "events.jsonl").read_text().splitlines() if s.strip()]
     if proc.returncode or not any(e["type"] == "step_finish" for e in events):
-        return "incomplete"
+        return "incomplete", events
+    return None, events
+
+
+def run(root, original, model, arm, reverse, task):
+    folder = root / f"{arm}-{int(reverse)}-{task}"
+    folder.mkdir()
+    tools = surface(original, arm, reverse)
+    ask = task == "prior"
+    prompt = (QUESTION + ", ".join(t["name"] for t in tools) if ask else
+              (REQUESTS | OPEN)[task] + (" Вызови ровно один браузерный инструмент и остановись."
+                                       if task == "ru" else " Use exactly one browser tool now, then stop."))
+    failure, events = launch(folder, model, tools, prompt, ask=ask)
+    if failure:
+        return failure
     if ask:
         text = "".join(e["part"]["text"] for e in events if e["type"] == "text")
         try:

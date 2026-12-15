@@ -6,6 +6,10 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: catalog behavior](reports/catalog-behavior-2026-12-15.md) — full
+catalog interventions, actual provider-boundary inventory and independent
+Chromium write receipts.
+
 [#94: tool-name expectations](reports/tool-names-2026-12-15.md) — compare
 name-only predictions with actual calls to an isolated diagnostic catalog.
 
