@@ -119,7 +119,8 @@ fn frame_fixture(path: &str) -> Option<&'static str> {
             <iframe srcdoc="<p>Sibling only</p>"></iframe>"#,
         ),
         "/child" => Some(
-            r#"<input aria-label="Note" oninput="if(event.isTrusted)parent.postMessage(this.value,'*')"><button onclick="if(event.isTrusted)parent.postMessage('clicked','*')">a</button>"#,
+            r#"<input aria-label="Note" oninput="if(event.isTrusted)parent.postMessage(this.value,'*')"><button onclick="if(event.isTrusted)parent.postMessage('clicked','*')">a</button>
+            <input aria-label="Redirect" onfocus="document.querySelector('input').focus();parent.postMessage('redirected','*')">"#,
         ),
         _ => None,
     }
@@ -1578,6 +1579,29 @@ fn keyboard_focus_is_observed_even_outside_the_action_cap() {
 }
 
 #[test]
+fn remote_owner_focus_does_not_authorize_a_redirected_child() {
+    let Some(mut server) = browser() else { return };
+    navigate(&mut server, &format!("{}/cross-site", fixture_origin()));
+    let page = tool(&mut server, "state_snapshot", json!({}));
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id":page["state_id"],"action_id":action_id(&page,"Redirect","fill"),"value":"wrong"
+        }),
+    );
+    assert_eq!(result["dispatch"], "unknown", "{result}");
+    assert!(
+        result["detail"]
+            .as_str()
+            .unwrap()
+            .contains("did not retain focus"),
+        "{result}"
+    );
+    assert_eq!(title(&mut server), "redirected");
+}
+
+#[test]
 fn foreign_iframe_does_not_remove_local_link_evidence() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();
@@ -1615,7 +1639,7 @@ fn foreign_iframe_does_not_remove_local_link_evidence() {
     assert_eq!(refused["isError"], true, "{refused}");
     style(&mut server, "document.querySelector('div').remove();true");
     let sent = tool(&mut server, "state_act", edit);
-    assert_eq!(sent["dispatch"], "acknowledged");
+    assert_eq!(sent["dispatch"], "acknowledged", "{}", sent["detail"]);
     assert_eq!(title(&mut server), "sample");
     tool(
         &mut server,

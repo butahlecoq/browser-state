@@ -1475,6 +1475,34 @@ impl CdpAdapter {
         Ok(())
     }
 
+    // bringToFront can return before focus has propagated to the owner.
+    // Poll only the owner, never replay DOM.focus or keyboard input.
+    fn wait_for_owner_focus(&mut self, page: &str) -> Result<(), AdapterError> {
+        let context = self.create_isolated_world(page)?;
+        let start = Instant::now();
+        loop {
+            let ready = self.call(
+                Some(page),
+                "Runtime.evaluate",
+                json!({
+                    "contextId": context,
+                    "expression": "!document.hidden && document.hasFocus()",
+                    "returnByValue": true
+                }),
+            )?;
+            if ready["result"]["value"] == true {
+                return Ok(());
+            }
+            if ready["result"]["value"] != false || start.elapsed() >= Duration::from_millis(100) {
+                return Err(AdapterError::InvalidResponse {
+                    operation: "keyboard focus".to_owned(),
+                    reason: "owner page focus unavailable; no keyboard input was sent".to_owned(),
+                });
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
     fn focus_for_input(&mut self, session: &str, backend: u64) -> Result<(), AdapterError> {
         // An inactive page can report activeElement before its focus handlers
         // have run. Input would activate it later and could redirect the input
@@ -1485,6 +1513,9 @@ impl CdpAdapter {
             .ok_or(AdapterError::Disconnected)?;
         let page = self.ensure_session(self.owner_page(target).unwrap_or(target))?;
         self.call(Some(&page), "Page.bringToFront", json!({}))?;
+        if page != session {
+            self.wait_for_owner_focus(&page)?;
+        }
         self.call(
             Some(session),
             "DOM.focus",
