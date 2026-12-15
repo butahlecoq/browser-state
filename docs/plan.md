@@ -6,6 +6,10 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#308](https://github.com/butahlecoq/browser-state/issues/308) P4.1 —
+endpoint obligations on a pinned pair: distinguish contradicted properties
+from missing evidence, without accumulating successes across samples.
+
 [#94: independent stand handoff](handoff-stand-ab.ru.md) — pinned Native
 versus stock Browse, blind pairs and separate diagnostics.
 

@@ -269,6 +269,7 @@ fn wait_allows_the_same_owner_to_return_despite_an_impossible_alternative() {
     assert_eq!(check["leaves"][0]["result"], "Unknown", "{check}");
     assert_eq!(check["leaves"][1]["result"], "True", "{check}");
     assert_eq!(check["basis"], json!({"decisive":[1]}));
+    assert!(check.get("obligations").is_none());
     assert_eq!(check["wait"]["status"], "satisfied", "{check}");
 }
 
@@ -1135,6 +1136,70 @@ fn batch_does_not_credit_a_recreated_input() {
         json!({"entity_id": result["next"]["actions"][0]["entity"]}),
     );
     assert_eq!(read["facts"]["value"]["value"], "Ada", "{read}");
+}
+
+#[test]
+fn obligations_separate_reset_from_replacement_in_one_sample() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,
+        <input aria-label="Region" value="North">
+        <input aria-label="City" value="Town">
+        <input aria-label="Code" value="123">
+        <button onclick="const [r,c,k]=document.querySelectorAll('input');r.value='South';c.value='';k.replaceWith(k.cloneNode())">Change</button>"#,
+    );
+    let equals = |name, value| {
+        let id = action_id(&page, name, "fill");
+        let action = page["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"] == id)
+            .unwrap();
+        json!({"op":"equals","entity":action["entity"],"field":"value","value":value})
+    };
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({
+            "state_id":page["state_id"], "action_id":action_id(&page,"Change","click"),
+            "expect":{"op":"and","args":[equals("Region","South"),equals("City","Town"),
+                equals("Code","123"),equals("City","Other")]}
+        }),
+    );
+    let check = &result["expectation"];
+    assert_eq!(check["result"], "False", "{check}");
+    assert_eq!(check["basis"], json!({"decisive":[1]}));
+    assert_eq!(
+        check["obligations"],
+        json!({"prior_true":[1,2],"conflicts":[1,3],"gaps":[2]})
+    );
+    assert_eq!(check["leaves"][2]["reason"], "target_unavailable");
+    assert_eq!(check["observation_id"], result["next"]["observation_id"]);
+    let next = &result["next"];
+    let id = action_id(next, "Region", "fill");
+    let entity = &next["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == id)
+        .unwrap()["entity"];
+    let waited = tool(
+        &mut server,
+        "state_wait",
+        json!({
+            "state_id":next["state_id"],"expect":{"op":"and","args":[
+                {"op":"equals","entity":entity,"field":"value","value":"South"},
+                {"op":"visible","entity":entity}
+            ]}
+        }),
+    );
+    assert_eq!(
+        waited["expectation"]["obligations"],
+        json!({"prior_true":[0,1],"conflicts":[],"gaps":[]}),
+        "{waited}"
+    );
 }
 
 #[test]
