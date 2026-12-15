@@ -371,9 +371,28 @@ CDP enumerates out-of-process iframe targets browser-wide. A page-scoped
 capture excludes a frame from the unsupported count only if its `parentId`
 chain in the same inventory ends at another enumerated page. Missing parents,
 unknown targets and cycles remain possible gaps. Child target identity is
-not `parentFrameId`: siblings can share that field. Frames belonging to the
-selected page remain unsupported. The experimental scoped capture path
+not `parentFrameId`: siblings can share that field. Full capture attaches
+direct children when `parentId` and `parentFrameId` identify the selected
+page and the child's frame tree confirms both endpoints. A child retains
+its own target, session, frame and epoch. Deeper OOPIFs remain gaps.
+The experimental scoped capture path
 still declines reuse when any out-of-process frame is present.
+
+Same-origin points climb accessible frame owners with border/padding and
+parent hit checks. A direct OOPIF additionally needs an axis-aligned,
+unit-scale content quad matching its viewport, a parent compositor hit on
+the owner and a child hit on the requested route. Dispatch pointer input
+through the page session; focus and edit in the target session. CDP fill
+and type require live pointer preparation before focus, without synthesizing
+a click. This cannot rule out changes after the last sample.
+
+Anchor/area clicks bind raw `href` presence and text plus the document
+`baseURL` captured by Chromium when the attribute exists. Reject changes
+even for equivalent URLs; never infer handler behavior. A late select
+option may be sampled on the pinned live object for one second before
+dispatch. Exact label/value matching must be unambiguous and enabled,
+with a unique submitted value. Recheck both strings in the mutation turn.
+No option sample advances the observation ledger or sends input.
 
 Frame detachment invalidates the document epoch immediately. Keep the
 detached route for stale-ref rejection. If still absent, report the detach

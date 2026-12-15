@@ -31,8 +31,11 @@ requirements.
 [#94](https://github.com/butahlecoq/browser-state/issues/94) /
 [#93](https://github.com/butahlecoq/browser-state/issues/93) — [identity
 and iframe comparison](reports/identity-frames-2026-12-15.md).
-[#289](https://github.com/butahlecoq/browser-state/issues/289) — define and
-validate destination binding for a retained link whose href changes.
+[#289](https://github.com/butahlecoq/browser-state/issues/289) — destination binding;
+[#93](https://github.com/butahlecoq/browser-state/issues/93) — edit reachability
+and direct child frames; [#291](https://github.com/butahlecoq/browser-state/issues/291)
+— bounded select readiness. [Verification and separate Lib.ru inventory
+under #94](reports/live-bindings-2026-12-15.md).
 
 [#287](https://github.com/butahlecoq/browser-state/issues/287) — [addressable
 stored dialog context on covered clicks](reports/stock-pointer-2026-12-15.md#follow-up-287).

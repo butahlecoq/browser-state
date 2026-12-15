@@ -584,15 +584,7 @@ fn build_document(capture: &DocumentCapture) -> Result<DocumentState, BuildError
         })
         .collect();
 
-    Ok(DocumentState::new(
-        capture.target,
-        capture.frame,
-        capture.document_epoch,
-        capture.url.clone(),
-        capture.title.clone(),
-        nodes,
-        parents,
-    ))
+    Ok(DocumentState::new(capture, nodes, parents))
 }
 
 fn audit_ax_links(documents: &[DocumentState], ax: &AxForest, issues: &mut Vec<CaptureIssue>) {
@@ -780,6 +772,7 @@ mod tests {
             captured_to: Timestamp::from_millis(20),
             consistency: Consistency::BestEffort,
             documents: vec![DocumentCapture {
+                base_url: None,
                 target: TargetId::new(1),
                 frame: FrameId::new(1),
                 document_epoch: DocumentEpoch::new(epoch),

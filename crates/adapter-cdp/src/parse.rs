@@ -17,6 +17,7 @@ pub(crate) struct ParsedDocument {
     pub(crate) cdp_frame_id: String,
     /// Document URL.
     pub(crate) url: String,
+    pub(crate) base_url: Option<String>,
     /// Document title.
     pub(crate) title: String,
     /// Parsed DOM nodes in snapshot order.
@@ -120,6 +121,7 @@ fn parse_document(
     capture_selections(nodes, &mut parsed_nodes);
     Ok(ParsedDocument {
         cdp_frame_id,
+        base_url: string_at(strings, integer(document, "baseURL")),
         url,
         title,
         nodes: parsed_nodes,

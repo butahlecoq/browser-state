@@ -11,6 +11,14 @@ compared with other browser tools. Development happens through OpenCode, so the
 runner drives external agent sessions rather than embedding an agent in the
 bridge.
 
+## Legacy-web QA
+
+The separate [`qa-legacy-ru-v1`](tasks/qa-legacy-ru-v1.json) inventory
+exercises Lib.ru directory navigation, preformatted listings and Cyrillic
+decoding. The final-page check cannot certify the intermediate reading.
+[`legacy_ru.py`](runners/legacy_ru.py) checks link arrivals and heading
+availability as an independent operator diagnostic.
+
 ## Per-commit scenario gate
 
 `crates/harness/tests/scenarios.rs` is the fast regression gate for state logic:

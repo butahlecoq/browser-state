@@ -55,6 +55,8 @@ pub enum ActionKind {
     Select {
         /// Option value.
         value: String,
+        /// Requested exact label or value.
+        requested: String,
     },
     /// Scroll the page.
     Scroll {
@@ -460,13 +462,32 @@ pub fn prepare_action(
     action_id: u32,
     input: ActionInput,
 ) -> Result<PreparedAction, ActionError> {
+    prepare_with_options(projection, action_id, input, None)
+}
+
+/// During execution only, allow a missing option to arrive on the pinned node.
+pub fn prepare_live_action(
+    projection: &Projection,
+    action_id: u32,
+    input: ActionInput,
+    adapter: &mut dyn BrowserAdapter,
+) -> Result<PreparedAction, ActionError> {
+    prepare_with_options(projection, action_id, input, Some(adapter))
+}
+
+fn prepare_with_options(
+    projection: &Projection,
+    action_id: u32,
+    input: ActionInput,
+    adapter: Option<&mut dyn BrowserAdapter>,
+) -> Result<PreparedAction, ActionError> {
     let action = projection
         .action(ActionId::new(action_id))
         .ok_or(ActionError::UnknownProjectedAction { action_id })?;
     let (mut kind, preconditions) = prepare_kind(action, input)?;
-    if let ActionKind::Select { value } = &kind {
-        let canonical = canonical_select_value(projection, action, value)?;
-        kind = ActionKind::Select { value: canonical };
+    if let ActionKind::Select { value, requested } = &mut kind {
+        requested.clone_from(value);
+        *value = canonical_select_value(projection, action, value, adapter)?;
     }
     Ok(bind_action(projection, action, kind, preconditions))
 }
@@ -551,6 +572,7 @@ fn canonical_select_value(
     projection: &Projection,
     action: &ProjectedAction,
     value: &str,
+    adapter: Option<&mut dyn BrowserAdapter>,
 ) -> Result<String, ActionError> {
     let options = if action.options.is_empty() {
         projection
@@ -563,17 +585,20 @@ fn canonical_select_value(
     } else {
         action.options.clone()
     };
-    if let Some(option) = options
+    let mut matches = options
         .iter()
-        .find(|option| !option.disabled && option.value == value)
-    {
-        return Ok(option.value.clone());
-    }
-    if let Some(option) = options
-        .iter()
-        .find(|option| !option.disabled && option.label == value)
-    {
-        return Ok(option.value.clone());
+        .filter(|o| o.value == value || o.label == value);
+    let first = matches.next();
+    if matches.next().is_none() {
+        if let Some(option) = first.filter(|o| !o.disabled) {
+            if options.iter().filter(|o| o.value == option.value).count() == 1 {
+                return Ok(option.value.clone());
+            }
+        } else if let Some(adapter) = adapter
+            && let Some(live) = adapter.wait_option(action.node_ref, value)?
+        {
+            return Ok(live);
+        }
     }
     Err(ActionError::UnknownOption {
         action_id: action.id.get(),
@@ -657,6 +682,7 @@ fn prepare_kind(
         ProjectionActionKind::Select => (
             ActionKind::Select {
                 value: input.value.ok_or_else(|| missing_input(action, "value"))?,
+                requested: String::new(),
             },
             vec![Precondition::NodeExists],
         ),
@@ -912,11 +938,15 @@ impl Executor {
         let hit_point = if matches!(
             descriptor.kind,
             ActionKind::Click { .. } | ActionKind::Hover | ActionKind::Drag(_)
-        ) {
+        ) || (matches!(
+            descriptor.kind,
+            ActionKind::Fill { .. } | ActionKind::Type { .. }
+        ) && adapter.requires_edit_hit())
+        {
             adapter.capabilities().require(Capability::HitTest)?;
             Some(prepare_click(adapter, state, descriptor, node, &current)?)
         } else {
-            validate_target(adapter, descriptor, &current, None)?;
+            validate_target(adapter, state, descriptor, &current, None)?;
             None
         };
 
@@ -933,7 +963,7 @@ impl Executor {
                 compare_material(destination, &material)?;
                 let to = prepare_click(adapter, state, destination, other, &material)?;
                 // Preparing the destination can scroll or move the source.
-                let source = validate_target(adapter, descriptor, &current, Some(from))?;
+                let source = validate_target(adapter, state, descriptor, &current, Some(from))?;
                 check_hit(state, descriptor, &source)?;
                 Input::Drag { from, to }
             } else {
@@ -948,6 +978,7 @@ impl Executor {
             Err(error) => match error {
                 AdapterError::UnsupportedCapability { .. }
                 | AdapterError::TargetNotFound { .. }
+                | AdapterError::InputRejected { .. }
                 | AdapterError::FrameUnavailable { .. } => {
                     return Err(ActionError::Adapter(error));
                 }
@@ -1204,6 +1235,7 @@ fn click_point(
 
 fn validate_target(
     adapter: &mut dyn BrowserAdapter,
+    state: &CanonicalState,
     descriptor: &ActionDescriptor,
     current: &MaterialContext,
     point: Option<(f64, f64)>,
@@ -1220,6 +1252,27 @@ fn validate_target(
             node: descriptor.node_ref,
             reason: "control is disabled in the current page".to_owned(),
         });
+    }
+    if matches!(descriptor.kind, ActionKind::Click { .. })
+        && let Some(anchor) = state.node(descriptor.node_ref)
+        && (anchor.node_name.eq_ignore_ascii_case("a")
+            || anchor.node_name.eq_ignore_ascii_case("area"))
+    {
+        let id = anchor.node_ref;
+        let base = state
+            .document(id.target(), id.frame())
+            .and_then(|d| d.base_url());
+        let href = anchor.attributes.get("href");
+        if href != validation.material.href.as_ref()
+            || validation.material.base_url.is_none()
+            || (href.is_some() && base != validation.material.base_url.as_deref())
+        {
+            return Err(ActionError::PreconditionChanged {
+                node: id,
+                condition: "link destination".into(),
+                reason: "href or document base changed or unavailable".into(),
+            });
+        }
     }
     compare_material(
         descriptor,
@@ -1294,15 +1347,19 @@ fn prepare_click(
         sample => Ok(sample),
     };
     if sample_point(adapter)? == LiveClickPoint::Unsupported {
-        let point = click_point(descriptor, node)?.expect("click descriptor has a point");
-        let validation = validate_target(adapter, descriptor, current, Some(point))?;
+        let point =
+            click_point(descriptor, node)?.ok_or_else(|| ActionError::NeedsObservation {
+                scope: "geometry".into(),
+                reason: "edit requires live geometry".into(),
+            })?;
+        let validation = validate_target(adapter, state, descriptor, current, Some(point))?;
         check_hit(state, descriptor, &validation)?;
         return Ok(point);
     }
 
     // Validate before preparation can scroll/lazy-load the page, then repeat
     // after each preparation. Material/route failures are never retried.
-    validate_target(adapter, descriptor, current, None)?;
+    validate_target(adapter, state, descriptor, current, None)?;
     let mut previous: Option<(f64, f64)> = None;
     let mut last_error = ActionError::NeedsObservation {
         scope: "geometry".to_owned(),
@@ -1315,7 +1372,7 @@ fn prepare_click(
             LiveClickPoint::Ready { x, y } if x.is_finite() && y.is_finite() => Some((*x, *y)),
             _ => None,
         };
-        let validation = validate_target(adapter, descriptor, current, point)?;
+        let validation = validate_target(adapter, state, descriptor, current, point)?;
         if let Some(point) = point {
             let hit = check_hit(state, descriptor, &validation);
             let stable = previous.is_some_and(|previous| {
@@ -1403,7 +1460,10 @@ fn input_for(
             delta_x: *delta_x,
             delta_y: *delta_y,
         }),
-        ActionKind::Select { value } => Ok(Input::Select(value.clone())),
+        ActionKind::Select { value, requested } => Ok(Input::Select {
+            value: value.clone(),
+            requested: requested.clone(),
+        }),
     }
 }
 
@@ -1487,6 +1547,7 @@ mod tests {
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,
             documents: vec![DocumentCapture {
+                base_url: None,
                 target: TargetId::new(1),
                 frame: FrameId::new(2),
                 document_epoch: DocumentEpoch::new(3),
@@ -1544,7 +1605,8 @@ mod tests {
             assert_eq!(
                 prepared.descriptor().kind,
                 ActionKind::Select {
-                    value: expected.to_owned()
+                    value: expected.to_owned(),
+                    requested: input.to_owned()
                 }
             );
         }
@@ -1591,6 +1653,7 @@ mod tests {
             captured_to: Timestamp::from_millis(2),
             consistency: Consistency::BestEffort,
             documents: vec![DocumentCapture {
+                base_url: None,
                 target: TargetId::new(1),
                 frame: FrameId::new(2),
                 document_epoch: DocumentEpoch::new(3),
@@ -2524,6 +2587,7 @@ mod tests {
         let mut descriptor = descriptor(node);
         descriptor.kind = ActionKind::Select {
             value: "x".to_owned(),
+            requested: "x".into(),
         };
         let acknowledgment = executor
             .execute(&mut adapter, &state, &catalog, &descriptor, "run1-step7")

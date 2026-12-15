@@ -87,6 +87,7 @@ fn state(label: &str, with_second: bool, y: f64) -> state_core::state::Canonical
         captured_to: Timestamp::from_millis(2),
         consistency: Consistency::BestEffort,
         documents: vec![DocumentCapture {
+            base_url: None,
             target: TargetId::new(1),
             frame: FrameId::new(1),
             document_epoch: DocumentEpoch::new(1),
@@ -133,6 +134,7 @@ fn table_state(wins: &str) -> state_core::state::CanonicalState {
         captured_to: Timestamp::from_millis(2),
         consistency: Consistency::BestEffort,
         documents: vec![DocumentCapture {
+            base_url: None,
             target: TargetId::new(1),
             frame: FrameId::new(1),
             document_epoch: DocumentEpoch::new(1),

@@ -93,6 +93,9 @@ pub struct DocumentCapture {
     pub document_epoch: DocumentEpoch,
     /// Document URL.
     pub url: String,
+    /// Browser-observed effective base for relative links.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
     /// Document title.
     pub title: String,
     /// Nodes in preorder.

@@ -309,7 +309,7 @@ impl BrowserAdapter for MockAdapter {
         let capability = match request.input {
             crate::Input::Text(_)
             | crate::Input::Fill(_)
-            | crate::Input::Select(_)
+            | crate::Input::Select { .. }
             | crate::Input::Key { .. } => Capability::KeyboardInput,
             crate::Input::Upload(_) => Capability::Upload,
             crate::Input::Drag { .. }
