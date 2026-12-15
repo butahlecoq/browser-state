@@ -67,6 +67,7 @@ pub struct ActionEvidence {
 }
 
 pub(super) struct Attempt {
+    pub(super) child: bool,
     pub(super) action_id: u32,
     observation_id: u64,
     expected: Option<String>,
@@ -89,6 +90,7 @@ impl Attempt {
             _ => None,
         };
         Self {
+            child: false,
             action_id,
             observation_id,
             expected,
@@ -178,6 +180,9 @@ impl ActionEvidence {
         }
         if attempt.dispatch == DispatchStatus::Unknown {
             return Err("dispatch_unknown");
+        }
+        if attempt.child {
+            return Err("child_effect_unverified");
         }
         let id = ActionId::new(attempt.action_id);
         let original = old.projection.action(id).ok_or("target_unavailable")?;

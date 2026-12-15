@@ -2437,6 +2437,121 @@ fn disabled_reason(
     None
 }
 
+/// A pointer address within a listener, not a new action capability.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChildAddress {
+    /// Projected listener.
+    pub action: ActionId,
+    /// Original listener node.
+    pub parent: NodeRef,
+    /// Physical hit target.
+    pub child: NodeRef,
+    /// Exact declared label, unique among all element siblings.
+    pub label: String,
+    /// Direct text content, also checked on the live node.
+    pub text: String,
+    /// Current-item declaration, if present.
+    pub current: Option<String>,
+}
+
+/// Search only on request. Count duplicates before eligibility filtering.
+#[must_use]
+pub fn child_addresses(
+    state: &CanonicalState,
+    projection: &Projection,
+    label: &str,
+) -> Vec<ChildAddress> {
+    let mut result = Vec::new();
+    if state.id() != projection.state_id || label.trim().is_empty() || label.len() > 400 {
+        return result;
+    }
+    for doc in state.documents() {
+        let tree = doc.topology();
+        for action in &projection.actions {
+            let Some(parent) = doc.index_of(action.node_ref) else {
+                continue;
+            };
+            let Some(owner) = doc.node(parent) else {
+                continue;
+            };
+            if action.kind != ProjectionActionKind::Click
+                || owner.click_listener != Some(true)
+                || action.role != "generic"
+                || owner.attributes.contains_key("href")
+            {
+                continue;
+            }
+            let children = tree.children(parent);
+            let mut labels = std::collections::BTreeMap::new();
+            for &i in &children {
+                if let Some(name) = doc.node(i).and_then(|n| n.attributes.get("aria-label")) {
+                    *labels.entry(name).or_insert(0usize) += 1;
+                }
+            }
+            for i in children {
+                let Some(n) = doc.node(i) else { continue };
+                let Some(name) = n.attributes.get("aria-label") else {
+                    continue;
+                };
+                if labels.get(name) != Some(&1)
+                    || name.trim().is_empty()
+                    || name.len() > 400
+                    || action_kind(n).is_some()
+                    || n.attributes
+                        .get("tabindex")
+                        .is_none_or(|s| s.parse::<u16>().is_err())
+                    || !n.layout.is_some_and(|r| r.width > 0. && r.height > 0.)
+                    || hidden_by_self_or_ancestor(doc, &tree, i)
+                    || disabled_reason(doc, &tree, i).is_some()
+                    || std::iter::successors(Some(i), |&j| tree.parent(j)).any(|j| {
+                        doc.node(j).is_some_and(|a| {
+                            ["inert", "disabled", "href", "contenteditable"]
+                                .iter()
+                                .any(|k| a.attributes.contains_key(*k))
+                                || a.attributes
+                                    .get("aria-disabled")
+                                    .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+                        })
+                    })
+                {
+                    continue;
+                }
+                let Some(text) = leaf_content(doc, &tree, i) else {
+                    continue;
+                };
+                if label != name && text.trim() != label {
+                    continue;
+                }
+                result.push(ChildAddress {
+                    action: action.id,
+                    parent: owner.node_ref,
+                    child: n.node_ref,
+                    label: name.clone(),
+                    text,
+                    current: n.attributes.get("aria-current").cloned(),
+                });
+            }
+        }
+    }
+    result
+}
+
+fn leaf_content(doc: &DocumentState, tree: &dyn Topology, index: NodeIndex) -> Option<String> {
+    let mut text = String::new();
+    for i in tree.children(index) {
+        let n = doc.node(i)?;
+        match n.node_type {
+            NodeType::Element => return None,
+            NodeType::Text => text.push_str(n.node_value.as_deref()?),
+            _ => {}
+        }
+        if text.len() > 400 {
+            return None;
+        }
+    }
+    Some(text)
+}
+
 fn action_kind(node: &DomNode) -> Option<ProjectionActionKind> {
     let tag = node.node_name.to_ascii_lowercase();
     let kind = match tag.as_str() {

@@ -366,6 +366,66 @@ fn late_content_after_click_becomes_observable() {
 }
 
 #[test]
+fn listener_child_addresses_pin_both_objects_and_reject_ambiguity() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<title>untouched</title>
+        <div onclick="document.title='first'"><span tabindex="0" aria-label="Blue">Ink</span></div>
+        <div onclick="document.title=event.isTrusted+':'+event.target.textContent"><span tabindex="0" aria-label="Blue">Sky</span></div>
+        <div><span tabindex="0" aria-label="Blue">Inert</span></div>
+        <div onclick="document.title='wrong'"><span tabindex="0" aria-label="Blue">Copy</span><span hidden aria-label="Blue"></span></div>
+        <div onclick="document.title='wrong'"><span tabindex="0" aria-disabled="true" aria-label="Blue">Disabled</span></div>"#,
+    );
+    let pin = &page["state_id"];
+    let query = json!({"state_id":pin,"child_label":"Blue"});
+    let found = tool(&mut server, "state_find", query);
+    assert_eq!(found["matched"], 2, "{found}");
+    let by_text = tool(
+        &mut server,
+        "state_find",
+        json!({"state_id":pin,"child_label":"Sky"}),
+    );
+    assert_eq!(by_text["matched"], 1);
+    assert_eq!(by_text["candidates"][0]["child_label"], "Blue");
+    assert_eq!(
+        call(&mut server, "state_find", &json!({"child_label":"Blue"}))["isError"],
+        true
+    );
+    let click = json!({"state_id":pin,"action_id":found["candidates"][1]["action_id"],"child_label":"Blue"});
+    for mutation in [
+        "p.append(n.cloneNode(true))",
+        "n.replaceWith(n.cloneNode(true))",
+        "p.replaceWith(p.cloneNode(true))",
+        "document.body.append(n)",
+        "n.setAttribute('aria-disabled','true')",
+        "n.tabIndex=-1",
+        "n.setAttribute('aria-label','Red')",
+        "n.textContent='Other'",
+    ] {
+        let expr = format!(
+            "(()=>{{const p=document.querySelectorAll('div')[1],n=p.firstElementChild;window.undo=()=>{{document.querySelectorAll('div')[1].replaceWith(p);p.replaceChildren(n);n.removeAttribute('aria-disabled');n.tabIndex=0;n.setAttribute('aria-label','Blue');n.textContent='Sky'}};{mutation}}})()"
+        );
+        tool(
+            &mut server,
+            "state_eval",
+            json!({"state_id":pin,"expression":expr}),
+        );
+        let refused = call(&mut server, "state_act", &click);
+        assert_eq!(refused["isError"], true, "{mutation}: {refused}");
+        tool(
+            &mut server,
+            "state_eval",
+            json!({"state_id":pin,"expression":"window.undo()"}),
+        );
+    }
+    let result = tool(&mut server, "state_act", click);
+    assert_eq!(result["dispatch"], "acknowledged");
+    assert_eq!(result["evidence"]["gap"], "child_effect_unverified");
+    assert_eq!(result["next"]["title"], "true:Sky");
+}
+
+#[test]
 fn explicit_eval_isolates_worlds_and_reports_results() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();

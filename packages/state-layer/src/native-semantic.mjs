@@ -141,6 +141,7 @@ export function semanticRecorder(key, session) {
     }
     try {
       requireMatch(supported.has(tool), "unsupported_tool");
+      requireMatch(!("child_label" in args), "unbound_child");
       requireMatch(response.result?.isError === false, "tool_error");
       requireMatch(previous, meta?.blocked ?? "incomplete_observation");
       const body = payload(response);
@@ -175,6 +176,7 @@ export function semanticRecorder(key, session) {
 export function semanticPlayer(key, calls) {
   for (const { intent, args, tool, blocked } of calls) {
     requireMatch(!blocked, blocked);
+    requireMatch(!("child_label" in args), "unbound_child");
     requireMatch(intent && supported.has(tool) && !("base_observation_id" in args) &&
       !("applied_observation_id" in args), "unsupported semantic recording");
   }

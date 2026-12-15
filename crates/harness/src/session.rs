@@ -754,6 +754,7 @@ impl<'a> ActionTransaction<'a> {
         &mut self,
         request: ActRequest,
         scope: Option<OptionScope>,
+        child_label: Option<&str>,
     ) -> Result<Attempt, TransactionError> {
         // A scope adds a precondition to the same click. Changing or dropping
         // the assertion must not buy another send on the same pin.
@@ -764,7 +765,14 @@ impl<'a> ActionTransaction<'a> {
             key: request.key,
             code: request.code,
         };
-        let prepared = if let Some(scope) = scope {
+        let prepared = if let Some(label) = child_label {
+            let mut prepared = prepare_action(&self.record.projection, request.action_id, input)
+                .map_err(TransactionError::Prepare)?;
+            prepared
+                .bind_child(&self.record.state, &self.record.projection, label)
+                .map_err(TransactionError::Prepare)?;
+            prepared
+        } else if let Some(scope) = scope {
             // Scoped clicks never need native select option polling.
             let mut prepared = prepare_action(&self.record.projection, request.action_id, input)
                 .map_err(TransactionError::Prepare)?;
@@ -794,12 +802,14 @@ impl<'a> ActionTransaction<'a> {
             .executor
             .execute_prepared(self.adapter, &self.record.state, &prepared, &key)
             .map_err(TransactionError::Dispatch)?;
-        Ok(Attempt::new(
+        let mut attempt = Attempt::new(
             request.action_id,
             self.record.handle.observation_id,
             &prepared.descriptor().kind,
             outcome,
-        ))
+        );
+        attempt.child = child_label.is_some();
+        Ok(attempt)
     }
 }
 
@@ -1949,7 +1959,7 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
-        self.act_checked(request, base_observation_id, None, None, None)
+        self.act_checked(request, base_observation_id, None, None, None, None)
     }
 
     pub(crate) fn act_checked(
@@ -1959,11 +1969,17 @@ impl BrowserSession {
         expect: Option<&Expectation>,
         wait_ms: Option<u64>,
         controlled_by: Option<u32>,
+        child_label: Option<&str>,
     ) -> Result<ActResult, SessionError> {
+        if child_label.is_some() && (controlled_by.is_some() || self.observed_dom().is_none()) {
+            return Err(SessionError::Expand(
+                "child_label needs fresh complete DOM and excludes controlled_by".into(),
+            ));
+        }
         let scope = controlled_by.map(|id| self.option_scope(id)).transpose()?;
         let mut transaction = ActionTransaction::pin(self, request.state_id)?;
         let outcome = transaction
-            .execute(request.clone(), scope)
+            .execute(request.clone(), scope, child_label)
             .map_err(|error| match error {
                 TransactionError::Prepare(ActionError::UnknownProjectedAction { action_id }) => {
                     SessionError::UnknownAction(action_id)
@@ -2076,6 +2092,7 @@ impl BrowserSession {
                     key: request.key.clone(),
                     code: request.code.clone(),
                 },
+                None,
                 None,
             );
             match outcome {

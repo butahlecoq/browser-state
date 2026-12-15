@@ -167,6 +167,8 @@ pub struct ActionDescriptor {
     pub material: MaterialContext,
     /// Optional declared control context for an option click.
     pub option_scope: Option<OptionScope>,
+    /// Optional physical address within a click listener.
+    pub child: Option<state_core::projection::ChildAddress>,
     /// Additional preconditions.
     pub preconditions: Vec<Precondition>,
     /// Optional observable effect.
@@ -441,6 +443,36 @@ pub struct PreparedAction {
 }
 
 impl PreparedAction {
+    /// Narrow a listener click to an independently pinned physical child.
+    pub fn bind_child(
+        &mut self,
+        state: &CanonicalState,
+        projection: &Projection,
+        label: &str,
+    ) -> Result<(), ActionError> {
+        let parent = self.descriptor.node_ref;
+        let invalid = || ActionError::NotActionable {
+            node: parent,
+            reason: "missing or ambiguous child address".into(),
+        };
+        if self.state_id != state.id()
+            || !matches!(self.descriptor.kind, ActionKind::Click { .. })
+            || self.descriptor.option_scope.is_some()
+        {
+            return Err(invalid());
+        }
+        let address = state_core::projection::child_addresses(state, projection, label)
+            .into_iter()
+            .find(|a| a.parent == parent && a.label == label)
+            .ok_or_else(invalid)?;
+        let child = state.node(address.child).ok_or_else(invalid)?;
+        self.descriptor.material = current_material(state, child);
+        self.descriptor.node_ref = address.child;
+        self.descriptor.entity_ref = None;
+        self.descriptor.child = Some(address);
+        Ok(())
+    }
+
     /// Require the declared relation during every live preparation sample.
     pub fn bind_option(
         &mut self,
@@ -568,6 +600,7 @@ fn bind_action(
 ) -> PreparedAction {
     let current = current_action(action);
     let descriptor = ActionDescriptor {
+        child: None,
         option_scope: None,
         action_ref: current.action_ref,
         action_revision: current.action_revision,
@@ -837,6 +870,7 @@ impl ActionCatalog {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct JournalEntry {
+    node: NodeRef,
     action_ref: ActionRef,
     outcome: ExecutionOutcome,
 }
@@ -867,7 +901,7 @@ impl Executor {
         descriptor: &ActionDescriptor,
         request_id: &str,
     ) -> Result<ExecutionOutcome, ActionError> {
-        if let Some(outcome) = self.journaled(descriptor.action_ref, request_id)? {
+        if let Some(outcome) = self.journaled(descriptor, request_id)? {
             return Ok(outcome);
         }
         let current_action =
@@ -891,7 +925,7 @@ impl Executor {
         prepared: &PreparedAction,
         request_id: &str,
     ) -> Result<ExecutionOutcome, ActionError> {
-        if let Some(outcome) = self.journaled(prepared.action_ref(), request_id)? {
+        if let Some(outcome) = self.journaled(prepared.descriptor(), request_id)? {
             return Ok(outcome);
         }
         if prepared.state_id != state.id() {
@@ -905,13 +939,13 @@ impl Executor {
 
     fn journaled(
         &self,
-        action_ref: ActionRef,
+        descriptor: &ActionDescriptor,
         request_id: &str,
     ) -> Result<Option<ExecutionOutcome>, ActionError> {
         let Some(previous) = self.journal.get(request_id) else {
             return Ok(None);
         };
-        if previous.action_ref != action_ref {
+        if previous.action_ref != descriptor.action_ref || previous.node != descriptor.node_ref {
             return Err(ActionError::RequestIdReused {
                 request_id: request_id.to_owned(),
                 existing: previous.action_ref,
@@ -1024,6 +1058,7 @@ impl Executor {
                     self.journal.insert(
                         request_id.to_owned(),
                         JournalEntry {
+                            node: descriptor.node_ref,
                             action_ref: descriptor.action_ref,
                             outcome: outcome.clone(),
                         },
@@ -1059,6 +1094,7 @@ impl Executor {
         self.journal.insert(
             request_id.to_owned(),
             JournalEntry {
+                node: descriptor.node_ref,
                 action_ref: descriptor.action_ref,
                 outcome: outcome.clone(),
             },
@@ -1276,6 +1312,15 @@ fn validate_target(
         return Err(ActionError::NotActionable {
             node: descriptor.node_ref,
             reason: "control is disabled in the current page".to_owned(),
+        });
+    }
+    if let Some(address) = &descriptor.child
+        && (address.child != descriptor.node_ref || !adapter.validate_child(address)?)
+    {
+        return Err(ActionError::PreconditionChanged {
+            node: descriptor.node_ref,
+            condition: "child address".into(),
+            reason: "listener, child or membership changed or unavailable".into(),
         });
     }
     if let Some(scope) = &descriptor.option_scope
@@ -1872,6 +1917,7 @@ mod tests {
 
     fn descriptor(node: NodeRef) -> ActionDescriptor {
         ActionDescriptor {
+            child: None,
             option_scope: None,
             action_ref: ActionRef::new(7),
             action_revision: ActionRevision::new(1),
@@ -2163,6 +2209,19 @@ mod tests {
             .expect("journaled outcome");
         assert_eq!(first, retried);
         assert_eq!(first.dispatch, DispatchStatus::Unknown);
+        // Dropping or changing a child address must neither send again nor
+        // attribute the old receipt to a different physical node.
+        let other = NodeRef::new(node.target(), node.frame(), node.document_epoch(), 999);
+        assert!(matches!(
+            executor.execute(
+                &mut adapter,
+                &state,
+                &catalog(),
+                &descriptor(other),
+                "lost-live-click"
+            ),
+            Err(ActionError::RequestIdReused { .. })
+        ));
         assert_eq!(adapter.click_point_calls(), 3);
         assert_eq!(adapter.scrolls().len(), 2);
         assert_eq!(adapter.dispatches(), []);

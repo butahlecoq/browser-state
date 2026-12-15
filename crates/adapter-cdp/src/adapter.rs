@@ -6,6 +6,7 @@
 //! capture issues, and events it cannot attribute become explicit resync
 //! signals.
 
+mod child;
 mod document_wait;
 mod frame_input;
 mod mirror;
@@ -2332,6 +2333,13 @@ impl BrowserAdapter for CdpAdapter {
             hit,
             checked_at,
         })
+    }
+
+    fn validate_child(
+        &mut self,
+        address: &state_core::projection::ChildAddress,
+    ) -> Result<bool, AdapterError> {
+        self.check_child(address)
     }
 
     fn validate_option_scope(
