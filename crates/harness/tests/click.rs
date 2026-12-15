@@ -236,6 +236,127 @@ fn live_click_reaches_a_scrolled_form_and_a_clipped_toolbar() {
 }
 
 #[test]
+fn child_frame_edits_and_clicks_require_an_uncovered_owner() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    for covered in [true, false] {
+        let overlay = if covered {
+            "<div style='position:fixed;inset:0;background:white'></div>"
+        } else {
+            ""
+        };
+        let page = navigate(
+            &mut server,
+            &format!(
+                r#"<title>idle</title>
+        <iframe style="margin:95px" srcdoc="<input aria-label='Note' oninput='parent.document.title=this.value'><button onclick='parent.document.title+=event.isTrusted'>Mark</button>"></iframe>{overlay}"#
+            ),
+        );
+        let field = page["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["name"] == "Note")
+            .unwrap();
+        let edit = call(
+            &mut server,
+            "state_act",
+            &json!({"state_id":page["state_id"],"action_id":field["id"],"value":"sample"}),
+        );
+        assert_eq!(edit["isError"], covered, "{edit}");
+        let view = if covered {
+            page
+        } else {
+            content(&edit)["next"].clone()
+        };
+        let result = click(&mut server, &view, "Mark");
+        assert_eq!(result["isError"], covered, "{result}");
+        let after = content(&call(&mut server, "state_snapshot", &json!({})));
+        assert_eq!(after["title"], if covered { "idle" } else { "sampletrue" });
+    }
+}
+
+#[test]
+fn late_select_requires_a_unique_option_on_the_original_node() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    for (mutation, ok) in [
+        (
+            "requestAnimationFrame(()=>s.add(new Option('North','n')))",
+            true,
+        ),
+        (
+            "s.add(new Option('North','n'));s.add(new Option('North','m'))",
+            false,
+        ),
+        (
+            "s.replaceWith(s.cloneNode(true));document.querySelector('select').add(new Option('North','n'))",
+            false,
+        ),
+    ] {
+        let page = navigate(
+            &mut server,
+            r#"<title>idle</title><select aria-label="Region" onchange="document.title+=this.value"><option>Pick</option></select>"#,
+        );
+        let id = &page["actions"][0]["id"];
+        let expression =
+            format!("(()=>{{const s=document.querySelector('select');{mutation};return true}})()");
+        content(&call(
+            &mut server,
+            "state_eval",
+            &json!({"state_id":page["state_id"],"expression":expression}),
+        ));
+        let result = call(
+            &mut server,
+            "state_act",
+            &json!({"state_id":page["state_id"],"action_id":id,"operation":"select","value":"North"}),
+        );
+        assert_eq!(result["isError"], !ok, "{result}");
+        let after = content(&call(&mut server, "state_snapshot", &json!({})));
+        assert_eq!(after["title"], if ok { "idlen" } else { "idle" });
+    }
+}
+
+#[test]
+fn click_binds_href_presence_and_effective_base() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    for edit in [
+        "a.href='#different'",
+        "a.removeAttribute('href')",
+        "document.querySelector('base').href='https://other.invalid/'",
+    ] {
+        let page = navigate(
+            &mut server,
+            r#"<title>untouched</title>
+            <base href="https://initial.invalid/">
+            <a href="" onclick="document.title='WRONG';return false">Details</a>"#,
+        );
+        let expression =
+            format!("(()=>{{const a=document.querySelector('a');{edit};return true}})()");
+        let changed = content(&call(
+            &mut server,
+            "state_eval",
+            &json!({"state_id":page["state_id"],"expression":expression}),
+        ));
+        assert_eq!(changed["value"], "true");
+        let result = click(&mut server, &page, "Details");
+        assert_eq!(result["isError"], true, "{result}");
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("link destination")
+        );
+        let after = content(&call(&mut server, "state_snapshot", &json!({})));
+        assert_eq!(after["title"], "untouched");
+    }
+}
+
+#[test]
 fn obstruction_links_only_the_stored_hit_to_its_dialog() {
     let Some(mut server) = tab_browser() else {
         return;

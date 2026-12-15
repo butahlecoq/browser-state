@@ -65,6 +65,7 @@ fn capture(url: &str) -> PageCapture {
         captured_to: Timestamp::from_millis(2),
         consistency: Consistency::BestEffort,
         documents: vec![DocumentCapture {
+            base_url: None,
             target: TargetId::new(1),
             frame: FrameId::new(2),
             document_epoch: DocumentEpoch::new(3),
@@ -122,6 +123,7 @@ fn table_capture(url: &str) -> PageCapture {
         captured_to: Timestamp::from_millis(2),
         consistency: Consistency::BestEffort,
         documents: vec![DocumentCapture {
+            base_url: None,
             target: TargetId::new(1),
             frame: FrameId::new(2),
             document_epoch: DocumentEpoch::new(3),
@@ -3132,6 +3134,7 @@ fn click_executes_and_returns_the_next_state() {
             field: None,
             value: None,
             disabled: Some(false),
+            ..ValidatedMaterial::default()
         },
         checked_at: Timestamp::from_millis(3),
     });
@@ -3243,6 +3246,7 @@ fn compact_act_returns_a_compact_next_state() {
             field: None,
             value: None,
             disabled: Some(false),
+            ..ValidatedMaterial::default()
         },
         checked_at: Timestamp::from_millis(3),
     });
@@ -3303,6 +3307,7 @@ fn capture_failure_after_dispatch_is_reported_for_both_forms() {
                 field: None,
                 value: None,
                 disabled: Some(false),
+                ..ValidatedMaterial::default()
             },
             checked_at: Timestamp::from_millis(3),
         });
@@ -3375,6 +3380,7 @@ fn one_action_outcome_renders_both_forms() {
             field: None,
             value: None,
             disabled: Some(false),
+            ..ValidatedMaterial::default()
         },
         checked_at: Timestamp::from_millis(3),
     });

@@ -1144,7 +1144,7 @@ fn operation_schema() -> Value {
 }
 
 fn value_schema() -> Value {
-    json!({"type":"string","description":"Required for fill, select or type. Never combine with key or code."})
+    json!({"type":"string","description":"Required for fill, select or type. For select use a unique exact label or value; missing options can arrive within 1 s on the same control. Never combine with key or code."})
 }
 
 fn action_operation(args: &Value) -> Result<ActionOperation, String> {

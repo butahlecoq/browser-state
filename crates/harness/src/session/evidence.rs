@@ -83,7 +83,9 @@ impl Attempt {
         outcome: ExecutionOutcome,
     ) -> Self {
         let expected = match kind {
-            ActionKind::Fill { text } | ActionKind::Select { value: text } => Some(text.clone()),
+            ActionKind::Fill { text } | ActionKind::Select { value: text, .. } => {
+                Some(text.clone())
+            }
             _ => None,
         };
         Self {

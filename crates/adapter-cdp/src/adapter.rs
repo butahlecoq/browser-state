@@ -6,6 +6,7 @@
 //! capture issues, and events it cannot attribute become explicit resync
 //! signals.
 
+mod frame_input;
 mod mirror;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -42,7 +43,8 @@ const UNROUTED_TARGET: TargetId = TargetId::new(0);
 /// Why OOPIF routing is only partial in this revision.
 const INPUT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Why OOPIF routing is only partial in this revision.
-const OOPIF_REASON: &str = "out-of-process iframe targets are enumerated but not attached; their documents are reported as unsupported issues instead of being captured";
+const OOPIF_REASON: &str =
+    "only direct out-of-process children with verified page owners are supported";
 /// Environment variable naming a JSON file of cookies to seed before navigation.
 ///
 /// The live comparison uses this to start both arms from the same consent
@@ -81,6 +83,7 @@ pub struct CdpAdapter {
 /// parentId identifies a parent target; parentFrameId is not the child.
 #[derive(Default)]
 struct OopifInventory {
+    direct: BTreeMap<String, String>,
     parents: BTreeMap<String, Option<String>>,
     pages: BTreeSet<String>,
 }
@@ -97,6 +100,11 @@ impl OopifInventory {
                     inventory.pages.insert(id.to_owned());
                 }
                 Some("iframe") => {
+                    if let Some(parent) = info["parentId"].as_str()
+                        && info["parentFrameId"].as_str() == Some(parent)
+                    {
+                        inventory.direct.insert(id.into(), parent.into());
+                    }
                     inventory
                         .parents
                         .insert(id.to_owned(), info["parentId"].as_str().map(str::to_owned));
@@ -491,12 +499,10 @@ impl CdpAdapter {
         if !present {
             return Err(AdapterError::TargetNotFound { target });
         }
-        if kind != TargetKind::Page {
+        if kind != TargetKind::Page && self.owner_page(target).is_none() {
             return Err(AdapterError::UnsupportedCapability {
                 capability: Capability::OopifRouting,
-                reason:
-                    "only page targets are attached; out-of-process iframe targets stay unsupported"
-                        .to_owned(),
+                reason: "unverified iframe owner".to_owned(),
             });
         }
         if let Some(session) = session {
@@ -541,16 +547,18 @@ impl CdpAdapter {
         }
         // Pin the viewport so geometry, hit-testing, and token counts are
         // comparable across attempts and machines.
-        if let Err(error) = self.call(
-            Some(&session),
-            "Emulation.setDeviceMetricsOverride",
-            json!({
-                "width": crate::cdp::VIEWPORT_WIDTH,
-                "height": crate::cdp::VIEWPORT_HEIGHT,
-                "deviceScaleFactor": 1,
-                "mobile": false,
-            }),
-        ) {
+        if kind == TargetKind::Page
+            && let Err(error) = self.call(
+                Some(&session),
+                "Emulation.setDeviceMetricsOverride",
+                json!({
+                    "width": crate::cdp::VIEWPORT_WIDTH,
+                    "height": crate::cdp::VIEWPORT_HEIGHT,
+                    "deviceScaleFactor": 1,
+                    "mobile": false,
+                }),
+            )
+        {
             self.forget_session(&session);
             return Err(error);
         }
@@ -1018,6 +1026,31 @@ impl CdpAdapter {
         });
     }
 
+    fn capture_children(
+        &mut self,
+        targets: &[TargetId],
+        request: &CaptureRequest,
+        captured: &mut CaptureAccumulator,
+    ) -> usize {
+        let children = self
+            .target_by_id
+            .keys()
+            .copied()
+            .filter(|id| {
+                self.owner_page(*id)
+                    .is_some_and(|page| targets.contains(&page))
+            })
+            .collect::<Vec<_>>();
+        let mut count = 0;
+        for child in children {
+            self.capture_target(child, request, captured);
+            if captured.documents.iter().any(|d| d.target == child) {
+                count += 1;
+            }
+        }
+        count
+    }
+
     fn capture_target(
         &mut self,
         target: TargetId,
@@ -1058,7 +1091,7 @@ impl CdpAdapter {
                 return None;
             }
         };
-        let entries = match parse_frame_tree(&frame_tree) {
+        let mut entries = match parse_frame_tree(&frame_tree) {
             Ok(entries) => entries,
             Err(reason) => {
                 captured.issue(
@@ -1068,6 +1101,19 @@ impl CdpAdapter {
                 return None;
             }
         };
+        if let Some(page) = self.owner_page(target) {
+            let root = entries.first_mut()?;
+            if root.cdp_id != self.target_by_id[&target].cdp_id
+                || root.parent_id.as_ref() != Some(&self.target_by_id[&page].cdp_id)
+            {
+                captured.issue(
+                    CaptureIssueKind::UnsupportedFrame,
+                    "iframe owner changed".into(),
+                );
+                return None;
+            }
+            root.parent_id = None;
+        }
         self.sync_frame_tree(target, &entries);
         // Retain the tombstone for ref validation, not as a permanent gap
         // on every later document in this tab. Listing frames cannot consume it.
@@ -1134,6 +1180,7 @@ impl CdpAdapter {
                 frame,
                 document_epoch: epoch,
                 url: document.url,
+                base_url: document.base_url,
                 title: document.title,
                 nodes: document.nodes,
             });
@@ -1382,7 +1429,12 @@ impl CdpAdapter {
         // An inactive page can report activeElement before its focus handlers
         // have run. Input would activate it later and could redirect the input
         // after a seemingly successful node-only check.
-        self.call(Some(session), "Page.bringToFront", json!({}))?;
+        let target = *self
+            .session_targets
+            .get(session)
+            .ok_or(AdapterError::Disconnected)?;
+        let page = self.ensure_session(self.owner_page(target).unwrap_or(target))?;
+        self.call(Some(&page), "Page.bringToFront", json!({}))?;
         self.call(
             Some(session),
             "DOM.focus",
@@ -1469,12 +1521,13 @@ impl CdpAdapter {
         Ok(())
     }
 
-    fn dispatch_select(
+    fn option_sample(
         &mut self,
         session: &str,
         backend: u64,
-        value: &str,
-    ) -> Result<(), AdapterError> {
+        requested: &str,
+        expected: Option<&str>,
+    ) -> Result<Value, AdapterError> {
         let resolved = self.call(
             Some(session),
             "DOM.resolveNode",
@@ -1493,34 +1546,34 @@ impl CdpAdapter {
             "Runtime.callFunctionOn",
             json!({
                 "objectId": object_id,
-                "functionDeclaration": r"function(wanted) {
+                "functionDeclaration": r"function(requested, expected) {
                     if (!this.isConnected || this.tagName !== 'SELECT' || this.multiple ||
-                        this.matches(':disabled')) return 'unsupported-select';
-                    const option = [...this.options].find(o => o.value === wanted);
-                    if (!option || option.matches(':disabled')) return 'invalid-option';
-                    this.value = wanted;
+                        this.matches(':disabled')) return {invalid:true};
+                    const options = [...this.options];
+                    const matches = options.filter(o=>o.value===requested || o.label===requested);
+                    if (matches.length>1) return {invalid:true};
+                    const option = matches[0];
+                    if (!option || option.matches(':disabled')) return {pending:true};
+                    const value = option.value;
+                    if (options.filter(o=>o.value===value).length!==1) return {invalid:true};
+                    if (expected===null) return {value};
+                    if (value!==expected) return {invalid:true};
+                    this.value = value;
                     this.dispatchEvent(new Event('input', { bubbles: true }));
                     this.dispatchEvent(new Event('change', { bubbles: true }));
-                    return this.value === wanted ? 'ok' : 'rejected';
+                    return {sent:true};
                 }",
-                "arguments": [{ "value": value }],
+                "arguments": [{ "value": requested },{"value":expected}],
                 "returnByValue": true,
                 "silent": true,
             }),
-        )?;
-        let outcome = applied
-            .get("result")
-            .and_then(|result| result.get("value"))
-            .and_then(Value::as_str)
-            .unwrap_or("rejected");
-        if outcome == "ok" {
-            Ok(())
-        } else {
-            Err(AdapterError::Protocol {
-                method: "select".to_owned(),
-                message: format!("option {value:?} cannot be selected ({outcome})"),
-            })
-        }
+        );
+        let _ = self.call(
+            Some(session),
+            "Runtime.releaseObject",
+            json!({"objectId":object_id}),
+        );
+        Ok(applied?["result"]["value"].take())
     }
 
     fn dispatch_key(
@@ -1667,6 +1720,8 @@ impl CdpAdapter {
             state_core::projection::computed_name_from_candidates(&material_candidates(current))
                 .map(|(name, _)| name);
         material.field = string_field(current, "field");
+        material.href = string_field(current, "href");
+        material.base_url = string_field(current, "baseURL");
         material.value = string_field(current, "value");
         material.disabled = current.get("disabled").and_then(Value::as_bool);
         Ok(material)
@@ -1677,7 +1732,25 @@ impl CdpAdapter {
 // Nested-frame points are not silently treated as top-level coordinates.
 const CLICK_POINT_FUNCTION: &str = r#"function() {
   if (!this.isConnected) return {reason: "target is detached"};
-  if (window !== window.top) return {reason: "nested-frame click coordinates are not supported"};
+  function project(x,y) {
+    let w = window;
+    while (w !== w.top) {
+      const owner = w.frameElement;
+      if (!owner) return {x:x+w.scrollX, y:y+w.scrollY, remote:true};
+      w = w.parent;
+      for (let n=owner; n; n=n.parentElement || n.getRootNode().host) {
+        const s=w.getComputedStyle(n);
+        if (s.transform!=='none'||s.rotate!=='none'||s.scale!=='none'||Number(s.zoom)!==1)
+          return {reason:'unsupported frame transform'};
+      }
+      const r=owner.getBoundingClientRect(), s=w.getComputedStyle(owner);
+      x+=r.left+owner.clientLeft+parseFloat(s.paddingLeft);
+      y+=r.top+owner.clientTop+parseFloat(s.paddingTop);
+      if (owner.getRootNode().elementFromPoint(x,y)!==owner)
+        return {reason:'frame owner covered or clipped'};
+    }
+    return {x:x+w.scrollX,y:y+w.scrollY};
+  }
   // Background pages can expose stable coordinates before queued scroll
   // handlers get a rendering opportunity. Do not send input on that basis.
   if (document.hidden) return {hiddenDocument: true};
@@ -1707,10 +1780,10 @@ const CLICK_POINT_FUNCTION: &str = r#"function() {
     const x = best.x1 + (best.x2 - best.x1) * fx;
     const y = best.y1 + (best.y2 - best.y1) * fy;
     const hit = root.elementFromPoint(x, y);
-    if (hit && (hit === this || this.contains(hit))) return {x: x + scrollX, y: y + scrollY};
+    if (hit && (hit === this || this.contains(hit))) return project(x,y);
   }
   // Keep the blocked center for the independent CDP hit test and diagnostic.
-  return {x: (best.x1 + best.x2) / 2 + scrollX, y: (best.y1 + best.y2) / 2 + scrollY};
+  return project((best.x1 + best.x2) / 2, (best.y1 + best.y2) / 2);
 }"#;
 
 /// The DOM facts read at dispatch time.
@@ -1762,6 +1835,8 @@ const MATERIAL_FUNCTION: &str = r#"function() {
   return {
     tag,
     roleAttribute: el.getAttribute("role"),
+    href: el.getAttribute("href"),
+    baseURL: tag === "a" || tag === "area" ? el.ownerDocument.baseURI : null,
     type,
     ariaLabel: el.getAttribute("aria-label"),
     labelledbyText,
@@ -1967,7 +2042,7 @@ impl BrowserAdapter for CdpAdapter {
             return Err(AdapterError::UnsupportedCapability {
                 capability: Capability::Frames,
                 reason:
-                    "frames are enumerated through page sessions; OOPIF targets are not attached"
+                    "frame enumeration requires a page target; child sessions are capture routes"
                         .to_owned(),
             });
         }
@@ -2020,7 +2095,7 @@ impl BrowserAdapter for CdpAdapter {
         self.refresh_targets()?;
 
         let targets = capture_page_targets(&self.target_by_id, request);
-        let oopifs = self.oopif_frames.relevant(
+        let mut oopifs = self.oopif_frames.relevant(
             &targets
                 .iter()
                 .map(|id| self.target_by_id[id].cdp_id.as_str())
@@ -2032,9 +2107,10 @@ impl BrowserAdapter for CdpAdapter {
         if targets.is_empty() {
             captured.missing_targets(request);
         } else if !partial {
-            for target in targets {
+            for &target in &targets {
                 self.capture_target(target, request, &mut captured);
             }
+            oopifs = oopifs.saturating_sub(self.capture_children(&targets, request, &mut captured));
         }
 
         if oopifs > 0
@@ -2180,6 +2256,7 @@ impl BrowserAdapter for CdpAdapter {
         }
 
         let hit = if let Some((x, y)) = hit_point {
+            let (x, y) = self.local_hit(node_ref, x, y)?;
             // DOM.getNodeForLocation takes document coordinates. Mouse input
             // takes viewport coordinates, so only dispatch subtracts the
             // scroll offset.
@@ -2277,6 +2354,36 @@ impl BrowserAdapter for CdpAdapter {
         Ok(())
     }
 
+    fn requires_edit_hit(&self) -> bool {
+        true
+    }
+
+    fn wait_option(
+        &mut self,
+        node: NodeRef,
+        requested: &str,
+    ) -> Result<Option<String>, AdapterError> {
+        let deadline = Instant::now() + Duration::from_secs(1);
+        let session = self.ensure_session(node.target())?;
+        while Instant::now() < deadline
+            && self.frames.get(&node.frame()).is_some_and(|f| {
+                !f.detached() && f.target == node.target() && f.epoch == node.document_epoch()
+            })
+        {
+            let sample = self.option_sample(&session, node.backend_node_id(), requested, None)?;
+            if Instant::now() >= deadline {
+                break;
+            }
+            if sample["pending"] != true {
+                return Ok(string_field(&sample, "value"));
+            }
+            thread::sleep(
+                Duration::from_millis(50).min(deadline.saturating_duration_since(Instant::now())),
+            );
+        }
+        Ok(None)
+    }
+
     fn live_click_point(&mut self, node_ref: NodeRef) -> Result<LiveClickPoint, AdapterError> {
         self.capabilities.require(Capability::HitTest)?;
         let session = self.ensure_session(node_ref.target())?;
@@ -2335,8 +2442,17 @@ impl BrowserAdapter for CdpAdapter {
         let y = point.get("y").and_then(Value::as_f64);
         Ok(
             match x.zip(y).filter(|(x, y)| x.is_finite() && y.is_finite()) {
-                Some((x, y)) => LiveClickPoint::Ready { x, y },
-                None => LiveClickPoint::NotReady {
+                Some((x, y)) if point["remote"] == true => {
+                    let (dx, dy, _, _) = self.owner_offset(node_ref)?;
+                    LiveClickPoint::Ready {
+                        x: x + dx,
+                        y: y + dy,
+                    }
+                }
+                Some((x, y)) if self.owner_page(node_ref.target()).is_none() => {
+                    LiveClickPoint::Ready { x, y }
+                }
+                _ => LiveClickPoint::NotReady {
                     reason: "live geometry has no finite point".to_owned(),
                 },
             },
@@ -2369,7 +2485,7 @@ impl BrowserAdapter for CdpAdapter {
         let capability = match request.input {
             Input::Upload(_) => Capability::Upload,
             Input::Drag { .. } => Capability::PointerInput,
-            Input::Text(_) | Input::Fill(_) | Input::Select(_) | Input::Key { .. } => {
+            Input::Text(_) | Input::Fill(_) | Input::Select { .. } | Input::Key { .. } => {
                 Capability::KeyboardInput
             }
             Input::Click { .. } | Input::Move { .. } | Input::Scroll { .. } => {
@@ -2378,7 +2494,15 @@ impl BrowserAdapter for CdpAdapter {
         };
         self.capabilities.require(capability)?;
         let target = request.node_ref.target();
-        let session = self.ensure_session(target)?;
+        let route = if matches!(
+            request.input,
+            Input::Click { .. } | Input::Move { .. } | Input::Drag { .. }
+        ) {
+            self.owner_page(target).unwrap_or(target)
+        } else {
+            target
+        };
+        let session = self.ensure_session(route)?;
         let backend = request.node_ref.backend_node_id();
         if matches!(
             request.input,
@@ -2407,7 +2531,22 @@ impl BrowserAdapter for CdpAdapter {
             Input::Move { x, y } => self.dispatch_move(&session, *x, *y)?,
             Input::Text(text) => self.dispatch_text(&session, text)?,
             Input::Fill(text) => self.dispatch_fill(&session, backend, text)?,
-            Input::Select(value) => self.dispatch_select(&session, backend, value)?,
+            Input::Select { value, requested } => {
+                let result = self.option_sample(&session, backend, requested, Some(value))?;
+                if result["invalid"] == true || result["pending"] == true {
+                    return Err(AdapterError::InputRejected {
+                        reason:
+                            "select option missing, disabled, ambiguous or changed before dispatch"
+                                .into(),
+                    });
+                }
+                if result["sent"] != true {
+                    return Err(AdapterError::InvalidResponse {
+                        operation: "select".into(),
+                        reason: "missing dispatch result".into(),
+                    });
+                }
+            }
             Input::Key {
                 key,
                 code,

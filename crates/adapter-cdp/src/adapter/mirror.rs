@@ -185,6 +185,7 @@ impl CdpAdapter {
         out.captured_epochs
             .insert((target, id.frame()), id.document_epoch());
         out.documents.push(DocumentCapture {
+            base_url: None,
             target,
             frame: id.frame(),
             document_epoch: id.document_epoch(),

@@ -105,8 +105,9 @@ const field=document.querySelector('input');
 setTimeout(()=>field.value='ready',250);
 setTimeout(()=>field.value='idle',2500)">Start</button>"#;
 
-const CROSS_SITE: &str = r"<iframe></iframe><script>
-document.querySelector('iframe').src = 'http://localhost:' + location.port + '/a';
+const CROSS_SITE: &str = r"<title>idle</title><iframe></iframe><script>
+onmessage=e=>{if(e.source===frames[0]) document.title=e.data};
+document.querySelector('iframe').src = 'http://localhost:' + location.port + '/child';
 </script>";
 
 /// Serves the fixture routes and returns the origin. The thread ends when the
@@ -123,11 +124,8 @@ fn fixture_origin() -> String {
                 let mut buffer = [0_u8; 8192];
                 let read = stream.read(&mut buffer).unwrap_or(0);
                 let request = String::from_utf8_lossy(&buffer[..read]);
-                let mut parts = request
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .split_whitespace();
+                let line = request.lines().next().unwrap_or_default();
+                let mut parts = line.split_whitespace();
                 let method = parts.next().unwrap_or_default();
                 let path = parts.next().unwrap_or_default();
                 let (status, location, body) = if method == "POST" && path == "/login" {
@@ -136,6 +134,8 @@ fn fixture_origin() -> String {
                     ("200 OK", "", button_page(&path[1..]))
                 } else if path == "/cross-site" {
                     ("200 OK", "", CROSS_SITE.to_owned())
+                } else if path == "/child" {
+                    ("200 OK","",r#"<input aria-label="Note" oninput="if(event.isTrusted)parent.postMessage(this.value,'*')"><button onclick="if(event.isTrusted)parent.postMessage('clicked','*')">a</button>"#.into())
                 } else if path == "/values" {
                     ("200 OK", "", VALUES.to_owned())
                 } else if path == "/replace" {
@@ -1220,7 +1220,7 @@ fn selection_evidence_follows_live_owner_not_default_or_lookalike() {
         &mut server,
         r#"data:text/html;charset=utf-8,<h2>配送</h2><select aria-label="Region" onchange="document.querySelectorAll('select')[1].value='c'"><option selected value="a">First</option><optgroup label="group"><option value="b" label="北京">Other</option></optgroup></select>
     <h2>账单</h2><select aria-label="Region"><option value="a">First</option><option value="c">上海</option></select>
-    <select aria-label="Duplicate" onchange="this.selectedIndex=2"><option value="a">Default</option><option value="b">One</option><option value="b">Two</option></select>
+    <select aria-label="Duplicate" onchange="this.selectedIndex=2"><option value="a">Default</option><option value="b">One</option><option value="b">Two</option><option value="trigger">Trigger</option></select>
     <select aria-label="Replace" onchange="this.replaceWith(this.cloneNode(true))"><option value="a">First</option><option value="b">Second</option></select>"#,
     );
     let first = act(&mut server, &view, "Region", "select", Some("b"));
@@ -1234,13 +1234,26 @@ fn selection_evidence_follows_live_owner_not_default_or_lookalike() {
     assert_eq!(peers[0]["from"], "a");
     assert_eq!(peers[0]["to"], "c");
     assert_eq!(peers[0]["label"], "上海");
+    let ambiguous = call(
+        &mut server,
+        "state_act",
+        &json!({
+            "state_id":first["next"]["state_id"],
+            "action_id":action_id(&first["next"],"Duplicate","select"),
+            "value":"b"
+        }),
+    );
+    assert_eq!(ambiguous["isError"], true, "{ambiguous}");
+    // The change handler still lands on the second duplicate. Observe the
+    // actual selected label even when the requested option was different.
     let duplicate = act(
         &mut server,
         &first["next"],
         "Duplicate",
         "select",
-        Some("b"),
+        Some("trigger"),
     );
+    assert_ne!(duplicate["effect"], "satisfied");
     assert_eq!(duplicate["observed_value"], "b");
     assert_eq!(duplicate["evidence"]["selection"]["label"], "Two");
     assert!(duplicate.get("selection_changes").is_none());
@@ -1328,7 +1341,32 @@ fn foreign_iframe_does_not_remove_local_link_evidence() {
             .any(|issue| issue.as_str().unwrap().contains("UnsupportedFrame"))
     };
     let own = tool(&mut server, "state_snapshot", json!({}));
-    assert!(unsupported(&own), "{own}");
+    assert!(!unsupported(&own), "{own}");
+    let child = tool(
+        &mut server,
+        "state_find",
+        json!({"name":"a","role":"button"}),
+    );
+    assert_eq!(child["matched"], 1, "{child}");
+    let field = action_id(&own, "Note", "fill");
+    let edit = json!({"state_id":own["state_id"],"action_id":field,"value":"sample"});
+    let style = |server: &mut ToolServer, expr: &str| {
+        tool(
+            server,
+            "state_eval",
+            json!({"state_id":own["state_id"],"expression":expr}),
+        );
+    };
+    style(
+        &mut server,
+        "document.body.insertAdjacentHTML('beforeend','<div style=\"position:fixed;inset:0;background:white\"></div>');true",
+    );
+    let refused = call(&mut server, "state_act", &edit);
+    assert_eq!(refused["isError"], true, "{refused}");
+    style(&mut server, "document.querySelector('div').remove();true");
+    let sent = tool(&mut server, "state_act", edit);
+    assert_eq!(sent["dispatch"], "acknowledged");
+    assert_eq!(title(&mut server), "sample");
     tool(
         &mut server,
         "state_tabs",
@@ -1347,7 +1385,19 @@ fn foreign_iframe_does_not_remove_local_link_evidence() {
         json!({"action":"switch","tab":first}),
     );
     let again = tool(&mut server, "state_snapshot", json!({}));
-    assert!(unsupported(&again), "{again}");
+    assert!(!unsupported(&again), "{again}");
+    let child = tool(
+        &mut server,
+        "state_find",
+        json!({"name":"a","role":"button"}),
+    );
+    let result = tool(
+        &mut server,
+        "state_act",
+        json!({"state_id":again["state_id"],"action_id":child["candidates"][0]["actions"][0]["id"]}),
+    );
+    assert_eq!(result["dispatch"], "acknowledged");
+    assert_eq!(title(&mut server), "clicked");
 }
 
 #[test]

@@ -60,6 +60,7 @@ fn state(
         captured_to: Timestamp::from_millis(2),
         consistency: Consistency::BestEffort,
         documents: vec![DocumentCapture {
+            base_url: None,
             target: TargetId::new(1),
             frame: FrameId::new(1),
             document_epoch: DocumentEpoch::new(1),

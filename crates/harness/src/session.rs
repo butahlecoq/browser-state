@@ -40,7 +40,7 @@ use state_core::search::{SearchQuery, SearchScope, search_action, search_entity}
 use state_core::state::CanonicalState;
 use state_engine::action::{
     ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
-    prepare_action,
+    prepare_live_action,
 };
 use state_engine::session::CaptureSession;
 
@@ -739,7 +739,7 @@ impl<'a> ActionTransaction<'a> {
 
     fn execute(&mut self, request: ActRequest) -> Result<Attempt, TransactionError> {
         let key = request_id(&request);
-        let prepared = prepare_action(
+        let prepared = prepare_live_action(
             &self.record.projection,
             request.action_id,
             ActionInput {
@@ -748,6 +748,7 @@ impl<'a> ActionTransaction<'a> {
                 key: request.key,
                 code: request.code,
             },
+            self.adapter,
         )
         .map_err(TransactionError::Prepare)?;
         let outcome = self

@@ -251,7 +251,7 @@ fn cdp_adapter_dispatches_input() {
 }
 
 #[test]
-fn cdp_adapter_reports_nested_click_coordinates_instead_of_guessing() {
+fn cdp_adapter_maps_nested_click_to_the_child_hit() {
     if !Path::new(CHROMIUM).exists() {
         eprintln!("skipping nested click test: {CHROMIUM} is not installed");
         return;
@@ -276,8 +276,12 @@ fn cdp_adapter_reports_nested_click_coordinates_instead_of_guessing() {
         button.backend_node_id,
     );
     let sample = adapter.live_click_point(node_ref).expect("sample");
-    assert!(
-        matches!(sample, LiveClickPoint::NotReady { ref reason } if reason.contains("nested-frame"))
+    let LiveClickPoint::Ready { x, y } = sample else {
+        panic!("{sample:?}")
+    };
+    assert_eq!(
+        adapter.validate(node_ref, Some((x, y))).unwrap().hit,
+        Some(node_ref)
     );
 }
 

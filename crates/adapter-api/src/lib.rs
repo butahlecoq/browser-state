@@ -266,6 +266,10 @@ pub enum AdapterEventKind {
 /// Current material facts read during validation.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct ValidatedMaterial {
+    /// Raw href attribute of a live anchor (empty is distinct from absent).
+    pub href: Option<String>,
+    /// Effective document base at the same sample.
+    pub base_url: Option<String>,
     /// Current accessible role.
     pub role: Option<String>,
     /// Current accessible name.
@@ -351,7 +355,12 @@ pub enum Input {
     /// Replace the target's current value with this text.
     Fill(String),
     /// Choose the option whose value is this string in a `<select>`.
-    Select(String),
+    Select {
+        /// Canonical option value.
+        value: String,
+        /// Original label or value, rechecked before mutation.
+        requested: String,
+    },
     /// Press a key.
     Key {
         /// Key value.
@@ -562,6 +571,20 @@ pub trait BrowserAdapter {
         self.scroll_into_view(node_ref)
     }
 
+    /// Whether editing text requires the same hit checks as pointer input.
+    fn requires_edit_hit(&self) -> bool {
+        false
+    }
+
+    /// Observe one late-bound option without mutating the select or rebinding it.
+    fn wait_option(
+        &mut self,
+        _node: NodeRef,
+        _requested: &str,
+    ) -> Result<Option<String>, AdapterError> {
+        Ok(None)
+    }
+
     /// Samples a click target's live page point without scrolling or input.
     ///
     /// The point is read from the current layout, not from the capture. A
@@ -609,6 +632,12 @@ pub trait BrowserAdapter {
 /// Adapter failures. Every unsupported case carries a reason.
 #[derive(Clone, Debug, Error)]
 pub enum AdapterError {
+    /// A final precondition failed before the adapter sent input.
+    #[error("input not sent: {reason}")]
+    InputRejected {
+        /// Observed mismatch.
+        reason: String,
+    },
     /// The adapter cannot do what was asked.
     #[error("unsupported capability {capability}: {reason}")]
     UnsupportedCapability {

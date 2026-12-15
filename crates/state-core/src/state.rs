@@ -68,6 +68,7 @@ pub struct DocumentState {
     frame: FrameId,
     document_epoch: DocumentEpoch,
     url: String,
+    base_url: Option<String>,
     title: String,
     nodes: Vec<DomNode>,
     parents: Vec<Option<NodeIndex>>,
@@ -78,11 +79,7 @@ pub struct DocumentState {
 
 impl DocumentState {
     pub(crate) fn new(
-        target: TargetId,
-        frame: FrameId,
-        document_epoch: DocumentEpoch,
-        url: String,
-        title: String,
+        capture: &crate::capture::DocumentCapture,
         nodes: Vec<DomNode>,
         parents: Vec<Option<NodeIndex>>,
     ) -> Self {
@@ -113,11 +110,12 @@ impl DocumentState {
             }
         }
         Self {
-            target,
-            frame,
-            document_epoch,
-            url,
-            title,
+            target: capture.target,
+            frame: capture.frame,
+            document_epoch: capture.document_epoch,
+            url: capture.url.clone(),
+            base_url: capture.base_url.clone(),
+            title: capture.title.clone(),
             nodes,
             parents,
             index_by_ref,
@@ -148,6 +146,12 @@ impl DocumentState {
     #[must_use]
     pub fn url(&self) -> &str {
         &self.url
+    }
+
+    /// Browser-observed base URL, if available.
+    #[must_use]
+    pub fn base_url(&self) -> Option<&str> {
+        self.base_url.as_deref()
     }
 
     /// Document title.
