@@ -98,6 +98,9 @@ jobs:
         env:
           BROWSER_STATE_CHROMIUM: ${{ steps.chrome.outputs.chrome-path }}
       - run: cargo build --locked -p state-harness
+      - run: python3 benchmarks/runners/robustness_control.py target/debug/state-harness
+        env:
+          BROWSER_STATE_CHROMIUM: ${{ steps.chrome.outputs.chrome-path }}
       - run: node --test packages/state-layer/test/native-browser.mjs
         env:
           BROWSER_STATE_CHROMIUM: ${{ steps.chrome.outputs.chrome-path }}
