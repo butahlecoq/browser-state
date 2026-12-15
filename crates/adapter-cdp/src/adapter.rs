@@ -188,13 +188,35 @@ struct FrameEntry {
 struct CaptureAccumulator {
     documents: Vec<DocumentCapture>,
     ax_nodes: Vec<AxNodeCapture>,
-    ax_by_target: BTreeMap<TargetId, Vec<AxNodeCapture>>,
+    ax_by_target: BTreeMap<TargetId, std::ops::Range<usize>>,
     issues: Vec<CaptureIssue>,
     captured_frames: BTreeSet<(TargetId, FrameId)>,
     captured_epochs: BTreeMap<(TargetId, FrameId), DocumentEpoch>,
 }
 
 impl CaptureAccumulator {
+    // Keep wire order in the single forest and index target-local slices
+    // for linking. Backend and AX IDs may repeat on another target.
+    fn append_ax(&mut self, target: TargetId, nodes: Vec<AxNodeCapture>) {
+        let start = self.ax_nodes.len();
+        if start == 0 {
+            self.ax_nodes = nodes;
+        } else {
+            self.ax_nodes.extend(nodes);
+        }
+        self.ax_by_target.insert(target, start..self.ax_nodes.len());
+    }
+
+    fn link_accessibility(&mut self) -> usize {
+        let mut missing_parents = 0;
+        for (&target, range) in &self.ax_by_target {
+            let nodes = &self.ax_nodes[range.clone()];
+            link_ax(&mut self.documents, target, nodes);
+            missing_parents += missing_ax_parents(nodes);
+        }
+        missing_parents
+    }
+
     fn missing_targets(&mut self, request: &CaptureRequest) {
         let reason = request.targets.as_deref().map_or_else(
             || "no page targets were reported; capture cannot report a fresh page".to_owned(),
@@ -1274,8 +1296,7 @@ impl CdpAdapter {
                                     ),
                                 );
                             }
-                            captured.ax_nodes.extend(nodes.iter().cloned());
-                            captured.ax_by_target.insert(target, nodes);
+                            captured.append_ax(target, nodes);
                         }
                         Err(reason) => captured.issue(
                             CaptureIssueKind::UnsupportedData,
@@ -2149,12 +2170,7 @@ impl BrowserAdapter for CdpAdapter {
             );
         }
 
-        link_ax(&mut captured.documents, &captured.ax_by_target);
-        let missing_parents = captured
-            .ax_by_target
-            .values()
-            .map(|ax_nodes| missing_ax_parents(ax_nodes))
-            .sum::<usize>();
+        let missing_parents = captured.link_accessibility();
         if missing_parents > 0 {
             captured.issue(
                 CaptureIssueKind::AxParentMissing,
@@ -3011,6 +3027,44 @@ fn read_cookie_seed(path: &Path) -> Result<Vec<Value>, String> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn ax_links_and_missing_parents_stay_local_to_the_target() {
+        let mut capture = CaptureAccumulator::default();
+        let snapshot = json!({
+            "strings":["frame","BUTTON"],
+            "documents":[{"frameId":0,"nodes":{"nodeName":[1],"backendNodeId":[7]}}]
+        });
+        for (target, nodes) in [
+            (3, json!([{"nodeId":"first","backendDOMNodeId":7}])),
+            (1, json!([])),
+            (
+                2,
+                json!([{"nodeId":"last","parentId":"first","backendDOMNodeId":7}]),
+            ),
+        ] {
+            let target = TargetId::new(target);
+            capture.documents.push(DocumentCapture {
+                target,
+                frame: FrameId::new(1),
+                document_epoch: DocumentEpoch::new(1),
+                url: String::new(),
+                base_url: None,
+                title: String::new(),
+                nodes: parse_snapshot(&snapshot, &[]).unwrap().remove(0).nodes,
+            });
+            capture.append_ax(target, parse_ax(&json!({"nodes":nodes}), None).unwrap());
+        }
+        assert_eq!(capture.link_accessibility(), 1);
+        let links: Vec<_> = capture
+            .documents
+            .iter()
+            .map(|d| d.nodes[0].ax_node_id.as_deref())
+            .collect();
+        assert_eq!(links, [Some("first"), None, Some("last")]);
+        assert_eq!(capture.ax_nodes[0].ax_id, "first");
+        assert_eq!(capture.ax_nodes[1].ax_id, "last");
+    }
 
     #[test]
     fn isolate_only_proven_foreign_iframe_targets() {

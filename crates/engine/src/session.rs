@@ -236,10 +236,12 @@ impl CaptureSession {
             // check, not the next observation.
             checkpoint_required |= self.drain(adapter, &mut events, &mut invalidations);
 
-            let outcome = self.builder.accept(&CaptureEnvelope {
+            let envelope = CaptureEnvelope {
                 generation: self.generation,
-                capture: capture.clone(),
-            })?;
+                capture,
+            };
+            let outcome = self.builder.accept(&envelope)?;
+            let capture = envelope.capture;
             self.coordinator.observe(&outcome.state);
             let page = ScopeId::from("page");
             if outcome.state.scopes().contains_key(&page) {

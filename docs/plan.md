@@ -28,6 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#67](https://github.com/butahlecoq/browser-state/issues/67) — [capture
+ownership, AX traversal and stored search](reports/state-hot-path-2026-12-15.md).
+
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — [non-ARIA
 region continuity and delegated cell addresses](reports/region-continuity-2026-12-15.md).
 

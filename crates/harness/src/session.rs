@@ -1639,20 +1639,14 @@ impl BrowserSession {
                 "state_find needs at least one of role, name, region, or action".to_owned(),
             ));
         }
-        let needle = name
-            .map(|name| name.trim().to_lowercase())
-            .filter(|name| !name.is_empty());
+        let query = name.and_then(SearchQuery::new);
         let action = action.map(|action| action.trim().to_lowercase());
         let mut ranked: Vec<(u8, u8, bool, usize, &state_core::projection::Entity)> = Vec::new();
         for (index, entity) in projection.entities.iter().enumerate() {
             let direct_role = role.is_some_and(|role| entity.role.eq_ignore_ascii_case(role));
             if let Some(role) = role
                 && !direct_role
-                && !entity.actions.iter().any(|id| {
-                    projection
-                        .action(*id)
-                        .is_some_and(|action| action.role.eq_ignore_ascii_case(role))
-                })
+                && !entity_actions(projection, entity).any(|a| a.role.eq_ignore_ascii_case(role))
             {
                 continue;
             }
@@ -1662,16 +1656,12 @@ impl BrowserSession {
                 continue;
             }
             if let Some(filter) = &action
-                && !entity.actions.iter().any(|id| {
-                    projection
-                        .action(*id)
-                        .is_some_and(|candidate| action_kind(candidate.kind) == *filter)
-                })
+                && !entity_actions(projection, entity).any(|a| action_kind(a.kind) == *filter)
             {
                 continue;
             }
-            let score = match &needle {
-                Some(needle) => match find_score(projection, entity, needle) {
+            let score = match &query {
+                Some(query) => match find_score(projection, entity, query) {
                     Some(score) => score,
                     None => continue,
                 },
@@ -1745,9 +1735,9 @@ impl BrowserSession {
                 a.kind == "select"
                     && action.as_deref().is_none_or(|k| k == "select")
                     && role.is_none_or(|r| a.role.eq_ignore_ascii_case(r))
-                    && needle
+                    && query
                         .as_ref()
-                        .is_none_or(|n| a.name.to_lowercase().contains(n))
+                        .is_none_or(|q| a.name.to_lowercase().contains(q.needle()))
             })
             .map(|a| a.id)
             .collect();
@@ -1845,7 +1835,11 @@ impl BrowserSession {
             .iter()
             .map(|(name, fact)| (name.clone(), fact_json(fact)))
             .collect();
-        let (actions, actions_omitted) = actions_for(projection, entity.id, MAX_ENTITY_ACTIONS);
+        let actions: Vec<_> = entity_actions(projection, entity)
+            .take(MAX_ENTITY_ACTIONS)
+            .map(action_view)
+            .collect();
+        let actions_omitted = entity.actions.len() - actions.len();
         EntityView {
             state_id: projection.state_id.get(),
             id: entity.id.get(),
@@ -2096,23 +2090,33 @@ pub(crate) fn select_page_target(
         .ok_or(SessionError::NoPageTarget)
 }
 
+// The ledger holds dense, projector-built action lists. Verify the ID and
+// owner before using a slot, even if a future projector changes the order.
+fn entity_actions<'a>(
+    projection: &'a Projection,
+    entity: &'a state_core::projection::Entity,
+) -> impl Iterator<Item = &'a ProjectedAction> {
+    entity.actions.iter().filter_map(move |&id| {
+        projection
+            .actions
+            .get(id.get() as usize)
+            .filter(|a| a.id == id)
+            .or_else(|| projection.action(id))
+            .filter(|a| a.entity == entity.id)
+    })
+}
+
 fn find_score(
     projection: &Projection,
     entity: &state_core::projection::Entity,
-    needle: &str,
+    query: &SearchQuery,
 ) -> Option<u8> {
-    let query = SearchQuery::new(needle)?;
-    let mut best: Option<u8> = None;
-    for id in &entity.actions {
-        let Some(action) = projection.action(*id) else {
-            continue;
-        };
-        if let Some(hit) = search_action(action, Some(entity), None, &query, SearchScope::Target) {
+    // Entity facts contribute the same score for every child action.
+    let mut best = search_entity(entity, None, query, SearchScope::Target).map(|hit| hit.score);
+    for action in entity_actions(projection, entity) {
+        if let Some(hit) = search_action(action, None, None, query, SearchScope::Target) {
             best = Some(best.map_or(hit.score, |current| current.min(hit.score)));
         }
-    }
-    if best.is_none() {
-        best = search_entity(entity, None, &query, SearchScope::Target).map(|hit| hit.score);
     }
     best
 }
@@ -2324,23 +2328,6 @@ fn batch_status(items: &[BatchItemResult]) -> String {
         return "partial".to_owned();
     }
     "failed".to_owned()
-}
-
-fn actions_for(projection: &Projection, entity: EntityId, cap: usize) -> (Vec<ActionView>, usize) {
-    let mut actions = Vec::new();
-    let mut omitted = 0;
-    for action in projection
-        .actions
-        .iter()
-        .filter(|action| action.entity == entity)
-    {
-        if actions.len() < cap {
-            actions.push(action_view(action));
-        } else {
-            omitted += 1;
-        }
-    }
-    (actions, omitted)
 }
 
 pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {
