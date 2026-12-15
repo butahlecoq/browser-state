@@ -80,7 +80,14 @@ def probe(driver, site, log):
         try:
             step["reply"] = driver.click(ref)
         except RuntimeError as exc:
-            step["error"] = (exc.text if isinstance(exc, ToolError) else str(exc))[:500]
+            if isinstance(exc, ToolError):
+                step["error"] = exc.text[:500]
+                if exc.text.startswith("{"):
+                    error = json.loads(exc.text)
+                    if error.get("error") == "target_obstructed" and error["dispatch"] == "not_sent":
+                        step["obstruction"] = error
+            else:
+                step["error"] = str(exc)[:500]
         after = driver.evaluate("crashSample()")
         step["after"] = after
         if ("error" in step or step["reply"] not in (True, "acknowledged")
@@ -92,7 +99,7 @@ def probe(driver, site, log):
 def recover_menu(driver, log, escape=False):
     """Separate operator follow-up; never change the paired verdict."""
     step = log.get("return", {})
-    if not any(s in step.get("error", "") for s in ("is on top", "covered by")):
+    if "obstruction" not in step and not any(s in step.get("error", "") for s in ("is on top", "covered by")):
         return
     status = """[crashSample(), document.querySelectorAll('dialog[open]').length,
                  !!document.activeElement?.closest('dialog[open]')]"""
@@ -101,7 +108,13 @@ def recover_menu(driver, log, escape=False):
             or before["hits"] or before["other"]):
         return
     recovery = log["recovery"] = {"before": before}
-    ref, recovery["source"] = driver.resolve("إغلاق القائمة")
+    dialog = (step.get("obstruction", {}).get("stored_context") or {}).get("dialog")
+    if dialog:
+        ref = target(driver.call, step["obstruction"], "إغلاق القائمة", False,
+                     region=dialog["region"])
+        recovery["source"] = "stored_dialog"
+    else:
+        ref, recovery["source"] = driver.resolve("إغلاق القائمة")
     if escape:
         recovery["pressed"] = json.loads(driver.call("press", key="Escape")).get("pressed")
     elif ref is not None:

@@ -236,6 +236,64 @@ fn live_click_reaches_a_scrolled_form_and_a_clipped_toolbar() {
 }
 
 #[test]
+fn obstruction_links_only_the_stored_hit_to_its_dialog() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    let label = "界".repeat(121);
+    let page = navigate(
+        &mut server,
+        &format!(
+            r#"
+        <title>untouched</title>
+        <button onclick="document.title='WRONG'">Apply</button>
+        <div role="dialog" aria-modal="true" aria-label="{label}">
+          <div style="position:fixed;inset:0;background:white"></div>
+          <button>Dismiss</button>
+        </div>"#
+        ),
+    );
+    let refusal = |server: &mut ToolServer| {
+        let result = click(server, &page, "Apply");
+        assert_eq!(result["isError"], true, "{result}");
+        let text = result["content"][0]["text"].as_str().expect("error");
+        let error: Value = serde_json::from_str(text).expect("structured refusal");
+        assert_eq!(error["error"], "target_obstructed");
+        assert_eq!(error["dispatch"], "not_sent");
+        assert_eq!(error["attempts"], 3);
+        assert_eq!(error["state_id"], page["state_id"]);
+        error
+    };
+    let context = &refusal(&mut server)["stored_context"];
+    assert_eq!(context["observation_id"], page["observation_id"]);
+    let dialog = &context["dialog"];
+    assert_eq!(dialog["name"], "界".repeat(120));
+    assert_eq!(dialog["clipped"], true);
+    assert_eq!(dialog["aria_modal"], true);
+    let region = content(&call(
+        &mut server,
+        "state_expand",
+        &json!({"region":dialog["region"]}),
+    ));
+    assert_eq!(region["state_id"], page["state_id"]);
+    assert!(region["surface"].as_str().unwrap().contains("Dismiss"));
+
+    // Same geometry and markup, but a new blocker not in the ledger.
+    let edit = content(&call(
+        &mut server,
+        "state_eval",
+        &json!({
+            "state_id":page["state_id"],
+            "expression":"(() => {const n=document.querySelector('div > div');n.replaceWith(n.cloneNode(true));return document.title})()"
+        }),
+    ));
+    assert_eq!(edit["dispatch"], "acknowledged");
+    assert_eq!(refusal(&mut server)["stored_context"], Value::Null);
+    let after = content(&call(&mut server, "state_snapshot", &json!({})));
+    assert_eq!(after["title"], "untouched");
+}
+
+#[test]
 fn live_click_does_not_bypass_a_permanent_cover_or_changed_geometry() {
     if !std::path::Path::new("/usr/bin/chromium").exists() {
         eprintln!("skipping click test: Chromium is not installed");

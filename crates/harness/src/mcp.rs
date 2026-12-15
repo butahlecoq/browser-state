@@ -646,7 +646,7 @@ impl ToolServer {
                 expect.as_ref(),
                 wait_ms,
             )
-            .map_err(|error| session_error(&error))?;
+            .map_err(|error| self.session.action_error(&error, state_id, action_id))?;
         let proof = if applied.is_some() {
             result.delta.take()
         } else {
