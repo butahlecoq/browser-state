@@ -103,13 +103,9 @@ def session(key, *, root, binary, responses):
                 **metrics(server.history, final_status(events)))
 
 
-if __name__ == "__main__":
-    parser = common_parser(__doc__)
-    parser.add_argument("--titles", action="store_true")
-    args = parser.parse_args()
+def experiment(args, arms):
     binary, root = args.binary.resolve(), args.root.resolve()
     root.mkdir(mode=0o700)
-    arms = ("original", "titles") if args.titles else ARMS
     cells = [(m, task, keep, arm, rep) for m in args.models for task in CASES
              for keep in (True, False) for arm in arms for rep in range(args.repeats)]
     random.Random(321).shuffle(cells)
@@ -120,3 +116,10 @@ if __name__ == "__main__":
         for row in pool.map(run, cells):
             print(json.dumps(row), file=out, flush=True)
             print(row["status"], row["exposed"], row["verdict"], flush=True)
+
+
+if __name__ == "__main__":
+    parser = common_parser(__doc__)
+    parser.add_argument("--titles", action="store_true")
+    args = parser.parse_args()
+    experiment(args, ("original", "titles") if args.titles else ARMS)

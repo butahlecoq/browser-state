@@ -11,6 +11,13 @@ compared with other browser tools. Development happens through OpenCode, so the
 runner drives external agent sessions rather than embedding an agent in the
 bridge.
 
+## Changing the model
+
+Run the [Native model migration panel](../docs/reports/model-regression-2026-12-16.md)
+before switching models. `model_probe.py` collects new interleaved model
+sessions; `model_regression.py` audits them offline. The offline scorer's
+tests run in CI. Live model calls are opt-in.
+
 ## Legacy-web QA
 
 The separate [`qa-legacy-ru-v1`](tasks/qa-legacy-ru-v1.json) inventory
