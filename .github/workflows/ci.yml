@@ -61,6 +61,7 @@ jobs:
       - run: lean -DwarningAsError=true specs/paired/ReplayWitness.lean
       - run: lean -DwarningAsError=true specs/paired/Distinguish.lean
       - run: lean -DwarningAsError=true specs/paired/Obligations.lean
+      - run: lean -DwarningAsError=true specs/paired/FieldDependencies.lean
       - run: lean -DwarningAsError=true specs/paired/Independence.lean
       - run: python3 -m unittest discover -s specs/paired
 
