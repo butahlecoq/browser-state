@@ -62,6 +62,118 @@ fn tab_browser() -> Option<ToolServer> {
     ))
 }
 
+const TWINS: &str = r#"<title>none</title>
+<input id=a role=combobox aria-label=A aria-expanded=true aria-controls=p>
+<input id=b role=combobox aria-label=B aria-expanded=true aria-controls=q>
+<div role=listbox id=p><div tabindex=0 role=option>North</div></div>
+<div role=listbox id=q><div tabindex=0 role=option>North</div></div>
+<script>document.addEventListener('click', e=>{
+ if (!e.isTrusted) return;
+ const field=document.querySelector('[aria-controls="'+e.target.parentElement.id+'"]');
+ if (field) field.value=e.target.textContent;
+ document.title=[a.value,b.value].join(':');
+})</script>"#;
+
+fn scoped(server: &mut ToolServer, view: &Value, label: &str) -> Value {
+    let field = view["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["name"] == label)
+        .unwrap();
+    let mut args = json!({"state_id":view["state_id"],"controlled_by":field["id"]});
+    let found = content(&call(server, "state_find", &args));
+    assert_eq!(found["matched"], 1);
+    let option = &found["candidates"][0]["actions"][0];
+    assert_eq!(option["name"], "North");
+    args["action_id"] = option["id"].clone();
+    args
+}
+
+#[test]
+fn scoped_click_distinguishes_detached_twins_and_requires_a_current_pin() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    for (name, expected) in [("A", "North:"), ("B", ":North")] {
+        let view = navigate(&mut server, TWINS);
+        let args = scoped(&mut server, &view, name);
+        let other = scoped(&mut server, &view, if name == "A" { "B" } else { "A" });
+        assert_ne!(args["action_id"], other["action_id"]);
+        let mut wrong = args.clone();
+        wrong["controlled_by"] = other["controlled_by"].clone();
+        let field = &args["controlled_by"];
+        let pin = &view["state_id"];
+        for (tool, bad) in [
+            ("state_find", json!({"controlled_by":field})),
+            ("state_find", json!({"controlled_by":field,"state_id":0})),
+            ("state_act", wrong),
+            (
+                "state_act",
+                json!({"state_id":pin,"controlled_by":field,"action_id":field,"value":"bad"}),
+            ),
+            (
+                "state_act_batch",
+                json!({"state_id":pin,"items":[{"action_id":args["action_id"],"controlled_by":field}]}),
+            ),
+        ] {
+            let result = call(&mut server, tool, &bad);
+            assert_eq!(result["isError"], true, "{tool}: {result}");
+        }
+        let sent = content(&call(&mut server, "state_act", &args));
+        assert_eq!(sent["dispatch"], "acknowledged");
+        assert_eq!(sent["next"]["title"], expected);
+    }
+}
+
+#[test]
+fn stored_scope_is_passive_but_live_scope_rejects_drift() {
+    let Some(mut server) = tab_browser() else {
+        return;
+    };
+    for change in [
+        "a.ariaExpanded='false'",
+        "a.disabled=true",
+        "a.ariaLabel='Changed'",
+        "a.removeAttribute('aria-controls')",
+        "b.setAttribute('aria-controls','q p')",
+        "a.setAttribute('aria-controls','q');b.setAttribute('aria-controls','p')",
+        "document.body.appendChild(document.createElement('span')).id='p'",
+        "a.replaceWith(a.cloneNode(true))",
+        "o.replaceWith(o.cloneNode(true))",
+        "const copy=p.cloneNode(false);p.replaceWith(copy);copy.append(o)",
+        "q.append(o)",
+        "p.ariaDisabled='true'",
+    ] {
+        let view = navigate(&mut server, TWINS);
+        let args = scoped(&mut server, &view, "A");
+        let expression = format!("(()=>{{const o=p.firstElementChild;{change};return true}})()");
+        let eval = content(&call(
+            &mut server,
+            "state_eval",
+            &json!({"state_id":view["state_id"],"expression":expression}),
+        ));
+        assert_eq!(eval["value"], "true", "{change}: {eval}");
+        assert_eq!(scoped(&mut server, &view, "A"), args);
+        let denied = call(&mut server, "state_act", &args);
+        assert_eq!(denied["isError"], true, "{change}: {denied}");
+        let fresh = content(&call(
+            &mut server,
+            "state_observe",
+            &json!({"refresh":true}),
+        ));
+        assert_eq!(fresh["title"], "none", "{change}");
+        if change.contains("span") || change.contains("q p") {
+            let lookup = call(
+                &mut server,
+                "state_find",
+                &json!({"state_id":fresh["state_id"],"controlled_by":args["controlled_by"]}),
+            );
+            assert_eq!(lookup["isError"], true, "{change}: {lookup}");
+        }
+    }
+}
+
 fn open_other_tab(server: &mut ToolServer) -> Value {
     let first = content(&call(server, "state_tabs", &json!({"action":"list"})))["current"].clone();
     content(&call(

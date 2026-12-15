@@ -31,6 +31,7 @@ pub mod ids;
 pub mod index;
 pub mod logic;
 pub mod observation;
+pub mod option_scope;
 pub mod patch;
 pub mod projection;
 pub mod query;

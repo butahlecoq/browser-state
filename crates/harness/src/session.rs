@@ -8,6 +8,7 @@ mod changes;
 mod checks;
 mod interaction;
 mod material;
+mod options;
 mod recovery;
 mod selects;
 pub use changes::{ChangeSummary, ContentView, ControlChanges, SelectionChanges};
@@ -32,6 +33,7 @@ use state_core::api::full_view_records;
 use state_core::delivery::{FactLimits, FactPolicy, deliver_entity};
 use state_core::expectation::Expectation;
 use state_core::ids::{ConnectionEpoch, DocumentEpoch, FrameId, ObservationId, TargetId};
+use state_core::option_scope::OptionScope;
 use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patch_diff};
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
@@ -40,7 +42,7 @@ use state_core::search::{SearchQuery, SearchScope, search_action, search_entity}
 use state_core::state::CanonicalState;
 use state_engine::action::{
     ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
-    prepare_live_action,
+    prepare_action, prepare_live_action,
 };
 use state_engine::session::CaptureSession;
 
@@ -737,20 +739,46 @@ impl<'a> ActionTransaction<'a> {
         Ok(())
     }
 
-    fn execute(&mut self, request: ActRequest) -> Result<Attempt, TransactionError> {
+    fn execute(
+        &mut self,
+        request: ActRequest,
+        scope: Option<OptionScope>,
+    ) -> Result<Attempt, TransactionError> {
+        // A scope adds a precondition to the same click. Changing or dropping
+        // the assertion must not buy another send on the same pin.
         let key = request_id(&request);
-        let prepared = prepare_live_action(
-            &self.record.projection,
-            request.action_id,
-            ActionInput {
-                operation: request.operation,
-                value: request.value,
-                key: request.key,
-                code: request.code,
-            },
-            self.adapter,
-        )
-        .map_err(TransactionError::Prepare)?;
+        let input = ActionInput {
+            operation: request.operation,
+            value: request.value,
+            key: request.key,
+            code: request.code,
+        };
+        let prepared = if let Some(scope) = scope {
+            // Scoped clicks never need native select option polling.
+            let mut prepared = prepare_action(&self.record.projection, request.action_id, input)
+                .map_err(TransactionError::Prepare)?;
+            let action = self
+                .record
+                .projection
+                .action(ActionId::new(request.action_id))
+                .ok_or(TransactionError::Prepare(
+                    ActionError::UnknownProjectedAction {
+                        action_id: request.action_id,
+                    },
+                ))?;
+            prepared
+                .bind_option(&self.record.state, action, scope)
+                .map_err(TransactionError::Prepare)?;
+            prepared
+        } else {
+            prepare_live_action(
+                &self.record.projection,
+                request.action_id,
+                input,
+                self.adapter,
+            )
+            .map_err(TransactionError::Prepare)?
+        };
         let outcome = self
             .executor
             .execute_prepared(self.adapter, &self.record.state, &prepared, &key)
@@ -1852,7 +1880,7 @@ impl BrowserSession {
         request: &ActRequest,
         base_observation_id: Option<u64>,
     ) -> Result<ActResult, SessionError> {
-        self.act_checked(request, base_observation_id, None, None)
+        self.act_checked(request, base_observation_id, None, None, None)
     }
 
     pub(crate) fn act_checked(
@@ -1861,10 +1889,12 @@ impl BrowserSession {
         base_observation_id: Option<u64>,
         expect: Option<&Expectation>,
         wait_ms: Option<u64>,
+        controlled_by: Option<u32>,
     ) -> Result<ActResult, SessionError> {
+        let scope = controlled_by.map(|id| self.option_scope(id)).transpose()?;
         let mut transaction = ActionTransaction::pin(self, request.state_id)?;
         let outcome = transaction
-            .execute(request.clone())
+            .execute(request.clone(), scope)
             .map_err(|error| match error {
                 TransactionError::Prepare(ActionError::UnknownProjectedAction { action_id }) => {
                     SessionError::UnknownAction(action_id)
@@ -1968,14 +1998,17 @@ impl BrowserSession {
                 ))));
                 continue;
             }
-            let outcome = transaction.execute(ActRequest {
-                state_id,
-                action_id: request.action_id,
-                operation: request.operation,
-                value: request.value.clone(),
-                key: request.key.clone(),
-                code: request.code.clone(),
-            });
+            let outcome = transaction.execute(
+                ActRequest {
+                    state_id,
+                    action_id: request.action_id,
+                    operation: request.operation,
+                    value: request.value.clone(),
+                    key: request.key.clone(),
+                    code: request.code.clone(),
+                },
+                None,
+            );
             match outcome {
                 Err(TransactionError::Prepare(error)) => {
                     pending.push(Pending::Rejected(Box::new(not_attempted(

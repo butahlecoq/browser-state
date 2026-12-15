@@ -387,6 +387,23 @@ impl ToolServer {
         let region = optional_u32(arguments, "region")?;
         let action = optional_string(arguments, "action")?;
         let cap = cap_argument(arguments, DEFAULT_EXPAND_CAP)?.min(32);
+        if arguments.get("controlled_by").is_some() {
+            required_u64(arguments, "state_id")?;
+            let controller = required_u32(arguments, "controlled_by")?;
+            if region.is_some()
+                || role.as_deref().is_some_and(|r| r != "option")
+                || action.as_deref().is_some_and(|k| k != "click")
+            {
+                return Err("controlled_by requires option clicks without a region".into());
+            }
+            let view = self
+                .session
+                .find_options(controller, name.as_deref(), cap)
+                .map_err(|e| session_error(&e))?;
+            let mut result = to_value(&view)?;
+            result["controlled_by"] = json!(controller);
+            return Ok(result);
+        }
         let view = self
             .session
             .find(
@@ -645,6 +662,10 @@ impl ToolServer {
                 base_observation_id.or(applied),
                 expect.as_ref(),
                 wait_ms,
+                arguments
+                    .get("controlled_by")
+                    .map(|_| required_u32(arguments, "controlled_by"))
+                    .transpose()?,
             )
             .map_err(|error| self.session.action_error(&error, state_id, action_id))?;
         let proof = if applied.is_some() {
@@ -820,6 +841,8 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                 "inputSchema": {
                     "type": "object",
                     "properties": {
+                        "state_id":{"type":"integer","minimum":0},
+                        "controlled_by":{"type":"integer","minimum":0,"description":"Expanded ARIA combobox action_id. Requires state_id. Search only its declared listbox options, without region. Repeat controlled_by on state_act."},
                         "role": { "type": "string" },
                         "name": { "type": "string" },
                         "region": { "type": "integer", "minimum": 0 },
@@ -912,6 +935,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "type": "object",
                     "properties": {
                         "operation": operation_schema(),
+                        "controlled_by":{"type":"integer","minimum":0,"description":"For an option click, recheck this expanded combobox action_id and its declared listbox before sending. Verify the field afterward."},
                         "expect":expect_schema(),
                         "wait_ms":{"type":"integer","minimum":1,"maximum":10000,"description":"Only for delayed conditions in the same document. Omit for one sample. Partial coverage cannot prove absence. Check expectation.wait.status."},
                         "state_id": { "type": "integer", "minimum": 0 },

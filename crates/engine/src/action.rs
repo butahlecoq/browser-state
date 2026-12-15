@@ -12,6 +12,7 @@ use adapter_api::{
     TargetValidation, WaitPredicate,
 };
 use state_core::ids::{ActionRef, ActionRevision, BindingRevision, EntityRef, NodeRef, StateId};
+use state_core::option_scope::OptionScope;
 use state_core::projection::{
     ActionId, FactValue, ProjectedAction, Projection, ProjectionActionKind, SelectOption,
 };
@@ -164,6 +165,8 @@ pub struct ActionDescriptor {
     pub kind: ActionKind,
     /// Context observed by the agent.
     pub material: MaterialContext,
+    /// Optional declared control context for an option click.
+    pub option_scope: Option<OptionScope>,
     /// Additional preconditions.
     pub preconditions: Vec<Precondition>,
     /// Optional observable effect.
@@ -438,6 +441,27 @@ pub struct PreparedAction {
 }
 
 impl PreparedAction {
+    /// Require the declared relation during every live preparation sample.
+    pub fn bind_option(
+        &mut self,
+        state: &CanonicalState,
+        action: &ProjectedAction,
+        scope: OptionScope,
+    ) -> Result<(), ActionError> {
+        if self.state_id != state.id()
+            || self.descriptor.node_ref != action.node_ref
+            || !matches!(self.descriptor.kind, ActionKind::Click { .. })
+            || !scope.contains(state, action)
+        {
+            return Err(ActionError::InvalidInput {
+                action_id: action.id.get(),
+                reason: "click is not an option of the declared controller".into(),
+            });
+        }
+        self.descriptor.option_scope = Some(scope);
+        Ok(())
+    }
+
     /// Action reference this preparation is bound to.
     #[must_use]
     pub fn action_ref(&self) -> ActionRef {
@@ -544,6 +568,7 @@ fn bind_action(
 ) -> PreparedAction {
     let current = current_action(action);
     let descriptor = ActionDescriptor {
+        option_scope: None,
         action_ref: current.action_ref,
         action_revision: current.action_revision,
         node_ref: action.node_ref,
@@ -1253,6 +1278,15 @@ fn validate_target(
             reason: "control is disabled in the current page".to_owned(),
         });
     }
+    if let Some(scope) = &descriptor.option_scope
+        && !adapter.validate_option_scope(scope, descriptor.node_ref)?
+    {
+        return Err(ActionError::PreconditionChanged {
+            node: descriptor.node_ref,
+            condition: "declared option scope".into(),
+            reason: "controller, list or membership changed or unavailable".into(),
+        });
+    }
     if matches!(descriptor.kind, ActionKind::Click { .. })
         && let Some(anchor) = state.node(descriptor.node_ref)
         && (anchor.node_name.eq_ignore_ascii_case("a")
@@ -1838,6 +1872,7 @@ mod tests {
 
     fn descriptor(node: NodeRef) -> ActionDescriptor {
         ActionDescriptor {
+            option_scope: None,
             action_ref: ActionRef::new(7),
             action_revision: ActionRevision::new(1),
             node_ref: node,
@@ -2109,12 +2144,20 @@ mod tests {
                 "lost-live-click",
             )
             .expect("unknown outcome");
+        let mut guarded = descriptor(node);
+        guarded.option_scope = Some(OptionScope {
+            state_id: state.id(),
+            field: node,
+            name: None,
+            list: node,
+            id: "unsupported".into(),
+        });
         let retried = executor
             .execute(
                 &mut adapter,
                 &state,
                 &catalog(),
-                &descriptor(node),
+                &guarded,
                 "lost-live-click",
             )
             .expect("journaled outcome");
@@ -2123,6 +2166,22 @@ mod tests {
         assert_eq!(adapter.click_point_calls(), 3);
         assert_eq!(adapter.scrolls().len(), 2);
         assert_eq!(adapter.dispatches(), []);
+        // A fresh request cannot silently drop the unsupported assertion.
+        let mut unsupported =
+            live_adapter(vec![live_point(); 3], vec![live_validation(Some(node)); 3]);
+        let denied = executor.execute(
+            &mut unsupported,
+            &state,
+            &catalog(),
+            &guarded,
+            "fresh-guarded",
+        );
+        assert!(matches!(
+            denied,
+            Err(ActionError::PreconditionChanged { .. })
+        ));
+        assert_eq!(unsupported.scrolls(), []);
+        assert_eq!(unsupported.dispatches(), []);
     }
 
     #[test]

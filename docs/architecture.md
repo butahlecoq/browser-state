@@ -260,6 +260,32 @@ order, up to `min(cap, 4)` blocks, counting additional matching blocks in
 queries over 160 normalized scalars. An immediately preceding sampled
 heading of at most 100 scalars is context, not a relationship assertion.
 
+**Declared option scope (#295).** `state_find(state_id=S, controlled_by=C,
+name=...)` reads only the stored observation. C is a projected combobox
+action ID, even when its default operation is fill. The only compatible
+filters are `role=option`, `action=click`, name and cap; no region. Matches
+count actions, not entities. Name is a case-insensitive substring of the
+option's own name. Delivery is in projection order, at most 32; a single
+shown result need not be unique. Neither list order nor proximity proves a
+relationship.
+
+`OptionScope` requires fresh complete DOM evidence, an explicitly expanded
+ARIA combobox, a single `aria-controls` token, one matching ID across all
+roles in that document, one declaring controller and a listbox. The option's
+nearest explicit listbox must be that node. Disabled declarations are rejected.
+This is a structural claim, not evidence that the option can receive input.
+
+Repeat `controlled_by=C` on `state_act(state_id=S, action_id=O)` to assert
+the scope. Reads install no implicit guard. The transaction resolves it anew
+on the pin; CDP samples the original three objects together during pointer
+preparation, in addition to normal material and hit checks. Unsupported
+adapters fail closed. No scope on batches. The guard adds no retry identity:
+an earlier unknown send stays unknown. Verify the intended field separately;
+handlers can still redirect the write. Never repeat a mismatched write
+automatically. Semantic replay rebinds both action IDs and still requires
+unique recorded material for each; a successful scoped lookup alone cannot
+disambiguate twins in the replay inventory.
+
 `state_find` and non-predicate `state_read` can add `link_evidence` for
 delivered link actions. This is a read of one pinned observation, not
 navigation. Find also checks the action's own name, kind and role against

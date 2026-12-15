@@ -64,7 +64,25 @@ def wrapper(driver, expected):
     return (refs[0], None, "wrapper") if len(refs) == 1 else None
 
 
-def run(case, cli=None, keyboard=False, use_wrapper=False):
+def choose_scoped(driver, field, option):
+    driver.page = driver.call("observe", refresh=True)
+    controller = address(driver, field, "combobox")
+    if not controller:
+        return {"source": "missing controller"}
+    pin = dict(state_id=driver.page["state_id"], controlled_by=controller[0])
+    found = driver.call("find", name=option, **pin)
+    ids = [a["id"] for c in found["candidates"] for a in c["actions"]
+           if (a["role"], a["name"], a["kind"]) == ("option", option, "click")]
+    if found["shown"] != found["matched"] or len(ids) != 1:
+        return {"source": "unresolved", "matched": found["matched"]}
+    result = driver.call("act", action_id=ids[0], compact=True, **pin)
+    driver.page = result["next"]
+    return {"source": "controlled_by", "matched": found["matched"], "reply": result["dispatch"]}
+
+
+def run(case, cli=None, keyboard=False, use_wrapper=False, scoped=False):
+    if scoped and (cli or keyboard):
+        raise ValueError("scoped lookup requires State pointer input")
     if use_wrapper and (cli or case != "element" or keyboard):
         raise ValueError("wrapper diagnostic requires the State Element Plus case")
     url, field, option = CASES[case]
@@ -78,14 +96,18 @@ def run(case, cli=None, keyboard=False, use_wrapper=False):
         log["before"] = sample(True)
         for step in ("open", "choose", "reopen"):
             combo = step != "choose"
-            if use_wrapper:
+            if scoped and not combo:
+                ref = None
+            elif use_wrapper:
                 if not combo:
                     driver.page = driver.call("observe", refresh=True)
                 ref = wrapper(driver, "Select" if step == "open" else option) if combo else address(
                     driver, option, "option")
             else:
                 ref = address(driver, field if combo else option, "combobox" if combo else "option")
-            if keyboard and combo and ref and isinstance(driver, State):
+            if scoped and not combo:
+                result = choose_scoped(driver, field, option)
+            elif keyboard and combo and ref and isinstance(driver, State):
                 reply = driver.call("act", state_id=driver.page["state_id"], action_id=ref[0],
                                     operation="press", key="Enter", compact=True)
                 driver.page = reply["next"]
@@ -108,5 +130,6 @@ if __name__ == "__main__":
     parser.add_argument("case", choices=CASES)
     parser.add_argument("--keyboard", action="store_true")
     parser.add_argument("--wrapper", action="store_true")
+    parser.add_argument("--scoped", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(run(args.case, keyboard=args.keyboard, use_wrapper=args.wrapper)))
+    print(json.dumps(run(args.case, keyboard=args.keyboard, use_wrapper=args.wrapper, scoped=args.scoped)))
