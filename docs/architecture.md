@@ -444,7 +444,12 @@ unit-scale content quad matching its viewport, a parent compositor hit on
 the owner and a child hit on the requested route. Dispatch pointer input
 through the page session; focus and edit in the target session. CDP fill
 and type require live pointer preparation before focus, without synthesizing
-a click. This cannot rule out changes after the last sample.
+a click. For remote keyboard input, after bringing the owner to the front,
+sample its visibility and document focus in an isolated world before
+calling `DOM.focus` once in the child. Allow 100 ms for propagation, with
+10 ms between checks. Owner focus never substitutes for the child's own
+connected, focused, active-element check. This cannot rule out changes
+after the last sample.
 
 Anchor/area clicks bind raw `href` presence and text plus the document
 `baseURL` captured by Chromium when the attribute exists. Reject changes
