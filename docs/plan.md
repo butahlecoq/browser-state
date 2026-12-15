@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: independent stand handoff](handoff-stand-ab.ru.md) — pinned Native
+versus stock Browse, blind pairs and separate diagnostics.
+
 [#94: minimum distinguishing evidence](reports/distinguishing-evidence-2026-12-15.md)
 — offline comparison with greedy and lossless delivery; no MCP change.
 
