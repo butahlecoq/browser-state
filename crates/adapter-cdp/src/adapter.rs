@@ -6,6 +6,7 @@
 //! capture issues, and events it cannot attribute become explicit resync
 //! signals.
 
+mod document_wait;
 mod frame_input;
 mod mirror;
 mod option_scope;
@@ -610,12 +611,21 @@ impl CdpAdapter {
                 operation: "Page.getFrameTree".to_owned(),
                 reason: "frame tree has no main frame id".to_owned(),
             })?;
+        self.isolated_frame_world(session, frame_id, "browser-state-eval")
+    }
+
+    fn isolated_frame_world(
+        &mut self,
+        session: &str,
+        frame_id: &str,
+        name: &str,
+    ) -> Result<i64, AdapterError> {
         let world = self.call(
             Some(session),
             "Page.createIsolatedWorld",
             json!({
                 "frameId": frame_id,
-                "worldName": "browser-state-eval",
+                "worldName": name,
                 "grantUniveralAccess": false
             }),
         )?;
@@ -2330,6 +2340,16 @@ impl BrowserAdapter for CdpAdapter {
         option: NodeRef,
     ) -> Result<bool, AdapterError> {
         self.check_option_relation(scope, option)
+    }
+
+    fn wait_document_text(
+        &mut self,
+        root: NodeRef,
+        text: &str,
+        disappears: bool,
+        timeout_ms: u64,
+    ) -> Result<Option<WaitOutcome>, AdapterError> {
+        self.poll_document(root, text, disappears, timeout_ms)
     }
 
     fn scroll_into_view(&mut self, node_ref: NodeRef) -> Result<(), AdapterError> {

@@ -621,6 +621,18 @@ pub trait BrowserAdapter {
     /// Waits for a bounded, observable condition.
     fn wait(&mut self, predicate: &WaitPredicate) -> Result<WaitOutcome, AdapterError>;
 
+    /// Poll the pinned document's rendered body text. `None` means the
+    /// document or its rendering cannot be witnessed, never absence.
+    fn wait_document_text(
+        &mut self,
+        _root: NodeRef,
+        _text: &str,
+        _disappears: bool,
+        _timeout_ms: u64,
+    ) -> Result<Option<WaitOutcome>, AdapterError> {
+        Ok(None)
+    }
+
     /// Evaluates explicit JavaScript in a chosen world.
     ///
     /// The default implementation reports unsupported. A timed-out evaluation
