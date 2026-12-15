@@ -18,6 +18,16 @@ remove one guard each; a mutant that passes is a failure of the harness.
 
 ## Modules
 
+### `SafeStop.tla`
+
+Two ordered one-use permissions. A known invalidation can race preparation
+before the send boundary. Sending spends the slot even if no reply arrives.
+Only a matching acknowledgement and a separately verified effect advance.
+Under weak fairness of work (including timeout outcomes), the grant stops
+before a send, after a possible send, or after all checks. Mutants ignore
+late invalidation, rearm a lost send, credit an unknown effect, or freeze
+the pending state. See [the unbounded-length model](../paired/SafeStop.lean).
+
 ### `Selection.tla`
 
 Two options with potentially equal values but distinct labels. `Grounded`

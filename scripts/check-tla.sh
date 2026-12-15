@@ -104,6 +104,11 @@ mutant OwnerDrop.cfg OwnerChanges.tla "Invariant Accounted is violated"
 baseline Focus.cfg Focus.tla
 baseline Content.cfg Content.tla
 baseline Selection.cfg Selection.tla
+baseline SafeStop.cfg SafeStop.tla
+mutant SafeStopStale.cfg SafeStop.tla "Invariant Grounded is violated"
+mutant SafeStopRetry.cfg SafeStop.tla "Invariant NoRearm is violated"
+mutant SafeStopCredit.cfg SafeStop.tla "Invariant Verified is violated"
+mutant SafeStopNoProgress.cfg SafeStop.tla "Temporal property Stops was violated"
 
 mutant SelectionDefaultMutant.cfg Selection.tla "Invariant Grounded is violated"
 mutant SelectionReplacementMutant.cfg Selection.tla "Invariant Grounded is violated"

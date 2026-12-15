@@ -6,6 +6,10 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#314](https://github.com/butahlecoq/browser-state/issues/314) P4.3 —
+[safe stopping for ordered one-use permissions](reports/safe-stop-2026-12-15.ru.md).
+Lean and TLA+ protocol models only.
+
 [#312](https://github.com/butahlecoq/browser-state/issues/312) P4.2 —
 `same_value` on two pinned controls with per-call sampled conflict and
 gap history, and semantic replay checks for both bindings and history.
