@@ -6,6 +6,10 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: dispatch feedback and write receipts](reports/dispatch-feedback-2026-12-15.md)
+— test retries and unsupported success claims independently. Lean and
+Chromium controls distinguish empty reads from terminal non-commit.
+
 [#94: catalog behavior](reports/catalog-behavior-2026-12-15.md) — full
 catalog interventions, actual provider-boundary inventory and independent
 Chromium write receipts.
