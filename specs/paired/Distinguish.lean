@@ -1,24 +1,13 @@
 import Std
 
-/- A witness preserves the *existence* of observed distinctions. It does
-   not preserve arbitrary answers, intent, or admissibility of actions. -/
+/- Only known values can witness differences. The search below takes
+   validity as an input; it does not certify answer fidelity. -/
 namespace Distinguish
 
 variable {Row Field Value : Type}
 
 def separates (read : Row → Field → Option Value) (fields : List Field) (x y : Row) :=
   ∃ f ∈ fields, ∃ a b, read x f = some a ∧ read y f = some b ∧ a ≠ b
-
-def covers (read : Row → Field → Option Value) (all shown : List Field) :=
-  ∀ x y, separates read all x y → separates read shown x y
-
-theorem sameDistinctions {read : Row → Field → Option Value} {all shown : List Field}
-    (subset : shown.Sublist all) (ok : covers read all shown) (x y : Row) :
-    separates read shown x y ↔ separates read all x y := by
-  constructor
-  · rintro ⟨f, member, h⟩
-    exact ⟨f, subset.subset member, h⟩
-  · exact ok x y
 
 theorem missing {read : Row → Field → Option Value} {fs : List Field} {x y : Row}
     (gap : ∀ f ∈ fs, read x f = none ∨ read y f = none) :
@@ -64,14 +53,5 @@ theorem optimal (valid : List Field → Bool) (cost : List Field → Nat)
     | cons_cons _ rest =>
       simp only [List.append_assoc, List.singleton_append] at take
       exact take.2.2 _ rest hv
-
--- A unique identifier can separate every row yet omit the requested fact.
-example : covers (fun r f : Bool => some (if f then r else !r)) [true,false] [true] := by
-  intro x y h
-  have different : x ≠ y := by
-    rintro rfl
-    obtain ⟨_, _, _, _, ha, hb, ne⟩ := h
-    exact ne (Option.some.inj (ha.symm.trans hb))
-  exact ⟨true, by simp, x, y, rfl, rfl, different⟩
 
 end Distinguish

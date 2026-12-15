@@ -2,9 +2,8 @@
 
 Hypothesis: a minimum-cost subset of fact columns preserving all observable
 pair distinctions improves over greedy selection enough to justify the search.
-First formalize the limit: [Distinguish.lean](../../specs/paired/Distinguish.lean)
-proves that a covering sublist preserves exactly the separable pairs, missing
-cells cannot witness a difference, and exhaustive include/exclude search from
+[Distinguish.lean](../../specs/paired/Distinguish.lean) proves that missing
+cells cannot witness a difference and that exhaustive include/exclude search from
 a valid incumbent returns a valid result no more costly than any valid sublist.
 These are model properties, not a proof of the Python implementation.
 

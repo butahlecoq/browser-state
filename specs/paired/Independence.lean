@@ -2,13 +2,6 @@ import Std
 
 namespace Independence
 
--- A pinned read has no transition. A list of explicitly requested
--- reads can share its state without changing the order of the answers.
-theorem pinned {State Answer : Type} (s : State) (rs : List (State → Answer))
-    (i : Nat) :
-    (rs.map (fun r => r s))[i]? = rs[i]?.map (fun r => r s) := by
-  simp
-
 abbrev Inputs := Bool × Bool
 def first (s : Inputs) : Inputs := (true, s.2)
 def second (linked : Bool) (s : Inputs) : Inputs :=

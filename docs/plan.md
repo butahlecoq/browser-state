@@ -155,8 +155,8 @@ and [window proof](../specs/paired/Excerpt.lean).
 [#268](https://github.com/butahlecoq/browser-state/issues/268) — expose
 individual field addresses inside composite entities in both renderings.
 [Live goals](reports/grouped-controls-2026-12-14.md): fewer lookups,
-more evals, no wall-time gain. [Lean model](../specs/paired/ControlGroups.lean): bounded selection,
-address provenance under a pinned resolver, and conditional lookup costs.
+more evals, no wall-time gain. [Lean model](../specs/paired/ControlGroups.lean):
+bounded selection and address provenance under a pinned resolver.
 
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — post-#265
 comparison: four QA inventories and, separately, six reference lookups,

@@ -22,7 +22,7 @@ the snapshot. Neither property proves where a value came from. Native
 
 For **one fixed pair**, accumulate two independent flags per monitoring
 interval: `conflict |= different` and `missing |= gap`. A later match
-clears neither. `faithful`, `step` and `sound` prove that this update
+clears neither. `faithful` and `sound` prove that this update
 recovers both history questions and that a clean nonempty history means
 every supplied check matched. `reachable` and `one_bit_insufficient` show
 why one bit cannot answer both, even given a successful latest check.

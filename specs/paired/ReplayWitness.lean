@@ -45,15 +45,3 @@ example : shortcut id [true,false] = some true ∧ shortcut id [false] = some fa
 example : resolve (fun _ => true) [true,false] = none := by decide
 
 end ReplayWitness
-
-namespace CaptureBoundary
-
--- Millisecond capture intervals include the start tick. Advance the
--- actual clock past the drained batch, never backdate an invalidation.
-theorem ordered {prior drained start during finish : Nat}
-    (batch : prior ≤ drained) (barrier : drained < start)
-    (live : start ≤ during) (finished : during ≤ finish) :
-    ¬ (start ≤ prior ∧ prior ≤ finish) ∧ (start ≤ during ∧ during ≤ finish) := by
-  omega
-
-end CaptureBoundary

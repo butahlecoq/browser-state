@@ -65,22 +65,4 @@ theorem stale_excluded {ts : List Target} {slots bytes pin : Nat} {t : Target}
     (stale : t.state ≠ pin) : t ∉ preview ts slots bytes :=
   fun shown => stale (sound resolve projected shown).1
 
--- A lookup for a known target may be skipped only with exact evidence.
--- An unseen target still costs a lookup, not a negative answer.
-def lookups (shown needed : List Target) : Nat :=
-  (needed.filter fun t => t ∉ shown).length
-
-theorem lookup_bound (shown needed : List Target) :
-    lookups shown needed ≤ needed.length := List.length_filter_le _ _
-
-theorem missing (shown needed : List Target) (t : Target) (absent : t ∉ shown) :
-    lookups shown (t :: needed) = lookups shown needed + 1 := by
-  simp [lookups, absent]
-
-theorem saved (shown needed : List Target) (t : Target) (known : t ∈ shown) :
-    lookups shown (t :: needed) < (t :: needed).length := by
-  have h := lookup_bound shown needed
-  simp [lookups, known] at *
-  omega
-
 end ControlGroups
