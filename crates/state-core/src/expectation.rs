@@ -82,6 +82,15 @@ pub struct Verdict {
     pub result: Tri,
     basis: Basis,
     leaves: Vec<Witness>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    obligations: Option<Obligations>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+struct Obligations {
+    prior_true: Vec<usize>,
+    conflicts: Vec<usize>,
+    gaps: Vec<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -191,6 +200,7 @@ impl Expectation {
                 result: Tri::Unknown,
                 basis: Basis::Unavailable,
                 leaves: Vec::new(),
+                obligations: None,
             };
         }
         let mut leaves = Vec::new();
@@ -205,8 +215,39 @@ impl Expectation {
         Verdict {
             result: result.truth,
             basis: result.basis(),
+            obligations: before.and_then(|prior| self.obligations(prior, &leaves)),
             leaves,
         }
+    }
+
+    // Only independent point properties have the same question at both
+    // endpoints. Never treat a disjunct or a relative change as a requirement.
+    fn obligations(&self, prior: &Projection, leaves: &[Witness]) -> Option<Obligations> {
+        let Expr::And { args } = &self.0 else {
+            return None;
+        };
+        let mut report = Obligations::default();
+        for (i, arg) in args.iter().enumerate() {
+            let id = match arg {
+                Expr::Visible { entity }
+                | Expr::Enabled { entity }
+                | Expr::Equals { entity, .. }
+                | Expr::Contains { entity, .. } => EntityId::new(*entity),
+                _ => return None,
+            };
+            if prior
+                .entity(id)
+                .is_some_and(|e| arg.point_property(e) == Ok(true))
+            {
+                report.prior_true.push(i);
+            }
+            match leaves[i].result {
+                Tri::False => report.conflicts.push(i),
+                Tri::Unknown => report.gaps.push(i),
+                Tri::True => {}
+            }
+        }
+        Some(report)
     }
 
     /// False only when no future sample can establish truth against this
@@ -345,6 +386,19 @@ impl Expr {
             original
         };
         witness.entity = Some(entity.id.get());
+        if let Self::Changed { field, .. } | Self::Unchanged { field, .. } = self {
+            ctx.before.ok_or("no_baseline")?;
+            let a = scalar(original, field)?;
+            let b = scalar(entity, field)?;
+            if std::mem::discriminant(a) != std::mem::discriminant(b) {
+                return Err("type_mismatch");
+            }
+            return Ok((a == b) == matches!(self, Self::Unchanged { .. }));
+        }
+        self.point_property(entity)
+    }
+
+    fn point_property(&self, entity: &Entity) -> Result<bool, &'static str> {
         match self {
             Self::Visible { .. } => match scalar(entity, "visibility")? {
                 FactValue::Text(v) if matches!(v.as_str(), "visible" | "hidden") => {
@@ -366,15 +420,6 @@ impl Expr {
                 FactValue::Text(s) => Ok(s.contains(value)),
                 _ => Err("type_mismatch"),
             },
-            Self::Changed { field, .. } | Self::Unchanged { field, .. } => {
-                ctx.before.ok_or("no_baseline")?;
-                let a = scalar(original, field)?;
-                let b = scalar(entity, field)?;
-                if std::mem::discriminant(a) != std::mem::discriminant(b) {
-                    return Err("type_mismatch");
-                }
-                Ok((a == b) == matches!(self, Self::Unchanged { .. }))
-            }
             _ => unreachable!("only property tests reach this method"),
         }
     }

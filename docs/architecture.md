@@ -139,6 +139,16 @@ entities using the same Kleene logic and query filters as stored queries.
 unacknowledged or cross-epoch evidence. The result is independent of the
 engine's postcondition. A false caller assertion never replays input.
 
+For a flat `and` of point properties (`equals`, `contains`, `visible`,
+`enabled`) on a valid pair, `obligations` indexes all current false and
+unknown leaves separately, even after a decisive false. `prior_true` uses
+the same scalar tests on the original projection. A replaced node cannot
+inherit a confirmation. For example, `prior_true:[1,2], conflicts:[1,3],
+gaps:[2]` means that condition 1 regressed, 2 lost evidence and 3 fails
+without a confirmed prior success. This is diagnostic only. The
+[Lean model](../specs/paired/Obligations.lean) checks reconstruction of
+current truth, not browser continuity or causation.
+
 For example, `state_read` with a current `state_id` and this `expect`
 checks two conditions in one stored read:
 

@@ -1182,7 +1182,7 @@ fn parse_expect(value: &Value) -> Result<Expectation, String> {
 
 fn expect_schema() -> Value {
     json!({"type":"object","required":["op"],
-        "description":"True/False/Unknown for projected facts only. A control value does not verify generated output. basis indexes leaves from 0: decisive or unresolved (missing baseline vs observation). Text search: {op:exists,text:...}; exists also accepts role/name. Count: {op:count,filter:{role?,name?,text?},at_least:N}. Property: {op:equals|contains,entity:id,field,value}, not text. visible|enabled need entity; changed|unchanged need entity and field. Use original entity IDs. Compose and/or with args, not with arg. Max 16 nodes, depth 6.",
+        "description":"True/False/Unknown for projected facts only. A control value does not verify generated output. basis indexes leaves from 0: decisive or unresolved (missing baseline vs observation). Text search: {op:exists,text:...}; exists also accepts role/name. Count: {op:count,filter:{role?,name?,text?},at_least:N}. Property: {op:equals|contains,entity:id,field,value}, not text. visible|enabled need entity; changed|unchanged need entity and field. Use original entity IDs. Compose and/or with args, not with arg. On act/wait, group equals/contains/visible/enabled in one flat and to detect resets: obligations indexes prior_true, current conflicts and unknown gaps. Max 16 nodes, depth 6.",
         "properties":{
             "op":{"type":"string","enum":["exists","count","visible","enabled","equals","contains","changed","unchanged","and","or","not"]},
             "role":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},
