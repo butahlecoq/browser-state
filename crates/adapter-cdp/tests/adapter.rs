@@ -102,6 +102,29 @@ fn idle_wait_consumes_completion_without_an_intervening_command() {
 }
 
 #[test]
+fn navigation_events_already_drained_precede_the_capture_interval() {
+    if !Path::new(CHROMIUM).exists() {
+        return;
+    }
+    let mut adapter = launch_adapter();
+    let target = wait_for_page(&mut adapter);
+    adapter.navigate(target, FIXTURE).unwrap();
+    let ready = adapter
+        .wait(&WaitPredicate::NavigationComplete { target })
+        .unwrap();
+    assert!(ready.satisfied);
+    let events = adapter.drain_events();
+    let capture = adapter.capture(&CaptureRequest::initial()).unwrap();
+    let latest = events
+        .iter()
+        .map(|event| event.at)
+        .max()
+        .expect("navigation events");
+    assert!(latest < capture.captured_from);
+    assert!(capture.captured_from <= capture.captured_to);
+}
+
+#[test]
 fn cdp_adapter_capture_validate_and_navigate() {
     if !Path::new(CHROMIUM).exists() {
         eprintln!(

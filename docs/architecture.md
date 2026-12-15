@@ -341,6 +341,12 @@ compatibility rejects duplicate values in its snapshot. Dispatch acknowledgment 
 of observed effect.
 
 The [native recorder](native-replay.ru.md) runs outside the MCP process.
+Exact replay compares state IDs. CDP timestamps use monotonic milliseconds:
+when the most recently drained event and capture start share a tick, the
+adapter waits for the next real tick before starting capture. An event
+delivered during capture still invalidates at the inclusive start boundary.
+This avoids timing-dependent extra states from already drained events
+without renumbering states or relaxing exact replay.
 The host may opt into a separate authenticated input vault. The trace
 digest and a domain-separated HKDF bind its encryption key to one complete
 recording. The host resolves bindings before browser launch and strips
