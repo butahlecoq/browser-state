@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: one-slot memory](reports/slot-memory-2026-12-15.md) — offline
+lossless deltas, per-response tables and eviction sensitivity.
+
 [#94: context cost](reports/context-cost-2026-12-15.md) — reconcile paired
 host events and compare page renderings at the same pin.
 
