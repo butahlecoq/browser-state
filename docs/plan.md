@@ -28,6 +28,11 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#94](https://github.com/butahlecoq/browser-state/issues/94) — [old option
+refs and recipient drift](reports/portal-drift-2026-12-15.md).
+[#295](https://github.com/butahlecoq/browser-state/issues/295) — opt-in
+option scope by declared control, including live material checks.
+
 [#293](https://github.com/butahlecoq/browser-state/issues/293) — exclude
 comment data from projected text. [Vue 3 detached listbox probes
 under #94](reports/vue-portals-2026-12-15.md).
