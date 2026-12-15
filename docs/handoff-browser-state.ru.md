@@ -1,5 +1,7 @@
 # Handoff: замена browse на browser-state
 
+Для независимых тестов на `c03a196` используй [протокол A/B и шаблон отчёта](handoff-stand-ab.ru.md).
+
 Статус: интеграционный документ, 2026-12-11. Релиз `v0.1.0`.
 Репозиторий: <https://github.com/butahlecoq/browser-state>
 
