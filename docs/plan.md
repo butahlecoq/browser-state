@@ -4,6 +4,9 @@ Source: [`spec-v0.1.ru.md`](spec-v0.1.ru.md). This plan turns the specification
 into stages, GitHub milestones, and testable issues. It does not add product
 requirements.
 
+[Contributor workflow #329](https://github.com/butahlecoq/browser-state/issues/329):
+[explore locally](../AGENTS.md) and [track deliverables](../CONTRIBUTING.md).
+
 ## Native harness priorities after the Browse audit
 
 [#94: structural evidence](reports/structural-evidence-2026-12-16.md) —
