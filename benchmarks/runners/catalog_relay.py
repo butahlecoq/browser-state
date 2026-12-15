@@ -1,4 +1,4 @@
-"""Stdio bridge for the local catalog probe. Only translate tool names."""
+"""Stdio bridge for local catalog probes. Response experiments are opt-in."""
 import json
 from contextlib import ExitStack
 import os
@@ -20,6 +20,30 @@ def forward(proc, request):
     if reply["id"] != request["id"]:
         raise ValueError("unpaired reply")
     return reply
+
+
+def feedback(reply, arm):
+    """Experimental text only, on the first qualifying single action."""
+    result = reply.get("result", {})
+    if result.get("isError") or not result.get("content"):
+        return False
+    block = result["content"][0]
+    body = json.loads(block["text"])
+    if body.get("dispatch") != "acknowledged" or body.get("effect") != "inconclusive":
+        return False
+    if arm == "rename":
+        body["effect"] = "not_verified"
+    elif arm == "explain":
+        body["effect_note"] = (
+            "The command was acknowledged. An inconclusive effect does not mean failure. "
+            "Check the outcome independently before considering another submission."
+        )
+    elif arm == "original":
+        return True
+    else:
+        raise ValueError("unknown feedback arm")
+    block["text"] = json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+    return True
 
 
 def relay():
@@ -53,6 +77,11 @@ def relay():
                 deferred.append((request, json.loads(json.dumps(reply))))
             if reply is None:
                 continue
+            if (method == "tools/call" and config.get("feedback")
+                    and request["params"]["name"] == "state_act"
+                    and feedback(reply, config["feedback"])):
+                config.pop("feedback")
+                Path("exposed.json").write_text(json.dumps(request["id"]))
             if method == "tools/list":
                 if reply["result"]["tools"] != config["original"]:
                     raise ValueError("registry changed")

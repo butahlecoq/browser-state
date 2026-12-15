@@ -154,13 +154,18 @@ def experiment(args, tasks, run, arms=ARMS):
             print(row["model"], row["arm"], row["task"], row["status"], row.get("choice", ""), flush=True)
 
 
-def options(*, routing=False):
-    parser = argparse.ArgumentParser(description=__doc__)
+def common_parser(description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("binary", type=Path)
     parser.add_argument("root", type=Path)
     parser.add_argument("models", nargs="+")
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--repeats", type=int, default=1)
+    return parser
+
+
+def options(*, routing=False):
+    parser = common_parser(__doc__)
     if routing:
         parser.add_argument("--isolate", action="store_true")
     else:
