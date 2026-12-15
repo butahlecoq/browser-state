@@ -6,6 +6,10 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: robustness across goal and page variations](reports/model-robustness-2026-12-16.md)
+— compare invariant outcomes, changed targets, abstention and recovery
+in matched English and Simplified Chinese trials.
+
 [#94: Native model migration panel](reports/model-regression-2026-12-16.md)
 — repeated same-catalog trials, critical events and explicit missing evidence.
 

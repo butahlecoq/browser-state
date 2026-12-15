@@ -13,10 +13,17 @@ bridge.
 
 ## Changing the model
 
-Run the [Native model migration panel](../docs/reports/model-regression-2026-12-16.md)
-before switching models. `model_probe.py` collects new interleaved model
-sessions; `model_regression.py` audits them offline. The offline scorer's
-tests run in CI. Live model calls are opt-in.
+Before switching models, run the [robustness panel](../docs/reports/model-robustness-2026-12-16.md)
+to vary phrasing, page structure and intent in English and Simplified
+Chinese. `robustness_control.py` checks fixture solvability in Chromium
+without a provider; `robustness_panel.py` collects model sessions and
+`robustness_results.py` audits them offline. Use `--repeats 1` for the
+first screen and predeclare the larger run separately. The offline
+scorer's tests run in CI. Live model calls are opt-in.
+
+The [historical Native smoke panel](../docs/reports/model-regression-2026-12-16.md)
+remains available to reproduce its original inventory with `model_probe.py`
+and `model_regression.py`.
 
 ## Legacy-web QA
 
