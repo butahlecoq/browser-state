@@ -58,9 +58,10 @@ INSTALL = """(([label, field, text, rendered]) => {
 })(ARGS)"""
 
 
-def target(call, page, label, fill):
+def target(call, page, label, fill, *, region=None):
     role, kind = ("textbox", "fill") if fill else ("button", "click")
-    view = call("find", name=label, role=role, action=kind)
+    scope = {} if region is None else {"region": region}
+    view = call("find", name=label, role=role, action=kind, **scope)
     if view["state_id"] != page["state_id"] or view["matched"] != 1:
         return None
     ids = [a["id"] for c in view["candidates"] for a in c["actions"]

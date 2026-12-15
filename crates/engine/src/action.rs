@@ -272,6 +272,18 @@ pub enum ActionError {
         /// Why.
         reason: String,
     },
+    /// Hit testing could not establish delivery to the intended node.
+    #[error(
+        "target {node} is not actionable: point is covered by a different node ({attempts} pre-dispatch preparation attempts)"
+    )]
+    Obstructed {
+        /// Intended target.
+        node: NodeRef,
+        /// Final hit, not necessarily present in the pinned observation.
+        hit: NodeRef,
+        /// Preparation attempts, never input dispatches.
+        attempts: usize,
+    },
     /// The target is ambiguous.
     #[error("target {node} is ambiguous: {reason}")]
     AmbiguousTarget {
@@ -1250,12 +1262,10 @@ fn check_hit(
         });
     };
     if !is_same_or_descendant(state, descriptor.node_ref, hit) {
-        return Err(ActionError::NotActionable {
+        return Err(ActionError::Obstructed {
             node: descriptor.node_ref,
-            reason: format!(
-                "point is covered by a different node ({} backend id)",
-                hit.backend_node_id()
-            ),
+            hit,
+            attempts: 1,
         });
     }
     Ok(())
@@ -1336,6 +1346,7 @@ fn prepare_click(
         }
     }
     match &mut last_error {
+        ActionError::Obstructed { attempts, .. } => *attempts = CLICK_PREPARATION_ATTEMPTS,
         ActionError::NeedsObservation { reason, .. }
         | ActionError::NotActionable { reason, .. } => {
             *reason = format!(
@@ -1905,7 +1916,7 @@ mod tests {
                 );
             } else {
                 assert!(
-                    matches!(error, ActionError::NotActionable { ref reason, .. } if reason.contains("999 backend id"))
+                    matches!(error, ActionError::Obstructed { hit, attempts: 3, .. } if hit == cover)
                 );
             }
             assert_eq!(adapter.dispatches(), []);
@@ -2451,7 +2462,7 @@ mod tests {
                 "run1-step4",
             )
             .expect_err("covered target");
-        assert!(matches!(error, ActionError::NotActionable { .. }));
+        assert!(matches!(error, ActionError::Obstructed { attempts: 1, .. }));
     }
 
     #[test]

@@ -912,6 +912,22 @@ Validation rechecks its frame epoch after live protocol reads as well.
 The dispatch call remains outside the preparation loop, and a possible-send
 failure is journaled as unknown without either re-preparation or redispatch.
 
+On `state_act`, a final hit outside the verified target subtree is an MCP
+tool error with JSON text: `error=target_obstructed`, `dispatch=not_sent`,
+`state_id`, `action_id`, preparation `attempts`, `detail` and `stored_context`.
+CDP must confirm the hit frame matches the requested frame; missing or
+foreign routes cannot authorize dispatch or supply a covering identity.
+The engine carries the hit ref internally. The bridge looks it up only in
+the clean, complete pinned DOM, without another capture. Unknown identity
+or coverage yields null context. Otherwise the context identifies the
+observation and hit tag (first 48 scalars), and optionally the nearest
+projected dialog in the stored ancestry. Its region is a `state_find` or
+`state_expand` read address; the name is capped at 120 scalars with
+`clipped`, and `aria_modal` reports only an explicit boolean attribute.
+None of these stored facts proves current visibility or a remedy.
+Preparation may already have scrolled. No dismissal, alternate input,
+rebind or retry follows the refusal.
+
 ## Resync
 
 `ResyncCoordinator` maps adapter loss, document/node events, epochs, unknown

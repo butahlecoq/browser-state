@@ -85,3 +85,23 @@ cargo build --locked -p state-harness
 python3 benchmarks/runners/pointer_pair.py MEDIA2
 python3 benchmarks/runners/pointer_pair.py MEDIA2 --browse /path/to/stock/browse
 ```
+
+## Follow-up #287
+
+Two new `MEDIA2 --recover close` pairs, State first then Browse first,
+same stock setup, fresh profiles, 1440 × 900. On both State refusals
+the new error reported `dispatch=not_sent`, three preparation attempts,
+stored observation 2, hit tag DIV and an enclosing dialog with region 0,
+`aria_modal=true` and name `قائمة التنقل الأساسية`. The operator used the
+returned region to scope `state_find` to the stored dialog and chose
+the close action there. Browse used a default snapshot ref. The original
+opener remained expanded with no click during all four refusals.
+Both arms recovered 2/2 with one click outside the opener, zero open
+dialogs, the opener collapsed and its center hitting again.
+
+The local Chromium test `obstruction_links_only_the_stored_hit_to_its_dialog`
+also checks that `state_expand` resolves the address. Replacing the cover
+with a same-position clone after capture leaves `stored_context` null
+and dispatch blocked. The real-site comparison demonstrates usable scope,
+not a gain in completion or fewer model decisions. The operator already
+knew the close label; no site dictionary or recovery policy entered the tool.

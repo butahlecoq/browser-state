@@ -28,6 +28,9 @@ requirements.
 
 ## General QA — sequential experiments
 
+[#287](https://github.com/butahlecoq/browser-state/issues/287) — [addressable
+stored dialog context on covered clicks](reports/stock-pointer-2026-12-15.md#follow-up-287).
+
 [#94](https://github.com/butahlecoq/browser-state/issues/94) — [stock Browse
 pointer comparison and recovery](reports/stock-pointer-2026-12-15.md).
 

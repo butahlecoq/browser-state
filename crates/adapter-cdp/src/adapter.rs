@@ -2194,6 +2194,13 @@ impl BrowserAdapter for CdpAdapter {
                 Ok(value) => value
                     .get("backendNodeId")
                     .and_then(Value::as_u64)
+                    // Never give a foreign frame's hit the requested route.
+                    .filter(|_| {
+                        value["frameId"].as_str().is_some_and(|id| {
+                            self.frame_id_by_key.get(&(target, id.to_owned()))
+                                == Some(&node_ref.frame())
+                        })
+                    })
                     .map(|backend| {
                         NodeRef::new(
                             node_ref.target(),
