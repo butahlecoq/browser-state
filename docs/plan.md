@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: preserving associations](reports/association-2026-12-16.md) — minimal
+merge state for a fixed query and the cost of deferring the question.
+
 [#94: decision audit](reports/decision-audit-2026-12-16.md) — identify
 lost item/action relationships and check where model work moves.
 
