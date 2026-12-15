@@ -6,6 +6,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: tool-name expectations](reports/tool-names-2026-12-15.md) — compare
+name-only predictions with actual calls to an isolated diagnostic catalog.
+
 [#94: one-slot memory](reports/slot-memory-2026-12-15.md) — offline
 lossless deltas, per-response tables and eviction sensitivity.
 

@@ -49,6 +49,13 @@ site rule, a task-shaped gate, or a special prompt to make the run pass.
 Every capability must be testable on at least two unrelated tasks. Benchmarks
 are probes; they never define the contract.
 
+## Design for fallible agents
+
+Reduce how much the agent must remember, infer and repair. Treat familiar
+tool names as hypotheses about user expectations, not evidence that a
+model understands the contract. Measure first choices, recovery and task
+completion across models; keep failed attempts and report variation.
+
 ## Evidence over claims
 
 Success, wall time, tokens, and safety are measured. A single run is an
