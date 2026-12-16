@@ -7,6 +7,11 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_find(name=…)` can return delegated click addresses alongside direct
+  matches. Physical clicks avoid recognized nested controls. After a single
+  acknowledged click without `expect`, CDP allows short control animations
+  to finish before capturing the next observation.
+
 - `state_find` now returns matching actions before the row limit, marks
   repeated targets with `same_target_as`, and recognizes exact stored
   readonly text input values. Combined role and action filters apply to

@@ -1027,7 +1027,11 @@ This bounds attempts, not the combined wall time of adapter command deadlines.
 
 The CDP sample clips client rects to the visual viewport, chooses the largest
 visible area, and tests its center plus four inset quadrant points against the
-DOM target/descendants. The selected point is still independently checked by
+DOM target/descendants. For clicks it prefers a direct hit, skipping recognized
+nested controls, inline listeners and direct list items under a list target.
+The executor independently rejects hits crossing a stored control or click
+listener. A decorative descendant can still be a delegated recipient; these
+checks cannot infer handler semantics. The selected point is still independently checked by
 CDP and the executor; this is neither a JS click nor cover dismissal. When all
 candidates are covered, the center is kept for the actual blocker diagnostic.
 Hidden, pointer-events:none, zero-area and offscreen geometry return NotReady.
@@ -1036,6 +1040,15 @@ is implemented; child-local coordinates are not passed off as top-level points.
 Validation rechecks its frame epoch after live protocol reads as well.
 The dispatch call remains outside the preparation loop, and a possible-send
 failure is journaled as unknown without either re-preparation or redispatch.
+
+Before capturing an acknowledged single click without an explicit expectation,
+CDP gives the visible top document two rendering frames. It samples running
+transform, scale and translate animations on controls or their ancestors once,
+awaiting only forward animations with an end time up to 500 ms. The isolated
+probe has a 500 ms budget including the frames; an unrelated short animation
+can also contribute. Failure or timeout falls through to ordinary capture.
+This is neither `settle` nor evidence of effect. Explicit predicate histories
+start without this delay.
 
 On `state_act`, a final hit outside the verified target subtree is an MCP
 tool error with JSON text: `error=target_obstructed`, `dispatch=not_sent`,
@@ -1293,6 +1306,9 @@ on each entity. If metadata alone cannot fit, the tool returns an error.
 
 `state_find(state_id, child_label)` searches direct leaf children
 of projected generic click listeners in the stored fresh complete DOM.
+An ordinary name search without a role, for clicks or without a kind,
+also returns any such matches under `delegated`. Its cap and counts are
+independent of entity candidates. Both paths accept the parent region.
 Exact trimmed text or an exact `aria-label` locates focusable candidates
 with a unique declared label. Plain `ul/ol > li` leaves without `role`,
 `tabindex`, `aria-label` or `aria-labelledby` can instead use trimmed

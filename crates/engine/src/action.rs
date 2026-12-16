@@ -1205,7 +1205,7 @@ fn compare_material(
     Ok(())
 }
 
-fn is_same_or_descendant(state: &CanonicalState, target: NodeRef, hit: NodeRef) -> bool {
+fn accepts_hit(state: &CanonicalState, target: NodeRef, hit: NodeRef, click: bool) -> bool {
     if hit.target() != target.target()
         || hit.frame() != target.frame()
         || hit.document_epoch() != target.document_epoch()
@@ -1225,12 +1225,49 @@ fn is_same_or_descendant(state: &CanonicalState, target: NodeRef, hit: NodeRef) 
         return false;
     };
     loop {
-        if document.nodes()[index].node_ref == target {
+        let inner = &document.nodes()[index];
+        if inner.node_ref == target {
             return true;
         }
         let Some(parent) = document.parents()[index] else {
             return false;
         };
+        // A hit on a decorative descendant can bubble to the intended
+        // control. Crossing another control boundary can dispatch both.
+        if click
+            && (inner.click_listener == Some(true)
+                || matches!(
+                    inner.node_name.to_ascii_lowercase().as_str(),
+                    "button" | "input" | "textarea" | "select" | "summary"
+                )
+                || (inner.node_name.eq_ignore_ascii_case("a")
+                    && inner.attributes.contains_key("href"))
+                || inner.attributes.get("role").is_some_and(|role| {
+                    matches!(
+                        role.to_ascii_lowercase().as_str(),
+                        "button"
+                            | "link"
+                            | "checkbox"
+                            | "radio"
+                            | "option"
+                            | "tab"
+                            | "menuitem"
+                            | "switch"
+                            | "combobox"
+                    )
+                })
+                || (inner.node_name.eq_ignore_ascii_case("li")
+                    && document.nodes()[parent as usize].node_ref == target
+                    && matches!(
+                        document.nodes()[parent as usize]
+                            .node_name
+                            .to_ascii_lowercase()
+                            .as_str(),
+                        "ul" | "ol"
+                    )))
+        {
+            return false;
+        }
         index = parent as usize;
     }
 }
@@ -1393,7 +1430,12 @@ fn check_hit(
             reason: "the target has no hit-testable point in the current viewport".to_owned(),
         });
     };
-    if !is_same_or_descendant(state, descriptor.node_ref, hit) {
+    if !accepts_hit(
+        state,
+        descriptor.node_ref,
+        hit,
+        matches!(descriptor.kind, ActionKind::Click { .. }),
+    ) {
         return Err(ActionError::Obstructed {
             node: descriptor.node_ref,
             hit,
@@ -1413,9 +1455,10 @@ fn prepare_click(
     node: &DomNode,
     current: &MaterialContext,
 ) -> Result<(f64, f64), ActionError> {
-    let sample_point = |adapter: &mut dyn BrowserAdapter| match adapter
-        .live_click_point(descriptor.node_ref)?
-    {
+    let sample_point = |adapter: &mut dyn BrowserAdapter| match adapter.pointer_point(
+        descriptor.node_ref,
+        matches!(descriptor.kind, ActionKind::Click { .. }),
+    )? {
         LiveClickPoint::HiddenDocument => Err(ActionError::NeedsObservation {
             scope: "visibility".to_owned(),
             reason: format!(

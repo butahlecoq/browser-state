@@ -2026,6 +2026,10 @@ impl BrowserSession {
             let _ = self
                 .adapter
                 .wait(&WaitPredicate::NavigationComplete { target });
+            if outcome.click && outcome.dispatch == DispatchStatus::Acknowledged && expect.is_none()
+            {
+                self.adapter.wait_control_motion(target);
+            }
         }
 
         let (capture, expectation) = if let Some(expr) = expect {

@@ -612,6 +612,19 @@ pub trait BrowserAdapter {
         Ok(LiveClickPoint::Unsupported)
     }
 
+    /// Clicks must avoid activating independent controls inside the target.
+    fn pointer_point(
+        &mut self,
+        node: NodeRef,
+        _click: bool,
+    ) -> Result<LiveClickPoint, AdapterError> {
+        self.live_click_point(node)
+    }
+
+    /// Best-effort rendering opportunity before observing an acknowledged click.
+    /// Does not certify readiness or send input.
+    fn wait_control_motion(&mut self, _target: TargetId) {}
+
     /// Sends low-level input. The caller must have validated the target.
     fn dispatch(&mut self, request: &DispatchRequest) -> Result<DispatchReceipt, AdapterError>;
 

@@ -67,6 +67,7 @@ pub struct ActionEvidence {
 }
 
 pub(super) struct Attempt {
+    pub(super) click: bool,
     pub(super) child: bool,
     pub(super) action_id: u32,
     observation_id: u64,
@@ -90,6 +91,7 @@ impl Attempt {
             _ => None,
         };
         Self {
+            click: matches!(kind, ActionKind::Click { .. }),
             child: false,
             action_id,
             observation_id,

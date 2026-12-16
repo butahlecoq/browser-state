@@ -8,6 +8,7 @@ impl BrowserSession {
     pub(crate) fn find_children(
         &self,
         label: &str,
+        region: Option<u32>,
         cap: usize,
     ) -> Result<serde_json::Value, SessionError> {
         let record = self
@@ -19,7 +20,14 @@ impl BrowserSession {
             ));
         }
         let p = &record.projection;
-        let matches = state_core::projection::child_addresses(&record.state, p, label);
+        let mut matches = state_core::projection::child_addresses(&record.state, p, label);
+        if let Some(region) = region {
+            matches.retain(|a| {
+                p.action(a.action)
+                    .and_then(|a| p.entity(a.entity))
+                    .is_some_and(|e| e.region.get() == region)
+            });
+        }
         let mut candidates = Vec::new();
         for a in matches.iter().take(cap) {
             let parent = p

@@ -1819,7 +1819,7 @@ impl CdpAdapter {
 
 // No scrolling or input here: the executor owns preparation and retries.
 // Nested-frame points are not silently treated as top-level coordinates.
-const CLICK_POINT_FUNCTION: &str = r#"function() {
+const CLICK_POINT_FUNCTION: &str = r#"function(click) {
   if (!this.isConnected) return {reason: "target is detached"};
   function project(x,y) {
     let w = window;
@@ -1865,12 +1865,27 @@ const CLICK_POINT_FUNCTION: &str = r#"function() {
   }
   if (!best) return {reason: "target has no positive visible client rectangle"};
   const root = this.getRootNode();
+  const control = 'button,input,textarea,select,a[href],summary,[role=button i],[role=link i],[role=checkbox i],[role=radio i],[role=option i],[role=tab i],[role=menuitem i],[role=switch i],[role=combobox i]';
+  let nested = false;
+  let fallback;
   for (const [fx, fy] of [[.5,.5], [.25,.25], [.75,.25], [.25,.75], [.75,.75]]) {
     const x = best.x1 + (best.x2 - best.x1) * fx;
     const y = best.y1 + (best.y2 - best.y1) * fy;
     const hit = root.elementFromPoint(x, y);
-    if (hit && (hit === this || this.contains(hit))) return project(x,y);
+    if (hit === this) return project(x,y);
+    if (!hit || !this.contains(hit)) continue;
+    if (!click) return project(x,y);
+    let node = hit;
+    while (node && node !== this) {
+      if (node.matches(control) || node.onclick ||
+          (node.matches('li') && node.parentElement === this && this.matches('ul,ol'))) break;
+      node = node.parentElement;
+    }
+    if (node === this) fallback ??= {x,y};
+    else nested = true;
   }
+  if (fallback) return project(fallback.x,fallback.y);
+  if (nested) return {reason: "nested control intercepts click; choose its own action or a child_label"};
   // Keep the blocked center for the independent CDP hit test and diagnostic.
   return project((best.x1 + best.x2) / 2, (best.y1 + best.y2) / 2);
 }"#;
@@ -2496,7 +2511,37 @@ impl BrowserAdapter for CdpAdapter {
         Ok(None)
     }
 
+    fn wait_control_motion(&mut self, target: TargetId) {
+        // A popup can already expose its options while an ancestor is scaled
+        // to zero. Sample once; never follow later animations or poll the page.
+        const MOTION: &str = r"(async () => {
+          if (document.hidden) return;
+          // Frameworks can commit the initial and final styles on consecutive frames.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          if (document.hidden) return;
+          const controls = 'button,input,select,textarea,a[href],li,[role=option],[role=button],[role=menuitem]';
+          const pending = document.getAnimations().filter(a => {
+            if (a.playState !== 'running' || !a.effect) return false;
+            const end = a.effect.getComputedTiming().endTime;
+            if (!(end > 0 && end <= 500) || a.playbackRate <= 0) return false;
+            if (!a.effect.getKeyframes().some(k => k.transform || k.scale || k.translate)) return false;
+            const node = a.effect.target;
+            return node && (node.matches(controls) || node.querySelector(controls));
+          });
+          if (pending.length) return Promise.allSettled(pending.map(a => a.finished)).then(() => true);
+        })()";
+        let _ = self.evaluate(target, MOTION, EvalWorld::Isolated, 500);
+    }
+
     fn live_click_point(&mut self, node_ref: NodeRef) -> Result<LiveClickPoint, AdapterError> {
+        self.pointer_point(node_ref, true)
+    }
+
+    fn pointer_point(
+        &mut self,
+        node_ref: NodeRef,
+        click: bool,
+    ) -> Result<LiveClickPoint, AdapterError> {
         self.capabilities.require(Capability::HitTest)?;
         let session = self.ensure_session(node_ref.target())?;
         let resolved = match self.call(
@@ -2527,6 +2572,7 @@ impl BrowserAdapter for CdpAdapter {
             json!({
                 "objectId": object_id,
                 "functionDeclaration": CLICK_POINT_FUNCTION,
+                "arguments": [{"value":click}],
                 "returnByValue": true,
                 "silent": true,
             }),
