@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: QA decision costs](reports/qa-decisions-2026-12-16.md) —
+compare optional entity filters and check direct action addressing.
+
 [#94: structural evidence](reports/structural-evidence-2026-12-16.md) —
 compare heading scope, explicit descriptions and independent form receipts.
 
