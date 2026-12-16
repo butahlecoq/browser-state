@@ -368,6 +368,34 @@ fn late_content_after_click_becomes_observable() {
 }
 
 #[test]
+fn find_marks_only_repeated_physical_targets_in_the_delivered_set() {
+    let Some(mut server) = browser() else { return };
+    navigate(
+        &mut server,
+        r#"data:text/html,<div onclick="void 0"><input readonly><ul><li onclick="void 0">Maple</li></ul></div><ul><li onclick="void 0">Maple</li></ul>"#,
+    );
+    let found = tool(
+        &mut server,
+        "state_find",
+        json!({"action":"click","name":"Maple"}),
+    );
+    let items: Vec<_> = found["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|c| c["actions"].as_array().unwrap())
+        .filter(|a| a["role"] == "listitem")
+        .collect();
+    assert_eq!(items.len(), 3, "{found}");
+    let aliases: Vec<_> = items
+        .iter()
+        .filter_map(|a| a.get("same_target_as"))
+        .collect();
+    assert_eq!(aliases.len(), 1, "{found}");
+    assert_eq!(*aliases[0], items[0]["id"], "{found}");
+}
+
+#[test]
 fn listener_child_addresses_pin_both_objects_and_reject_ambiguity() {
     let Some(mut server) = browser() else { return };
     let page = navigate(

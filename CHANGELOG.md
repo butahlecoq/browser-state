@@ -7,6 +7,11 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_find` now returns matching actions before the row limit, marks
+  repeated targets with `same_target_as`, and recognizes exact stored
+  readonly text input values. Combined role and action filters apply to
+  one control. `actions_omitted` includes filtered siblings.
+
 - `state_wait(settle=true)` now captures the page after a network timeout
   and counts redirected requests once. A timeout still reports `timeout`.
 
