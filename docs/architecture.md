@@ -784,6 +784,9 @@ first requires the adapter's pending network request count to stay at zero for
 120 ms, then two captures 120 ms apart with the same document epoch and the same
 full-view records. It runs at most once per document and returns `scope_stable`
 with the observed document; it does not claim application completeness.
+CDP tracks outstanding request IDs per target, counting a redirect chain
+once. Even on network timeout, the returned observation is captured after
+the network wait. Updated rows do not turn the timeout into success.
 
 `state_wait(state_id, document_of, text)` pins the captured document root
 via a projected action in a fresh complete DOM. The adapter resolves that

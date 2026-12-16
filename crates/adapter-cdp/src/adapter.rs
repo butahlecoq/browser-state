@@ -75,7 +75,7 @@ pub struct CdpAdapter {
     session_targets: HashMap<String, TargetId>,
     captured_frames: BTreeSet<(TargetId, FrameId)>,
     pending_loaders: BTreeMap<TargetId, String>,
-    pending_network: BTreeMap<TargetId, usize>,
+    pending_network: BTreeMap<TargetId, BTreeSet<String>>,
     network_last_activity: BTreeMap<TargetId, Instant>,
     events: VecDeque<AdapterEvent>,
     next_target: u64,
@@ -828,7 +828,13 @@ impl CdpAdapter {
         let Some(target) = self.event_target(event) else {
             return;
         };
-        *self.pending_network.entry(target).or_default() += 1;
+        // CDP repeats requestWillBeSent with the same id across redirect hops.
+        if let Some(id) = event.params["requestId"].as_str() {
+            self.pending_network
+                .entry(target)
+                .or_default()
+                .insert(id.to_owned());
+        }
         self.network_last_activity.insert(target, Instant::now());
     }
 
@@ -836,8 +842,10 @@ impl CdpAdapter {
         let Some(target) = self.event_target(event) else {
             return;
         };
-        if let Some(pending) = self.pending_network.get_mut(&target) {
-            *pending = pending.saturating_sub(1);
+        if let Some(pending) = self.pending_network.get_mut(&target)
+            && let Some(id) = event.params["requestId"].as_str()
+        {
+            pending.remove(id);
         }
         self.network_last_activity.insert(target, Instant::now());
     }
@@ -2874,7 +2882,7 @@ impl BrowserAdapter for CdpAdapter {
                     target, quiet_ms, ..
                 } => {
                     self.ingest_transport_events();
-                    let pending = self.pending_network.get(target).copied().unwrap_or(0);
+                    let pending = self.pending_network.get(target).map_or(0, BTreeSet::len);
                     let quiet = self.network_last_activity.get(target).is_none_or(|at| {
                         at.elapsed() >= Duration::from_millis((*quiet_ms).clamp(1, 10_000))
                     });

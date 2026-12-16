@@ -73,12 +73,15 @@ fn idle_wait_consumes_completion_without_an_intervening_command() {
                 if !matches!(socket.read_line(&mut line), Ok(n) if n > 0) {
                     return;
                 }
+                if line.starts_with("GET /redirect ") {
+                    socket.get_mut().write_all(b"HTTP/1.1 302 Found\r\nLocation: /held\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+                    return;
+                }
                 if line.starts_with("GET /held ") {
                     started.send(socket.into_inner()).unwrap();
                     return;
                 }
-                let body =
-                    "<title>idle</title><link rel=icon href=data:,><script>fetch('/held')</script>";
+                let body = "<title>idle</title><link rel=icon href=data:,><script>fetch('/redirect')</script>";
                 write!(socket.get_mut(), "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
             });
         }

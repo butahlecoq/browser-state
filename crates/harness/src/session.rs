@@ -1174,6 +1174,8 @@ impl BrowserSession {
             quiet_ms: 120,
             timeout_ms: 1_000,
         })?;
+        // The page can change during the wait even if unrelated traffic never stops.
+        current = self.observe_state()?;
         if !network.satisfied {
             return Ok(wait_result(
                 "timeout",
@@ -1183,7 +1185,6 @@ impl BrowserSession {
                 current,
             ));
         }
-        current = self.observe_state()?;
         let Some(epoch) = self.ledger.state().map(epoch_key) else {
             return Ok(wait_result(
                 "scope_unknown",
