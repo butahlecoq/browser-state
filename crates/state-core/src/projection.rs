@@ -2446,12 +2446,55 @@ pub struct ChildAddress {
     pub parent: NodeRef,
     /// Physical hit target.
     pub child: NodeRef,
-    /// Exact declared label, unique among all element siblings.
+    /// Exact declared label or the unique trimmed text of a plain list item.
     pub label: String,
+    /// Text addresses require absence of an explicit label at every sample.
+    pub by_text: bool,
     /// Direct text content, also checked on the live node.
     pub text: String,
     /// Current-item declaration, if present.
     pub current: Option<String>,
+}
+
+// Count hidden and nested lookalikes before checking leaf eligibility.
+// Unlike display text, DOM textContent does not insert spaces between nodes.
+fn unique_list_item(
+    doc: &DocumentState,
+    tree: &dyn Topology,
+    children: &[NodeIndex],
+    label: &str,
+) -> Option<NodeIndex> {
+    let mut found = None;
+    for &i in children {
+        let n = doc.node(i)?;
+        if n.node_type != NodeType::Element {
+            continue;
+        }
+        if n.attributes
+            .get("aria-label")
+            .is_some_and(|s| s.trim() == label)
+        {
+            return None;
+        }
+        let text = tree
+            .subtree_range(i)
+            .filter_map(|j| doc.node(j))
+            .filter(|n| n.node_type == NodeType::Text)
+            .filter_map(|n| n.node_value.as_deref())
+            .collect::<String>();
+        if text.trim() == label {
+            if found.is_some()
+                || !n.node_name.eq_ignore_ascii_case("li")
+                || ["role", "aria-labelledby", "tabindex", "aria-label"]
+                    .iter()
+                    .any(|k| n.attributes.contains_key(*k))
+            {
+                return None;
+            }
+            found = Some(i);
+        }
+    }
+    found
 }
 
 /// Search only on request. Count duplicates before eligibility filtering.
@@ -2483,6 +2526,10 @@ pub fn child_addresses(
             }
             let children = tree.children(parent);
             let mut labels = std::collections::BTreeMap::new();
+            let plain = match owner.node_name.to_ascii_lowercase().as_str() {
+                "ul" | "ol" => unique_list_item(doc, &tree, &children, label),
+                _ => None,
+            };
             for &i in &children {
                 if let Some(name) = doc.node(i).and_then(|n| n.attributes.get("aria-label")) {
                     *labels.entry(name).or_insert(0usize) += 1;
@@ -2490,16 +2537,22 @@ pub fn child_addresses(
             }
             for i in children {
                 let Some(n) = doc.node(i) else { continue };
-                let Some(name) = n.attributes.get("aria-label") else {
-                    continue;
+                let declared = n.attributes.get("aria-label");
+                let name = match declared {
+                    Some(name)
+                        if labels.get(name) == Some(&1)
+                            && n.attributes
+                                .get("tabindex")
+                                .is_some_and(|s| s.parse::<u16>().is_ok()) =>
+                    {
+                        name.as_str()
+                    }
+                    None if plain == Some(i) => label,
+                    _ => continue,
                 };
-                if labels.get(name) != Some(&1)
-                    || name.trim().is_empty()
+                if name.trim().is_empty()
                     || name.len() > 400
                     || action_kind(n).is_some()
-                    || n.attributes
-                        .get("tabindex")
-                        .is_none_or(|s| s.parse::<u16>().is_err())
                     || !n.layout.is_some_and(|r| r.width > 0. && r.height > 0.)
                     || hidden_by_self_or_ancestor(doc, &tree, i)
                     || disabled_reason(doc, &tree, i).is_some()
@@ -2519,14 +2572,15 @@ pub fn child_addresses(
                 let Some(text) = leaf_content(doc, &tree, i) else {
                     continue;
                 };
-                if label != name && text.trim() != label {
+                if (declared.is_none() || label != name) && text.trim() != label {
                     continue;
                 }
                 result.push(ChildAddress {
                     action: action.id,
                     parent: owner.node_ref,
                     child: n.node_ref,
-                    label: name.clone(),
+                    label: name.to_owned(),
+                    by_text: declared.is_none(),
                     text,
                     current: n.attributes.get("aria-current").cloned(),
                 });

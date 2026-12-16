@@ -428,6 +428,57 @@ fn listener_child_addresses_pin_both_objects_and_reject_ambiguity() {
 }
 
 #[test]
+fn delegated_list_text_requires_an_unchanged_unique_leaf() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<title>untouched</title>
+        <style>li{list-style:none}</style>
+        <ol onclick="document.title=event.isTrusted+':'+event.target.textContent.trim()"><li>West</li><li> East </li><li>North</li></ol>
+        <ul onclick="document.title='wrong'"><li>East</li><li hidden><b>East</b></li></ul>
+        <ul onclick="document.title='wrong'"><li>East</li><li hidden aria-label="East">Far</li></ul>
+        <ul onclick="document.title='wrong'"><li aria-disabled="true">East</li></ul>
+        <ul onclick="document.title='wrong'"><li><span>East</span></li></ul>
+        <ul onclick="document.title='wrong'"><li tabindex="-1">East</li></ul>"#,
+    );
+    let pin = &page["state_id"];
+    let found = tool(
+        &mut server,
+        "state_find",
+        json!({"state_id":pin,"child_label":"East"}),
+    );
+    assert_eq!(found["matched"], 1, "{found}");
+    let click = json!({"state_id":pin,"action_id":found["candidates"][0]["action_id"],"child_label":"East"});
+    for mutation in [
+        "p.append(n.cloneNode(true))",
+        "p.lastElementChild.innerHTML='<b hidden>East</b>'",
+        "n.replaceWith(n.cloneNode(true))",
+        "n.setAttribute('aria-label','East')",
+        "n.setAttribute('aria-current','page')",
+        "n.textContent='South'",
+    ] {
+        let expr = format!(
+            "(()=>{{const p=document.querySelector('ol'),n=p.children[1],kids=[...p.children];window.undo=()=>{{p.replaceChildren(...kids);n.removeAttribute('aria-label');n.removeAttribute('aria-current');n.textContent=' East ';p.lastElementChild.textContent='North'}};{mutation}}})()"
+        );
+        tool(
+            &mut server,
+            "state_eval",
+            json!({"state_id":pin,"expression":expr}),
+        );
+        let refused = call(&mut server, "state_act", &click);
+        assert_eq!(refused["isError"], true, "{mutation}: {refused}");
+        tool(
+            &mut server,
+            "state_eval",
+            json!({"state_id":pin,"expression":"window.undo()"}),
+        );
+    }
+    let result = tool(&mut server, "state_act", click);
+    assert_eq!(result["next"]["title"], "true:East");
+    assert_eq!(result["evidence"]["gap"], "child_effect_unverified");
+}
+
+#[test]
 fn explicit_eval_isolates_worlds_and_reports_results() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();

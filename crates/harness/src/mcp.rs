@@ -885,7 +885,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "properties": {
                         "state_id":{"type":"integer","minimum":0},
                         "controlled_by":{"type":"integer","minimum":0,"description":"Expanded ARIA combobox action_id. Requires state_id. Search only its declared listbox options, without region. Repeat controlled_by on state_act."},
-                        "child_label":{"type":"string","description":"When one click covers multiple items, search focusable named direct children by exact text or aria-label with state_id alone. Use the returned candidate child_label on state_act."},
+                        "child_label":{"type":"string","description":"When one click covers multiple items, search direct list items or focusable named children by exact text or aria-label with state_id alone. Use the returned candidate child_label on state_act."},
                         "role": { "type": "string" },
                         "name": { "type": "string" },
                         "region": { "type": "integer", "minimum": 0 },

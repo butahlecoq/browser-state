@@ -2,13 +2,18 @@ use super::{AdapterError, CdpAdapter, json};
 use state_core::projection::ChildAddress;
 
 const GROUP: &str = "state-child-validation";
-const CHECK: &str = r#"function(parent,label,current,text){
+const CHECK: &str = r#"function(parent,label,current,text,byText){
+  const matches = byText
+    ? this.matches('li:not([aria-label],[role],[aria-labelledby],[tabindex])') &&
+      parent.matches('ul,ol') && text.trim()===label &&
+      !Array.from(parent.children).some(n=>n!==this &&
+        (n.textContent.trim()===label || n.getAttribute('aria-label')?.trim()===label))
+    : this.getAttribute('aria-label')===label && this.hasAttribute('tabindex') && this.tabIndex>=0 &&
+      !Array.from(parent.children).some(n=>n!==this && n.getAttribute('aria-label')===label);
   return this.isConnected && this.getRootNode()===this.ownerDocument &&
     this.parentElement===parent && !this.childElementCount &&
-    this.getAttribute('aria-label')===label && this.getAttribute('aria-current')===current &&
-    this.textContent===text && this.hasAttribute('tabindex') && this.tabIndex>=0 &&
-    !this.closest('[inert],[disabled],[aria-disabled="true" i],[aria-hidden="true" i],[hidden],[href],[contenteditable]') &&
-    !Array.from(parent.children).some(n=>n!==this && n.getAttribute('aria-label')===label);
+    matches && this.getAttribute('aria-current')===current && this.textContent===text &&
+    !this.closest('[inert],[disabled],[aria-disabled="true" i],[aria-hidden="true" i],[hidden],[href],[contenteditable]');
 }"#;
 
 impl CdpAdapter {
@@ -52,7 +57,7 @@ impl CdpAdapter {
         }
         let result=self.call(Some(session),"Runtime.callFunctionOn",json!({
             "objectId":objects[1],"functionDeclaration":CHECK,"returnByValue":true,"silent":true,
-            "arguments":[{"objectId":objects[0]},{"value":a.label},{"value":a.current},{"value":a.text}]
+            "arguments":[{"objectId":objects[0]},{"value":a.label},{"value":a.current},{"value":a.text},{"value":a.by_text}]
         }))?;
         Ok(result["result"]["value"] == true)
     }
