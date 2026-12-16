@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: query-first evidence and actions](reports/evidence-boundaries-2026-12-16.md) —
+test record boundaries, section clues and a wrong nested destination.
+
 [#94: public transfer of branch context](reports/branch-transfer-2026-12-16.md) —
 where the additional text missed the requested fact on ten real listings.
 
