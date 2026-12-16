@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: sections, action labels and lookup costs](reports/scoped-evidence-2026-12-16.md) —
+compare heading rules and test qualifiers before result limits.
+
 [#94: query-first evidence and actions](reports/evidence-boundaries-2026-12-16.md) —
 test record boundaries, section clues and a wrong nested destination.
 
