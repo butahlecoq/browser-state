@@ -456,6 +456,46 @@ fn listener_child_addresses_pin_both_objects_and_reject_ambiguity() {
 }
 
 #[test]
+fn click_observation_includes_an_option_after_its_ancestor_opens() {
+    let Some(mut server) = browser() else { return };
+    let page = navigate(
+        &mut server,
+        r#"data:text/html,<title>idle</title>
+        <button onclick="requestAnimationFrame(()=>requestAnimationFrame(()=>panel.style.transform='scaleY(1)'))">Show</button>
+        <div id="panel" style="transform:scaleY(0);transition:transform 300ms">
+        <button onclick="document.title+=event.isTrusted">Choose</button></div>
+        <script>document.body.animate([{opacity:1},{opacity:0.99}],{duration:200,iterations:Infinity})</script>"#,
+    );
+    let opened = act(&mut server, &page, "Show", "click", None);
+    let chosen = act(&mut server, &opened["next"], "Choose", "click", None);
+    assert_eq!(chosen["next"]["title"], "idletrue");
+}
+
+#[test]
+fn parent_click_avoids_nested_actions_or_stops_before_dispatch() {
+    let Some(mut server) = browser() else { return };
+    for (inset, ok) in [("40px", true), ("0", false)] {
+        let page = navigate(
+            &mut server,
+            &format!(
+                r#"data:text/html,<title>idle</title>
+          <div role="button" aria-label="Open" style="position:relative;width:300px;height:120px"
+               onclick="document.title+=event.isTrusted">
+            <button style="position:absolute;inset:{inset}" onclick="document.title='wrong'"><span>Archive</span></button>
+          </div>"#
+            ),
+        );
+        let result = call(
+            &mut server,
+            "state_act",
+            &json!({"state_id":page["state_id"],"action_id":action_id(&page,"Open","click")}),
+        );
+        assert_eq!(result["isError"], !ok, "{result}");
+        assert_eq!(title(&mut server), if ok { "idletrue" } else { "idle" });
+    }
+}
+
+#[test]
 fn delegated_list_text_requires_an_unchanged_unique_leaf() {
     let Some(mut server) = browser() else { return };
     let page = navigate(
@@ -473,9 +513,25 @@ fn delegated_list_text_requires_an_unchanged_unique_leaf() {
     let found = tool(
         &mut server,
         "state_find",
-        json!({"state_id":pin,"child_label":"East"}),
+        json!({"state_id":pin,"child_label":"East","action":"click"}),
     );
     assert_eq!(found["matched"], 1, "{found}");
+    let unified = tool(
+        &mut server,
+        "state_find",
+        json!({"state_id":pin,"name":"East","action":"click"}),
+    );
+    assert_eq!(unified["delegated"]["candidates"], found["candidates"]);
+    for extra in [
+        json!({"action":"fill"}),
+        json!({"region":9999}),
+        json!({"role":"button"}),
+    ] {
+        let mut query = extra;
+        query["name"] = json!("East");
+        let excluded = tool(&mut server, "state_find", query);
+        assert!(excluded.get("delegated").is_none(), "{excluded}");
+    }
     let click = json!({"state_id":pin,"action_id":found["candidates"][0]["action_id"],"child_label":"East"});
     for mutation in [
         "p.append(n.cloneNode(true))",

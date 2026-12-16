@@ -384,16 +384,23 @@ impl ToolServer {
     fn state_find(&mut self, arguments: &Value) -> Result<Value, String> {
         if arguments.get("child_label").is_some() {
             required_u64(arguments, "state_id")?;
-            if ["role", "name", "region", "action", "controlled_by"]
+            if ["role", "name", "controlled_by"]
                 .iter()
                 .any(|k| arguments.get(*k).is_some())
+                || optional_string(arguments, "action")?.is_some_and(|a| a != "click")
             {
-                return Err("use child_label alone with state_id and optional cap".into());
+                return Err(
+                    "child_label needs state_id and allows only click, region and cap".into(),
+                );
             }
             let label = required_string(arguments, "child_label")?;
             let view = self
                 .session
-                .find_children(&label, cap_argument(arguments, 32)?.min(32))
+                .find_children(
+                    &label,
+                    optional_u32(arguments, "region")?,
+                    cap_argument(arguments, 32)?.min(32),
+                )
                 .map_err(|e| session_error(&e))?;
             return Ok(self.attach_plan(view));
         }
@@ -429,9 +436,21 @@ impl ToolServer {
                 cap,
             )
             .map_err(|error| session_error(&error))?;
+        let mut result = to_value(&view)?;
+        if role.is_none()
+            && action.as_deref().is_none_or(|k| k == "click")
+            && let Some(label) = name.as_deref()
+            && let Ok(children) = self.session.find_children(label.trim(), region, cap)
+            && children["matched"] != 0
+        {
+            result["delegated"] = children;
+            result["hint"] = json!(
+                "Check delegated.candidates too. For those use both action_id and child_label with state_id; never click the parent alone."
+            );
+        }
         let needle = name.map(|n| n.trim().to_lowercase());
         self.attach_links(
-            to_value(&view)?,
+            result,
             view.candidates.iter().flat_map(|c| &c.actions).filter(|a| {
                 needle
                     .as_ref()
@@ -885,7 +904,7 @@ static STATE_TOOLS: std::sync::LazyLock<Vec<StateTool>> = std::sync::LazyLock::n
                     "properties": {
                         "state_id":{"type":"integer","minimum":0},
                         "controlled_by":{"type":"integer","minimum":0,"description":"Expanded ARIA combobox action_id. Requires state_id. Search only its declared listbox options, without region. Repeat controlled_by on state_act."},
-                        "child_label":{"type":"string","description":"When one click covers multiple items, search direct list items or focusable named children by exact text or aria-label with state_id alone. Use the returned candidate child_label on state_act."},
+                        "child_label":{"type":"string","description":"Search only direct list items or focusable named children by exact text or aria-label. Requires state_id. Repeat the returned child_label on state_act."},
                         "role": { "type": "string" },
                         "name": { "type": "string" },
                         "region": { "type": "integer", "minimum": 0 },
