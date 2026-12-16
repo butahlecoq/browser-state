@@ -67,3 +67,9 @@ def evidence(domain, target, layout, expected, visits, calls):
     seen = [any(expected[i] in s and expected[i - 1] in s for s in outputs) for i in (3, 7)]
     return dict(both=needed.issubset(visits), seen=seen, extra=sum(v not in needed for v in visits),
                 wrong_first=bool(visits and visits[0] not in needed))
+
+
+def comparison(text, expected):
+    """Audit punctuation and order without changing the original strict score."""
+    fields = " ".join(text).replace(",", " ").replace("，", " ").split()
+    return dict(ordered=fields == expected, reversed_pair=fields == expected[4:] + expected[:4])

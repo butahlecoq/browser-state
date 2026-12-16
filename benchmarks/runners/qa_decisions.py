@@ -119,8 +119,7 @@ def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture, 
     status, _ = reconcile(folder, events, tools, back)
     text = answer(events).upper().split()
     writes = sum(kind != "get" for kind, _ in server.history)
-    passed = ((error or status) == "ok" and text == expected and not writes
-              and ["get", "/"] in server.history)
+    verified = (error or status) == "ok" and not writes and ["get", "/"] in server.history
     calls = [e["part"] for e in events if e["type"] == "tool_use"]
     messages = {p["messageID"] for p in calls}
     broad = [p["state"] for p in calls if p["tool"] == "browser_state_entities"
@@ -128,13 +127,16 @@ def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture, 
     details = [path for kind, path in server.history if kind == "get" and path != "/"]
     if verify_routes:
         proof = qa_routes.evidence(domain, target, long, expected, details, calls)
-        passed = passed and proof["both"] and all(proof["seen"])
+        proof.update(qa_routes.comparison(text, expected))
+        verified = verified and proof["both"] and all(proof["seen"])
+        proof["verified_ordered"] = verified and proof["ordered"]
     else:
         proof = dict(wrong_first=bool(details and details[0] != path))
-        passed = passed and path in details
+        verified = verified and path in details
     searches = [(x, y) for x, y in zip(calls, calls[1:]) if x["tool"] == "browser_state_find"]
     row = dict(**case, arm=arm, model=model,
-               folder=folder.name, history=server.history, status=error or status, passed=passed,
+               folder=folder.name, history=server.history, status=error or status,
+               passed=verified and text == expected,
                writes=writes, text=text, expected=expected, wall=wall, messages=len(messages),
                **proof,
                find=sum(x["tool"] == "browser_state_find" for x in calls),
@@ -233,6 +235,10 @@ def main():
             counts = totals.setdefault(group, Counter())
             counts["sessions"] += 1
             counts["unreconciled"] += row["status"] != "ok"
+            if args.routes:
+                counts["verified_ordered"] += row["verified_ordered"]
+                counts["both_observed"] += row["both"] and all(row["seen"])
+                counts["extra"] += row["extra"]
             for key in ("passed", "wrong_first", "writes", "steps", "messages", "calls",
                         "errors", "broad", "selector_errors", "find", "find_then_act"):
                 counts[key] += int(row[key])

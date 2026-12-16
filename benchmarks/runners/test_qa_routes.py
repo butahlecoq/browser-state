@@ -1,9 +1,16 @@
 import unittest
 
-from qa_routes import CASES, evidence, paths, routes
+from qa_routes import CASES, comparison, evidence, paths, routes
 
 
 class RouteEvidence(unittest.TestCase):
+    def test_correct_codes_in_the_wrong_order_do_not_pass_the_field_audit(self):
+        expected = routes(*CASES[0])[-1]
+        text = ["，".join(expected[4:]), "，".join(expected[:4])]
+        self.assertEqual(comparison(text, expected), dict(ordered=False, reversed_pair=True))
+        self.assertTrue(comparison(text[::-1], expected)["ordered"])
+        self.assertFalse(comparison(text[:1], expected)["ordered"])
+
     def test_equal_codes_do_not_establish_the_right_area(self):
         for domain, target, bug, layout in CASES:
             if bug != "route":
