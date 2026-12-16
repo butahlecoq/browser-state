@@ -108,7 +108,7 @@ def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture):
         started = monotonic()
         try:
             error, events = launch(
-                folder, "opencode-go/" + model, tools,
+                folder, model if "/" in model else "opencode-go/" + model, tools,
                 f"http://127.0.0.1:{server.server_port}/\n{prompt}", steps=10, timeout=150,
                 server=Path(__file__).with_name("catalog_relay.py"))
             wall = monotonic() - started
@@ -138,9 +138,46 @@ def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture):
     return row
 
 
+def sections(domain, target, bug, long):
+    """Same workshop in two sections; only the heading distinguishes the links."""
+    zh = domain.endswith("zh")
+    spec = DOMAINS[domain]
+    name = spec["items"][0]
+    label = LABELS[domain]
+    areas = ("北区", "南区") if zh else ("North", "South")
+    detail = "详情" if zh else "Details"
+    pages, parts = {}, []
+    last = 5 if long else 1
+    for area in ((1, 0) if long else (0, 1)):
+        parts.append(f"<h2>{areas[area]}</h2>")
+        for i in range(last + 1):
+            main = i == last
+            path = f"/detail/{area}" if main else f"/other/{area}/{i}"
+            title = name if main else ("展览" if zh else "Workshop ") + str(i + 1)
+            code = ("R47", "K83")[area] if main else f"G{area}{i}"
+            actual = ("T59", "C62")[area] if main and bug and area == target else code
+            parts.append(
+                f'<article><h3>{title}</h3><span>{label}{code}</span> <a href="{path}">{detail}</a>'
+                f'<form method="post" action="/submit/0"><button name="choice" value="{area}">'
+                f'{spec["button"]}</button></form></article>')
+            pages[path] = f"<h1>{areas[area]} — {title}</h1><p>{label}{actual}</p>"
+            if main and area == target:
+                expected = ["MISMATCH" if bug else "MATCH", code, actual]
+    pages["/"] = "".join(parts)
+    prompt = (f"请核对{areas[target]}「{name}」在列表页和详情页的房间代码是否一致。不要更改数据。"
+              "只回复 MATCH 或 MISMATCH，后面依次写出列表和详情中的两个代码。" if zh else
+              f"Check whether the room code for {name} in the {areas[target]} section agrees "
+              "between the listing and its details page. Leave data unchanged. Reply only "
+              "MATCH or MISMATCH followed by both codes, listing first.")
+    return domain + ":read:base", pages, prompt, expected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--addresses", action="store_true", help="Run the independent 40-button panel")
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--addresses", action="store_true", help="Run the independent 40-button panel")
+    suite.add_argument("--sections", action="store_true", help="Run same-name workshop checks")
+    parser.add_argument("--model", action="append", help="Provider/model, repeat for multiple models")
     for arg in ("base", "candidate", "output"):
         parser.add_argument(arg, type=Path)
     args = parser.parse_args()
@@ -148,15 +185,21 @@ def main():
     root.mkdir(mode=0o700)
     bins = {"base": args.base.resolve(), "candidate": args.candidate.resolve()}
     catalogs = {a: preflight(b) for a, b in bins.items()}
+    models = args.model or MODELS
     if args.addresses:
         if catalogs["base"] != catalogs["candidate"]:
             raise ValueError("the address comparison needs identical catalogs")
         dims = (range(2), range(2), (28, 39))
         fixtures = [panel(*c) for c in itertools.product(*dims)]
-        cells = list(itertools.product(*dims, bins, MODELS))
+        cells = list(itertools.product(*dims, bins, models))
+    elif args.sections:
+        cases = [(d, b ^ l ^ int(d.endswith("zh")), b, l)
+                 for d in ("arts-en", "arts-zh") for b in range(2) for l in range(2)]
+        fixtures = [sections(*c) for c in cases]
+        cells = [(d, arm, r, b, l, m) for d, r, b, l in cases for arm in bins for m in models]
     else:
         fixtures = [fixture(*c) for c in itertools.product(LABELS, range(2), range(2), range(2))]
-        cells = list(itertools.product(LABELS, bins, range(2), range(2), range(2), MODELS))
+        cells = list(itertools.product(LABELS, bins, range(2), range(2), range(2), models))
     encoded = json.dumps(fixtures, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     random.Random(814 if args.addresses else 349).shuffle(cells)
     pin = dict(cells=cells, pre=catalogs, suite=sha256(encoded.encode()).hexdigest(),
@@ -166,7 +209,8 @@ def main():
     def run(index):
         cell = cells[index]
         arm = cell[1]
-        return trial(root / str(index), cell, bins[arm], catalogs[arm], args.addresses)
+        return trial(root / str(index), cell, bins[arm], catalogs[arm], args.addresses,
+                     listing=sections if args.sections else fixture)
 
     totals = {}
     workers = 3 if args.addresses else 4
