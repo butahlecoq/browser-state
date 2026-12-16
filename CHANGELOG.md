@@ -7,6 +7,9 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_wait(settle=true)` now captures the page after a network timeout
+  and counts redirected requests once. A timeout still reports `timeout`.
+
 - `state_find` and `state_act` can address a plain direct list item by
   unique trimmed text under a delegated list click listener. Hidden
   duplicates and changes to either pinned node prevent dispatch.

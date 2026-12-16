@@ -701,6 +701,29 @@ fn explicit_wait_finds_late_content_and_settles_once() {
 }
 
 #[test]
+fn settle_timeout_returns_the_latest_observation_without_claiming_success() {
+    let Some(mut server) = browser() else { return };
+    let origin = fixture_origin();
+    let view = navigate(&mut server, &format!("{origin}/late"));
+    // Keep an unrelated request open while the existing late fixture updates.
+    let pending = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = pending.local_addr().unwrap();
+    tool(
+        &mut server,
+        "state_eval",
+        json!({"state_id": view["state_id"], "expression": format!(
+            "void fetch('http://{addr}/stream',{{mode:'no-cors'}})"
+        )}),
+    );
+    let after = act(&mut server, &view, "Start", "click", None);
+    assert_eq!(after["dispatch"], "acknowledged");
+    let waited = tool(&mut server, "state_wait", json!({"settle":true}));
+    assert_eq!(waited["status"], "timeout", "{waited}");
+    assert_eq!(waited["detail"], "network did not become quiet");
+    assert_eq!(waited["next"]["title"], "late:done");
+}
+
+#[test]
 fn filling_a_number_field_reaches_the_page() {
     let Some(mut server) = browser() else { return };
     let origin = fixture_origin();
