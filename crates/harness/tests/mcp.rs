@@ -1674,7 +1674,7 @@ fn read_accepts_several_entities_in_one_call() {
 }
 
 #[test]
-fn find_searches_past_the_action_cap_without_changing_row_order_or_omissions() {
+fn find_delivers_the_matching_control_past_the_cap_and_preserves_row_search() {
     let mut page = table_capture("https://example.test/");
     for i in 0..27 {
         let label = if i == 26 {
@@ -1702,12 +1702,92 @@ fn find_searches_past_the_action_cap_without_changing_row_order_or_omissions() {
     };
     let found = find(&mut server, " ДАЛЬШЕ ");
     assert_eq!(found["matched"], 1, "{found}");
-    let row = &found["candidates"][0];
+    let target = &found["candidates"][0];
+    assert_eq!(target["actions"][0]["name"], "Дальше");
+    assert_eq!(target["actions"].as_array().unwrap().len(), 1);
+    assert_eq!(target["actions_omitted"], 26);
+    let context = find(&mut server, "Sep 8");
+    let row = &context["candidates"][0];
+    assert_eq!(row["entity"], target["entity"]);
     assert_eq!(row["actions"][0]["name"], "Item 0");
     assert_eq!(row["actions"][23]["name"], "Item 23");
     assert_eq!(row["actions_omitted"], 3);
-    assert_eq!(find(&mut server, "Sep 8")["candidates"][0], *row);
     assert_eq!(find(&mut server, "Sep 7")["matched"], 0);
+}
+
+#[test]
+fn find_matches_readonly_property_without_confusing_equal_values_or_markup() {
+    let mut page = capture("https://example.test/");
+    for (i, ty) in ["text", "text", "password"].iter().enumerate() {
+        let mut input = node(
+            18 + i as u64,
+            Some(1),
+            NodeType::Element,
+            "INPUT",
+            &[
+                ("type", ty),
+                ("readonly", ""),
+                ("placeholder", "Choose"),
+                ("value", "Default"),
+            ],
+        );
+        input.current_value = Some("Ten per page".to_owned());
+        page.documents[0].nodes.push(input);
+    }
+    let mut server = server(adapter(page));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let mut lookup = |name| {
+        content_json(&call(
+            &mut server,
+            2,
+            "state_find",
+            &json!({"action":"click","name":name}),
+        ))
+    };
+    let found = lookup(" TEN per page ");
+    let controls: Vec<_> = found["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|c| c["actions"].as_array().unwrap())
+        .filter(|a| a["readonly_value_match"] == true)
+        .collect();
+    assert_eq!(controls.len(), 2, "{found}");
+    assert_ne!(controls[0]["id"], controls[1]["id"]);
+    assert!(controls.iter().all(|a| a.get("same_target_as").is_none()));
+    assert!(
+        !lookup("Default")
+            .to_string()
+            .contains("readonly_value_match")
+    );
+    assert!(!lookup("Ten").to_string().contains("readonly_value_match"));
+}
+
+#[test]
+fn find_does_not_combine_a_link_name_with_a_sibling_button_role() {
+    let mut page = table_capture("https://example.test/");
+    for (id, tag, label) in [(18, "BUTTON", "Details"), (19, "A", "Ledger")] {
+        page.documents[0].nodes.push(node(
+            id,
+            Some(15),
+            NodeType::Element,
+            tag,
+            &[("aria-label", label), ("href", "/")],
+        ));
+    }
+    let mut server = server(adapter(page));
+    content_json(&call(&mut server, 1, "state_snapshot", &json!({})));
+    let mut lookup = |role, name| {
+        content_json(&call(
+            &mut server,
+            2,
+            "state_find",
+            &json!({"action":"click","role":role,"name":name}),
+        ))
+    };
+    assert_eq!(lookup("link", "Ledger")["matched"], 1);
+    assert_eq!(lookup("button", "Ledger")["matched"], 0);
+    assert_eq!(lookup("button", "Sep 8")["matched"], 0);
 }
 
 #[test]

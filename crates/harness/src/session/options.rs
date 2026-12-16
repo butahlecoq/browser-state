@@ -94,6 +94,7 @@ impl BrowserSession {
                 facts,
             });
         }
+        super::find::mark_aliases(projection, &mut candidates);
         Ok(FindView {
             select_arguments: super::SelectArguments::default(),
             state_id: scope.state_id.get(),

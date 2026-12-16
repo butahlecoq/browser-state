@@ -116,6 +116,8 @@ mod tests {
             ],
             actions: vec![ActionView {
                 id: 10,
+                same_target_as: None,
+                readonly_value_match: false,
                 entity: 1,
                 kind: "fill".to_owned(),
                 requires: Some("value"),

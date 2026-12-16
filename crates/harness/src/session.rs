@@ -7,6 +7,7 @@
 mod changes;
 mod checks;
 mod document_wait;
+mod find;
 mod interaction;
 mod material;
 mod options;
@@ -39,7 +40,7 @@ use state_core::patch::{DeltaBasis, Patch, delta_checkpoint_reason, diff as patc
 use state_core::projection::{
     ActionId, EntityId, FactSet, FactValue, ProjectedAction, Projection, ProjectionActionKind,
 };
-use state_core::search::{SearchQuery, SearchScope, search_action, search_entity};
+use state_core::search::{SearchQuery, SearchScope, search_entity};
 use state_core::state::CanonicalState;
 use state_engine::action::{
     ActionError, ActionInput, ActionOperation, DispatchStatus, EffectStatus, Executor,
@@ -129,6 +130,12 @@ pub struct RegionView {
 pub struct ActionView {
     /// Projection-local id.
     pub id: u32,
+    /// Earlier delivered action on the same physical node with the same operation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub same_target_as: Option<u32>,
+    /// This click matched the stored readonly input value, not just its name.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub readonly_value_match: bool,
     /// Owning entity.
     pub entity: u32,
     /// Action kind.
@@ -341,7 +348,7 @@ pub struct FindCandidate {
     pub label: Option<String>,
     /// Actions available on this entity.
     pub actions: Vec<ActionView>,
-    /// Actions beyond the delivery cap.
+    /// Other actions on this entity, filtered out or beyond the delivery cap.
     #[serde(skip_serializing_if = "is_zero")]
     pub actions_omitted: usize,
     /// Decision facts useful for grounding.
@@ -1727,58 +1734,51 @@ impl BrowserSession {
         }
         let query = name.and_then(SearchQuery::new);
         let action = action.map(|action| action.trim().to_lowercase());
-        let mut ranked: Vec<(u8, u8, bool, usize, &state_core::projection::Entity)> = Vec::new();
+        let filter = find::Filter {
+            role,
+            kind: action.as_deref(),
+            query: query.as_ref(),
+            state: self.observed_dom().map(|record| &record.state),
+        };
+        let mut ranked = Vec::new();
         for (index, entity) in projection.entities.iter().enumerate() {
             let direct_role = role.is_some_and(|role| entity.role.eq_ignore_ascii_case(role));
-            if let Some(role) = role
-                && !direct_role
-                && !entity_actions(projection, entity).any(|a| a.role.eq_ignore_ascii_case(role))
-            {
-                continue;
-            }
             if let Some(region) = region
                 && entity.region.get() != region
             {
                 continue;
             }
-            if let Some(filter) = &action
-                && !entity_actions(projection, entity).any(|a| action_kind(a.kind) == *filter)
-            {
+            let Some(hit) = filter.search(projection, entity, direct_role) else {
                 continue;
-            }
-            let score = match &query {
-                Some(query) => match find_score(projection, entity, query) {
-                    Some(score) => score,
-                    None => continue,
-                },
-                None if entity.actions.is_empty() => 1,
-                None => 0,
             };
             let visibility = match entity.facts.get("visibility").map(|fact| &fact.value) {
                 Some(FactValue::Text(text)) if text.eq_ignore_ascii_case("visible") => 0,
                 Some(FactValue::Text(_)) => 1,
                 _ => 2,
             };
-            ranked.push((score, visibility, !direct_role, index, entity));
+            ranked.push((hit.score, visibility, !direct_role, index, entity, hit));
         }
-        ranked.sort_by_key(|(score, visibility, indirect, index, _)| {
+        ranked.sort_by_key(|(score, visibility, indirect, index, ..)| {
             (*score, *visibility, *indirect, *index)
         });
         // A real entity of the requested role wins over a container that only
         // carries a matching action role. This keeps a page-level wrapper from
         // making every target ambiguous.
-        if role.is_some() && ranked.iter().any(|(_, _, indirect, _, _)| !*indirect) {
-            ranked.retain(|(_, _, indirect, _, _)| !*indirect);
+        if action.is_none()
+            && role.is_some()
+            && ranked.iter().any(|(_, _, indirect, ..)| !*indirect)
+        {
+            ranked.retain(|(_, _, indirect, ..)| !*indirect);
         }
         let matched = ranked.len();
-        let candidates = ranked
+        let mut candidates = ranked
             .into_iter()
             .take(cap)
-            .map(|(_, _, _, _, entity)| {
-                let view = self.entity_view(projection, entity, false);
-                let facts = view
+            .map(|(_, _, _, _, entity, hit)| {
+                let actions = hit.deliver();
+                let facts = deliver_entity(projection, entity, self.fact_policy())
                     .facts
-                    .into_iter()
+                    .iter()
                     .filter(|(name, _)| {
                         matches!(
                             name.as_str(),
@@ -1791,18 +1791,20 @@ impl BrowserSession {
                                 | "aria-expanded"
                         )
                     })
+                    .map(|(key, value)| (key.clone(), fact_json(value)))
                     .collect();
                 FindCandidate {
-                    entity: view.id,
-                    region: view.region,
-                    role: view.role,
-                    label: view.label,
-                    actions: view.actions,
-                    actions_omitted: view.actions_omitted,
+                    entity: entity.id.get(),
+                    region: entity.region.get(),
+                    role: entity.role.clone(),
+                    label: entity.label.clone(),
+                    actions_omitted: entity.actions.len() - actions.len(),
+                    actions,
                     facts,
                 }
             })
             .collect::<Vec<_>>();
+        find::mark_aliases(projection, &mut candidates);
         let shown = candidates.len();
         let hint = if matched == 0 {
             "No entity matched; use a shorter name, a role, or state_entities for text.".to_owned()
@@ -2199,21 +2201,6 @@ fn entity_actions<'a>(
     })
 }
 
-fn find_score(
-    projection: &Projection,
-    entity: &state_core::projection::Entity,
-    query: &SearchQuery,
-) -> Option<u8> {
-    // Entity facts contribute the same score for every child action.
-    let mut best = search_entity(entity, None, query, SearchScope::Target).map(|hit| hit.score);
-    for action in entity_actions(projection, entity) {
-        if let Some(hit) = search_action(action, None, None, query, SearchScope::Target) {
-            best = Some(best.map_or(hit.score, |current| current.min(hit.score)));
-        }
-    }
-    best
-}
-
 fn matching_entities<'a>(
     projection: &'a Projection,
     region_names: &std::collections::BTreeMap<u32, String>,
@@ -2426,6 +2413,8 @@ fn batch_status(items: &[BatchItemResult]) -> String {
 pub(crate) fn action_view(action: &ProjectedAction) -> ActionView {
     ActionView {
         id: action.id.get(),
+        same_target_as: None,
+        readonly_value_match: false,
         entity: action.entity.get(),
         kind: action_kind(action.kind),
         requires: action.kind.required_input(),

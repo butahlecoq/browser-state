@@ -513,8 +513,14 @@ other.
 The state exposes two surfaces: an **action surface** of admissible actions and
 a **data surface** of readable facts such as text, labels, values, and table
 cells. The three text surfaces — `state_find`, `state_entities`, and
-`state_expand` — call one search model (`state_core::search`): one field set,
-one `MAX_QUERY_FIELD_CHARS` bound, one ranking. Previews and read views render
+`state_expand` — share field scoring and the `MAX_QUERY_FIELD_CHARS` bound
+in `state_core::search`. Ordinary `state_find` ranks matching actions ahead
+of entity context and applies the per-entity cap after filtering. A combined
+role and operation query requires one action to satisfy the filters. An exact
+readonly text input value hit uses the stored property in a fresh complete
+DOM; it does not rename the action. Find responses mark repeated `(NodeRef,
+kind)` pairs relative to the first delivered ID, preserving each owning
+entity and its validation context. Previews and read views render
 `state_core::delivery::DeliveredEntity`: kept facts, omissions, and truncations
 are decided once, so no surface scans raw projection facts. Compact observations carry a bounded data preview ranked by structured
 facts (price/prices, then cells, then text), plus per-region data counts, so
