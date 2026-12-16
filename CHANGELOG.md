@@ -7,6 +7,10 @@ The format follows Keep a Changelog; versions follow SemVer.
 
 ### Changed
 
+- `state_find` and `state_act` can address a plain direct list item by
+  unique trimmed text under a delegated list click listener. Hidden
+  duplicates and changes to either pinned node prevent dispatch.
+
 - Explicit tab switches activate the selected page before capture. CDP
   refuses hidden click points while background reads remain passive.
 
