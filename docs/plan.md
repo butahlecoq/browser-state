@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: Luna Fast QA outcomes](reports/luna-sections-2026-12-16.md) —
+verify both sides of a comparison across same-name workshops.
+
 [#94: sections, action labels and lookup costs](reports/scoped-evidence-2026-12-16.md) —
 compare heading rules and test qualifiers before result limits.
 
