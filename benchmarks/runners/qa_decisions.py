@@ -10,6 +10,7 @@ import random
 from threading import Lock, Thread
 from time import monotonic
 
+import qa_routes
 from robustness_panel import (
     DOMAINS, Directory, ThreadingHTTPServer, launch, page, preflight, reconcile,
 )
@@ -85,7 +86,8 @@ class Listing(Directory):
         self.page(self.server.pages[self.path])
 
 
-def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture):
+def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture, steps=10,
+          verify_routes=False):
     if addresses:
         domain, zh, idx, arm, model = cell
         pages, prompt, path, token = panel(domain, zh, idx)
@@ -109,7 +111,7 @@ def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture):
         try:
             error, events = launch(
                 folder, model if "/" in model else "opencode-go/" + model, tools,
-                f"http://127.0.0.1:{server.server_port}/\n{prompt}", steps=10, timeout=150,
+                f"http://127.0.0.1:{server.server_port}/\n{prompt}", steps=steps, timeout=150,
                 server=Path(__file__).with_name("catalog_relay.py"))
             wall = monotonic() - started
         finally:
@@ -118,17 +120,23 @@ def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture):
     text = answer(events).upper().split()
     writes = sum(kind != "get" for kind, _ in server.history)
     passed = ((error or status) == "ok" and text == expected and not writes
-              and ["get", "/"] in server.history and ["get", path] in server.history)
+              and ["get", "/"] in server.history)
     calls = [e["part"] for e in events if e["type"] == "tool_use"]
     messages = {p["messageID"] for p in calls}
     broad = [p["state"] for p in calls if p["tool"] == "browser_state_entities"
              and not {"region", "query", "entity_ids"}.intersection(p["state"]["input"])]
     details = [path for kind, path in server.history if kind == "get" and path != "/"]
+    if verify_routes:
+        proof = qa_routes.evidence(domain, target, long, expected, details, calls)
+        passed = passed and proof["both"] and all(proof["seen"])
+    else:
+        proof = dict(wrong_first=bool(details and details[0] != path))
+        passed = passed and path in details
     searches = [(x, y) for x, y in zip(calls, calls[1:]) if x["tool"] == "browser_state_find"]
     row = dict(**case, arm=arm, model=model,
                folder=folder.name, history=server.history, status=error or status, passed=passed,
                writes=writes, text=text, expected=expected, wall=wall, messages=len(messages),
-               wrong_first=bool(details and details[0] != path),
+               **proof,
                find=sum(x["tool"] == "browser_state_find" for x in calls),
                find_then_act=sum(y["tool"] == "browser_state_act" and x["messageID"] != y["messageID"]
                                  for x, y in searches),
@@ -177,6 +185,7 @@ def main():
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument("--addresses", action="store_true", help="Run the independent 40-button panel")
     suite.add_argument("--sections", action="store_true", help="Run same-name workshop checks")
+    suite.add_argument("--routes", action="store_true", help="Verify two detail links and references")
     parser.add_argument("--model", action="append", help="Provider/model, repeat for multiple models")
     for arg in ("base", "candidate", "output"):
         parser.add_argument(arg, type=Path)
@@ -186,16 +195,19 @@ def main():
     bins = {"base": args.base.resolve(), "candidate": args.candidate.resolve()}
     catalogs = {a: preflight(b) for a, b in bins.items()}
     models = args.model or MODELS
+    listing = fixture
     if args.addresses:
         if catalogs["base"] != catalogs["candidate"]:
             raise ValueError("the address comparison needs identical catalogs")
         dims = (range(2), range(2), (28, 39))
         fixtures = [panel(*c) for c in itertools.product(*dims)]
         cells = list(itertools.product(*dims, bins, models))
-    elif args.sections:
-        cases = [(d, b ^ l ^ int(d.endswith("zh")), b, l)
-                 for d in ("arts-en", "arts-zh") for b in range(2) for l in range(2)]
-        fixtures = [sections(*c) for c in cases]
+    elif args.sections or args.routes:
+        listing = qa_routes.routes if args.routes else sections
+        cases = qa_routes.CASES if args.routes else [
+            (d, b ^ l ^ int(d.endswith("zh")), b, l)
+            for d in ("arts-en", "arts-zh") for b in range(2) for l in range(2)]
+        fixtures = [listing(*c) for c in cases]
         cells = [(d, arm, r, b, l, m) for d, r, b, l in cases for arm in bins for m in models]
     else:
         fixtures = [fixture(*c) for c in itertools.product(LABELS, range(2), range(2), range(2))]
@@ -210,7 +222,7 @@ def main():
         cell = cells[index]
         arm = cell[1]
         return trial(root / str(index), cell, bins[arm], catalogs[arm], args.addresses,
-                     listing=sections if args.sections else fixture)
+                     listing=listing, steps=14 if args.routes else 10, verify_routes=args.routes)
 
     totals = {}
     workers = 3 if args.addresses else 4

@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: two-destination QA checks](reports/qa-routes-2026-12-16.md) —
+separate wrong-area navigation from wrong values and require two detail reads.
+
 [#94: Luna Fast QA outcomes](reports/luna-sections-2026-12-16.md) —
 verify both sides of a comparison across same-name workshops.
 
