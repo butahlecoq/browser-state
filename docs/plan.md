@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: branch text and action arguments](reports/qa-branches-2026-12-16.md) —
+compare decision costs on nested cards, homonyms and conflicting context.
+
 [#94: QA decision costs](reports/qa-decisions-2026-12-16.md) —
 compare optional entity filters and check direct action addressing.
 

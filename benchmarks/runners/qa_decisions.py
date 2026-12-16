@@ -85,7 +85,7 @@ class Listing(Directory):
         self.page(self.server.pages[self.path])
 
 
-def trial(folder, cell, binary, responses, addresses=False):
+def trial(folder, cell, binary, responses, addresses=False, *, listing=fixture):
     if addresses:
         domain, zh, idx, arm, model = cell
         pages, prompt, path, token = panel(domain, zh, idx)
@@ -93,7 +93,7 @@ def trial(folder, cell, binary, responses, addresses=False):
         case = dict(domain=domain, zh=zh, idx=idx)
     else:
         domain, arm, target, bug, long, model = cell
-        task, pages, prompt, expected = fixture(domain, target, bug, long)
+        task, pages, prompt, expected = listing(domain, target, bug, long)
         path = f"/detail/{target}"
         case = dict(domain=domain, long=long, target=target, bug=bug)
     tools = responses["tools/list"]["result"]["tools"]
