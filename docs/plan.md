@@ -9,6 +9,9 @@ requirements.
 
 ## Native harness priorities after the Browse audit
 
+[#94: public transfer of branch context](reports/branch-transfer-2026-12-16.md) —
+where the additional text missed the requested fact on ten real listings.
+
 [#94: branch text and action arguments](reports/qa-branches-2026-12-16.md) —
 compare decision costs on nested cards, homonyms and conflicting context.
 
